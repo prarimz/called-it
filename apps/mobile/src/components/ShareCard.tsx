@@ -31,8 +31,9 @@ export const SLIP_LOOK: Record<CardStyle, SlipLook> = {
 export function slipFacts(take: Take) {
   const g = gainPct(take.investedUsd, take.valueUsd);
   const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const stamp = take.status === 'called' ? 'CALLED IT ✓' : take.status === 'missed' ? 'MISSED' : 'ON RECORD';
-  const stampTone: 'gain' | 'loss' | 'accent' = take.status === 'called' ? 'gain' : take.status === 'missed' ? 'loss' : 'accent';
+  // A stamp only once the call settles.
+  const stamp = take.status === 'called' ? 'CALLED IT ✓' : take.status === 'missed' ? 'MISSED' : null;
+  const stampTone: 'gain' | 'loss' = take.status === 'called' ? 'gain' : 'loss';
   const fresh = take.status === 'live' && Math.abs(g) < 0.5;
   return {
     g,
@@ -50,7 +51,7 @@ export function slipFacts(take: Take) {
 
 /**
  * The image people post: a call slip. Who called it and when, the call in
- * their own words, the line since, a stamp, then the tear-off with what it
+ * their own words, the line since (stamped once it settles), then the tear-off with what it
  * holds and how it's doing. Same receipt as the welcome screen.
  */
 export function ShareCard({ take, style = 'paper' }: { take: Take; style?: CardStyle }) {
@@ -68,9 +69,11 @@ export function ShareCard({ take, style = 'paper' }: { take: Take; style?: CardS
         <Text style={[s.meta, { color: l.sub, flex: 1 }]} numberOfLines={1}>
           <Text style={{ color: l.ink, fontFamily: fonts.bodySemi }}>@{take.authorHandle}</Text> · {f.called}
         </Text>
-        <View style={[s.stamp, { borderColor: stampColor }]}>
-          <Text style={[s.stampText, { color: stampColor }]}>{f.stamp}</Text>
-        </View>
+        {f.stamp ? (
+          <View style={[s.stamp, { borderColor: stampColor }]}>
+            <Text style={[s.stampText, { color: stampColor }]}>{f.stamp}</Text>
+          </View>
+        ) : null}
       </View>
 
       <Text style={[s.quote, { color: l.ink }]} numberOfLines={4}>“{take.text}”</Text>

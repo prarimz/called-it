@@ -112,7 +112,8 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Pro
   ctx.fillStyle = l.sub;
   ctx.fillText(` · ${f.called}`, PAD + 90 + ctx.measureText(handle).width + 2, headY);
 
-  // The stamp.
+  // The stamp, once the call settles.
+  if (f.stamp) {
   ctx.save();
   ctx.font = HEAD(34);
   (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '4px';
@@ -128,6 +129,7 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Pro
   ctx.textAlign = 'center';
   ctx.fillText(f.stamp, 0, 12);
   ctx.restore();
+  }
 
   // The call, in their words.
   let y = PAD + 190;

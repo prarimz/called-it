@@ -98,7 +98,7 @@ export default function ShareTake() {
       <Screen footer={fresh ? <Button label="Done" variant="secondary" onPress={done} /> : undefined}>
         <View style={s.top}>
           <View style={{ width: 22 }} />
-          <Text style={s.topTitle}>{fresh ? 'It’s on record' : 'Put it on record'}</Text>
+          <Text style={s.topTitle}>{fresh ? 'Your call is live' : 'Share'}</Text>
           <Pressable onPress={done} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
             <Icon name="x" size={22} color={colors.ink} />
           </Pressable>
