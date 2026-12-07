@@ -22,14 +22,6 @@ const TakeBody = z.object({
   practice: z.boolean().optional(),
   entry: z.object({ at: z.string().max(40), prices: z.record(z.string().max(40), z.number()) }).optional(),
   marketPct: z.number().min(-1000).max(100000).optional(),
-  check: z
-    .object({
-      at: z.string().max(40),
-      status: z.enum(['on_track', 'watching', 'at_risk']),
-      summary: z.string().max(600),
-      signals: z.array(z.object({ good: z.boolean(), text: z.string().max(300) })).max(6),
-    })
-    .optional(),
   updates: z.array(z.object({ at: z.string().max(40), text: z.string().min(1).max(280) })).max(50).optional(),
 });
 

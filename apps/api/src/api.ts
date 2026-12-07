@@ -7,7 +7,6 @@ import { authConfigured, getCaller } from './auth.js';
 import { registerTakeRoutes } from './takes.js';
 import { registerChainRoutes } from './chain.js';
 import { clarifyTake } from './ai/clarify.js';
-import { checkTake } from './ai/checkTake.js';
 import { allowedOrigin, checkTakeLimits, clientIp, type Env } from './limits.js';
 import { getAllLivePrices } from './market/prices.js';
 import { getXStocks } from './market/xstocks.js';
@@ -60,46 +59,6 @@ app.post('/takes/clarify', async (c) => {
   } catch (e) {
     console.warn('POST /takes/clarify failed', e);
     return c.json({ question: '', options: [] });
-  }
-});
-
-const CheckRequest = z.object({
-  title: z.string().max(80).optional(),
-  text: z.string().trim().min(TAKE_TEXT.minLength).max(TAKE_TEXT.maxLength),
-  falsifier: z.string().max(400).optional(),
-  holdings: z.array(z.object({ assetId: z.string().max(40), weight: z.number(), theme: z.string().max(40).optional() })).min(1).max(20),
-  entry: z.object({ prices: z.record(z.string().max(40), z.number()) }).optional(),
-});
-
-// "Check now": recent news + price moves since the take was made.
-app.post('/takes/check', async (c) => {
-  const body = CheckRequest.safeParse(await c.req.json().catch(() => null));
-  if (!body.success) return c.json({ error: 'That take looks malformed.' }, 400);
-  if (!process.env.ANTHROPIC_API_KEY) return c.json({ error: 'Our AI is offline right now.' }, 503);
-  const blocked = await checkTakeLimits(c);
-  if (blocked) return c.json({ error: blocked.error }, blocked.status);
-
-  const moves: Record<string, number> = {};
-  const entry = body.data.entry?.prices;
-  if (entry) {
-    try {
-      const live: Map<string, { price: number }> = await getAllLivePrices(await getXStocks(kv(c.env)));
-      for (const [id, p] of await predictionPrices(body.data.holdings.map((h) => h.assetId))) live.set(id, p);
-      for (const h of body.data.holdings) {
-        const p0 = entry[h.assetId];
-        const p1 = live.get(h.assetId)?.price;
-        if (p0 && p1) moves[h.assetId] = ((p1 - p0) / p0) * 100;
-      }
-    } catch {
-      // News-only check if prices are down.
-    }
-  }
-  try {
-    const check = await checkTake(anthropic(), { ...body.data, moves });
-    return c.json({ check });
-  } catch (e) {
-    console.warn('POST /takes/check failed', e);
-    return c.json({ error: 'Couldn’t check right now. Try again in a minute.' }, 502);
   }
 });
 

@@ -10,7 +10,6 @@ Write what you think happens next. Called It turns that belief into a basket of 
 - **Get a basket:** an AI model picks holdings from a fixed allowlist. A rules engine written as plain code checks every basket: no holding over 35%, and a cash reserve set by your risk level.
 - **Track it:** values update on live prices (Pyth, falling back to Jupiter), compared with the S&P 500 since the day you called it.
 - **What if:** back-test any basket on real daily prices over 1M to 1Y.
-- **Check in:** "Check now" reads recent news and says whether the call is on track, worth watching or at risk.
 - **Share:** each call gets a link with a preview card for X and messaging apps.
 - **Back other people's calls:** follow makers, copy a call with one tap, and makers earn a share of what backers put in.
 - **Accounts:** sign in with Google or email. Each user gets a Solana account. Deposits of USDC show up live. Calls run on practice money for now.

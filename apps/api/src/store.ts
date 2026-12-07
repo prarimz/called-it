@@ -36,7 +36,6 @@ export interface SavedTake {
   practice?: boolean;
   entry?: { at: string; prices: Record<string, number> };
   marketPct?: number;
-  check?: { at: string; status: 'on_track' | 'watching' | 'at_risk'; summary: string; signals: { good: boolean; text: string }[] };
   updatedAt: string;
   hasImage?: boolean;
 }

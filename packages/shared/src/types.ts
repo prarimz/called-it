@@ -123,8 +123,6 @@ export interface Take {
   entry?: { at: string; prices: Record<string, number> };
   /** How the S&P 500 (SPY) has moved since the take was made, in percent. */
   marketPct?: number;
-  /** Latest "Check now": news + price moves, judged by the AI. */
-  check?: { at: string; status: 'on_track' | 'watching' | 'at_risk'; summary: string; signals: { good: boolean; text: string }[] };
   copies: number;
   /** Daily value points for the chart, oldest first. */
   history: number[];

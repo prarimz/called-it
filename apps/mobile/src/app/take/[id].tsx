@@ -7,7 +7,6 @@ import { Avatar, AvatarStack, Badge, Button, ChunkyButton, Gain, Screen, TopBar 
 import { Toast } from '@/components/Toast';
 import { AssetLogo, CallLogo } from '@/components/AssetLogo';
 import { ThemeBar, ThemeList } from '@/components/Themes';
-import { CheckPanel } from '@/components/CheckPanel';
 import { WhatIf } from '@/components/WhatIf';
 import { CallChart } from '@/components/CallChart';
 import { guardrailSummary } from '@/components/Guardrails';
@@ -182,7 +181,6 @@ export default function TakeDetail() {
                 </View>
                 <View style={s.progress}><View style={[s.progressFill, { width: `${(p.day / p.total) * 100}%` }]} /></View>
               </View>
-              <CheckPanel take={take} />
             </View>
           );
         })()}

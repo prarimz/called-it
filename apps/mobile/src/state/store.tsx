@@ -74,7 +74,6 @@ interface Store {
   /** Re-price takes made with real entry prices, and how the market did since. */
   refreshValues: () => Promise<void>;
   /** Store a take's latest check (and save it). */
-  setTakeCheck: (id: string, check: NonNullable<Take['check']>) => void;
   /** Post a short update on one of your own calls. */
   addTakeUpdate: (id: string, text: string) => void;
   /** Apply a basket change you approved (from Ask the agent). */
@@ -254,15 +253,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return take;
   }, [quickCopyUsd, cash, user, stampEntry]);
 
-  const setTakeCheck = useCallback((id: string, check: NonNullable<Take['check']>) => {
-    setTakes((ts) => ts.map((t) => {
-      if (t.id !== id) return t;
-      const next = { ...t, check };
-      void saveTake(next);
-      return next;
-    }));
-  }, []);
-
   const addTakeUpdate = useCallback((id: string, text: string) => {
     const clean = text.trim().slice(0, TAKE_UPDATE_MAX);
     if (!clean) return;
@@ -300,8 +290,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const totalValue = cash + takes.reduce((s, t) => s + t.valueUsd, 0);
 
   const value = useMemo<Store>(
-    () => ({ user, cash, takes, trending, resolved: RESOLVED, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, setTakeCheck, addTakeUpdate, setTakeHoldings }),
-    [user, cash, takes, trending, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, setTakeCheck, addTakeUpdate, setTakeHoldings],
+    () => ({ user, cash, takes, trending, resolved: RESOLVED, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings }),
+    [user, cash, takes, trending, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

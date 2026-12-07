@@ -45,7 +45,6 @@ const toWire = (t: Take) => ({
   practice: t.practice,
   entry: t.entry,
   marketPct: t.marketPct,
-  check: t.check,
   updates: t.updates,
 });
 
