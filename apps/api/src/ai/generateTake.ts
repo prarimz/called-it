@@ -136,7 +136,7 @@ export class TakeError extends Error {
   }
 }
 
-/** Per-request state: which assets Claude has been shown. */
+/** Per-request state: which assets the model has been shown. */
 interface Ctx {
   found: Map<string, Asset>;
 }

@@ -133,7 +133,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const resetDraft = useCallback(() => setDraft(EMPTY_DRAFT), []);
 
   const generate = useCallback(async () => {
-    // POST /takes: Claude builds the basket, the rules engine checks it.
+    // POST /takes: the AI builds the basket, the rules engine checks it.
     // EXPO_PUBLIC_USE_MOCK_AI=1 skips the API (offline demos).
     const p = process.env.EXPO_PUBLIC_USE_MOCK_AI === '1'
       ? mockGenerate(draft.text, draft.horizon, draft.risk)

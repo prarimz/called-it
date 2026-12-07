@@ -1,7 +1,7 @@
 import type { Asset, AssetSource } from './types';
 
 /**
- * Allowlist. Claude may only pick from this table, and the rules engine
+ * Allowlist. The model may only pick from this table, and the rules engine
  * rejects anything else. Prices are mock until Pyth is wired in (step 4).
  */
 const BASE_ASSETS: Asset[] = [

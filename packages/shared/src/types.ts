@@ -42,7 +42,7 @@ export interface Holding {
   theme?: string;
 }
 
-/** What Claude returns for a take (POST /takes). */
+/** What the model returns for a take (POST /takes). */
 export interface TakePortfolio {
   /** 2-5 word headline for the take, e.g. "Peptides End Obesity". */
   title?: string;

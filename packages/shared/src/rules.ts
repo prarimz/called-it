@@ -4,7 +4,7 @@ import type { Asset, Holding } from './types';
 export const TAKE_TEXT = { minLength: 8, maxLength: 2000 } as const;
 
 /**
- * Rules engine. Plain code, never the AI: every basket Claude proposes
+ * Rules engine. Plain code, never the AI: every basket the model proposes
  * (new take, autopilot rebalance, copy) must pass this before money moves.
  * "The AI proposes, the rules decide."
  */
@@ -160,7 +160,7 @@ export type RebalanceDecision =
 const HOUR = 3_600_000;
 
 /**
- * Decide what to do with a rebalance Claude proposed.
+ * Decide what to do with a rebalance the model proposed.
  * Hard rules → blocked. Guard rails that pause → ask_user. Otherwise
  * execute, or ask_user if the move is over the approval threshold.
  */

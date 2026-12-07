@@ -13,7 +13,7 @@
     "run_worker_first": ["/api/*", "/t/*"]
   },
   "observability": { "enabled": true },
-  // Abuse protection for POST /api/takes (each take costs Claude credits).
+  // Abuse protection for POST /api/takes (each take costs AI credits).
   // Per-visitor and global bursts use Cloudflare's rate limiter (periods
   // can only be 10 or 60s); daily caps are counted in KV.
   "ratelimits": [

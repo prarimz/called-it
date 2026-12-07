@@ -1,4 +1,4 @@
-// "Check now": is the take playing out? Claude reads recent news (web search)
+// "Check now": is the take playing out? The model reads recent news (web search)
 // and the holdings' moves since the take was made, then returns a status and
 // a few concrete findings the app shows on the take page.
 import Anthropic from '@anthropic-ai/sdk';
@@ -61,7 +61,7 @@ export async function checkTake(
       }
     }
     if (response.stop_reason === 'refusal') throw new Error('refused');
-    // A long search can pause the turn; send it back to let Claude finish.
+    // A long search can pause the turn; send it back to let the model finish.
     if (response.stop_reason === 'pause_turn') {
       messages.push({ role: 'assistant', content: response.content });
       continue;

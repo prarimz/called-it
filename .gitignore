@@ -8,6 +8,7 @@ web-build/
 .DS_Store
 ios/
 android/
-!.env.example
 .vercel
 .env*
+!.env.example
+.wrangler/

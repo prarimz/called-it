@@ -1,4 +1,4 @@
-// Abuse protection for paid endpoints. Each take calls Claude (~$0.10-0.15),
+// Abuse protection for paid endpoints. Each take calls the AI model (~$0.10-0.15),
 // and the API is public, so limit bursts and daily totals. On Node (local
 // dev) there are no Cloudflare bindings and every check passes.
 import type { Context } from 'hono';

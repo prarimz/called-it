@@ -2,7 +2,7 @@ import { ASSETS, assetById, searchAssets, toCappedWeights, validateBasket, type 
 import { horizonLabel } from './format';
 
 /**
- * Stand-in for POST /takes until step 2 wires Claude in. Same output shape,
+ * Stand-in for POST /takes for offline demos (EXPO_PUBLIC_USE_MOCK_AI=1). Same output shape,
  * and it goes through the same rules engine the real endpoint will use.
  */
 
