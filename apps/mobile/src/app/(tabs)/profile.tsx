@@ -11,7 +11,7 @@ import { useStore } from '@/state/store';
 import { useAuth } from '@/lib/auth';
 import { gainPct, usd } from '@/lib/format';
 import { takeEarnings } from '@/lib/rewards';
-import { colors, fonts, space, type, oneLine } from '@/lib/theme';
+import { colors, fonts, space, type, oneLine, setThemePref, themePref, type ThemePref } from '@/lib/theme';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useCountUp } from '@/lib/useCountUp';
 
@@ -114,6 +114,11 @@ function Profile() {
       </View>
 
       <Invite />
+
+      <View style={{ gap: space.sm }}>
+        <Text style={type.section}>Appearance</Text>
+        <TextTabs<ThemePref> size={15} options={[{ key: 'system', label: 'System' }, { key: 'light', label: 'Light' }, { key: 'dark', label: 'Dark' }]} value={themePref()} onChange={setThemePref} />
+      </View>
 
       {takes.length > 0 && (
         <View style={{ gap: space.xs }}>

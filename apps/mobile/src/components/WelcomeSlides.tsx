@@ -10,7 +10,7 @@ import { colors, fonts, space } from '@/lib/theme';
  * Slide 1 is the brand; 2–5 show the product in one picture each (the agent one runs live).
  * The user swipes (or taps a dot); nothing auto-advances.
  */
-const INK = colors.white;
+const INK = '#FFFFFF';
 const SUB = 'rgba(255,255,255,0.72)';
 const FAINT = 'rgba(255,255,255,0.56)';
 const UP = '#5CD08B';

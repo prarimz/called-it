@@ -7,7 +7,7 @@ import { StoreProvider } from '@/state/store';
 import { AuthProvider } from '@/lib/auth';
 import '@/lib/webStyles';
 import { PhoneFrame } from '@/components/PhoneFrame';
-import { colors } from '@/lib/theme';
+import { colors, isDark } from '@/lib/theme';
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -25,7 +25,7 @@ export default function RootLayout() {
     <StoreProvider>
       <AuthProvider>
       <PhoneFrame>
-        <StatusBar style="dark" />
+        <StatusBar style={isDark ? 'light' : 'dark'} />
         {/* Swipe back from anywhere on the screen (iOS), not just the edge. */}
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, gestureEnabled: true, fullScreenGestureEnabled: true }}>
           <Stack.Screen name="index" />

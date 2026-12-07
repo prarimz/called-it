@@ -84,7 +84,7 @@ function Mark({ id, size }: { id: string; size: number }) {
   const logo = src && failed !== src ? src : undefined;
   if (logo) {
     return (
-      <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', borderWidth: 1, borderColor: OUTLINE, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', borderWidth: 1, borderColor: OUTLINE, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
         <Image source={{ uri: logo }} onError={() => setFailed(logo)} resizeMode="contain" style={{ width: '72%', height: '72%' }} accessible={false} accessibilityIgnoresInvertColors />
       </View>
     );
@@ -129,16 +129,16 @@ function Mark({ id, size }: { id: string; size: number }) {
     const g = full ? size : size * 0.56;
     return (
       <View style={box}>
-        <Svg width={g} height={g} viewBox="0 0 24 24"><Path d={BRAND_PATHS[look.brand]} fill={look.fg ?? colors.white} /></Svg>
+        <Svg width={g} height={g} viewBox="0 0 24 24"><Path d={BRAND_PATHS[look.brand]} fill={look.fg ?? '#FFFFFF'} /></Svg>
       </View>
     );
   }
   if (look.kind === 'icon') {
-    return <View style={box}><Icon name={look.icon} size={size * 0.5} color={colors.white} /></View>;
+    return <View style={box}><Icon name={look.icon} size={size * 0.5} color="#FFFFFF" /></View>;
   }
   return (
     <View style={box}>
-      <Text style={{ color: colors.white, fontFamily: fonts.heading, fontSize: Math.round(size * 0.46), lineHeight: Math.round(size * 0.56), includeFontPadding: false }} numberOfLines={1}>{look.text}</Text>
+      <Text style={{ color: '#FFFFFF', fontFamily: fonts.heading, fontSize: Math.round(size * 0.46), lineHeight: Math.round(size * 0.56), includeFontPadding: false }} numberOfLines={1}>{look.text}</Text>
     </View>
   );
 }

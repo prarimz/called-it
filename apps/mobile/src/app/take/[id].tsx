@@ -11,6 +11,7 @@ import { WhatIf } from '@/components/WhatIf';
 import { CallChart } from '@/components/CallChart';
 import { guardrailSummary } from '@/components/Guardrails';
 import { TakeUpdates } from '@/components/TakeUpdates';
+import { Comments } from '@/components/Comments';
 import { AskAgent } from '@/components/AskAgent';
 import { groupThemes, takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
@@ -294,6 +295,8 @@ export default function TakeDetail() {
 
         {/* Only the maker posts updates, and only on their own live call (not a copy). */}
         <TakeUpdates take={take} canPost={Boolean(mine && live && !take.copiedFromId)} onPost={(text) => addTakeUpdate(take.id, text)} />
+
+        <Comments take={take} />
 
         {!desktop && holdsSection}
 

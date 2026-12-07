@@ -159,8 +159,9 @@ export function ModalHeader({ title, onClose, closeSide = 'left' }: { title: str
 /** `light` and `glass` are for dark screens (welcome): solid white, and see-through white. */
 type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'ghost' | 'light' | 'glass';
 export function Button({ label, onPress, variant = 'primary', icon, disabled, style, hitSlop, accessibilityLabel, accessibilityHint }: { label: string; onPress?: () => void; variant?: ButtonVariant; icon?: IconName | ReactNode; disabled?: boolean; style?: StyleProp<ViewStyle>; hitSlop?: number | { top?: number; bottom?: number; left?: number; right?: number }; accessibilityLabel?: string; accessibilityHint?: string }) {
-  const bg = { primary: colors.ink, ink: colors.ink, secondary: undefined, ghost: 'transparent', light: colors.white, glass: 'rgba(255,255,255,0.10)' }[variant];
-  const fg = disabled ? colors.muted : variant === 'primary' || variant === 'ink' || variant === 'glass' ? colors.white : colors.ink;
+  const bg = { primary: colors.ink, ink: colors.ink, secondary: undefined, ghost: 'transparent', light: '#FFFFFF', glass: 'rgba(255,255,255,0.10)' }[variant];
+  // light/glass live on the always-dark welcome screens, so they use fixed colours.
+  const fg = disabled ? colors.muted : variant === 'light' ? '#0E0E10' : variant === 'glass' ? '#FFFFFF' : variant === 'primary' || variant === 'ink' ? colors.white : colors.ink;
   return (
     <Pressable
       onPress={onPress}

@@ -1,6 +1,6 @@
-import { Platform, type TextStyle } from 'react-native';
+import { Appearance, Platform, type TextStyle } from 'react-native';
 
-export const colors = {
+const LIGHT = {
   bg: '#F5F5F0',
   ink: '#0E0E10',
   /** Foresia deep teal: links, toggles, selection, tags. Main buttons are ink, not accent. */
@@ -23,8 +23,71 @@ export const colors = {
   muted: '#636368',
   /** Non-text only (icons, strokes, dots) or text >= 24px. Small text uses muted. */
   faint: '#8A8A8E',
+  /** The colour that sits on `ink` (button text, knobs). White in light mode, near-black in dark. */
   white: '#FFFFFF',
-} as const;
+};
+
+const DARK: typeof LIGHT = {
+  bg: '#0F1011',
+  ink: '#F2F2EE',
+  accent: '#3CC4AF',
+  accentSoft: '#12302C',
+  brand: '#1AAA96',
+  brandBright: '#1AAA96',
+  gain: '#4CC38A',
+  gainSoft: '#12291D',
+  loss: '#F2685E',
+  lossSoft: '#36191A',
+  warn: '#E0A84A',
+  warnSoft: '#33280F',
+  card: '#17181A',
+  line: '#26282A',
+  lineStrong: '#45474A',
+  fill: '#202224',
+  muted: '#A3A3A8',
+  faint: '#76767C',
+  white: '#0E0E10',
+};
+
+// Light, dark, or follow the system. Chosen once when the app loads (styles are built
+// at import time); changing it in Profile reloads the page on web.
+export type ThemePref = 'system' | 'light' | 'dark';
+const THEME_KEY = 'foresia.theme';
+
+export function themePref(): ThemePref {
+  try {
+    const v = typeof localStorage !== 'undefined' ? localStorage.getItem(THEME_KEY) : null;
+    return v === 'light' || v === 'dark' ? v : 'system';
+  } catch {
+    return 'system';
+  }
+}
+
+export function setThemePref(p: ThemePref) {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(THEME_KEY, p);
+  } catch {
+    // ignore
+  }
+  if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.reload();
+}
+
+function resolveScheme(): 'light' | 'dark' {
+  const pref = themePref();
+  if (pref !== 'system') return pref;
+  if (Platform.OS === 'web') {
+    try {
+      return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  }
+  return Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
+}
+
+export const scheme = resolveScheme();
+export const isDark = scheme === 'dark';
+export const colors = isDark ? DARK : LIGHT;
 
 // Inter everywhere, like Polymarket; Space Grotesk only for the Foresia
 // wordmark so it matches the logo files (loaded in app/_layout.tsx).

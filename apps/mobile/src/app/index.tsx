@@ -14,7 +14,7 @@ import { captureRef } from '@/lib/referrals';
 import { colors, fonts, space } from '@/lib/theme';
 
 // Text on the dark welcome background (see mockups/foresia/welcome_bg.py).
-const ON_DARK = { ink: colors.white, sub: 'rgba(255,255,255,0.72)', faint: 'rgba(255,255,255,0.56)', error: '#FF8A7A' } as const;
+const ON_DARK = { ink: '#FFFFFF', sub: 'rgba(255,255,255,0.72)', faint: 'rgba(255,255,255,0.56)', error: '#FF8A7A' } as const;
 
 export default function Welcome() {
   const { user, signIn } = useStore();

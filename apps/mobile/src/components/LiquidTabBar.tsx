@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
-import { colors, fonts, oneLine } from '@/lib/theme';
+import { colors, fonts, isDark, oneLine } from '@/lib/theme';
 import { Sheen, glassStyle, useReduceTransparency } from './Glass';
 
 export interface TabItem {
@@ -119,7 +119,7 @@ export function LiquidTabBar({ tabs, active, onPress, action }: { tabs: TabItem[
 // The lens: a drop of tinted glass sitting on the bar.
 const lensGlass = {
   backgroundColor: 'rgba(11,115,102,0.12)', // colors.accent at 12%, so the glass shows through
-  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.85), inset 0 -1px 2px rgba(8,60,56,0.08), 0 1px 3px rgba(8,60,56,0.08)',
+  boxShadow: isDark ? 'inset 0 1px 1px rgba(255,255,255,0.08)' : 'inset 0 1px 1px rgba(255,255,255,0.85), inset 0 -1px 2px rgba(8,60,56,0.08), 0 1px 3px rgba(8,60,56,0.08)',
 } as ViewStyle;
 
 const s = StyleSheet.create({

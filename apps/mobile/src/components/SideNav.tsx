@@ -134,7 +134,7 @@ const s = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: space.md, height: 44, paddingHorizontal: space.md, borderRadius: 12 },
   itemCollapsed: { justifyContent: 'center', paddingHorizontal: 0 },
   itemOn: { backgroundColor: colors.fill },
-  itemHover: { backgroundColor: 'rgba(14,14,16,0.04)' },
+  itemHover: { backgroundColor: colors.fill },
   label: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.muted },
   labelOn: { fontFamily: fonts.bodySemi, color: colors.ink },
   dot: { position: 'absolute', top: -1, right: -3, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.brandBright, borderWidth: 1.5, borderColor: colors.white },

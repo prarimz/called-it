@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { colors } from '@/lib/theme';
+import { colors, isDark } from '@/lib/theme';
 
 /**
  * Liquid Glass, Foresia's take: the controls layer (tab bar, top-bar buttons,
@@ -32,6 +32,16 @@ export function glassStyle(kind: 'bar' | 'thin' = 'bar', solid = false): ViewSty
     return { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line };
   }
   const blur = kind === 'bar' ? 'blur(24px) saturate(180%)' : 'blur(14px) saturate(170%)';
+  if (isDark) {
+    // Dark glass: a smoky tint, a faint light rim, deeper shadow.
+    return {
+      backgroundColor: WEB ? (kind === 'bar' ? 'rgba(28,30,32,0.62)' : 'rgba(34,36,38,0.7)') : 'rgba(28,30,32,0.92)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.08)',
+      boxShadow: kind === 'bar' ? '0 12px 32px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06)' : '0 4px 14px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06)',
+      ...(WEB ? ({ backdropFilter: blur, WebkitBackdropFilter: blur } as ViewStyle) : null),
+    } as ViewStyle;
+  }
   return {
     backgroundColor: WEB ? (kind === 'bar' ? 'rgba(255,255,255,0.52)' : 'rgba(255,255,255,0.6)') : 'rgba(255,255,255,0.88)',
     borderWidth: 1,
@@ -62,8 +72,8 @@ export function Sheen() {
       <Svg width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.55" />
-            <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0.08" />
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={isDark ? 0.06 : 0.55} />
+            <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity={isDark ? 0.01 : 0.08} />
             <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
           </LinearGradient>
         </Defs>

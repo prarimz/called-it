@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { registerAssets, TAKE_UPDATE_MAX, type AutopilotSettings, type Holding, type Horizon, type Risk, type Take, type TakePortfolio } from '@called-it/shared';
 import { DEFAULT_AUTOPILOT, TRENDING, RESOLVED, walk } from '@/lib/mockData';
 import { mockGenerate } from '@/lib/mockAi';
@@ -156,6 +156,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setFollowing((f) => ({ ...f, [handle]: { autoCopyUsd: usd } }));
   }, []);
   const clearNotice = useCallback(() => setNotice(null), []);
+
+  // Practice cash is kept per account in this browser, so a reload doesn't wipe it
+  // (or the invite bonuses credited to it). Native keeps it for the session only.
+  const cashKey = user ? `foresia.cash.${user.privyId ?? user.handle}` : null;
+  const cashLoaded = useRef<string | null>(null);
+  useEffect(() => {
+    cashLoaded.current = null;
+    if (!cashKey) return;
+    try {
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(cashKey) : null;
+      if (saved !== null && Number.isFinite(Number(saved))) setCash(Number(saved));
+    } catch {
+      // Storage blocked: start from what we have.
+    }
+    cashLoaded.current = cashKey;
+  }, [cashKey]);
+  useEffect(() => {
+    if (!cashKey || cashLoaded.current !== cashKey) return;
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(cashKey, String(Math.round(cash * 100) / 100));
+    } catch {
+      // ignore
+    }
+  }, [cash, cashKey]);
 
   const signIn = useCallback((method: SignInMethod, profile?: Profile) => {
     setUser((u) => ({ name: 'Alex', handle: 'alex', ...u, method, ...profile }));
