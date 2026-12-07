@@ -13,9 +13,10 @@ import { usd } from '@/lib/format';
 import { useDesktop } from '@/lib/layout';
 import { TwoColumn } from '@/components/SidePanel';
 import { colors, fonts, space, type, oneLine } from '@/lib/theme';
+import { useRequireSignIn } from '@/lib/requireSignIn';
 
 /** A maker's public page: track record, what they've earned, their takes. */
-export default function Maker() {
+function MakerScreen() {
   const { handle } = useLocalSearchParams<{ handle: string }>();
   const desktop = useDesktop();
   const { trending, resolved, following, toggleFollow, setAutoCopy, copyTake, resetDraft, updateDraft } = useStore();
@@ -178,3 +179,9 @@ const s = StyleSheet.create({
   knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
   stats: { flexDirection: 'row', gap: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
 });
+
+// Phones sign in first; desktop guests can browse.
+export default function Maker() {
+  const gate = useRequireSignIn({ desktopGuests: true });
+  return gate ?? <MakerScreen />;
+}

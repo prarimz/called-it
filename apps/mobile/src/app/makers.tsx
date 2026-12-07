@@ -7,6 +7,7 @@ import { useStore } from '@/state/store';
 import { useDesktop } from '@/lib/layout';
 import { myStanding, season, seasonBoard, type SeasonKey } from '@/lib/seasons';
 import { space, type } from '@/lib/theme';
+import { useRequireSignIn } from '@/lib/requireSignIn';
 
 const SEASONS: { key: SeasonKey; label: string }[] = [
   { key: 'this', label: 'This season' },
@@ -15,7 +16,7 @@ const SEASONS: { key: SeasonKey; label: string }[] = [
 ];
 
 /** Top callers: a monthly leaderboard of the people making calls. */
-export default function TopCallers() {
+function TopCallersScreen() {
   const { trending, following, toggleFollow, user, takes, resetDraft } = useStore();
   const desktop = useDesktop();
   const [key, setKey] = useState<SeasonKey>('this');
@@ -46,4 +47,10 @@ export default function TopCallers() {
       </View>
     </Screen>
   );
+}
+
+// Phones sign in first; desktop guests can browse.
+export default function TopCallers() {
+  const gate = useRequireSignIn({ desktopGuests: true });
+  return gate ?? <TopCallersScreen />;
 }

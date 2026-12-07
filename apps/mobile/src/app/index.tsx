@@ -11,7 +11,7 @@ import { useDesktop } from '@/lib/layout';
 import { useStore, type SignInMethod } from '@/state/store';
 import { useAuth } from '@/lib/auth';
 import { captureRef } from '@/lib/referrals';
-import { goToLanding, landingPath } from '@/lib/landing';
+import { goToLanding, holdNext, landingPath, safeNext, takeHeldNext } from '@/lib/landing';
 import { colors, fonts, space } from '@/lib/theme';
 
 // Text on the dark welcome background (see mockups/foresia/welcome_bg.py).
@@ -24,7 +24,9 @@ export default function Welcome() {
   const desktop = useDesktop();
   const path = usePathname();
   // Invite links land here as /?ref=<handle>; keep it until after sign-in.
-  const { ref } = useLocalSearchParams<{ ref?: string }>();
+  const { ref, next } = useLocalSearchParams<{ ref?: string; next?: string }>();
+  // Where a signed-out visitor was headed (see useRequireSignIn); ignored unless it's an in-app path.
+  const goingTo = safeNext(next);
   useEffect(() => captureRef(ref), [ref]);
   // Signed in (any method, including a Google redirect back here): once their calls have
   // loaded, new users go straight to New call and returning users to Home.
@@ -32,8 +34,10 @@ export default function Welcome() {
   useEffect(() => {
     if (!user || !takesLoaded || landed.current) return;
     landed.current = true;
-    goToLanding(landingPath(takes.length > 0));
-  }, [user, takesLoaded, takes.length]);
+    // Google comes back without our query string if Privy drops it, so fall back to the held one.
+    const held = takeHeldNext();
+    goToLanding(landingPath(takes.length > 0, goingTo ?? held));
+  }, [user, takesLoaded, takes.length, goingTo]);
   if (user) return <View style={s.bg} />;
   // Desktop opens straight into the app; signing in happens at /join when it's needed.
   if (desktop && path !== '/join') return <Redirect href="/discover" />;
@@ -41,8 +45,11 @@ export default function Welcome() {
   const go = (m: SignInMethod) => {
     // Web: real accounts through Privy. Native: the mock until Privy's Expo SDK is set up.
     if (auth.real) {
-      if (m === 'email') router.push('/sign-in');
-      else auth.oauth(m).catch(() => {});
+      if (m === 'email') router.push(goingTo ? `/sign-in?next=${encodeURIComponent(goingTo)}` : '/sign-in');
+      else {
+        holdNext(goingTo);
+        auth.oauth(m).catch(() => {});
+      }
       return;
     }
     signIn(m);

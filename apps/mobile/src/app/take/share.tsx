@@ -10,12 +10,13 @@ import { takeTitle } from '@/lib/themes';
 import { isSignedInSync, saveTake, uploadCardImage } from '@/lib/sync';
 import { renderCardPng, saveCardImage } from '@/lib/cardImage';
 import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
+import { useRequireSignIn } from '@/lib/requireSignIn';
 
 const SITE = 'https://called-it.starboydotsolutions.workers.dev';
 const pressedScale = { transform: [{ scale: 0.96 }] };
 
 /** Share a call: a designed card, a link, and one tap to post it. */
-export default function ShareTake() {
+function ShareTakeScreen() {
   const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
   const { takes, trending, resolved } = useStore();
   const take = useMemo(() => [...takes, ...trending, ...resolved].find((t) => t.id === id), [takes, trending, resolved, id]);
@@ -149,3 +150,9 @@ const s = StyleSheet.create({
   tertiaryText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.muted },
   dotSep: { color: colors.faint, fontSize: 14 },
 });
+
+// Shares your own calls: sign in first.
+export default function ShareTake() {
+  const gate = useRequireSignIn();
+  return gate ?? <ShareTakeScreen />;
+}

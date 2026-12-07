@@ -7,6 +7,7 @@ import { AssetLogo } from '@/components/AssetLogo';
 import { useStore } from '@/state/store';
 import { fetchMarkets, seedText, useMarkets, usePredictions } from '@/lib/markets';
 import { colors, fonts, space, type, oneLine, row as rowH } from '@/lib/theme';
+import { useRequireSignIn } from '@/lib/requireSignIn';
 
 type Filter = 'all' | 'stocks' | 'etfs' | 'crypto' | 'predictions';
 const FILTERS: { key: Filter; label: string }[] = [
@@ -33,7 +34,7 @@ const price = (p: number) =>
 // When live markets can't load, the built-in list still shows what a call can hold.
 const OFFLINE = ASSETS.filter((a) => a.class !== 'Prediction');
 
-export default function Markets() {
+function MarketsScreen() {
   const loaded = useMarkets();
   const [retried, setRetried] = useState<Asset[] | null>(null);
   const [retrying, setRetrying] = useState(false);
@@ -174,3 +175,9 @@ const s = StyleSheet.create({
   boneLogo: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.line },
   foot: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted },
 });
+
+// Phones sign in first; desktop guests can browse.
+export default function Markets() {
+  const gate = useRequireSignIn({ desktopGuests: true });
+  return gate ?? <MarketsScreen />;
+}

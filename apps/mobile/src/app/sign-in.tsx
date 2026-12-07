@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +22,7 @@ const D = { ink: '#FFFFFF', sub: 'rgba(255,255,255,0.72)', faint: 'rgba(255,255,
 export default function SignIn() {
   const auth = useAuth();
   const { user, takes, takesLoaded } = useStore();
+  const { next } = useLocalSearchParams<{ next?: string }>();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'email' | 'code'>('email');
@@ -35,8 +36,8 @@ export default function SignIn() {
   useEffect(() => {
     if (!user || !takesLoaded || landed.current) return;
     landed.current = true;
-    goToLanding(landingPath(takes.length > 0));
-  }, [user, takesLoaded, takes.length]);
+    goToLanding(landingPath(takes.length > 0, next));
+  }, [user, takesLoaded, takes.length, next]);
 
   const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());
 
