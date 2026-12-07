@@ -132,7 +132,7 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen tabBar>
+      <Screen tabBar gap={space.xxl + 4}>
         {/* Who and when. */}
         <View style={s.top}>
           <View style={{ flex: 1 }}>
@@ -188,7 +188,8 @@ export default function Home() {
 
         {/* What needs you. */}
         {ask && askTake && (
-          <Group style={{ padding: space.lg, flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
+          <Group style={{ padding: space.lg, flexDirection: 'row', gap: space.md, alignItems: 'flex-start', borderColor: colors.accentEdge }}>
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.accentSoft }]} />
             <View style={s.badge}><BrandMark size={16} color={colors.accent} /></View>
             <View style={{ flex: 1 }}>
               <Text style={type.h3}>The agent wants to move {ask.movePct.toFixed(0)}%</Text>
@@ -302,8 +303,8 @@ export default function Home() {
 }
 
 const s = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: -space.xs },
-  cents: { fontSize: 26, color: colors.faint, letterSpacing: -0.4 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: -space.md },
+  cents: { fontSize: 28, color: colors.faint, letterSpacing: -0.4 },
   change: { fontFamily: fonts.bodySemi, fontSize: 13, lineHeight: 18, marginTop: 2, fontVariant: ['tabular-nums'] },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: space.md },
   link: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.accent },

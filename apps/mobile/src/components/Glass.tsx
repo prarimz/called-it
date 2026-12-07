@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { colors } from '@/lib/theme';
+import { colors, PALETTES } from '@/lib/theme';
+import { useThemeMode } from '@/lib/themeMode';
 
 /**
  * Liquid Glass, Foresia's take: the controls layer (tab bar, top-bar buttons,
@@ -57,21 +58,32 @@ export function Sheen() {
  * screen opens lit from above. Static and low-contrast; text stays easy to read.
  */
 export function Backdrop() {
+  const [, theme] = useThemeMode();
+  const pal = PALETTES[theme];
+  if (Platform.OS === 'web') {
+    return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, backgroundImage: colors.auroraWeb } as object]} />;
+  }
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]}>
-      <Svg width="100%" height={420} style={{ position: 'absolute', top: 0, left: 0 }}>
+      <Svg width="100%" height={720} style={{ position: 'absolute', top: 0, left: 0 }}>
         <Defs>
-          <RadialGradient id="aur1" cx="10%" cy="-10%" rx="110%" ry="85%" fx="10%" fy="-10%">
-            <Stop offset="0" stopColor={colors.aurora1} stopOpacity="0.55" />
-            <Stop offset="1" stopColor={colors.aurora1} stopOpacity="0" />
+          <RadialGradient id="aur1" cx="10%" cy="-6%" rx="110%" ry="50%" fx="10%" fy="-6%">
+            <Stop offset="0" stopColor={pal.aurora1} stopOpacity="0.55" />
+            <Stop offset="1" stopColor={pal.aurora1} stopOpacity="0" />
           </RadialGradient>
-          <RadialGradient id="aur2" cx="100%" cy="0%" rx="80%" ry="70%" fx="100%" fy="0%">
-            <Stop offset="0" stopColor={colors.aurora2} stopOpacity="0.35" />
-            <Stop offset="1" stopColor={colors.aurora2} stopOpacity="0" />
+          <RadialGradient id="aur2" cx="100%" cy="0%" rx="80%" ry="40%" fx="100%" fy="0%">
+            <Stop offset="0" stopColor={pal.aurora2} stopOpacity="0.35" />
+            <Stop offset="1" stopColor={pal.aurora2} stopOpacity="0" />
+          </RadialGradient>
+          <RadialGradient id="aur3" cx="100%" cy="62%" rx="70%" ry="32%" fx="100%" fy="62%">
+            <Stop offset="0" stopColor={pal.aurora1} stopOpacity="0.22" />
+            <Stop offset="1" stopColor={pal.aurora1} stopOpacity="0" />
           </RadialGradient>
         </Defs>
-        <Rect x="0" y="0" width="100%" height="420" fill="url(#aur1)" />
-        <Rect x="0" y="0" width="100%" height="420" fill="url(#aur2)" />
+        
+        <Rect x="0" y="0" width="100%" height="720" fill="url(#aur1)" />
+        <Rect x="0" y="0" width="100%" height="720" fill="url(#aur2)" />
+        <Rect x="0" y="0" width="100%" height="720" fill="url(#aur3)" />
       </Svg>
     </View>
   );

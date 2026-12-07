@@ -35,7 +35,7 @@ function Knob({ on }: { on: boolean }) {
   return <Animated.View style={[s.knob, { transform: [{ translateX: x }] }]} />;
 }
 
-export function Screen({ children, footer, scroll = true, padTop = true, tabBar = false, wide = false }: { children: ReactNode; footer?: ReactNode; scroll?: boolean; padTop?: boolean; tabBar?: boolean; /** Wider content column on desktop (Explore's grid). */ wide?: boolean }) {
+export function Screen({ children, footer, scroll = true, padTop = true, tabBar = false, wide = false, gap = space.xl }: { children: ReactNode; footer?: ReactNode; scroll?: boolean; padTop?: boolean; tabBar?: boolean; /** Wider content column on desktop (Explore's grid). */ wide?: boolean; /** Space between sections. */ gap?: number }) {
   const insets = useSafeAreaInsets();
   const desktop = useDesktop();
   // On big screens the content sits in a centered column; the tab bar is a sidebar there.
@@ -44,7 +44,7 @@ export function Screen({ children, footer, scroll = true, padTop = true, tabBar 
   // The footer floats over the content (so it scrolls behind the glass); pad by its height.
   const [footerH, setFooterH] = useState(0);
   const body = (
-    <View style={[column, { paddingTop: padTop ? insets.top + (desktop ? space.xxl : space.md) : 0, paddingHorizontal: space.xl, paddingBottom: space.xxl + (tabBar ? TAB_BAR_SPACE + insets.bottom : 0) + (footer ? footerH : 0), gap: space.xl }]}>
+    <View style={[column, { paddingTop: padTop ? insets.top + (desktop ? space.xxl : space.md) : 0, paddingHorizontal: space.xl, paddingBottom: space.xxl + (tabBar ? TAB_BAR_SPACE + insets.bottom : 0) + (footer ? footerH : 0), gap }]}>
       {children}
     </View>
   );
@@ -351,7 +351,7 @@ const s = StyleSheet.create({
   segmentItem: { flex: 1, minHeight: 48, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill, paddingVertical: 8 },
   segmentOn: { backgroundColor: colors.accentSoft },
   empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: colors.edge, gap: space.md, boxShadow: colors.shadowCard },
+  card: { backgroundColor: Platform.OS === 'web' ? colors.cardGlass : colors.card, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: colors.edge, gap: space.md, boxShadow: colors.shadowCard, ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px) saturate(140%)', WebkitBackdropFilter: 'blur(18px) saturate(140%)' } as object) : null) },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 52 },
   toggleIcon: { width: 22, alignItems: 'center', justifyContent: 'center' },
   track: { width: 48, height: 28, borderRadius: 14, backgroundColor: colors.lineStrong, padding: 3 },

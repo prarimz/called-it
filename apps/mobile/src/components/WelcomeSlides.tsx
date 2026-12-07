@@ -3,7 +3,8 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, ScrollView, S
 import Svg, { Circle, Defs, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { AssetLogo, LogoStack } from './AssetLogo';
 import { BrandMark } from './Brand';
-import { colors, fonts, space, type } from '@/lib/theme';
+import { colors, fonts, PALETTES, space, type } from '@/lib/theme';
+import { useThemeMode } from '@/lib/themeMode';
 
 /**
  * The welcome screen's swipeable intro. Each slide is a small, moving piece of
@@ -39,10 +40,7 @@ function useLoop(run: boolean, ms: number, ease = Easing.linear) {
 function useEnter(run: boolean, delay = 0, ms = 500) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (!run) {
-      v.setValue(0);
-      return;
-    }
+    if (!run) return; // once in, content stays put when you swipe away
     const a = Animated.timing(v, { toValue: 1, duration: ms, delay, easing: Easing.bezier(0.23, 1, 0.32, 1), useNativeDriver: ND });
     a.start();
     return () => a.stop();
@@ -52,12 +50,14 @@ function useEnter(run: boolean, delay = 0, ms = 500) {
 
 /** The panel's light: one corner glows. */
 function Glow({ w, h, at = 'bottom' }: { w: number; h: number; at?: 'bottom' | 'center' }) {
+  const [, theme] = useThemeMode();
+  const pal = PALETTES[theme];
   return (
     <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
       <Defs>
         <RadialGradient id={`g${at}`} cx={at === 'center' ? '50%' : '15%'} cy={at === 'center' ? '42%' : '100%'} rx={at === 'center' ? '75%' : '120%'} ry={at === 'center' ? '55%' : '95%'} fx={at === 'center' ? '50%' : '15%'} fy={at === 'center' ? '42%' : '100%'}>
-          <Stop offset="0" stopColor={colors.artGlow} stopOpacity="1" />
-          <Stop offset="1" stopColor={colors.art} stopOpacity="1" />
+          <Stop offset="0" stopColor={pal.artGlow} stopOpacity="1" />
+          <Stop offset="1" stopColor={pal.art} stopOpacity="1" />
         </RadialGradient>
       </Defs>
       <Rect x="0" y="0" width={w} height={h} fill={`url(#g${at})`} />
@@ -102,13 +102,14 @@ function StreamCard({ c, w }: { c: (typeof STREAM)[number]; w: number }) {
 }
 
 function StreamArt({ w, h, active, still }: { w: number; h: number; active: boolean; still: boolean }) {
+  const [, theme] = useThemeMode();
+  const art = PALETTES[theme].art;
   const colW = (w - 36) / 2 - 4;
   const cardH = 134; // card + gap, close enough for a seamless loop
   const loopH = STREAM.length * cardH;
-  const t = useLoop(active && !still, 26000);
+  const t = useLoop(!still, 40000);
   const up = t.interpolate({ inputRange: [0, 1], outputRange: [0, -loopH] });
   const down = t.interpolate({ inputRange: [0, 1], outputRange: [-loopH, 0] });
-  const halo = useLoop(active && !still, 4000, Easing.inOut(Easing.sin));
   const col = (list: typeof STREAM, y: Animated.AnimatedInterpolation<number>, offset: number) => (
     <Animated.View style={{ gap: 12, transform: [{ translateY: still ? -offset : y }] }}>
       {[...list, ...list].map((c, i) => <StreamCard key={i} c={c} w={colW} />)}
@@ -127,22 +128,22 @@ function StreamArt({ w, h, active, still }: { w: number; h: number; active: bool
       <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>
           <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.art} stopOpacity="1" />
-            <Stop offset="0.3" stopColor={colors.art} stopOpacity="0" />
-            <Stop offset="0.62" stopColor={colors.art} stopOpacity="0" />
-            <Stop offset="1" stopColor={colors.art} stopOpacity="1" />
+            <Stop offset="0" stopColor={art} stopOpacity="1" />
+            <Stop offset="0.3" stopColor={art} stopOpacity="0" />
+            <Stop offset="0.62" stopColor={art} stopOpacity="0" />
+            <Stop offset="1" stopColor={art} stopOpacity="1" />
           </LinearGradient>
           <RadialGradient id="spot" cx="50%" cy="50%" rx="50%" ry="50%">
-            <Stop offset="0" stopColor={colors.art} stopOpacity="0.95" />
-            <Stop offset="1" stopColor={colors.art} stopOpacity="0" />
+            <Stop offset="0" stopColor={art} stopOpacity="0.95" />
+            <Stop offset="1" stopColor={art} stopOpacity="0" />
           </RadialGradient>
         </Defs>
         <Rect x="0" y="0" width={w} height={h} fill="url(#fade)" />
         <Rect x={w / 2 - 150} y={h * 0.5 - 150} width={300} height={300} fill="url(#spot)" />
       </Svg>
-      <Animated.View style={[s.center, { top: h * 0.5 - 61, opacity: halo.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.85, 1] }), transform: [{ scale: halo.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.03, 1] }) }] }]}>
+      <View style={[s.center, { top: h * 0.5 - 61 }]}>
         <MarkTile size={58} />
-      </Animated.View>
+      </View>
     </>
   );
 }
@@ -151,16 +152,9 @@ function StreamArt({ w, h, active, still }: { w: number; h: number; active: bool
 const CALL = 'AI needs so much power that nuclear makes a comeback.';
 
 function CallArt({ w, h, active, still }: { w: number; h: number; active: boolean; still: boolean }) {
-  const [n, setN] = useState(still ? CALL.length : 0);
-  useEffect(() => {
-    if (still) return setN(CALL.length);
-    if (!active) return setN(0);
-    const t = setInterval(() => setN((x) => (x >= CALL.length ? x : x + 1)), 38);
-    return () => clearInterval(t);
-  }, [active, still]);
-  const done = n >= CALL.length;
-  const picks = useEnter(done && active, 250, 600);
-  const blink = useLoop(active && !still, 1000);
+  const quote = useEnter(active || still, still ? 0 : 120, 700);
+  const picks = useEnter(active || still, still ? 0 : 900, 600);
+  const rise = (v: Animated.Value, by = 10) => ({ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [by, 0] }) }] });
   return (
     <>
       <Glow w={w} h={h} />
@@ -172,13 +166,12 @@ function CallArt({ w, h, active, still }: { w: number; h: number; active: boolea
         })}
       </Svg>
       <View style={{ position: 'absolute', left: 24, right: 24, top: h * 0.2 }}>
-        <Text style={[type.label, { color: colors.muted }]}>You call it</Text>
-        <Text style={s.quote}>
-          “{CALL.slice(0, n)}
-          {done ? '”' : <Animated.Text style={{ color: colors.accent, opacity: blink.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [1, 1, 0, 0] }) }}>|</Animated.Text>}
-        </Text>
-        <Animated.View style={{ marginTop: space.xl, gap: space.sm, opacity: picks, transform: [{ translateY: picks.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
-          <Text style={[type.meta]}>Foresia picks</Text>
+        <Animated.View style={rise(quote, 14)}>
+          <Text style={[type.label, { color: colors.muted }]}>You call it</Text>
+          <Text style={s.quote}>“{CALL}”</Text>
+        </Animated.View>
+        <Animated.View style={[{ marginTop: space.xl, gap: space.sm }, rise(picks)]}>
+          <Text style={type.meta}>Foresia picks</Text>
           <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
             {[['ccj', 'Cameco'], ['vst', 'Vistra'], ['gold', 'Gold']].map(([id, name]) => (
               <View key={id} style={s.pick}><AssetLogo id={id} size={20} /><Text style={s.pickText}>{name}</Text></View>
@@ -193,16 +186,6 @@ function CallArt({ w, h, active, still }: { w: number; h: number; active: boolea
 // ---------- 3 · Your portfolio, as a ring ----------
 const HOLD: [string, string, number][] = [['ccj', 'Cameco', 35], ['vst', 'Vistra', 25], ['gold', 'Gold', 20], ['spy', 'S&P 500', 12], ['btc', 'Bitcoin', 8]];
 
-function Arc({ d, c, run, delay }: { d: string; c: string; run: boolean; delay: number }) {
-  const v = useEnter(run, delay, 450);
-  const [o, setO] = useState(run ? 0 : 1);
-  useEffect(() => {
-    const id = v.addListener(({ value }) => setO(value));
-    return () => v.removeListener(id);
-  }, [v]);
-  return <Path d={d} stroke={c} strokeWidth={14} strokeLinecap="round" fill="none" opacity={run ? o : 1} />;
-}
-
 function PortfolioArt({ w, h, active, still }: { w: number; h: number; active: boolean; still: boolean }) {
   const cx = w / 2, cy = h * 0.47, r = Math.min(w, h) * 0.32;
   const tones = [colors.accent, '#2F9A80', '#8FD9C1', '#1C5E50', '#3FB596'];
@@ -215,14 +198,16 @@ function PortfolioArt({ w, h, active, still }: { w: number; h: number; active: b
     const mid = ((a0 + a1) / 2) * (Math.PI / 180), lr = r + 36;
     return { id, name, wt, i, c: tones[i], d: `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${sweep > 180 ? 1 : 0} 1 ${x1.toFixed(1)},${y1.toFixed(1)}`, lx: cx + lr * Math.cos(mid), ly: cy + lr * Math.sin(mid) };
   });
-  const labels = useEnter(active || still, still ? 0 : 900, 500);
+  const ring = useEnter(active || still, still ? 0 : 100, 900);
+  const labels = useEnter(active || still, still ? 0 : 650, 500);
   return (
     <>
       <Glow w={w} h={h} at="center" />
-      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
-        <Circle cx={cx} cy={cy} r={r} fill="none" stroke={colors.lineStrong} strokeWidth={14} opacity={0.35} />
-        {arcs.map((a) => <Arc key={a.id} d={a.d} c={a.c} run={active && !still} delay={a.i * 160} />)}
-      </Svg>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: ring, transform: [{ rotate: ring.interpolate({ inputRange: [0, 1], outputRange: ['-40deg', '0deg'] }) }, { scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
+        <Svg width={w} height={h}>
+          {arcs.map((a) => <Path key={a.id} d={a.d} stroke={a.c} strokeWidth={14} strokeLinecap="round" fill="none" />)}
+        </Svg>
+      </Animated.View>
       <View style={[s.center, { top: cy - 34 }]}>
         <Text style={s.ringBig}>5</Text>
         <Text style={type.meta}>holdings</Text>
@@ -270,19 +255,16 @@ function AgentArt({ w, h, active, still }: { w: number; h: number; active: boole
 
 // ---------- 5 · You called it ----------
 function CalledArt({ w, h, active, still }: { w: number; h: number; active: boolean; still: boolean }) {
-  const card = useEnter(active || still, still ? 0 : 100, 600);
-  const coins = [useLoop(active && !still, 3200), useLoop(active && !still, 4100), useLoop(active && !still, 3700)];
-  const coin = (v: Animated.Value, left: number, y: number, text: string) => (
-    <Animated.View style={[s.coin, { left, top: y, opacity: still ? 0 : v.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -46] }) }] }]}>
-      <Text style={s.coinText}>{text}</Text>
-    </Animated.View>
-  );
+  const card = useEnter(active || still, still ? 0 : 100, 650);
+  const backers = useEnter(active || still, still ? 0 : 650, 500);
+  const earned = useEnter(active || still, still ? 0 : 1050, 500);
   const cw = Math.min(w - 48, 300);
   const top = Math.max(24, h / 2 - 150);
+  const rise = (v: Animated.Value) => ({ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] });
   return (
     <>
       <Glow w={w} h={h} at="center" />
-      <Animated.View style={[s.called, { width: cw, left: (w - cw) / 2, top, opacity: card, transform: [{ scale: card.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }]}>
+      <Animated.View style={[s.called, { width: cw, left: (w - cw) / 2, top, opacity: card, transform: [{ translateY: card.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <View style={s.stamp}><Text style={s.stampText}>✓ Called it</Text></View>
           <Text style={type.meta}>Settled Dec 2026</Text>
@@ -290,22 +272,19 @@ function CalledArt({ w, h, active, still }: { w: number; h: number; active: bool
         <Text style={[type.h2, { marginTop: space.md }]}>Gold hits a record this year</Text>
         <Text style={s.final}>+18.2%</Text>
         <View style={s.sep} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: space.sm }, rise(backers)]}>
           <View style={{ flexDirection: 'row' }}>
             {PEOPLE.map(([l, bg, fg], i) => (
               <View key={l} style={[s.av, { backgroundColor: bg, marginLeft: i ? -8 : 0 }]}><Text style={[s.avText, { color: fg }]}>{l}</Text></View>
             ))}
           </View>
           <Text style={[type.small, { flex: 1 }]}>1,284 backed you</Text>
-        </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: space.md }}>
+        </Animated.View>
+        <Animated.View style={[{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: space.md }, rise(earned)]}>
           <Text style={type.small}>You earned</Text>
           <Text style={s.earned}>$46.20</Text>
-        </View>
+        </Animated.View>
       </Animated.View>
-      {coin(coins[0], w - 110, top + 330, '+$1.20')}
-      {coin(coins[1], 34, top + 350, '+$0.85')}
-      {coin(coins[2], w / 2 - 30, top + 372, '+$2.10')}
     </>
   );
 }
@@ -326,8 +305,9 @@ export function WelcomeSlides() {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!size.w) return;
-    const i = Math.round(e.nativeEvent.contentOffset.x / size.w);
-    if (i !== index) setIndex(i);
+    const x = e.nativeEvent.contentOffset.x;
+    const i = Math.round(x / size.w);
+    if (i !== index && Math.abs(x - i * size.w) < 2) setIndex(i);
   };
   const go = (i: number) => ref.current?.scrollTo({ x: i * size.w, animated: true });
   const artW = size.w - 20;

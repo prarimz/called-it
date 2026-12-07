@@ -36,12 +36,18 @@ const DARK = {
   /** Frosted floating bars and sheets. */
   glass: 'rgba(20,30,26,0.78)',
   toast: '#1D2924',
+  /** Frosted raised surface: the card colour, see-through, blurred on web. */
+  cardGlass: 'rgba(19,28,25,0.62)',
+  /** Tint and edge for the one thing that needs you. */
+  accentEdge: 'rgba(106,212,182,0.28)',
   /** Onboarding art panels: base and the glow in one corner. */
   art: '#0C1714',
   artGlow: '#14423A',
   /** The light across the top of each screen. */
   aurora1: '#206E5C',
   aurora2: '#466E3C',
+  /** The same light as CSS gradients (web). */
+  auroraWeb: 'radial-gradient(120% 55% at 8% -8%, rgba(38,128,106,0.55) 0%, rgba(38,128,106,0) 70%), radial-gradient(80% 40% at 100% 0%, rgba(80,120,66,0.32) 0%, rgba(80,120,66,0) 70%), radial-gradient(70% 30% at 100% 62%, rgba(38,128,106,0.16) 0%, rgba(38,128,106,0) 70%)',
   shadowCard: 'inset 0 1px 0 rgba(255,255,255,0.03), 0 14px 30px -18px rgba(0,0,0,0.7)',
   shadowFloat: '0 14px 34px rgba(0,0,0,0.45)',
 } as const;
@@ -73,10 +79,13 @@ const LIGHT: Palette = {
   white: '#FFFFFF',
   glass: 'rgba(255,255,255,0.84)',
   toast: '#FFFFFF',
+  cardGlass: 'rgba(255,255,255,0.66)',
+  accentEdge: 'rgba(15,117,100,0.22)',
   art: '#EAF4EF',
   artGlow: '#C9E9DC',
   aurora1: '#BFE6D8',
   aurora2: '#E2EDCF',
+  auroraWeb: 'radial-gradient(120% 55% at 8% -8%, rgba(150,214,190,0.75) 0%, rgba(150,214,190,0) 70%), radial-gradient(80% 40% at 100% 0%, rgba(214,232,190,0.8) 0%, rgba(214,232,190,0) 70%), radial-gradient(70% 30% at 100% 62%, rgba(150,214,190,0.3) 0%, rgba(150,214,190,0) 70%)',
   shadowCard: '0 1px 2px rgba(16,40,34,0.05), 0 12px 30px -14px rgba(16,40,34,0.16)',
   shadowFloat: '0 14px 34px rgba(16,40,34,0.18)',
 };
@@ -117,7 +126,7 @@ export const type = {
   meta: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted },
   /** Section title, e.g. "Your calls". */
   section: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 23, fontWeight: '600', letterSpacing: -0.15, color: colors.ink },
-  money: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, fontWeight: '600', letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] },
+  money: { fontFamily: fonts.heading, fontSize: 44, lineHeight: 50, fontWeight: '600', letterSpacing: -1.4, color: colors.ink, fontVariant: ['tabular-nums'] },
   /** The words of a call. */
   quote: { fontFamily: fonts.bodyMedium, fontSize: 17, lineHeight: 24, color: colors.ink },
 } as const;
