@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { registerAssets, TAKE_UPDATE_MAX, type AutopilotSettings, type Holding, type Horizon, type Risk, type Take, type TakePortfolio } from '@called-it/shared';
-import { DEFAULT_AUTOPILOT, TRENDING, RESOLVED, walk } from '@/lib/mockData';
+import { DEFAULT_AUTOPILOT, TRENDING, RESOLVED } from '@/lib/mockData';
 import { mockGenerate } from '@/lib/mockAi';
 import { createTake } from '@/lib/api';
 import { countCopy, removeTake, saveTake } from '@/lib/sync';
@@ -224,9 +224,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!draft.portfolio) throw new Error('No portfolio to invest in');
     const now = new Date();
     const id = `me-${now.getTime()}`;
-    // A few days of fake history so the chart has a shape on first view.
-    const history = walk(now.getTime() % 997, 14, draft.amount * 0.985, 0.04, 0.008);
-    history.push(draft.amount * 1.006);
+    // Starts flat at what was put in; only real prices move it (no invented history).
+    const history = [draft.amount, draft.amount];
     const take: Take = {
       id,
       authorHandle: user?.handle ?? 'you',
@@ -234,7 +233,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       text: draft.text,
       portfolio: draft.portfolio,
       investedUsd: draft.amount,
-      valueUsd: history[history.length - 1],
+      valueUsd: draft.amount,
       createdAt: now.toISOString(),
       resolvesAt: resolveDate(now, draft.portfolio.horizon).toISOString(),
       status: 'live',
@@ -264,8 +263,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const amount = quickCopyUsd;
     if (amount <= 0 || cash < amount) return null;
     const now = new Date();
-    const history = walk(now.getTime() % 991, 14, amount * 0.99, 0.03, 0.008);
-    history.push(amount);
+    // Flat at the amount backed until real prices move it.
+    const history = [amount, amount];
     const take: Take = {
       id: `me-${now.getTime()}`,
       authorHandle: user?.handle ?? 'you',
