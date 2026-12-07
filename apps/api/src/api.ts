@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { z } from 'zod';
 import { generateTake, TakeError } from './ai/generateTake.js';
+import { allowedOrigin, checkTakeLimits, clientIp, type Env } from './limits.js';
 import { getLivePrices } from './market/prices.js';
 import { quoteBasket } from './market/jupiter.js';
 import { searchPredictions } from './market/polymarket.js';
@@ -17,9 +18,11 @@ const TakeRequest = z.object({
 let client: Anthropic | null = null;
 const anthropic = () => (client ??= new Anthropic());
 
-export const app = new Hono().basePath('/api');
+export const app = new Hono<{ Bindings: Env }>().basePath('/api');
 
-app.use('*', cors({ origin: (o) => o ?? '*', allowMethods: ['GET', 'POST'], allowHeaders: ['Content-Type'] }));
+// Browsers on other sites can't call the API. (Same-origin requests from the
+// deployed web app don't need CORS.)
+app.use('*', cors({ origin: (o, c) => allowedOrigin(o, c.env), allowMethods: ['GET', 'POST'], allowHeaders: ['Content-Type'] }));
 
 app.get('/health', (c) => c.json({ ok: true, ai: Boolean(process.env.ANTHROPIC_API_KEY) }));
 
@@ -30,6 +33,12 @@ app.post('/takes', async (c) => {
   if (!process.env.ANTHROPIC_API_KEY) {
     console.error('ANTHROPIC_API_KEY is not set');
     return c.json({ error: 'Our AI is offline right now.' }, 503);
+  }
+
+  const blocked = await checkTakeLimits(c);
+  if (blocked) {
+    console.warn(`POST /takes limited (${clientIp(c)}): ${blocked.error}`);
+    return c.json({ error: blocked.error }, blocked.status);
   }
 
   const started = Date.now();
