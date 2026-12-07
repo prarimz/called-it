@@ -54,10 +54,19 @@ export function Screen({ children, footer, scroll = true, padTop = true, tabBar 
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Backdrop />
       {scroll ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">{body}</ScrollView> : <View style={{ flex: 1 }}>{body}</View>}
-      {footer && (
+      {footer && !desktop && (
         <View onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={[glassStyle('bar', solid), { position: 'absolute', left: 0, right: 0, bottom: 0, borderBottomWidth: 0, borderLeftWidth: 0, borderRightWidth: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden', paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: insets.bottom + space.lg, gap: space.sm }]}>
           {!solid && <Sheen />}
           <View style={[column, { gap: space.sm }]}>{footer}</View>
+        </View>
+      )}
+      {/* Desktop: a floating glass panel as wide as the content column, not a full-width slab. */}
+      {footer && desktop && (
+        <View pointerEvents="box-none" onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', paddingHorizontal: space.xl, paddingBottom: space.lg }}>
+          <View style={[glassStyle('bar', solid), { width: '100%', maxWidth: (wide ? WIDE_MAX : CONTENT_MAX) - space.xl * 2, borderRadius: 24, overflow: 'hidden', padding: space.md, gap: space.sm }]}>
+            {!solid && <Sheen />}
+            {footer}
+          </View>
         </View>
       )}
     </View>
