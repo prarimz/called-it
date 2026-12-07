@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AUTOPILOT_ACTIONS, RULES } from '@called-it/shared';
 import { Screen, TopBar } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { colors, fonts, space, type } from '@/lib/theme';
+import { colors, fonts, space, type, row as rowH } from '@/lib/theme';
 
 /**
  * What the agent may and may not do. The "can" list mirrors AUTOPILOT_ACTIONS in the
@@ -26,7 +26,7 @@ export default function AgentPermissions() {
   return (
     <Screen>
       <TopBar />
-      <Text style={type.h1}>What the agent can do</Text>
+      <Text style={type.h1} accessibilityRole="header">What the agent can do</Text>
 
       <List title="Can" items={AUTOPILOT_ACTIONS.map((a) => CAN[a])} yes />
       <List title="Can't" items={CANT} />
@@ -39,11 +39,11 @@ export default function AgentPermissions() {
 function List({ title, items, yes }: { title: string; items: string[]; yes?: boolean }) {
   return (
     <View style={{ gap: space.sm }}>
-      <Text style={s.head}>{title}</Text>
+      <Text style={s.head} accessibilityRole="header">{title}</Text>
       <View style={s.list}>
         {items.map((t, i) => (
-          <View key={t} style={[s.row, i > 0 && s.line]}>
-            <View style={[s.mark, { backgroundColor: yes ? colors.accentSoft : colors.lossSoft }]}>
+          <View key={t} style={[s.row, i > 0 && s.line]} accessible accessibilityLabel={`${title}: ${t}`}>
+            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[s.mark, { backgroundColor: yes ? colors.accentSoft : colors.lossSoft }]}>
               <Icon name={yes ? 'check' : 'x'} size={12} color={yes ? colors.accent : colors.loss} strokeWidth={2.6} />
             </View>
             <Text style={s.text}>{t}</Text>
@@ -55,11 +55,11 @@ function List({ title, items, yes }: { title: string; items: string[]; yes?: boo
 }
 
 const s = StyleSheet.create({
-  head: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.muted },
+  head: { ...type.label },
   list: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, ...rowH.compact },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   mark: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
-  fine: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
+  text: { flex: 1, fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: colors.ink },
+  fine: { ...type.small },
 });

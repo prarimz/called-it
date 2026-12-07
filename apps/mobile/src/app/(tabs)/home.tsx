@@ -22,7 +22,7 @@ import { useBelieve } from '@/lib/useBelieve';
 import { callProgress } from '@/lib/topics';
 import { takeTitle } from '@/lib/themes';
 import { gainPct, usd } from '@/lib/format';
-import { colors, fonts, space, type } from '@/lib/theme';
+import { colors, fonts, space, type, oneLine, row } from '@/lib/theme';
 
 const RANGES = [
   { key: '1W', days: 7 },
@@ -116,9 +116,9 @@ export default function Home() {
             {invested === 0 ? 'Nothing invested yet' : `${change >= 0 ? '+' : '−'}${usd(Math.abs(change), { cents: true })} (${Math.abs(g).toFixed(1)}%) all time`}
           </Text>
           {usdc ? (
-            <Pressable onPress={() => router.push('/add-money?method=usdc')} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [s.real, pressed && { opacity: 0.7 }]}>
+            <Pressable onPress={() => router.push('/add-money?method=usdc')} accessibilityRole="button" accessibilityLabel={`${usd(usdc, { cents: true })} real USDC. Add more`} hitSlop={12} style={({ pressed }) => [s.real, pressed && { opacity: 0.7 }]}>
               <View style={s.realDot} />
-              <Text style={s.realText}>{usd(usdc, { cents: true })} real USDC on your account</Text>
+              <Text style={[s.realText, oneLine]} numberOfLines={1}>{usd(usdc, { cents: true })} real USDC</Text>
             </Pressable>
           ) : null}
         </View>
@@ -132,8 +132,8 @@ export default function Home() {
 
         <View>
           <View style={s.headRow}>
-            <Text style={type.section}>Your calls</Text>
-            <Pressable onPress={newCall} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [s.newCall, pressed && { transform: [{ scale: 0.96 }] }]}>
+            <Text style={type.section} accessibilityRole="header">{takes.length ? 'Your calls' : 'Start a call'}</Text>
+            <Pressable onPress={newCall} accessibilityRole="button" accessibilityLabel="New call" hitSlop={6} style={({ pressed }) => [s.newCall, pressed && { transform: [{ scale: 0.96 }] }]}>
               <Icon name="plus" size={14} color={colors.white} />
               <Text style={s.newCallText}>New call</Text>
             </Pressable>
@@ -141,7 +141,6 @@ export default function Home() {
 
           {takes.length === 0 ? (
             <View>
-              <Text style={[type.small, { marginBottom: space.xs }]}>Start from what people are calling, or write your own.</Text>
               {IDEAS.map((idea, i) => (
                 <Pressable
                   key={idea.text}
@@ -151,7 +150,7 @@ export default function Home() {
                   style={({ pressed }) => [s.idea, i > 0 && s.divider, pressed && { opacity: 0.6 }]}
                 >
                   <View style={{ width: 52 }}><LogoStack ids={idea.ids} size={22} max={3} ring={colors.bg} /></View>
-                  <Text style={s.ideaText} numberOfLines={1}>{idea.text}</Text>
+                  <Text style={[s.ideaText, oneLine]} numberOfLines={1}>{idea.text}</Text>
                   <Icon name="chevron-right" size={16} color={colors.faint} />
                 </Pressable>
               ))}
@@ -161,18 +160,19 @@ export default function Home() {
               {takes.map((t, i) => {
                 const tg = gainPct(t.investedUsd, t.valueUsd);
                 const tUp = tg >= 0;
+                const pct = `${tUp ? '+' : '−'}${Math.abs(tg).toFixed(1)}%`;
                 return (
-                  <Pressable key={t.id} onPress={() => open(t)} accessibilityRole="button" style={({ pressed }) => [s.call, i > 0 && s.divider, pressed && { opacity: 0.7 }]}>
+                  <Pressable key={t.id} onPress={() => open(t)} accessibilityRole="button" accessibilityLabel={`${takeTitle(t)}, ${usd(t.valueUsd, { cents: true })}, ${pct}`} style={({ pressed }) => [s.call, i > 0 && s.divider, pressed && { opacity: 0.7 }]}>
                     <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={s.callTitle} numberOfLines={1}>{takeTitle(t)}</Text>
-                      <Text style={s.callDay}>{callProgress(t).label}</Text>
+                      <Text style={[s.callTitle, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
+                      <Text style={[s.callDay, oneLine]} numberOfLines={1}>{callProgress(t).label}</Text>
                     </View>
                     <View style={{ width: 60 }}>
                       <LineChart data={t.history.length > 1 ? t.history : [t.investedUsd, t.valueUsd]} height={26} fill={false} color={tUp ? colors.gain : colors.loss} />
                     </View>
                     <View style={{ alignItems: 'flex-end', minWidth: 78 }}>
                       <Text style={s.callValue}>{usd(t.valueUsd, { cents: true })}</Text>
-                      <Text style={[s.callPct, { color: tUp ? colors.gain : colors.loss }]}>{tUp ? '+' : '−'}{Math.abs(tg).toFixed(1)}%</Text>
+                      <Text style={[s.callPct, { color: tUp ? colors.gain : colors.loss }]}>{pct}</Text>
                     </View>
                   </Pressable>
                 );
@@ -183,24 +183,23 @@ export default function Home() {
 
         <View>
           <View style={s.headRow}>
-            <Text style={type.section}>From people you follow</Text>
-            <Pressable onPress={() => router.push('/makers')} hitSlop={8} accessibilityRole="button">
+            <Text style={type.section} accessibilityRole="header">{fromFollowing.length === 0 ? 'Callers to follow' : 'From people you follow'}</Text>
+            <Pressable onPress={() => router.push('/makers')} hitSlop={{ top: 13, bottom: 13, left: 8, right: 8 }} accessibilityRole="link" accessibilityLabel="See top callers">
               <Text style={s.link}>Top callers</Text>
             </Pressable>
           </View>
           {fromFollowing.length === 0 ? (
             <View>
-              <Text style={[type.small, { marginBottom: space.xs }]}>Follow a caller to see their new calls here.</Text>
               {suggested.map((m, i) => (
                 <View key={m.handle} style={[s.idea, i > 0 && s.divider]}>
                   <Pressable onPress={() => router.push(`/maker/${m.handle}`)} accessibilityRole="button" accessibilityLabel={`@${m.handle}'s page`} style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md }, pressed && { opacity: 0.7 }]}>
                     <Avatar name={m.handle} size={34} />
                     <View style={{ flex: 1, gap: 1 }}>
-                      <Text style={s.ideaText}>@{m.handle}</Text>
-                      <Text style={type.small}>{m.called} of {m.called + m.missed} called</Text>
+                      <Text style={[s.ideaText, oneLine]} numberOfLines={1}>@{m.handle}</Text>
+                      <Text style={[type.small, s.num, oneLine]} numberOfLines={1}>{m.called} of {m.called + m.missed} called</Text>
                     </View>
                   </Pressable>
-                  <Pressable onPress={() => toggleFollow(m.handle)} accessibilityRole="button" accessibilityLabel={`Follow @${m.handle}`} hitSlop={6} style={({ pressed }) => [s.follow, pressed && { opacity: 0.8 }]}>
+                  <Pressable onPress={() => toggleFollow(m.handle)} accessibilityRole="button" accessibilityLabel={`Follow @${m.handle}`} hitSlop={6} style={({ pressed }) => [s.follow, pressed && { transform: [{ scale: 0.96 }] }]}>
                     <Text style={s.followText}>Follow</Text>
                   </Pressable>
                 </View>
@@ -214,8 +213,8 @@ export default function Home() {
         </View>
         <View>
           <View style={s.headRow}>
-            <Text style={type.section}>Trending now</Text>
-            <Pressable onPress={() => router.push('/discover')} hitSlop={8} accessibilityRole="button">
+            <Text style={type.section} accessibilityRole="header">Trending now</Text>
+            <Pressable onPress={() => router.push('/discover')} hitSlop={{ top: 13, bottom: 13, left: 8, right: 8 }} accessibilityRole="link" accessibilityLabel="Explore all calls">
               <Text style={s.link}>Explore</Text>
             </Pressable>
           </View>
@@ -223,7 +222,7 @@ export default function Home() {
         </View>
 
         <View style={{ gap: space.sm }}>
-          <Text style={type.section}>Moving today</Text>
+          <Text style={type.section} accessibilityRole="header">Moving today</Text>
           <MoverStrip assets={markets} onPick={(a) => { resetDraft(); updateDraft({ text: seedText(a) }); router.push('/take/new'); }} />
         </View>
       </Screen>
@@ -250,15 +249,14 @@ const s = StyleSheet.create({
   link: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.accent },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
-  call: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 13 },
+  call: { flexDirection: 'row', alignItems: 'center', gap: space.md, ...row.twoLine },
   callTitle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   callDay: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   callValue: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
   callPct: { fontFamily: fonts.bodySemi, fontSize: 12, fontVariant: ['tabular-nums'] },
-  idea: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12 },
+  idea: { flexDirection: 'row', alignItems: 'center', gap: space.md, ...row.compact },
   ideaText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   follow: { height: 32, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   followText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
-  empty: { gap: 4, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 16 },
-  toast: { position: 'absolute', left: space.lg, right: space.lg, top: space.xl + 20, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.ink, borderRadius: 10, padding: space.md + 2 },
+  num: { fontVariant: ['tabular-nums'] },
 });

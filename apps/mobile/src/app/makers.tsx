@@ -5,7 +5,7 @@ import { Avatar, Screen, TopBar } from '@/components/ui';
 import { useStore } from '@/state/store';
 import { rankMakers, type MakerSort } from '@/lib/rewards';
 import { usd } from '@/lib/format';
-import { colors, fonts, space, type } from '@/lib/theme';
+import { colors, fonts, space, type, oneLine, row as rowH } from '@/lib/theme';
 
 const SORTS: { key: MakerSort; label: string }[] = [
   { key: 'earned', label: 'Top earners' },
@@ -28,20 +28,19 @@ export default function TopCallers() {
     sort === 'hitRate'
       ? { num: `${Math.round(m.hitRate * 100)}%`, sub: `${m.called} of ${m.called + m.missed} called` }
       : { num: usd(m.earnedUsd, { cents: false }), sub: `earned · ${m.called} of ${m.called + m.missed} called` };
-
+  const heroLabel = (rank: number, m: (typeof makers)[number]) => `#${rank} ${sortLabel}: @${m.handle}, ${headline(m).num} ${headline(m).sub}`;
 
   const openMaker = (handle: string) => router.push(`/maker/${handle}`);
   return (
     <Screen>
       <TopBar />
-      {(
-        <View style={{ gap: space.md }}>
-          <Text style={s.title}>Top callers</Text>
+      <View style={{ gap: space.md }}>
+          <Text style={type.h1} accessibilityRole="header">Top callers</Text>
           <View style={s.tabs} accessibilityRole="tablist">
             {SORTS.map((x) => {
               const on = x.key === sort;
               return (
-                <Pressable key={x.key} onPress={() => setSort(x.key)} accessibilityRole="tab" aria-selected={on} hitSlop={6}>
+                <Pressable key={x.key} onPress={() => setSort(x.key)} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} hitSlop={{ top: 12, bottom: 6, left: 8, right: 8 }}>
                   <Text style={[s.tab, on && s.tabOn]}>{x.label}</Text>
                 </Pressable>
               );
@@ -50,16 +49,16 @@ export default function TopCallers() {
 
           {top && (
             <View style={{ flexDirection: 'row', gap: space.sm + 2 }}>
-              <Pressable onPress={() => openMaker(top.handle)} accessibilityRole="button" style={({ pressed }) => [s.hero, { backgroundColor: colors.ink }, pressed && { opacity: 0.85 }]}>
+              <Pressable onPress={() => openMaker(top.handle)} accessibilityRole="button" accessibilityLabel={heroLabel(1, top)} style={({ pressed }) => [s.hero, { backgroundColor: colors.ink }, pressed && s.heroPressed]}>
                 <Text style={[s.heroLabel, { color: 'rgba(255,255,255,0.65)' }]}>#1 · {sortLabel}</Text>
-                <Text style={[s.heroHandle, { color: colors.white }]}>@{top.handle}</Text>
+                <Text style={[s.heroHandle, oneLine, { color: colors.white }]} numberOfLines={1}>@{top.handle}</Text>
                 <Text style={[s.heroNum, { color: colors.white }]}>{headline(top).num}</Text>
                 <Text style={[s.heroSub, { color: 'rgba(255,255,255,0.65)' }]}>{headline(top).sub}</Text>
               </Pressable>
               {second && (
-                <Pressable onPress={() => openMaker(second.handle)} accessibilityRole="button" style={({ pressed }) => [s.hero, s.heroLight, pressed && { opacity: 0.85 }]}>
+                <Pressable onPress={() => openMaker(second.handle)} accessibilityRole="button" accessibilityLabel={heroLabel(2, second)} style={({ pressed }) => [s.hero, s.heroLight, pressed && s.heroPressed]}>
                   <Text style={s.heroLabel}>#2 · {sortLabel}</Text>
-                  <Text style={s.heroHandle}>@{second.handle}</Text>
+                  <Text style={[s.heroHandle, oneLine]} numberOfLines={1}>@{second.handle}</Text>
                   <Text style={s.heroNum}>{headline(second).num}</Text>
                   <Text style={s.heroSub}>{headline(second).sub}</Text>
                 </Pressable>
@@ -72,50 +71,47 @@ export default function TopCallers() {
               const on = Boolean(following[m.handle]);
               return (
                 <View key={m.handle} style={[s.row, i > 0 && s.divider]}>
-                  <Pressable onPress={() => openMaker(m.handle)} accessibilityRole="button" accessibilityLabel={`@${m.handle}'s page`} style={({ pressed }) => [s.rowMain, pressed && { opacity: 0.7 }]}>
+                  <Pressable onPress={() => openMaker(m.handle)} accessibilityRole="button" accessibilityLabel={`#${i + 3} @${m.handle}, ${m.called} of ${m.called + m.missed} called, ${usd(m.earnedUsd, { cents: false })} earned`} style={({ pressed }) => [s.rowMain, pressed && { opacity: 0.7 }]}>
                   <Text style={s.rank}>{i + 3}</Text>
                   <Avatar name={m.handle} size={38} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={s.handle}>@{m.handle}</Text>
-                    <Text style={s.meta} numberOfLines={1}>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text style={[s.handle, oneLine]} numberOfLines={1}>@{m.handle}</Text>
+                    <Text style={[s.meta, oneLine]} numberOfLines={1}>
                       {m.called} of {m.called + m.missed} called · <Text style={{ color: colors.gain }}>{usd(m.earnedUsd, { cents: false })}</Text>
                     </Text>
                   </View>
                   </Pressable>
-                  <Pressable onPress={() => toggleFollow(m.handle)} accessibilityRole="button" accessibilityLabel={on ? `Unfollow @${m.handle}` : `Follow @${m.handle}`} hitSlop={6} style={({ pressed }) => [s.follow, on && s.following, pressed && { opacity: 0.8 }]}>
+                  <Pressable onPress={() => toggleFollow(m.handle)} accessibilityRole="button" accessibilityLabel={on ? `Unfollow @${m.handle}` : `Follow @${m.handle}`} accessibilityState={{ selected: on }} hitSlop={6} style={({ pressed }) => [s.follow, on && s.following, pressed && { opacity: 0.8 }]}>
                     <Text style={[s.followText, on && { color: colors.accent }]}>{on ? 'Following' : 'Follow'}</Text>
                   </Pressable>
                 </View>
               );
             })}
           </View>
-        </View>
-      )}
-
+      </View>
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  title: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 32, letterSpacing: -0.6, color: colors.ink },
   tabs: { flexDirection: 'row', gap: space.lg },
   tab: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.muted, paddingBottom: 6 },
   tabOn: { fontFamily: fonts.bodySemi, color: colors.ink, borderBottomWidth: 2, borderBottomColor: colors.ink },
-  hero: { flex: 1, borderRadius: 16, padding: 14, gap: 2 },
+  hero: { flex: 1, minWidth: 0, borderRadius: 16, padding: 14, gap: 2 },
+  heroPressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   heroLight: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   heroLabel: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.muted },
   heroHandle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, marginTop: 6 },
-  heroNum: { fontFamily: fonts.bodyBold, fontSize: 26, lineHeight: 32, color: colors.ink, fontVariant: ['tabular-nums'] },
+  heroNum: { fontFamily: fonts.bodyBold, fontSize: 26, lineHeight: 32, letterSpacing: -0.5, color: colors.ink, fontVariant: ['tabular-nums'] },
   heroSub: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, ...rowH.twoLine },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
-  rank: { width: 14, fontFamily: fonts.bodySemi, fontSize: 13, color: colors.muted, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  rank: { minWidth: 14, fontFamily: fonts.bodySemi, fontSize: 13, color: colors.muted, textAlign: 'center', fontVariant: ['tabular-nums'] },
   handle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   meta: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   // Outline, not solid black: a list of Follow buttons shouldn't outweigh the people.
   follow: { height: 32, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   following: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
   followText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
-  flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
 });

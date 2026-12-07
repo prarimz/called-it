@@ -1,14 +1,12 @@
 import { useMemo, useState } from 'react';
-import { glassStyle } from '@/components/Glass';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ASSETS, type Asset } from '@called-it/shared';
-import { Screen, TextTabs, TopBar } from '@/components/ui';
+import { Screen, SearchField, TextTabs, TopBar } from '@/components/ui';
 import { AssetLogo } from '@/components/AssetLogo';
-import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
 import { fetchMarkets, seedText, useMarkets, usePredictions } from '@/lib/markets';
-import { colors, fonts, space, type } from '@/lib/theme';
+import { colors, fonts, space, type, oneLine, row as rowH } from '@/lib/theme';
 
 type Filter = 'all' | 'stocks' | 'etfs' | 'crypto' | 'predictions';
 const FILTERS: { key: Filter; label: string }[] = [
@@ -51,7 +49,6 @@ export default function Markets() {
   const { resetDraft, updateDraft } = useStore();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [focused, setFocused] = useState(false);
   const predictions = usePredictions(filter === 'predictions');
   const source = filter === 'predictions' ? predictions : markets;
 
@@ -73,47 +70,41 @@ export default function Markets() {
     <Screen>
       <TopBar title="Markets" step={markets ? `${markets.length} you can hold` : undefined} />
 
-      <View style={[s.search, focused && { boxShadow: `0 0 0 2px ${colors.accent}` }]}>
-        <Icon name="search" size={17} color={colors.muted} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search by name or ticker"
-          placeholderTextColor={colors.muted}
-          style={s.input}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          accessibilityLabel="Search markets"
-        />
-      </View>
+      <SearchField value={query} onChangeText={setQuery} placeholder="Search by name or ticker" accessibilityLabel="Search markets" />
 
       <TextTabs options={FILTERS} value={filter} onChange={setFilter} />
 
       {offline && filter !== 'predictions' ? (
         <View style={s.offline}>
-          <Text style={[type.small, { flex: 1 }]}>Live prices are offline. Showing the core list.</Text>
-          <Pressable onPress={retry} disabled={retrying} accessibilityRole="button" hitSlop={6}>
+          <Text style={[type.small, { flex: 1 }]}>Prices are offline.</Text>
+          <Pressable onPress={retry} disabled={retrying} accessibilityRole="button" accessibilityState={{ disabled: retrying, busy: retrying }} style={({ pressed }) => [s.link, (pressed || retrying) && { opacity: 0.6 }]}>
             <Text style={s.retry}>{retrying ? 'Trying…' : 'Try again'}</Text>
           </Pressable>
         </View>
       ) : null}
 
       {source === null ? (
-        <View style={{ gap: space.md }} accessible accessibilityRole="progressbar" accessibilityLabel="Loading markets">
-          {[0, 1, 2, 3, 4, 5].map((i) => <View key={i} style={s.bone} />)}
+        <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading markets">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <View key={i} style={[s.row, i > 0 && s.line]}>
+              <View style={s.boneLogo} />
+              <View style={{ flex: 1, gap: 6 }}>
+                <View style={[s.bone, { width: '55%' }]} />
+                <View style={[s.bone, { width: '25%' }]} />
+              </View>
+              <View style={[s.bone, { width: 56 }]} />
+            </View>
+          ))}
         </View>
       ) : source.length === 0 ? (
-        <View style={{ gap: space.sm, alignItems: 'flex-start' }}>
+        <View style={{ alignItems: 'flex-start' }}>
           <Text style={type.small}>Prediction markets aren’t available right now.</Text>
-          <Pressable onPress={() => setFilter('all')} accessibilityRole="button" hitSlop={6}>
+          <Pressable onPress={() => setFilter('all')} accessibilityRole="button" style={({ pressed }) => [s.link, pressed && { opacity: 0.6 }]}>
             <Text style={s.retry}>Show stocks and crypto</Text>
           </Pressable>
         </View>
       ) : list.length === 0 ? (
-        <Text style={type.small}>Nothing matches “{query}”. Try a ticker like NVDA or a company name.</Text>
+        <Text style={type.small}>No matches for “{query.trim()}”. Try a ticker like NVDA.</Text>
       ) : (
         <View>
           {list.map((a, i) => {
@@ -134,7 +125,7 @@ export default function Markets() {
                     {closes ? <Text style={s.meta}>Closes {new Date(closes).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Text> : null}
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                    <Text style={s.price}>{odds}%</Text>
+                    <Text style={[s.price, oneLine]}>{odds}%</Text>
                     <Text style={s.meta}>chance</Text>
                   </View>
                 </Pressable>
@@ -152,11 +143,11 @@ export default function Markets() {
               >
                 <AssetLogo id={a.id} size={36} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={s.name} numberOfLines={1}>{a.name}</Text>
-                  <Text style={s.meta}>{a.symbol}</Text>
+                  <Text style={[s.name, oneLine]} numberOfLines={1}>{a.name}</Text>
+                  <Text style={[s.meta, oneLine]} numberOfLines={1}>{a.symbol}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                  <Text style={s.price}>{price(a.price)}</Text>
+                  <Text style={[s.price, oneLine]}>{price(a.price)}</Text>
                   <Text style={[s.change, { color: !known ? colors.muted : up ? colors.gain : colors.loss }]}>{known ? `${up ? '+' : '−'}${Math.abs(a.change24h).toFixed(1)}%` : '—'}</Text>
                 </View>
               </Pressable>
@@ -164,21 +155,22 @@ export default function Markets() {
           })}
         </View>
       )}
-      <Text style={[type.small, { fontSize: 12 }]}>{filter === 'predictions' ? 'Yes/No markets from Polymarket, tradeable on Solana through Jupiter. A Yes pays $1 if it happens, $0 if not. A call can put up to 25% in them.' : 'Stocks and ETFs are tokenized versions that trade on Solana. Leveraged and inverse funds are left out.'}</Text>
+      <Text style={s.foot}>{filter === 'predictions' ? 'Polymarket markets on Solana via Jupiter. Yes pays $1 if it happens. Up to 25% of a call.' : 'Tokenized stocks and ETFs on Solana. No leveraged or inverse funds.'}</Text>
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  offline: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.fill, borderRadius: 10, paddingHorizontal: space.md, paddingVertical: 10 },
+  offline: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.fill, borderRadius: 10, paddingLeft: space.md, paddingRight: space.sm },
   retry: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.accent },
-  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 42, paddingHorizontal: 14, borderRadius: 21, ...glassStyle('thin') },
-  input: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12 },
+  link: { minHeight: 44, justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, ...rowH.twoLine },
   line: { borderTopWidth: 1, borderTopColor: colors.line },
   name: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   meta: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.muted },
   price: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
   change: { fontFamily: fonts.bodySemi, fontSize: 12, fontVariant: ['tabular-nums'] },
-  bone: { height: 44, borderRadius: 10, backgroundColor: colors.line, opacity: 0.6 },
+  bone: { height: 12, borderRadius: 6, backgroundColor: colors.line },
+  boneLogo: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.line },
+  foot: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted },
 });

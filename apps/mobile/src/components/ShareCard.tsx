@@ -5,7 +5,7 @@ import { LogoStack } from './AssetLogo';
 import { Wordmark } from './Brand';
 import { Avatar } from './ui';
 import { gainPct } from '@/lib/format';
-import { fonts } from '@/lib/theme';
+import { fonts, oneLine } from '@/lib/theme';
 
 export const CARD_STYLES = ['paper', 'navy', 'ink'] as const;
 export type CardStyle = (typeof CARD_STYLES)[number];
@@ -66,10 +66,15 @@ export function ShareCard({ take, style = 'paper' }: { take: Take; style?: CardS
   const resultColor = f.fresh ? l.ink : f.g >= 0 ? l.gain : l.loss;
 
   return (
-    <View style={[s.card, { backgroundColor: l.bg, borderColor: l.border ?? l.bg }]}>
+    <View
+      style={[s.card, { backgroundColor: l.bg, borderColor: l.border ?? l.bg }]}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={`Call by @${take.authorHandle}: ${take.text}. ${f.result} ${f.resultNote}. ${f.ends}.`}
+    >
       <View style={s.head}>
         <Avatar name={take.authorHandle} size={24} />
-        <Text style={[s.meta, { color: l.sub, flex: 1 }]} numberOfLines={1}>
+        <Text style={[s.meta, oneLine, { color: l.sub, flex: 1 }]} numberOfLines={1}>
           <Text style={{ color: l.ink, fontFamily: fonts.bodySemi }}>@{take.authorHandle}</Text> · {f.called}
         </Text>
         {f.stamp ? (
@@ -88,16 +93,16 @@ export function ShareCard({ take, style = 'paper' }: { take: Take; style?: CardS
       <View style={s.foot}>
         <View style={{ flex: 1, gap: 6 }}>
           <LogoStack ids={f.holdings} size={24} ring={l.bg} />
-          <Text style={[s.meta, { color: l.sub }]}>{f.ends}</Text>
+          <Text style={[s.meta, s.num, { color: l.sub }]}>{f.ends}</Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={[s.result, { color: resultColor }]}>{f.result}</Text>
+          <Text style={[s.result, oneLine, { color: resultColor }]}>{f.result}</Text>
           <Text style={[s.meta, { color: l.sub }]}>{f.resultNote}</Text>
         </View>
       </View>
 
       <View style={s.stub}>
-        <Text style={[s.slip, { color: l.sub }]}>SLIP No. {f.slipNo}</Text>
+        <Text style={[s.slip, s.num, { color: l.sub }]}>SLIP No. {f.slipNo}</Text>
         <Wordmark size={15} color={l.ink} markColor={l.mark} />
       </View>
     </View>
@@ -107,11 +112,10 @@ export function ShareCard({ take, style = 'paper' }: { take: Take; style?: CardS
 const s = StyleSheet.create({
   card: { borderRadius: 16, borderWidth: 1, padding: 20, gap: 14, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  avatar: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: '#FFFFFF', fontFamily: fonts.bodyBold, fontSize: 11 },
-  meta: { fontFamily: fonts.bodyMedium, fontSize: 13 },
+  meta: { fontFamily: fonts.bodyMedium, fontSize: 13, lineHeight: 18 },
+  num: { fontVariant: ['tabular-nums'] },
   stamp: { borderWidth: 2, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, transform: [{ rotate: '-6deg' }] },
-  stampText: { fontFamily: fonts.heading, fontSize: 11, letterSpacing: 1.3 },
+  stampText: { fontFamily: fonts.heading, fontSize: 11, letterSpacing: 1.3, ...oneLine },
   quote: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 29, letterSpacing: -0.6 },
   tear: { borderTopWidth: 1, borderStyle: 'dashed', marginHorizontal: -20 },
   foot: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },

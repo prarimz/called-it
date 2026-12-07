@@ -6,7 +6,7 @@ import type { Take } from '@called-it/shared';
 import { glassStyle } from './Glass';
 import { ago } from './Markets';
 import { gainPct, usd } from '@/lib/format';
-import { colors, fonts, space } from '@/lib/theme';
+import { colors, fonts, space, oneLine } from '@/lib/theme';
 
 /**
  * A call's chart, drawn on a time axis:
@@ -19,6 +19,8 @@ import { colors, fonts, space } from '@/lib/theme';
 
 const RANGES = ['1W', '1M', 'All'] as const;
 type Range = (typeof RANGES)[number];
+const RANGE_LABEL: Record<Range, string> = { '1W': 'Past week', '1M': 'Past month', All: 'Since called' };
+const DOT_HIT = 44;
 const H = 190;
 const TOP = 30; // room for the Today / Ends labels
 const BOTTOM = 20;
@@ -100,12 +102,12 @@ export function CallChart({ take }: { take: Take }) {
       {/* Readout: the range's change, or the day you're touching. */}
       <View style={s.readout}>
         {sp ? (
-          <Text style={s.readText}>
+          <Text style={[s.readText, oneLine]} numberOfLines={1}>
             {shortDay(sp.t)} · {usd(sp.v, { cents: false })} · <Text style={{ color: gainPct(first.v, sp.v) >= 0 ? colors.gain : colors.loss }}>{signed(gainPct(first.v, sp.v))}</Text>
           </Text>
         ) : (
           range === 'All' ? null : (
-            <Text style={s.readText}>
+            <Text style={[s.readText, oneLine]} numberOfLines={1}>
               <Text style={{ color: lineColor }}>{signed(g)}</Text> past {range === '1W' ? 'week' : 'month'}
             </Text>
           )
@@ -139,7 +141,8 @@ export function CallChart({ take }: { take: Take }) {
                 <Rect x={x(last.t)} y={TOP - 6} width={x(end) - x(last.t)} height={H - BOTTOM - TOP + 6} fill={colors.accent} opacity={0.05} />
                 <Line x1={x(last.t)} y1={TOP - 6} x2={x(last.t)} y2={H - BOTTOM} stroke={colors.faint} strokeWidth={1} strokeDasharray="3,4" />
                 <SvgText x={x(last.t) - 6} y={TOP - 10} fontSize={11} fill={colors.muted} fontFamily={fonts.bodySemi} textAnchor="end">Today</SvgText>
-                <SvgText x={width - 4} y={TOP - 10} fontSize={11} fill={colors.muted} fontFamily={fonts.bodySemi} textAnchor="end">Ends {monthYear(end)}</SvgText>
+                {/* A short future zone can't fit "Ends …" beside "Today": drop it to the date axis. */}
+                <SvgText x={width - 4} y={x(end) - x(last.t) < 96 ? H - 4 : TOP - 10} fontSize={11} fill={colors.muted} fontFamily={fonts.bodySemi} textAnchor="end">Ends {monthYear(end)}</SvgText>
               </>
             )}
 
@@ -189,7 +192,8 @@ export function CallChart({ take }: { take: Take }) {
                 onPress={() => setPicked(picked === u.i ? null : u.i)}
                 accessibilityRole="button"
                 accessibilityLabel={`Update from @${take.authorHandle}, ${ago(u.at)} ago`}
-                style={{ position: 'absolute', left: x(p.t) - 16, top: y(p.v) - 16, width: 32, height: 32 }}
+                accessibilityState={{ expanded: picked === u.i }}
+                style={{ position: 'absolute', left: x(p.t) - DOT_HIT / 2, top: y(p.v) - DOT_HIT / 2, width: DOT_HIT, height: DOT_HIT }}
               />
             );
           })}
@@ -201,7 +205,7 @@ export function CallChart({ take }: { take: Take }) {
             <Pressable onPress={() => router.push(`/maker/${take.authorHandle}`)} accessibilityRole="button" accessibilityLabel={`@${take.authorHandle}'s profile`} hitSlop={6}>
               {({ pressed }) => <Text style={[s.noteHead, pressed && { opacity: 0.6 }]}>@{take.authorHandle}</Text>}
             </Pressable>
-            <Text style={s.noteHead}> · {ago(pickedUpdate.at)}</Text>
+            <Text style={[s.noteHead, s.noteTime]}> · {ago(pickedUpdate.at)}</Text>
           </View>
           <Text style={s.noteText}>{pickedUpdate.text}</Text>
         </View>
@@ -212,28 +216,39 @@ export function CallChart({ take }: { take: Take }) {
           {RANGES.map((r) => {
             const on = r === range;
             return (
-              <Pressable key={r} onPress={() => { setRange(r); setScrub(null); }} accessibilityRole="tab" aria-selected={on} style={[s.segItem, on && s.segOn]}>
+              <Pressable
+                key={r}
+                onPress={() => { setRange(r); setScrub(null); }}
+                accessibilityRole="tab"
+                accessibilityLabel={RANGE_LABEL[r]}
+                accessibilityState={{ selected: on }}
+                aria-selected={on}
+                hitSlop={{ top: 8, bottom: 8 }}
+                style={({ pressed }) => [s.segItem, on ? s.segOn : pressed && s.segPressed]}
+              >
                 <Text style={[s.segText, on && { color: colors.white }]}>{r}</Text>
               </Pressable>
             );
           })}
         </View>
-        {updates.length > 0 && !pickedUpdate ? <Text style={s.hint}>Tap a dot to read the update</Text> : null}
+        {updates.length > 0 && !pickedUpdate ? <Text style={[s.hint, oneLine]} numberOfLines={1}>Tap a dot to read</Text> : null}
       </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  readout: { minHeight: 0 },
-  readText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] },
-  readMuted: { fontFamily: fonts.body, color: colors.muted },
+  // Holds one line even when empty, so the chart doesn't jump when a scrub starts.
+  readout: { minHeight: 20, justifyContent: 'center' },
+  readText: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] },
   seg: { flexDirection: 'row', borderRadius: 17, padding: 3, gap: 2 },
   segItem: { height: 28, minWidth: 44, paddingHorizontal: 10, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: colors.ink },
-  segText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
-  hint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
+  segPressed: { backgroundColor: colors.fill },
+  segText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] },
+  hint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, flexShrink: 1, marginLeft: space.md },
   note: { borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: space.md, gap: 2 },
-  noteHead: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.accent },
+  noteHead: { fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 16, color: colors.accent },
+  noteTime: { fontFamily: fonts.body, color: colors.muted },
   noteText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
 });

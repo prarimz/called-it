@@ -1,25 +1,27 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type TextStyle } from 'react-native';
 import { Icon } from './Icon';
 import { AssetLogo } from './AssetLogo';
 import { BrandMark } from './Brand';
-import { fonts, space } from '@/lib/theme';
+import { colors, fonts, space } from '@/lib/theme';
 
 /**
  * The welcome screen's swipeable intro, on the dark grain background.
  * Slide 1 is the brand; 2–5 show the product in one picture each (the agent one runs live).
  * The user swipes (or taps a dot); nothing auto-advances.
  */
-const INK = '#FFFFFF';
+const INK = colors.white;
 const SUB = 'rgba(255,255,255,0.72)';
 const FAINT = 'rgba(255,255,255,0.56)';
 const UP = '#5CD08B';
+// Web only: balanced lines for the slogan titles so a two-line title never leaves one word alone.
+const balance: TextStyle = Platform.OS === 'web' ? ({ textWrap: 'balance' } as TextStyle) : {};
 
 const s = StyleSheet.create({
   slide: { flex: 1, paddingHorizontal: space.xl },
   // Visual sits in the background glow; title anchors just above the buttons.
   visual: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  text: { gap: 6, paddingBottom: space.lg, minHeight: 76, justifyContent: 'flex-end' },
+  text: { gap: 6, paddingBottom: space.sm, minHeight: 76, justifyContent: 'flex-end' },
   title: { fontFamily: fonts.headingSemi, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: INK, textAlign: 'center' },
   sub: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: SUB, textAlign: 'center' },
   name: { fontFamily: fonts.brand, fontSize: 24, letterSpacing: -0.8, color: INK },
@@ -34,13 +36,15 @@ const s = StyleSheet.create({
   meta: { fontFamily: fonts.bodyMedium, fontSize: 13, color: FAINT, fontVariant: ['tabular-nums'] },
   prompt: { fontFamily: fonts.bodyMedium, fontSize: 14, color: FAINT },
   typed: { fontFamily: fonts.headingSemi, fontSize: 26, lineHeight: 32, letterSpacing: -0.5, color: INK },
-  caret: { fontFamily: fonts.body, color: '#1AAA96', fontSize: 26 },
+  caret: { fontFamily: fonts.body, color: colors.brandBright, fontSize: 26 },
   step: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
-  stepNext: { backgroundColor: '#1AAA96', borderColor: '#1AAA96' },
-  stepText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: SUB, fontVariant: ['tabular-nums'] },
-  workDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#1AAA96' },
+  stepNext: { backgroundColor: colors.brandBright, borderColor: colors.brandBright },
+  stepText: { flexShrink: 1, fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20, color: SUB, fontVariant: ['tabular-nums'] },
+  workDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brandBright },
   big: { fontFamily: fonts.headingSemi, fontSize: 52, lineHeight: 58, letterSpacing: -1.2, color: UP, fontVariant: ['tabular-nums'] },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingBottom: space.lg },
+  // Each dot's button is 44pt tall; the side padding sets the visible 8pt gap.
+  dots: { flexDirection: 'row', justifyContent: 'center' },
+  dotHit: { height: 44, paddingHorizontal: 4, justifyContent: 'center' },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.28)' },
   dotOn: { width: 18, backgroundColor: INK },
 });
@@ -78,7 +82,7 @@ function Step({ state, done, working, highlight }: { state: 'wait' | 'work' | 'd
         </View>
       ) : (
         <View style={[s.step, highlight && s.stepNext]}>
-          <Icon name={highlight ? 'bolt' : 'check'} size={13} color={highlight ? '#0B0F0E' : INK} />
+          <Icon name={highlight ? 'bolt' : 'check'} size={13} color={highlight ? colors.ink : INK} />
         </View>
       )}
       <Text style={[s.stepText, (highlight && state === 'done') && { color: INK }]}>{state === 'done' ? done : working}</Text>
@@ -275,7 +279,7 @@ export function WelcomeSlides() {
                 {typeof sl.visual === 'function' ? sl.visual(i === index) : sl.visual}
               </View>
               <View style={s.text}>
-                <Text style={s.title}>{sl.title}</Text>
+                <Text style={[s.title, balance]}>{sl.title}</Text>
                 {sl.sub ? <Text style={s.sub}>{sl.sub}</Text> : null}
               </View>
             </View>
@@ -284,7 +288,15 @@ export function WelcomeSlides() {
 
       <View style={s.dots}>
         {SLIDES.map((sl, i) => (
-          <Pressable key={sl.key} onPress={() => go(i)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Slide ${i + 1} of ${SLIDES.length}`} aria-selected={i === index}>
+          <Pressable
+            key={sl.key}
+            onPress={() => go(i)}
+            style={s.dotHit}
+            accessibilityRole="button"
+            accessibilityLabel={`Slide ${i + 1} of ${SLIDES.length}`}
+            accessibilityState={{ selected: i === index }}
+            aria-selected={i === index}
+          >
             <View style={[s.dot, i === index && s.dotOn]} />
           </Pressable>
         ))}

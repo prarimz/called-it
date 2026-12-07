@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { glassStyle } from '@/components/Glass';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { assetById, checkStops, RULES } from '@called-it/shared';
-import { Avatar, AvatarStack, Badge, Button, ChunkyButton, Gain, Screen, TopBar } from '@/components/ui';
+import { Avatar, AvatarStack, Badge, Button, ChunkyButton, Gain, Screen, TopBar, Verdict } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { AssetLogo, CallLogo } from '@/components/AssetLogo';
 import { ThemeBar, ThemeList } from '@/components/Themes';
@@ -20,9 +20,11 @@ import { believePct, callProgress, daysLeft, timeLeft, topicOf } from '@/lib/top
 import { makerEarnings, makerRecord, recordLabel, takeEarnings } from '@/lib/rewards';
 import { gainPct, horizonLabel, shortDate, usd } from '@/lib/format';
 import { fetchTake } from '@/lib/sync';
-import { colors, fonts, radius, space, type } from '@/lib/theme';
+import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
 
 const BACKERS = ['Maya', 'Devon', 'Priya', 'Sam', 'Leo', 'Ana', 'Kai', 'Noor'];
+const balance: TextStyle = Platform.OS === 'web' ? ({ textWrap: 'balance' } as TextStyle) : {};
+const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
 
 export default function TakeDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -84,6 +86,7 @@ export default function TakeDetail() {
   const topic = topicOf(take);
   const yes = believePct(take);
   const maker = makerRecord(take.authorHandle);
+  const themes = groupThemes(take.portfolio.holdings);
 
   const believe = () => believeTake(take);
   const doubt = () => {
@@ -103,8 +106,14 @@ export default function TakeDetail() {
   ) : mine ? (
     <View style={{ flexDirection: 'row', gap: space.sm }}>
       <Button label="Share" variant="secondary" icon="share" style={{ flex: 1 }} onPress={() => router.push(`/take/share?id=${take.id}`)} />
-      <Pressable onPress={sell} style={({ pressed }) => [s.sell, confirmSell && s.sellConfirm, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="button">
-        <Text style={[type.h3, { color: confirmSell ? colors.white : colors.ink }]}>{confirmSell ? `Sell for ${usd(take.valueUsd)}` : 'Sell'}</Text>
+      <Pressable
+        onPress={sell}
+        style={({ pressed }) => [s.sell, confirmSell && s.sellConfirm, pressed && s.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel={confirmSell ? `Confirm: sell for ${usd(take.valueUsd)}` : 'Sell'}
+        accessibilityHint={confirmSell ? undefined : 'Asks you to confirm'}
+      >
+        <Text style={[type.h3, oneLine, tabular, { color: confirmSell ? colors.white : colors.ink }]} numberOfLines={1}>{confirmSell ? `Sell for ${usd(take.valueUsd)}` : 'Sell'}</Text>
       </Pressable>
     </View>
   ) : (
@@ -119,7 +128,7 @@ export default function TakeDetail() {
       <Screen footer={footer}>
         <TopBar
           right={
-            <Pressable onPress={() => router.push(`/take/share?id=${take.id}`)} hitSlop={10} style={({ pressed }) => [s.iconBtn, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="button" accessibilityLabel="Share">
+            <Pressable onPress={() => router.push(`/take/share?id=${take.id}`)} hitSlop={10} style={({ pressed }) => [s.iconBtn, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Share">
               <Icon name="share" size={18} />
             </Pressable>
           }
@@ -128,20 +137,20 @@ export default function TakeDetail() {
         <View style={{ gap: space.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <CallLogo take={take} size={30} />
-            <Text style={type.small}>{topic?.label ?? 'Idea'} · {mine ? 'Your call' : `@${take.authorHandle}`} · {take.portfolio.risk}</Text>
+            <Text style={[type.small, oneLine, { flexShrink: 1 }]} numberOfLines={1}>{topic?.label ?? 'Idea'} · {mine ? 'Your call' : `@${take.authorHandle}`}</Text>
           </View>
-          <Text style={s.title}>{takeTitle(take)}</Text>
+          <Text style={[s.title, balance]} accessibilityRole="header">{takeTitle(take)}</Text>
           <Text style={[type.body, { color: colors.muted }]}>{take.text}</Text>
           {live ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={s.liveDot} />
-              <Text style={[type.small, { color: daysLeft(take.resolvesAt) <= 14 ? colors.loss : colors.ink, fontFamily: fonts.bodySemi }]}>{daysLeft(take.resolvesAt) <= 60 ? timeLeft(take.resolvesAt) : `Ends ${shortDate(take.resolvesAt)}`}</Text>
+              <Text style={[type.small, tabular, { color: daysLeft(take.resolvesAt) <= 14 ? colors.loss : colors.ink, fontFamily: fonts.bodySemi }]}>{daysLeft(take.resolvesAt) <= 60 ? timeLeft(take.resolvesAt) : `Ends ${shortDate(take.resolvesAt)}`}</Text>
+              {take.autopilot.enabled && <Text style={type.small}>· Agent on</Text>}
               {take.practice && <Badge label="Practice" tone="ink" />}
-              {take.autopilot.enabled && <Badge label="Autopilot" tone="accent" icon="bolt" />}
             </View>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <Badge label={take.status === 'called' ? 'Called it ✓' : 'Missed ✗'} tone={take.status === 'called' ? 'gain' : 'loss'} />
+              <Verdict called={take.status === 'called'} />
               <Text style={type.small}>Settled {shortDate(take.resolvesAt)}</Text>
             </View>
           )}
@@ -156,13 +165,13 @@ export default function TakeDetail() {
                 <Text style={s.big}>{usd(take.investedUsd)}</Text>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[type.small, { color: up ? colors.gain : colors.loss }]}>Worth now {up ? '+' : '−'}{usd(Math.abs(take.valueUsd - take.investedUsd))}</Text>
+                <Text style={[type.small, tabular, { color: up ? colors.gain : colors.loss }]}>Worth now {up ? '+' : '−'}{usd(Math.abs(take.valueUsd - take.investedUsd))}</Text>
                 <Text style={[s.big, { color: up ? colors.gain : colors.loss }]}>{usd(take.valueUsd)}</Text>
               </View>
             </View>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
-              <Gain value={g} style={{ fontSize: 34, lineHeight: 38 }} />
+              <Gain value={g} style={{ fontSize: type.display.fontSize, lineHeight: type.display.lineHeight, letterSpacing: type.display.letterSpacing }} />
               <Text style={type.small}>{live ? 'since called' : 'final result'}</Text>
             </View>
           )}
@@ -173,14 +182,12 @@ export default function TakeDetail() {
         {mine && live && (() => {
           const p = callProgress(take);
           return (
-            <View style={{ gap: space.md }}>
-              <View style={{ gap: 6 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={[type.label, { color: colors.ink }]}>Day {p.day}</Text>
-                  <Text style={type.small}>{p.total} days</Text>
-                </View>
-                <View style={s.progress}><View style={[s.progressFill, { width: `${(p.day / p.total) * 100}%` }]} /></View>
+            <View style={{ gap: 6 }} accessible accessibilityRole="progressbar" accessibilityLabel={`Day ${p.day} of ${p.total}`} accessibilityValue={{ min: 0, max: p.total, now: p.day }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={[type.label, tabular, { color: colors.ink }]}>Day {p.day}</Text>
+                <Text style={[type.small, tabular]}>of {p.total}</Text>
               </View>
+              <View style={s.progress}><View style={[s.progressFill, { width: `${(p.day / p.total) * 100}%` }]} /></View>
             </View>
           );
         })()}
@@ -200,7 +207,7 @@ export default function TakeDetail() {
             <View style={[s.exit, { backgroundColor: good ? colors.gainSoft : colors.lossSoft }]} accessibilityRole="alert">
               <Text style={[type.h3, { color: good ? colors.gain : colors.loss }]}>{good ? 'Your target is hit' : 'Your exit is hit'}</Text>
               <Text style={type.small}>{stop.message}. The agent won’t sell without you.</Text>
-              <Button label={`Sell for ${usd(take.valueUsd)}`} onPress={sell} style={{ height: 44, marginTop: space.xs }} />
+              <Button label={`Sell for ${usd(take.valueUsd)}`} onPress={sell} style={{ height: 44, marginTop: space.sm }} />
             </View>
           );
         })()}
@@ -218,38 +225,33 @@ export default function TakeDetail() {
         </View>
 
         <View style={{ gap: space.sm }}>
-          <View style={s.split}>
+          <View style={s.split} accessible accessibilityLabel={`${yes}% believe, ${100 - yes}% doubt`}>
             <View style={{ flex: yes, backgroundColor: colors.accent }} />
             <View style={{ flex: 100 - yes, backgroundColor: colors.line }} />
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={[type.small, { color: colors.accent, fontFamily: fonts.bodySemi, fontVariant: ['tabular-nums'] }]}>{yes}% believe</Text>
-            <Text style={[type.small, { color: colors.muted, fontFamily: fonts.bodySemi, fontVariant: ['tabular-nums'] }]}>{100 - yes}% doubt</Text>
+            <Text style={[type.small, tabular, { color: colors.accent, fontFamily: fonts.bodySemi }]} importantForAccessibility="no-hide-descendants" aria-hidden>{yes}% believe</Text>
+            <Text style={[type.small, tabular, { color: colors.muted, fontFamily: fonts.bodySemi }]} importantForAccessibility="no-hide-descendants" aria-hidden>{100 - yes}% doubt</Text>
           </View>
           <AvatarStack names={take.copies > 0 ? BACKERS.slice(take.copies % 4) : []} label={take.copies > 0 ? `${take.copies.toLocaleString()} backing this call` : 'No one backing it yet'} />
         </View>
 
         {mine && !take.copiedFromId ? (
-          <View style={s.maker}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-              <Text style={type.h3}>Your earnings</Text>
-              <Text style={s.makerEarned}>{usd(takeEarnings(take), { cents: true })}</Text>
-            </View>
-            <Text style={type.small}>
-              {take.copies > 0 ? `${take.copies.toLocaleString()} people backing.` : 'No backers yet.'}
-            </Text>
+          <View style={[s.maker, { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }]}>
+            <Text style={type.h3}>Your earnings</Text>
+            <Text style={s.makerEarned}>{usd(takeEarnings(take), { cents: true })}</Text>
           </View>
         ) : !mine ? (
-          <Pressable onPress={() => router.push(`/maker/${take.authorHandle}`)} accessibilityRole="button" style={({ pressed }) => [s.maker, pressed && { opacity: 0.7 }]}>
+          <Pressable onPress={() => router.push(`/maker/${take.authorHandle}`)} accessibilityRole="button" accessibilityLabel={`@${take.authorHandle}, ${recordLabel(maker)}`} style={({ pressed }) => [s.maker, pressed && { opacity: 0.7 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
               <Avatar name={take.authorHandle} size={36} />
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={type.h3}>@{take.authorHandle}</Text>
-                <Text style={type.small}>{recordLabel(maker)}</Text>
+                <Text style={[type.h3, oneLine]} numberOfLines={1}>@{take.authorHandle}</Text>
+                <Text style={[type.small, oneLine, tabular]} numberOfLines={1}>{recordLabel(maker)}</Text>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 2 }}>
                 <Text style={s.makerEarned}>{usd(makerEarnings(take.authorHandle, [take]), { cents: false })}</Text>
-                <Text style={type.small}>earned</Text>
+                <Text style={[type.small, { fontSize: 12, lineHeight: 16 }]}>earned</Text>
               </View>
             </View>
           </Pressable>
@@ -260,10 +262,10 @@ export default function TakeDetail() {
 
         <View style={{ gap: space.md }}>
           <Text style={type.section}>What it holds</Text>
-          {groupThemes(take.portfolio.holdings).length > 1 && (
+          {themes.length > 1 && (
             <>
-              <ThemeBar groups={groupThemes(take.portfolio.holdings)} />
-              <ThemeList groups={groupThemes(take.portfolio.holdings)} />
+              <ThemeBar groups={themes} />
+              <ThemeList groups={themes} />
             </>
           )}
           <View style={s.legs}>
@@ -275,22 +277,22 @@ export default function TakeDetail() {
                   <AssetLogo id={h.assetId} size={36} />
                   <View style={{ flex: 1, gap: 6 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                      <Text style={[type.h3, { flexShrink: 1 }]} numberOfLines={1}>{name}</Text>
-                      {a && <Text style={[type.small, { fontSize: 12 }]}>{a.class === 'Prediction' ? `${Math.round(a.price * 100)}% chance` : a.class}</Text>}
+                      <Text style={[type.h3, oneLine, { flexShrink: 1 }]} numberOfLines={1}>{name}</Text>
+                      {a && <Text style={[type.small, oneLine, tabular, { fontSize: 12, lineHeight: 16, flexShrink: 0 }]} numberOfLines={1}>{a.class === 'Prediction' ? `${Math.round(a.price * 100)}% chance` : a.class}</Text>}
                     </View>
                     <View style={s.track}>
                       <View style={[s.fill, { width: `${(h.weight / RULES.maxHoldingWeight) * 100}%` }]} />
                     </View>
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 2, minWidth: 54 }}>
-                    <Text style={[type.h3, { fontFamily: fonts.bodyBold, fontVariant: ['tabular-nums'] }]}>{h.weight}%</Text>
+                    <Text style={[type.h3, tabular, { fontFamily: fonts.bodyBold }]}>{h.weight}%</Text>
                     {a && <Gain value={a.change24h} style={{ fontSize: 12 }} />}
                   </View>
                 </View>
               );
             })}
           </View>
-          <Text style={[type.small, { fontSize: 12 }]}>Today’s moves shown. No holding goes over {RULES.maxHoldingWeight}%.</Text>
+          <Text style={[type.small, { fontSize: 12, lineHeight: 16 }]}>Change is today’s · max {RULES.maxHoldingWeight}% each</Text>
         </View>
 
         <WhatIf holdings={take.portfolio.holdings} />
@@ -298,11 +300,16 @@ export default function TakeDetail() {
         {mine && live && <AskAgent take={take} onApply={(h) => setTakeHoldings(take.id, h)} />}
 
         {mine && live && (
-          <Pressable onPress={() => router.navigate('/activity')} style={({ pressed }) => [s.autopilot, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-            <Icon name="bolt" size={18} color={colors.ink} />
-            <View style={{ flex: 1 }}>
-              <Text style={type.h3}>Autopilot is {take.autopilot.enabled ? 'on' : 'off'}</Text>
-              <Text style={type.small}>{guardrailSummary(take.autopilot)}</Text>
+          <Pressable
+            onPress={() => router.navigate('/activity')}
+            style={({ pressed }) => [s.autopilot, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+            accessibilityLabel={take.autopilot.enabled ? `The agent is on. ${guardrailSummary(take.autopilot)}` : 'The agent is off'}
+          >
+            <Icon name="bolt" size={18} color={take.autopilot.enabled ? colors.accent : colors.faint} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={type.h3}>The agent is {take.autopilot.enabled ? 'on' : 'off'}</Text>
+              {take.autopilot.enabled && <Text style={type.small}>{guardrailSummary(take.autopilot)}</Text>}
             </View>
             <Icon name="chevron-right" size={18} color={colors.faint} />
           </Pressable>
@@ -317,12 +324,10 @@ export default function TakeDetail() {
 const s = StyleSheet.create({
   progress: { height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' },
   progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.ink },
-  signal: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: 11 },
-  signalMark: { width: 14, fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   maker: { gap: space.sm, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
   makerEarned: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
-  iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', ...glassStyle('thin') },
-  title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, letterSpacing: -0.6, color: colors.ink },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', ...glassStyle('thin') },
+  title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: colors.ink },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.gain },
   big: { fontFamily: fonts.bodyBold, fontSize: 24, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] },
   split: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', gap: 2 },
@@ -330,11 +335,10 @@ const s = StyleSheet.create({
   leg: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
   track: { height: 5, borderRadius: 3, backgroundColor: colors.accentSoft, overflow: 'hidden' },
   fill: { height: 5, borderRadius: 3, backgroundColor: colors.accent },
-  exit: { gap: 4, borderRadius: 14, padding: space.lg },
+  exit: { gap: space.xs, borderRadius: radius.lg, padding: space.lg },
   falsifier: { gap: 4, borderLeftWidth: 2, borderLeftColor: colors.loss, paddingLeft: space.md },
-  autopilot: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
-  autoIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  autopilot: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
   sell: { flex: 1, height: 50, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.card },
   sellConfirm: { backgroundColor: colors.loss, borderColor: colors.loss },
-  toast: { position: 'absolute', left: space.lg, right: space.lg, top: space.xl + 20, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.ink, borderRadius: radius.md, padding: space.md + 2 },
+  pressed: { transform: [{ scale: 0.96 }] },
 });

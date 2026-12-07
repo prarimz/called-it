@@ -8,7 +8,7 @@ import { ThemeBar, ThemeList } from '@/components/Themes';
 import { groupThemes, titleOf } from '@/lib/themes';
 import { useStore } from '@/state/store';
 import { horizonLabel, usd } from '@/lib/format';
-import { colors, fonts, space, type } from '@/lib/theme';
+import { colors, fonts, space, type, oneLine } from '@/lib/theme';
 
 const LOADING_LINES = ['Reading your call…', 'Searching what moves if you are right…', 'Checking prices…', 'Weighing how bold to go…', 'Balancing the mix…', 'Running our safety checks…', 'Almost there…'];
 
@@ -52,7 +52,7 @@ export default function Portfolio() {
         <View style={{ gap: space.sm }}>
           <Text style={s.take}>{draft.text}</Text>
           <FadeIn key={line}>
-            <Text style={type.small}>{LOADING_LINES[line]}</Text>
+            <Text style={type.small} accessibilityLiveRegion="polite">{LOADING_LINES[line]}</Text>
           </FadeIn>
         </View>
         <Skeleton />
@@ -74,6 +74,8 @@ export default function Portfolio() {
   }
 
   const groups = groupThemes(p.holdings);
+  const title = titleOf(p, draft.text);
+  const count = p.holdings.filter((h) => h.assetId !== 'usd').length;
   const cashPct = groups.find((g) => g.cash)?.weight ?? 0;
   const enough = cash >= draft.amount && draft.amount > 0;
   const amountOptions = [50, 100, 250].filter((a) => a <= cash);
@@ -94,16 +96,16 @@ export default function Portfolio() {
       {draft.copiedFrom && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Avatar name={draft.copiedFrom.authorHandle} size={20} />
-          <Text style={type.small}>
+          <Text style={[type.small, s.num, { flex: 1 }]}>
             From <Text style={{ fontFamily: fonts.bodySemi, color: colors.ink }}>@{draft.copiedFrom.authorHandle}</Text> · {draft.copiedFrom.copies.toLocaleString()} others in
           </Text>
         </View>
       )}
 
       <View style={{ gap: space.sm }}>
-        <Text style={s.take}>{titleOf(p, draft.text)}</Text>
-        <Text style={type.small}>{draft.text}</Text>
-        <Text style={type.small}>{horizonLabel(p.horizon)} · {p.risk} · {p.holdings.filter((h) => h.assetId !== 'usd').length} holdings</Text>
+        <Text style={s.take} accessibilityRole="header">{title}</Text>
+        {draft.text.trim() !== title ? <Text style={type.small}>{draft.text}</Text> : null}
+        <Text style={[type.label, s.num]}>{horizonLabel(p.horizon)} · {p.risk} · {count} {count === 1 ? 'holding' : 'holdings'}</Text>
         <Text style={[type.body, { marginTop: space.xs }]}>{p.thesis}</Text>
         {p.chat ? (
           <Text style={type.small}>
@@ -124,26 +126,26 @@ export default function Portfolio() {
         <ThemeList groups={groups} />
         {groups.filter((g) => !g.cash).map((g) => (
           <View key={g.name} style={{ marginTop: space.sm }}>
-            <Text style={[type.label, { color: colors.ink, marginBottom: 2 }]}>{g.name} · {g.weight}%</Text>
+            <Text style={[type.label, s.num, { color: colors.ink, marginBottom: 2 }]} accessibilityRole="header">{g.name} · {g.weight}%</Text>
             <View style={s.flat}>
               {g.holdings.map((h, i) => {
                 const a = assetById(h.assetId)!;
                 return (
-                  <View key={h.assetId} style={[s.holding, i > 0 && s.divider]}>
+                  <View key={h.assetId} style={[s.holding, i > 0 && s.divider]} accessible accessibilityLabel={`${a.name}, ${h.weight}%. ${h.reason}`}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
                       <AssetLogo id={a.id} size={32} />
-                      <Text style={[type.h3, { flex: 1 }]} numberOfLines={1}>{a.name}</Text>
+                      <Text style={[type.h3, oneLine, { flex: 1 }]} numberOfLines={1}>{a.name}</Text>
                       <Text style={s.weight}>{h.weight}%</Text>
                     </View>
-                    <Text style={type.small}>{h.reason}</Text>
+                    <Text style={[type.small, { paddingLeft: 32 + space.md }]}>{h.reason}</Text>
                   </View>
                 );
               })}
             </View>
           </View>
         ))}
-        {cashPct > 0 && <Text style={type.small}>{cashPct}% stays in cash so Autopilot can buy dips.</Text>}
-        <Text style={[type.small, { fontSize: 12 }]}>Max {RULES.maxHoldingWeight}% in any one holding.</Text>
+        {cashPct > 0 && <Text style={type.small}>{cashPct}% stays in cash so the agent can buy dips.</Text>}
+        <Text style={[type.small, s.num]}>Max {RULES.maxHoldingWeight}% in any one holding.</Text>
       </View>
 
       <View style={s.falsifier}>
@@ -153,10 +155,13 @@ export default function Portfolio() {
 
       {cash > 0 && (
         <View style={{ gap: space.sm }}>
-          <Text style={type.section}>How much <Text style={type.label}>· {usd(cash)} available</Text></Text>
+          <View style={s.amountHead}>
+            <Text style={type.section} accessibilityRole="header">How much</Text>
+            <Text style={[type.label, s.num, oneLine]} numberOfLines={1}>{usd(cash)} available</Text>
+          </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {amountOptions.map((a) => (
-              <Chip key={a} label={a === Math.floor(cash) && a > 250 ? `All · $${a}` : `$${a}`} selected={draft.amount === a} onPress={() => updateDraft({ amount: a })} />
+              <Chip key={a} label={a === Math.floor(cash) && a > 250 ? `All · ${usd(a, { cents: false })}` : usd(a, { cents: false })} selected={draft.amount === a} onPress={() => updateDraft({ amount: a })} />
             ))}
           </View>
           {draft.copiedFrom ? (
@@ -204,13 +209,12 @@ const s = StyleSheet.create({
   skRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14 },
   skDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.line },
   skBar: { height: 11, borderRadius: 4, backgroundColor: colors.line },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingBottom: 80, paddingHorizontal: space.md },
   take: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: colors.ink },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   holding: { gap: 8, paddingVertical: 12 },
   weight: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
-  barTrack: { height: 3, borderRadius: 2, backgroundColor: colors.line, overflow: 'hidden' },
-  barFill: { height: 3, borderRadius: 2, backgroundColor: colors.ink },
+  num: { fontVariant: ['tabular-nums'] },
+  amountHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.sm },
   falsifier: { gap: 4, borderLeftWidth: 2, borderLeftColor: colors.loss, paddingLeft: space.md },
 });

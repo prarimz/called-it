@@ -1,3 +1,5 @@
+import { Platform, type TextStyle } from 'react-native';
+
 export const colors = {
   bg: '#F5F5F0',
   ink: '#0E0E10',
@@ -15,6 +17,7 @@ export const colors = {
   warnSoft: '#F7EDD9',
   card: '#FFFFFF',
   line: '#E3E3DC',
+  lineStrong: '#B9B9B0',
   /** Recessed neutral fill: search field, round buttons, pressed rows. */
   fill: '#EBEBE4',
   muted: '#636368',
@@ -52,4 +55,14 @@ export const type = {
   /** Bold section title, e.g. "Trending takes". */
   section: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, fontWeight: '700', letterSpacing: -0.2, color: colors.ink },
   money: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 44, fontWeight: '700', letterSpacing: -1, color: colors.ink, fontVariant: ['tabular-nums'] },
+} as const;
+
+/** RN Web ignores numberOfLines for wrapping; this keeps one-line text on one line and ellipsizes it like native. */
+export const oneLine: TextStyle =
+  Platform.OS === 'web' ? ({ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as TextStyle) : {};
+
+/** List row heights: `compact` for single-line rows, `twoLine` for title-plus-meta rows. */
+export const row = {
+  compact: { minHeight: 48, paddingVertical: space.md },
+  twoLine: { minHeight: 56, paddingVertical: space.md },
 } as const;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { Button, Chip, Screen, TextTabs, TopBar, goBack } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
@@ -9,6 +9,8 @@ import { usd } from '@/lib/format';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 
 const AMOUNTS = [50, 100, 250, 500];
+// A wallet address is one long token; let it break anywhere on web instead of overflowing.
+const breakAll: TextStyle = Platform.OS === 'web' ? ({ wordBreak: 'break-all' } as TextStyle) : {};
 // Two honest choices: practice money (free, no payment) or real USDC sent on-chain.
 // Card, bank and Apple Pay aren't offered until real trading ships, so they aren't shown.
 type Mode = 'practice' | 'usdc';
@@ -50,7 +52,7 @@ export default function AddMoney() {
   // Practice money is free; the button says so rather than looking like a charge.
   const footer =
     method === 'usdc' ? (
-      <Button variant="ink" label={usdc ? 'Done' : 'I’ll send it later'} onPress={() => router.back()} />
+      <Button variant="ink" label={!user?.wallet ? 'Back' : usdc ? 'Done' : 'I’ll send it later'} onPress={() => router.back()} />
     ) : (
       <Button variant="primary" label={`Add ${usd(amount, { cents: false })} practice money`} onPress={done} />
     );
@@ -61,38 +63,44 @@ export default function AddMoney() {
 
       <TextTabs options={MODES} value={mode} onChange={setMode} size={15} />
 
-      {method !== 'usdc' && (<>
-      <View style={{ alignItems: 'center', gap: space.xs, paddingVertical: space.lg }}>
-        <Text style={[type.money, { fontFamily: fonts.bodyBold, fontSize: 52, lineHeight: 58, letterSpacing: -1.6 }]}>{usd(amount, { cents: false })}</Text>
-        <Text style={type.small}>{cash > 0 ? `You have ${usd(cash)} ready to invest` : 'Start small. You can add more anytime.'}</Text>
-      </View>
-
-      <View style={[s.chips, { marginTop: -space.md }]}>
-        {AMOUNTS.map((a) => (
-          <Chip key={a} label={`$${a}`} selected={a === amount} onPress={() => setAmount(a)} />
-        ))}
-      </View>
-
-      <Text style={[type.small, { textAlign: 'center' }]}>Free to use. No card needed. Calls are valued on live prices.</Text>
-      </>)}
+      {method !== 'usdc' && (
+        <View style={s.practice}>
+          <View style={s.hero}>
+            <Text style={s.amount} accessibilityLiveRegion="polite">{usd(amount, { cents: false })}</Text>
+            {cash > 0 ? <Text style={s.balance}>{`Balance ${usd(cash)}`}</Text> : null}
+          </View>
+          <View style={s.chips}>
+            {AMOUNTS.map((a) => (
+              <Chip key={a} label={`$${a}`} selected={a === amount} onPress={() => setAmount(a)} />
+            ))}
+          </View>
+          <Text style={[type.small, { textAlign: 'center' }]}>Free. No card needed.</Text>
+        </View>
+      )}
 
       {method === 'usdc' ? (
         user?.wallet ? (
           <View style={s.deposit}>
-            <Text style={type.h3}>Your account address</Text>
-            <Text style={s.address} selectable>{user.wallet}</Text>
-            <Text style={type.small}>Send USDC on Solana to this address. It’s yours; only you can move it.</Text>
+            <Text style={type.label}>Your USDC address</Text>
+            <Text style={[s.address, breakAll]} selectable>{user.wallet}</Text>
+            <Text style={type.small}>Send USDC on Solana only. Only you can move it.</Text>
             <View style={s.watch}>
               <View style={[s.dot, usdc === null && { backgroundColor: colors.faint }]} />
-              <Text style={[type.small, { flex: 1 }]}>{usdc === null ? 'Checking your account…' : 'Watching for deposits'}</Text>
+              <Text style={[type.small, { flex: 1 }]} accessibilityLiveRegion="polite">{usdc === null ? 'Checking…' : 'Watching for deposits'}</Text>
               <Text style={s.held}>{usdc === null ? '—' : `${usd(usdc, { cents: true })} USDC`}</Text>
             </View>
-            <Pressable onPress={copyAddress} accessibilityRole="button" hitSlop={5} style={({ pressed }) => [s.copy, pressed && { opacity: 0.8 }]}>
+            <Pressable
+              onPress={copyAddress}
+              accessibilityRole="button"
+              accessibilityLabel={copied ? 'Address copied' : 'Copy address'}
+              hitSlop={4}
+              style={({ pressed }) => [s.copy, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+            >
               <Text style={s.copyText}>{copied ? 'Copied' : 'Copy address'}</Text>
             </Pressable>
           </View>
         ) : (
-          <Text style={type.small}>Sign in with Google or email to get your own account address for USDC.</Text>
+          <Text style={[type.small, { paddingTop: space.lg }]}>Sign in to get your USDC address.</Text>
         )
       ) : null}
       <Toast message={arrived !== null ? `${usd(arrived, { cents: true })} USDC arrived` : null} />
@@ -101,10 +109,14 @@ export default function AddMoney() {
 }
 
 const s = StyleSheet.create({
-  chips: { flexDirection: 'row', justifyContent: 'center', gap: space.sm },
-  deposit: { gap: space.sm, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 14 },
+  practice: { gap: space.lg, paddingTop: space.lg },
+  hero: { alignItems: 'center', gap: space.xs },
+  amount: { ...type.money, fontFamily: fonts.bodyBold, fontSize: 52, lineHeight: 58, letterSpacing: -1.6 },
+  balance: { ...type.small, fontVariant: ['tabular-nums'] },
+  chips: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: space.sm },
+  deposit: { gap: space.sm, marginTop: space.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg + space.xs, padding: space.lg },
   address: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] },
-  copy: { alignSelf: 'flex-start', minWidth: 124, height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  copy: { alignSelf: 'flex-start', marginTop: space.xs, minWidth: 124, height: 36, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   copyText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.white },
   watch: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.sm },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gain },

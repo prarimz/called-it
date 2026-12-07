@@ -8,7 +8,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
   if (Platform.OS !== 'web') return <>{children}</>;
   if (width <= 500) return <View style={{ flex: 1, backgroundColor: colors.bg }}>{children}</View>;
   return (
-    <View style={{ flex: 1, backgroundColor: '#E6E6DF', alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' }}>
       <View
         style={{
           width: 390,

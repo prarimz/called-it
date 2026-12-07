@@ -61,14 +61,31 @@ function imageFor(id: string): string | undefined {
   return undefined;
 }
 
+/** Hairline edge on light marks so a white logo doesn't melt into a white card. */
+const OUTLINE = 'rgba(0,0,0,0.1)';
+
+/**
+ * A ring separates overlapping logos. It's drawn as a band *around* the mark (same
+ * outer size), so a light logo keeps its hairline outline even on a matching ring.
+ */
 export function AssetLogo({ id, size = 32, ring }: { id: string; size?: number; ring?: string }) {
+  if (!ring) return <Mark id={id} size={size} />;
+  const band = size < 24 ? 1.5 : 2;
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: ring, padding: band }}>
+      <Mark id={id} size={size - band * 2} />
+    </View>
+  );
+}
+
+function Mark({ id, size }: { id: string; size: number }) {
   const [failed, setFailed] = useState<string | null>(null);
   const src = imageFor(id);
   const logo = src && failed !== src ? src : undefined;
   if (logo) {
     return (
-      <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', borderWidth: ring ? 2 : 1, borderColor: ring ?? 'rgba(0,0,0,0.1)', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-        <Image source={{ uri: logo }} onError={() => setFailed(logo)} resizeMode="contain" style={{ width: '72%', height: '72%' }} accessibilityIgnoresInvertColors />
+      <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', borderWidth: 1, borderColor: OUTLINE, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
+        <Image source={{ uri: logo }} onError={() => setFailed(logo)} resizeMode="contain" style={{ width: '72%', height: '72%' }} accessible={false} accessibilityIgnoresInvertColors />
       </View>
     );
   }
@@ -81,8 +98,8 @@ export function AssetLogo({ id, size = 32, ring }: { id: string; size?: number; 
     backgroundColor: look.bg,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    borderWidth: ring ? 2 : light ? 1 : 0,
-    borderColor: ring ?? 'rgba(0,0,0,0.1)',
+    borderWidth: light ? 1 : 0,
+    borderColor: OUTLINE,
     overflow: 'hidden' as const,
   };
   if (look.kind === 'mark') {
@@ -137,7 +154,9 @@ export function CallLogo({ take, size = 40 }: { take: Take; size?: number }) {
     .sort((a, b) => b.weight - a.weight)
     .slice(0, 2)
     .map((h) => h.assetId);
-  if (ids.length < 2) return ids[0] ? <AssetLogo id={ids[0]} size={size} /> : <View style={{ width: size, height: size }} />;
+  // An empty basket still holds its slot, so rows stay aligned.
+  if (ids.length === 0) return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.fill }} aria-hidden />;
+  if (ids.length === 1) return <View aria-hidden><AssetLogo id={ids[0]} size={size} /></View>;
   const s = Math.round(size * 0.68);
   return (
     <View style={{ width: size, height: size }} aria-hidden>
@@ -158,7 +177,7 @@ export function LogoStack({ ids, size = 24, max = 4, ring = colors.card }: { ids
           <AssetLogo id={id} size={size} ring={ring} />
         </View>
       ))}
-      {extra > 0 && <Text style={{ marginLeft: 6, fontSize: 12, fontWeight: '600', color: colors.muted }}>+{extra}</Text>}
+      {extra > 0 && <Text style={{ marginLeft: 4, fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 16, color: colors.muted, fontVariant: ['tabular-nums'] }}>+{extra}</Text>}
     </View>
   );
 }

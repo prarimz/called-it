@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
-import { colors } from '@/lib/theme';
+import { colors, fonts, oneLine } from '@/lib/theme';
 import { Sheen, glassStyle, useReduceTransparency } from './Glass';
 
 export interface TabItem {
@@ -16,7 +16,7 @@ const HEIGHT = 62;
 const NATIVE_DRIVER = Platform.OS !== 'web';
 
 /**
- * Floating glass tab bar: a frosted pill of equal items with New take in the
+ * Floating glass tab bar: a frosted pill of equal items with New call in the
  * middle (styled like a tab), and a lens that slides between tabs with a little stretch.
  * Web gets real backdrop blur; native gets a frosted fill until we add a
  * native glass module (needs approval: expo-glass-effect).
@@ -25,7 +25,7 @@ export function LiquidTabBar({ tabs, active, onPress, action }: { tabs: TabItem[
   const insets = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
 
-  // Equal slots with New take in the middle, styled like a tab.
+  // Equal slots with New call in the middle, styled like a tab.
   const mid = Math.ceil(tabs.length / 2);
   const slots: (TabItem | 'action')[] = [...tabs.slice(0, mid), 'action', ...tabs.slice(mid)];
   const slotW = width > 0 ? (width - PAD * 2) / slots.length : 0;
@@ -82,11 +82,11 @@ export function LiquidTabBar({ tabs, active, onPress, action }: { tabs: TabItem[
                 key="action"
                 onPress={action.onPress}
                 accessibilityRole="button"
-                accessibilityLabel={action.label}
-                style={({ pressed }) => [s.item, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+                accessibilityLabel={`${action.label} call`}
+                style={({ pressed }) => [s.item, pressed && s.pressed]}
               >
-                <Icon name="plus-circle" size={22} color={colors.muted} strokeWidth={1.8} />
-                <Text style={[s.label, { color: colors.muted }]}>{action.label}</Text>
+                <Icon name="plus-circle" size={22} color={colors.muted} weight="regular" />
+                <Text style={[s.label, oneLine]} numberOfLines={1}>{action.label}</Text>
               </Pressable>
             );
           }
@@ -96,12 +96,13 @@ export function LiquidTabBar({ tabs, active, onPress, action }: { tabs: TabItem[
               key={t.name}
               onPress={() => onPress(t.name)}
               accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
               aria-selected={on}
               accessibilityLabel={t.label}
-              style={({ pressed }) => [s.item, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+              style={({ pressed }) => [s.item, pressed && s.pressed]}
             >
               <Icon name={t.icon} size={22} color={on ? colors.ink : colors.muted} weight={on ? 'fill' : 'regular'} />
-              <Text style={[s.label, { color: on ? colors.ink : colors.muted }]}>{t.label}</Text>
+              <Text style={[s.label, oneLine, on && s.labelOn]} numberOfLines={1}>{t.label}</Text>
             </Pressable>
           );
         })}
@@ -112,16 +113,18 @@ export function LiquidTabBar({ tabs, active, onPress, action }: { tabs: TabItem[
 
 // The lens: a drop of tinted glass sitting on the bar.
 const lensGlass = {
-  backgroundColor: 'rgba(11,115,102,0.12)',
+  backgroundColor: 'rgba(11,115,102,0.12)', // colors.accent at 12%, so the glass shows through
   boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.85), inset 0 -1px 2px rgba(8,60,56,0.08), 0 1px 3px rgba(8,60,56,0.08)',
 } as ViewStyle;
-
 
 const s = StyleSheet.create({
   wrap: { position: 'absolute', left: 16, right: 16 },
   pill: { height: HEIGHT, borderRadius: HEIGHT / 2, flexDirection: 'row', padding: PAD },
   lensTrack: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: HEIGHT / 2, overflow: 'hidden' },
   lens: { position: 'absolute', top: PAD, left: PAD, bottom: PAD, borderRadius: (HEIGHT - PAD * 2) / 2 },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  label: { fontSize: 10.5, fontWeight: '600', letterSpacing: 0.1 },
+  item: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  pressed: { transform: [{ scale: 0.96 }], opacity: 0.85 },
+  // Same family on and off so labels never shift width; colour carries the state.
+  label: { fontFamily: fonts.bodySemi, fontSize: 10.5, lineHeight: 13, fontWeight: '600', letterSpacing: 0.1, color: colors.muted },
+  labelOn: { color: colors.ink },
 });

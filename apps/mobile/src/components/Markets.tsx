@@ -2,13 +2,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { ASSETS, type Asset, type Take } from '@called-it/shared';
 import { Icon } from './Icon';
-import { AssetLogo, CallLogo, LogoStack } from './AssetLogo';
+import { Verdict } from './ui';
+import { AssetLogo, CallLogo } from './AssetLogo';
 import { LineChart } from './LineChart';
 import { believePct, timeLeft } from '@/lib/topics';
 import { makerRecord, recordLabel } from '@/lib/rewards';
 import { takeTitle } from '@/lib/themes';
-import { compact, gainPct, usd } from '@/lib/format';
-import { colors, fonts, space } from '@/lib/theme';
+import { gainPct, usd } from '@/lib/format';
+import { colors, fonts, space, oneLine } from '@/lib/theme';
 
 /**
  * Home feed pieces in a prediction-market layout: dense white cards,
@@ -20,7 +21,7 @@ const mk = {
   line: colors.line,
   text: colors.ink,
   sub: colors.muted,
-  hover: '#F1F2F5',
+  hover: colors.fill,
   blue: colors.accent,
   yesBg: colors.gainSoft,
   yes: colors.gain,
@@ -47,7 +48,7 @@ function YesNo({ tone, label, onPress, solid }: { tone: 'yes' | 'no'; label: str
   const bg = solid ? fg : tone === 'yes' ? mk.believeBg : mk.doubtBg;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" hitSlop={{ top: 7, bottom: 7, left: 4, right: 4 }} style={({ pressed }) => [s.yn, { backgroundColor: bg }, pressed && { transform: [{ scale: 0.96 }] }]}>
-      <Text style={[s.ynText, { color: solid ? '#FFFFFF' : fg }]}>{label}</Text>
+      <Text style={[s.ynText, { color: solid ? colors.white : fg }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -61,7 +62,7 @@ export function Gauge({ pct, size = 56 }: { pct: number; size?: number }) {
   const end = { x: cx + r * Math.cos(a), y: cy - r * Math.sin(a) };
   const color = pctColor(pct);
   return (
-    <View style={{ width: size, alignItems: 'center' }}>
+    <View style={{ width: size, alignItems: 'center' }} accessible={false} importantForAccessibility="no-hide-descendants">
       <Svg width={size} height={size / 2 + 3}>
         <Path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} stroke={mk.line} strokeWidth={4} fill="none" strokeLinecap="round" />
         {pct > 0 && <Path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${end.x} ${end.y}`} stroke={color} strokeWidth={4} fill="none" strokeLinecap="round" />}
@@ -220,15 +221,16 @@ export function PositionsList({ takes, onOpen }: { takes: Take[]; onOpen: (t: Ta
     <View style={s.flat}>
       {takes.map((t, i) => {
         const g = gainPct(t.investedUsd, t.valueUsd);
+        const value = usd(t.valueUsd, { cents: true });
         return (
-          <Pressable key={t.id} onPress={() => onOpen(t)} accessibilityRole="button" style={({ pressed }) => [s.row, i > 0 && s.rowLine, pressed && { opacity: 0.7 }]}>
+          <Pressable key={t.id} onPress={() => onOpen(t)} accessibilityRole="button" accessibilityLabel={`${takeTitle(t)}, ${value}, ${g >= 0 ? 'up' : 'down'} ${Math.abs(g).toFixed(1)}%`} style={({ pressed }) => [s.row, i > 0 && s.rowLine, pressed && { opacity: 0.7 }]}>
             <Thumb take={t} size={36} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={s.rowTitle} numberOfLines={1}>{takeTitle(t)}</Text>
-              <Text style={s.metaText}>{timeLeft(t.resolvesAt)}{t.autopilot.enabled ? ' · Autopilot on' : ''}</Text>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
+              <Text style={[s.metaText, oneLine]} numberOfLines={1}>{timeLeft(t.resolvesAt)}{t.autopilot.enabled ? ' · Agent on' : ''}</Text>
             </View>
             <View style={{ alignItems: 'flex-end', gap: 2 }}>
-              <Text style={s.rowValue}>{usd(t.valueUsd, { cents: true })}</Text>
+              <Text style={[s.rowValue, oneLine]}>{value}</Text>
               <Text style={[s.rowChange, { color: g >= 0 ? mk.yes : mk.no }]}>{signed(g)}</Text>
             </View>
           </Pressable>
@@ -250,11 +252,11 @@ export function MoversList({ onPick, limit = 5, assets }: { onPick: (a: Asset) =
       {movers.map((a, i) => {
         const up = a.change24h >= 0;
         return (
-          <Pressable key={a.id} onPress={() => onPick(a)} accessibilityRole="button" accessibilityLabel={`${a.name}, ${up ? 'up' : 'down'} ${Math.abs(a.change24h)}% today. Make a call`} style={({ pressed }) => [s.row, i > 0 && s.rowLine, pressed && { opacity: 0.7 }]}>
+          <Pressable key={a.id} onPress={() => onPick(a)} accessibilityRole="button" accessibilityLabel={`${a.name}, ${up ? 'up' : 'down'} ${Math.abs(a.change24h).toFixed(1)}% today. Make a call`} style={({ pressed }) => [s.row, i > 0 && s.rowLine, pressed && { opacity: 0.7 }]}>
             <Text style={s.rank}>{i + 1}</Text>
             <AssetLogo id={a.id} size={30} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Text style={s.rowTitle} numberOfLines={1}>{a.name}</Text>
+            <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+              <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>{a.name}</Text>
               <Text style={s.metaText}>{a.class === 'Prediction' ? `${Math.round(a.price * 100)}% chance` : a.class}</Text>
             </View>
             <View style={[s.pill, { backgroundColor: up ? mk.yesBg : mk.noBg }]}>
@@ -276,17 +278,14 @@ export function ResolvedList({ takes, onOpen }: { takes: Take[]; onOpen: (t: Tak
         const called = t.status === 'called';
         const g = gainPct(t.investedUsd, t.valueUsd);
         return (
-          <Pressable key={t.id} onPress={() => onOpen(t)} accessibilityRole="button" style={({ pressed }) => [s.row, i > 0 && s.rowLine, pressed && { opacity: 0.7 }]}>
+          <Pressable key={t.id} onPress={() => onOpen(t)} accessibilityRole="button" accessibilityLabel={`${takeTitle(t)}, @${t.authorHandle}, ${called ? 'called it' : 'missed'}, ${signed(g)}`} style={({ pressed }) => [s.row, i > 0 && s.rowLine, pressed && { opacity: 0.7 }]}>
             <Thumb take={t} size={36} />
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text style={s.rowTitle} numberOfLines={2}>{takeTitle(t)}</Text>
-              <Text style={s.metaText}>@{t.authorHandle}</Text>
+              <Text style={[s.metaText, oneLine]} numberOfLines={1}>@{t.authorHandle}</Text>
             </View>
             <View style={{ alignItems: 'flex-end', gap: 4 }}>
-              <View style={[s.pill, { backgroundColor: called ? mk.yesBg : mk.noBg }]}>
-                <Icon name={called ? 'check' : 'x'} size={11} color={called ? mk.yes : mk.no} strokeWidth={2.6} />
-                <Text style={[s.pillText, { color: called ? mk.yes : mk.no }]}>{called ? 'Called it' : 'Missed'}</Text>
-              </View>
+              <Verdict called={called} />
               <Text style={[s.rowChange, { color: g >= 0 ? mk.yes : mk.no }]}>{signed(g)}</Text>
             </View>
           </Pressable>
@@ -300,9 +299,9 @@ export function ResolvedList({ takes, onOpen }: { takes: Take[]; onOpen: (t: Tak
 export function SectionHead({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
     <View style={s.sectionHead}>
-      <Text style={s.sectionTitle}>{title}</Text>
+      <Text style={[s.sectionTitle, oneLine]} numberOfLines={1}>{title}</Text>
       {action && onAction ? (
-        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+        <Pressable onPress={onAction} hitSlop={{ top: 13, bottom: 13, left: 8, right: 8 }} accessibilityRole="button" style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 2 }, pressed && { opacity: 0.6 }]}>
           <Text style={s.sectionAction}>{action}</Text>
           <Icon name="chevron-right" size={14} color={mk.blue} />
         </Pressable>
@@ -322,7 +321,7 @@ const s = StyleSheet.create({
   mrow: { gap: 10, paddingVertical: 14 },
   rowPct: { fontFamily: fonts.bodyBold, fontSize: 20, lineHeight: 26, color: mk.text, fontVariant: ['tabular-nums'] },
   yn: { height: 30, paddingHorizontal: 14, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  ynText: { fontFamily: fonts.bodySemi, fontSize: 13, color: '#FFFFFF' },
+  ynText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.white },
   title: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20, fontWeight: '600', color: mk.text, letterSpacing: -0.1 },
   heroTitle: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, color: mk.text, letterSpacing: -0.4 },
   heroPct: { fontFamily: fonts.bodyBold, color: mk.text, fontSize: 34, lineHeight: 38, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },
@@ -344,7 +343,7 @@ const s = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
   pillText: { fontFamily: fonts.bodyBold, fontSize: 12, fontWeight: '700' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, fontWeight: '700', color: mk.text, letterSpacing: -0.3 },
+  sectionTitle: { flexShrink: 1, fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, fontWeight: '700', color: mk.text, letterSpacing: -0.3 },
   sectionAction: { fontFamily: fonts.bodySemi, fontSize: 13, fontWeight: '600', color: mk.blue },
 });
 

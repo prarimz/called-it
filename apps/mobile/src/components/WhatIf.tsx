@@ -5,7 +5,7 @@ import type { Holding } from '@called-it/shared';
 import { assetById } from '@called-it/shared';
 import { FadeIn, Gain, TextTabs } from './ui';
 import { fetchBacktest, type Backtest } from '@/lib/sync';
-import { colors, fonts, space, type } from '@/lib/theme';
+import { colors, fonts, space, type, oneLine } from '@/lib/theme';
 import { scrubProps } from '@/lib/scrub';
 import { shortDate } from '@/lib/format';
 
@@ -17,9 +17,10 @@ const RANGES = [
 ] as const;
 
 const pct = (x: number) => (x - 1) * 100;
+const signed = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`;
 
 /** Two lines on one scale: the basket (solid) and the S&P 500 (dashed). */
-function CompareChart({ a, b, height = 130, onScrub }: { a: number[]; b: number[]; height?: number; onScrub: (i: number | null) => void }) {
+function CompareChart({ a, b, height = 130, label, onScrub }: { a: number[]; b: number[]; height?: number; label: string; onScrub: (i: number | null) => void }) {
   const [width, setWidth] = useState(0);
   const [idx, setIdx] = useState<number | null>(null);
   const set = (i: number | null) => {
@@ -38,7 +39,7 @@ function CompareChart({ a, b, height = 130, onScrub }: { a: number[]; b: number[
   const up = a[a.length - 1] >= 1;
   const cx = idx !== null ? (idx / Math.max(a.length - 1, 1)) * (width - pad * 2) + pad : null;
   return (
-    <View style={{ height }} onLayout={onLayout} {...scrubProps(width, a.length, pad, set)}>
+    <View style={{ height }} onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={label} {...scrubProps(width, a.length, pad, set)}>
       {width > 0 && a.length > 1 && (
         <Svg width={width} height={height} pointerEvents="none">
           <Line x1={0} x2={width} y1={y(1)} y2={y(1)} stroke={colors.line} strokeWidth={1} strokeDasharray="2 4" />
@@ -86,6 +87,8 @@ export function WhatIf({ holdings }: { holdings: Holding[] }) {
   const at = scrub !== null && scrub < basket.length ? scrub : basket.length - 1;
   const g = basket.length ? pct(basket[at]) : 0;
   const m = market.length ? pct(market[at]) : 0;
+  // Line and legend take the colour of the whole window, not the scrubbed point.
+  const up = basket.length ? basket[basket.length - 1] >= 1 : true;
   const shortWindow = bt && bt.days < days - 3;
   const skippedNames = bt?.skipped.map((id) => assetById(id)?.name ?? id) ?? [];
 
@@ -96,43 +99,41 @@ export function WhatIf({ holdings }: { holdings: Holding[] }) {
     <View style={{ gap: space.md }}>
       <Text style={type.section}>What if</Text>
       {r === 'error' ? (
-        <Text style={type.small}>Price history for this range isn’t available right now. Try another range.</Text>
+        <Text style={type.small}>No price history for this range. Try another.</Text>
       ) : !bt ? (
         <View style={{ gap: space.md }} accessible accessibilityRole="progressbar" accessibilityLabel="Loading price history">
-          <View style={{ gap: 8 }}>
-            <View style={[s.bone, { width: 120, height: 14 }]} />
-            <View style={[s.bone, { width: 96, height: 28 }]} />
+          <View style={{ gap: 6 }}>
+            <View style={[s.bone, { width: 140, height: 13 }]} />
+            <View style={[s.bone, { width: 88, height: 26 }]} />
           </View>
           <View style={[s.bone, { height: 130 }]} />
-          <View style={[s.bone, { width: 150, height: 15 }]} />
+          <View style={[s.bone, { width: 150, height: 12 }]} />
         </View>
       ) : (
         <FadeIn style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md }}>
             <View style={{ gap: 2, flexShrink: 1 }}>
-              <Text style={type.small}>{scrub !== null && bt.points[at] ? `By ${shortDate(new Date(bt.points[at].t).toISOString())}` : `If you’d called it ${bt.days} days ago`}</Text>
-              <Gain value={g} style={{ fontSize: 26, lineHeight: 30 }} />
+              <Text style={[type.small, s.tnum]} numberOfLines={1}>{scrub !== null && bt.points[at] ? `By ${shortDate(new Date(bt.points[at].t).toISOString())}` : `If called ${bt.days} days ago`}</Text>
+              <Gain value={g} style={s.big} />
             </View>
-            <View style={{ alignItems: 'flex-end', gap: 2 }}>
-              <Text style={type.small}>S&amp;P 500</Text>
-              <Text style={[s.mkt, { color: m >= 0 ? colors.gain : colors.loss }]}>{m >= 0 ? '+' : '−'}{Math.abs(m).toFixed(1)}%</Text>
+            <View style={{ alignItems: 'flex-end', gap: 2, flexShrink: 0 }}>
+              <Text style={[type.small, oneLine]} numberOfLines={1}>S&amp;P 500</Text>
+              <Text style={[s.mkt, oneLine, { color: m >= 0 ? colors.gain : colors.loss }]} numberOfLines={1}>{signed(m)}</Text>
             </View>
           </View>
-          <CompareChart a={basket} b={market} onScrub={setScrub} />
-          <View style={{ flexDirection: 'row', gap: space.lg }}>
-            <View style={s.key}><View style={[s.swatch, { backgroundColor: g >= 0 ? colors.gain : colors.loss }]} /><Text style={s.keyText}>This call</Text></View>
-            <View style={s.key}><View style={[s.swatch, { backgroundColor: colors.faint }]} /><Text style={s.keyText}>S&amp;P 500</Text></View>
+          <CompareChart a={basket} b={market} label={`This call ${signed(pct(basket[basket.length - 1]))}, S&P 500 ${signed(pct(market[market.length - 1]))} over ${bt.days} days`} onScrub={setScrub} />
+          <View style={{ flexDirection: 'row', gap: space.lg }} aria-hidden>
+            <View style={s.key}><View style={[s.swatch, { backgroundColor: up ? colors.gain : colors.loss }]} /><Text style={[s.keyText, oneLine]}>This call</Text></View>
+            <View style={s.key}><View style={[s.swatch, { backgroundColor: colors.faint }]} /><Text style={[s.keyText, oneLine]}>S&amp;P 500</Text></View>
           </View>
         </FadeIn>
       )}
-      <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <TextTabs options={RANGES.map((x) => ({ key: x.days, label: x.label }))} value={days} onChange={setDays} />
-      </View>
+      <TextTabs options={RANGES.map((x) => ({ key: x.days, label: x.label }))} value={days} onChange={setDays} />
       {bt ? (
-        <Text style={[type.small, { fontSize: 12 }]}>
-          Real daily prices, same weights held the whole time. Past moves, not a promise.
-          {shortWindow ? ` Some holdings only have ${bt.days} days of history.` : ''}
-          {skippedNames.length ? ` Not included: ${skippedNames.join(', ')} (no price history).` : ''}
+        <Text style={s.note}>
+          Real daily prices, same weights throughout. Past moves, not a promise.
+          {shortWindow ? ` Some holdings have only ${bt.days} days of history.` : ''}
+          {skippedNames.length ? ` Left out, no history: ${skippedNames.join(', ')}.` : ''}
         </Text>
       ) : null}
     </View>
@@ -144,5 +145,8 @@ const s = StyleSheet.create({
   key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 12, height: 2, borderRadius: 1 },
   keyText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.muted },
-  mkt: { fontFamily: fonts.bodySemi, fontSize: 15, fontVariant: ['tabular-nums'] },
+  mkt: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20, fontVariant: ['tabular-nums'] },
+  big: { fontSize: 26, lineHeight: 30, letterSpacing: -0.5 },
+  tnum: { fontVariant: ['tabular-nums'] },
+  note: { fontFamily: fonts.body, fontSize: 12, lineHeight: 17, color: colors.muted },
 });

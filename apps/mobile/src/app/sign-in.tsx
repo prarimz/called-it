@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, goBack } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { useAuth } from '@/lib/auth';
 import { useStore } from '@/state/store';
-import { fonts, space } from '@/lib/theme';
+import { colors, fonts, radius, space } from '@/lib/theme';
 
 // Same dark look as the welcome screen, so signing up is one continuous flow.
-const D = { ink: '#FFFFFF', sub: 'rgba(255,255,255,0.72)', faint: 'rgba(255,255,255,0.5)', line: 'rgba(255,255,255,0.18)', field: 'rgba(255,255,255,0.08)', error: '#FF8A7A' } as const;
+// Headings balance their lines on web; native ignores it.
+const balance: TextStyle = Platform.OS === 'web' ? ({ textWrap: 'balance' } as TextStyle) : {};
+
+const D = { ink: '#FFFFFF', sub: 'rgba(255,255,255,0.72)', faint: 'rgba(255,255,255,0.56)', line: 'rgba(255,255,255,0.18)', field: 'rgba(255,255,255,0.08)', error: '#FF8A7A' } as const;
 
 /** Email sign-in: send a 6-digit code, then enter it. Real accounts via Privy on web. */
 export default function SignIn() {
@@ -52,7 +55,12 @@ export default function SignIn() {
     }
   };
 
-  const back = () => (step === 'code' ? setStep('email') : router.back());
+  const back = () => {
+    if (step === 'code') {
+      setCode('');
+      setStep('email');
+    } else router.back();
+  };
 
   return (
     <View style={s.bg}>
@@ -62,15 +70,19 @@ export default function SignIn() {
       <StatusBar style="light" />
 
       <View style={[s.body, { paddingTop: insets.top + space.md }]}>
-        <Pressable onPress={back} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" style={({ pressed }) => [s.backBtn, pressed && { opacity: 0.7 }]}>
+        <Pressable onPress={back} hitSlop={8} accessibilityRole="button" accessibilityLabel={step === 'code' ? 'Change email' : 'Back'} style={({ pressed }) => [s.backBtn, pressed && { opacity: 0.7 }]}>
           <Icon name="arrow-left" size={20} color={D.ink} />
         </Pressable>
 
         <View style={{ gap: space.sm, marginTop: space.xl }}>
-          <Text style={s.title} accessibilityRole="header">{step === 'email' ? 'Your email' : 'Check your email'}</Text>
-          <Text style={s.sub}>
-            {step === 'email' ? 'We’ll send you a 6-digit code. No password needed.' : `Enter the code we sent to ${email.trim()}.`}
-          </Text>
+          <Text style={[s.title, balance]} accessibilityRole="header">{step === 'email' ? 'Your email' : 'Check your email'}</Text>
+          {step === 'email' ? (
+            <Text style={s.sub}>We’ll send you a 6-digit code.</Text>
+          ) : (
+            <Text style={s.sub}>
+              Sent to <Text style={s.subStrong}>{email.trim()}</Text>
+            </Text>
+          )}
         </View>
 
         {step === 'email' ? (
@@ -80,8 +92,11 @@ export default function SignIn() {
             placeholder="you@example.com"
             placeholderTextColor={D.faint}
             autoCapitalize="none"
+            autoCorrect={false}
             autoComplete="email"
+            textContentType="emailAddress"
             keyboardType="email-address"
+            returnKeyType="next"
             autoFocus
             onSubmitEditing={() => validEmail && send()}
             style={[s.input, focused && s.inputOn]}
@@ -93,10 +108,12 @@ export default function SignIn() {
           <TextInput
             value={code}
             onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
-            placeholder="123456"
+            placeholder="000000"
             placeholderTextColor={D.faint}
             keyboardType="number-pad"
             autoComplete="one-time-code"
+            textContentType="oneTimeCode"
+            maxLength={6}
             autoFocus
             onSubmitEditing={() => code.length === 6 && verify()}
             style={[s.input, s.code, focused && s.inputOn]}
@@ -105,6 +122,20 @@ export default function SignIn() {
             accessibilityLabel="6-digit code"
           />
         )}
+
+        {step === 'code' ? (
+          <Pressable
+            onPress={send}
+            disabled={busy}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Resend code"
+            accessibilityState={{ disabled: busy }}
+            style={({ pressed }) => [s.link, (pressed || busy) && { opacity: 0.6 }]}
+          >
+            <Text style={s.linkText}>Resend code</Text>
+          </Pressable>
+        ) : null}
 
         {auth.error ? <Text role="alert" accessibilityLiveRegion="assertive" style={s.error}>{auth.error}</Text> : null}
       </View>
@@ -124,12 +155,16 @@ const s = StyleSheet.create({
   bg: { flex: 1, backgroundColor: '#080C0B', overflow: 'hidden' },
   body: { flex: 1, paddingHorizontal: space.xl, gap: space.lg },
   foot: { paddingHorizontal: space.xl },
-  backBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.10)' },
+  backBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.10)' },
   title: { fontFamily: fonts.headingSemi, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: D.ink },
   sub: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: D.sub },
-  error: { fontFamily: fonts.body, fontSize: 13, color: D.error },
-  input: { fontFamily: fonts.body, fontSize: 18, color: D.ink, height: 54, borderRadius: 12, borderWidth: 1, borderColor: D.line, backgroundColor: D.field, paddingHorizontal: 16 },
-  // Focus shows as a brighter teal border, drawn by the field itself.
-  inputOn: { borderColor: '#1AAA96', borderWidth: 2 },
-  code: { fontFamily: fonts.bodySemi, fontSize: 24, letterSpacing: 8, textAlign: 'center' },
+  subStrong: { fontFamily: fonts.bodyMedium, color: D.ink },
+  error: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: D.error },
+  input: { fontFamily: fonts.body, fontSize: 18, color: D.ink, height: 54, borderRadius: radius.lg, borderWidth: 1, borderColor: D.line, backgroundColor: D.field, paddingHorizontal: space.lg },
+  // Focus shows as a brighter teal border, drawn by the field itself. Padding drops by the extra
+  // border pixel so the text doesn't shift when the field gains focus.
+  inputOn: { borderColor: colors.brandBright, borderWidth: 2, paddingHorizontal: space.lg - 1 },
+  code: { fontFamily: fonts.bodySemi, fontSize: 24, letterSpacing: 8, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  link: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: -space.sm },
+  linkText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: D.ink },
 });

@@ -83,8 +83,8 @@ export function Backdrop() {
       <Svg width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <RadialGradient id="bd1" cx="0.05" cy="0.02" r="0.75">
-            <Stop offset="0" stopColor="#1AAA96" stopOpacity="0.22" />
-            <Stop offset="1" stopColor="#1AAA96" stopOpacity="0" />
+            <Stop offset="0" stopColor={colors.brandBright} stopOpacity="0.22" />
+            <Stop offset="1" stopColor={colors.brandBright} stopOpacity="0" />
           </RadialGradient>
           <RadialGradient id="bd2" cx="1" cy="0.3" r="0.6">
             <Stop offset="0" stopColor="#7FD0C3" stopOpacity="0.28" />

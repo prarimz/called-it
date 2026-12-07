@@ -1,20 +1,18 @@
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ASSETS, type Asset, type Take } from '@called-it/shared';
 import { AssetLogo, CallLogo } from './AssetLogo';
 import { LineChart } from './LineChart';
 import { glassStyle } from './Glass';
+import { Verdict } from './ui';
 import { takeTitle } from '@/lib/themes';
 import { compact, gainPct } from '@/lib/format';
-import { colors, fonts, space } from '@/lib/theme';
+import { colors, fonts, space, oneLine, row } from '@/lib/theme';
 
 /**
  * Explore, laid out like a markets page rather than a stack of identical cards:
  * one editorial lead call, then a dense ticker list, movers as a strip, and a quiet
  * settled list. Actions live on the call itself; rows just open it.
  */
-
-// numberOfLines={1} doesn't stop wrapping on this RN Web version; force one line there.
-const oneLine: TextStyle = Platform.OS === 'web' ? ({ whiteSpace: 'nowrap' } as TextStyle) : {};
 
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`;
 const tone = (n: number) => (n >= 0 ? colors.gain : colors.loss);
@@ -31,7 +29,7 @@ export function CallTicker({ takes, onOpen, startRank = 2 }: { takes: Take[]; on
             onPress={() => onOpen(t)}
             accessibilityRole="button"
             accessibilityLabel={`${takeTitle(t)} by @${t.authorHandle}, ${g >= 0 ? 'up' : 'down'} ${Math.abs(g).toFixed(1)}% since called`}
-            style={({ pressed }) => [s.tick, i > 0 && s.tickLine, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [s.tick, i > 0 && s.tickLine, pressed && s.pressed]}
           >
             <Text style={s.rank}>{startRank + i}</Text>
             <CallLogo take={t} size={30} />
@@ -66,10 +64,11 @@ export function MoverStrip({ assets, onPick }: { assets?: Asset[] | null; onPick
           onPress={() => onPick(a)}
           accessibilityRole="button"
           accessibilityLabel={`${a.name}, ${a.change24h >= 0 ? 'up' : 'down'} ${Math.abs(a.change24h).toFixed(1)}% today. Make a call`}
+          hitSlop={{ top: 4, bottom: 4 }}
           style={({ pressed }) => [s.mover, pressed && { transform: [{ scale: 0.96 }] }]}
         >
           <AssetLogo id={a.id} size={22} />
-          <Text style={s.moverSym}>{a.symbol}</Text>
+          <Text style={[s.moverSym, oneLine]}>{a.symbol}</Text>
           <Text style={[s.moverPct, { color: tone(a.change24h) }]}>{signed(a.change24h)}</Text>
         </Pressable>
       ))}
@@ -85,13 +84,15 @@ export function SettledList({ takes, onOpen }: { takes: Take[]; onOpen: (t: Take
         const called = t.status === 'called';
         const g = gainPct(t.investedUsd, t.valueUsd);
         return (
-          <Pressable key={t.id} onPress={() => onOpen(t)} accessibilityRole="button" accessibilityLabel={`${takeTitle(t)}, ${called ? 'called it' : 'missed'}, ${signed(g)}`} style={({ pressed }) => [s.tick, i > 0 && s.tickLine, pressed && { opacity: 0.6 }]}>
-            <Text style={[s.mark, { color: called ? colors.gain : colors.loss }]}>{called ? '✓' : '✗'}</Text>
+          <Pressable key={t.id} onPress={() => onOpen(t)} accessibilityRole="button" accessibilityLabel={`${takeTitle(t)}, ${called ? 'called it' : 'missed'}, ${signed(g)}`} style={({ pressed }) => [s.tick, i > 0 && s.tickLine, pressed && s.pressed]}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[s.tickTitle, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
-              <Text style={[s.small, oneLine]} numberOfLines={1}>@{t.authorHandle} · {called ? 'called it' : 'missed'}</Text>
+              <Text style={[s.small, oneLine]} numberOfLines={1}>@{t.authorHandle}</Text>
             </View>
-            <Text style={[s.tickReturn, { color: tone(g) }]}>{signed(g)}</Text>
+            <View style={s.tickRight}>
+              <Text style={[s.tickReturn, { color: tone(g) }]}>{signed(g)}</Text>
+              <Verdict called={called} style={{ fontSize: 12, lineHeight: 16 }} />
+            </View>
           </Pressable>
         );
       })}
@@ -100,27 +101,17 @@ export function SettledList({ takes, onOpen }: { takes: Take[]; onOpen: (t: Take
 }
 
 const s = StyleSheet.create({
-  kicker: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.accent },
-  leadTitle: { fontFamily: fonts.headingSemi, fontSize: 28, lineHeight: 33, letterSpacing: -0.6, color: colors.ink },
-  byline: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
-  bylineName: { fontFamily: fonts.bodySemi, color: colors.ink },
-  leadNumbers: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.muted },
-  leadReturn: { fontFamily: fonts.headingSemi, fontSize: 20, fontVariant: ['tabular-nums'] },
-  quote: { borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: space.md, gap: 2 },
-  quoteHead: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.accent },
-  quoteText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
   small: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
-  tick: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12 },
-  hotPill: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
-  hotPct: { fontFamily: fonts.bodySemi, fontSize: 13, fontVariant: ['tabular-nums'] },
+  tick: { flexDirection: 'row', alignItems: 'center', gap: space.md, ...row.twoLine },
+  pressed: { opacity: 0.6 },
   tickLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   rank: { width: 16, fontFamily: fonts.bodySemi, fontSize: 13, color: colors.faint, textAlign: 'center', fontVariant: ['tabular-nums'] },
   tickTitle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
+  tickRight: { alignItems: 'flex-end', gap: 2 },
   tickReturn: { minWidth: 58, textAlign: 'right', fontFamily: fonts.bodySemi, fontSize: 15, fontVariant: ['tabular-nums'] },
   mover: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingLeft: 7, paddingRight: 12, borderRadius: 18, ...glassStyle('thin') },
   moverSym: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   moverPct: { fontFamily: fonts.bodySemi, fontSize: 13, fontVariant: ['tabular-nums'] },
-  mark: { width: 16, textAlign: 'center', fontFamily: fonts.bodyBold, fontSize: 15 },
 });
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -144,7 +135,7 @@ export function HotNow({ takes, onOpen, now = Date.now() }: { takes: Take[]; onO
       const move = todayMove(t);
       const last = t.updates?.[t.updates.length - 1];
       const fresh = last && now - new Date(last.at).getTime() < DAY;
-      const why = fresh ? `New update: ${last.text}` : `${signed(move)} today`;
+      const why = fresh ? `Update: ${last.text}` : `@${t.authorHandle}`;
       return { take: t, why, move, score: Math.abs(move) + (fresh ? 3 : 0) };
     })
     .filter((h) => h.score >= 0.5)
@@ -158,16 +149,17 @@ export function HotNow({ takes, onOpen, now = Date.now() }: { takes: Take[]; onO
           key={t.id}
           onPress={() => onOpen(t)}
           accessibilityRole="button"
-          accessibilityLabel={`${takeTitle(t)}. ${why}`}
-          style={({ pressed }) => [s.tick, i > 0 && s.tickLine, pressed && { opacity: 0.6 }]}
+          accessibilityLabel={`${takeTitle(t)}. ${why}. ${signed(move)} today`}
+          style={({ pressed }) => [s.tick, i > 0 && s.tickLine, pressed && s.pressed]}
         >
           <CallLogo take={t} size={30} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[s.tickTitle, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
             <Text style={[s.small, oneLine]} numberOfLines={1}>{why}</Text>
           </View>
-          <View style={[s.hotPill, { backgroundColor: move >= 0 ? colors.gainSoft : colors.lossSoft }]}>
-            <Text style={[s.hotPct, { color: tone(move) }]}>{signed(move)}</Text>
+          <View style={s.tickRight}>
+            <Text style={[s.tickReturn, { color: tone(move) }]}>{signed(move)}</Text>
+            <Text style={[s.small, oneLine]}>today</Text>
           </View>
         </Pressable>
       ))}

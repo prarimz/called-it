@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type TextStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { CallLogo } from './AssetLogo';
 import { Gauge } from './Markets';
@@ -8,7 +8,7 @@ import { glassStyle } from './Glass';
 import { takeTitle } from '@/lib/themes';
 import { believePct, FOR_YOU, TOPICS, timeLeft } from '@/lib/topics';
 import { compact, gainPct, usd } from '@/lib/format';
-import { colors, fonts, space } from '@/lib/theme';
+import { colors, fonts, radius, space, oneLine } from '@/lib/theme';
 
 /**
  * Explore in the shape of a prediction market (featured carousel, filter chips,
@@ -16,7 +16,6 @@ import { colors, fonts, space } from '@/lib/theme';
  * teal Believe, neutral Doubt, green/red only for money.
  */
 
-const oneLine: TextStyle = Platform.OS === 'web' ? ({ whiteSpace: 'nowrap' } as TextStyle) : {};
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`;
 const tone = (n: number) => (n >= 0 ? colors.gain : colors.loss);
 
@@ -28,8 +27,8 @@ export function TopicChips({ value, onChange }: { value: string; onChange: (key:
       {items.map((t) => {
         const on = t.key === value;
         return (
-          <Pressable key={t.key} onPress={() => onChange(t.key)} accessibilityRole="tab" aria-selected={on} style={({ pressed }) => [s.chip, on ? s.chipOn : glassStyle('thin'), pressed && { transform: [{ scale: 0.96 }] }]}>
-            <Text style={[s.chipText, on && { color: colors.white }]}>{t.label}</Text>
+          <Pressable key={t.key} onPress={() => onChange(t.key)} hitSlop={{ top: 5, bottom: 5 }} accessibilityRole="tab" accessibilityState={{ selected: on }} aria-selected={on} style={({ pressed }) => [s.chip, on ? s.chipOn : glassStyle('thin'), pressed && s.pressed]}>
+            <Text style={[s.chipText, oneLine, on && { color: colors.white }]}>{t.label}</Text>
           </Pressable>
         );
       })}
@@ -67,29 +66,29 @@ export function FeaturedCarousel({ takes, onOpen }: { takes: Take[]; onOpen: (t:
             const g = gainPct(t.investedUsd, t.valueUsd);
             const yes = believePct(t);
             return (
-              <Pressable key={t.id} onPress={() => onOpen(t)} accessibilityRole="button" accessibilityLabel={`Featured: ${takeTitle(t)}`} style={({ pressed }) => [s.card, { width: cardW }, pressed && { opacity: 0.9 }]}>
+              <Pressable key={t.id} onPress={() => onOpen(t)} accessibilityRole="button" accessibilityLabel={`${takeTitle(t)}, ${signed(g)} since called, ${yes}% believe`} style={({ pressed }) => [s.card, { width: cardW }, pressed && { opacity: 0.9 }]}>
                 <View style={s.head}>
                   <CallLogo take={t} size={40} />
                   <Text style={s.title} numberOfLines={2}>{takeTitle(t)}</Text>
                 </View>
                 <View style={s.outcome}>
-                  <Text style={s.outcomeLabel}>Return since called</Text>
+                  <Text style={s.outcomeLabel}>Since called</Text>
                   <View style={[s.pill, { backgroundColor: g >= 0 ? colors.gainSoft : colors.lossSoft }]}>
                     <Text style={[s.pillText, { color: tone(g) }]}>{signed(g)}</Text>
                   </View>
                 </View>
                 <View style={[s.outcome, s.outcomeLine]}>
-                  <Text style={s.outcomeLabel}>People who believe</Text>
+                  <Text style={s.outcomeLabel}>Believe</Text>
                   <View style={[s.pill, { backgroundColor: colors.accentSoft }]}>
                     <Text style={[s.pillText, { color: colors.accent }]}>{yes}%</Text>
                   </View>
                 </View>
-                <Text style={s.foot}>{compact(t.copies)} backing · {timeLeft(t.resolvesAt)} · @{t.authorHandle}</Text>
+                <Text style={[s.foot, oneLine]} numberOfLines={1}>@{t.authorHandle} · {compact(t.copies)} backing · {timeLeft(t.resolvesAt)}</Text>
               </Pressable>
             );
           })}
       </ScrollView>
-      <View style={s.dots}>
+      <View style={s.dots} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {takes.map((t, i) => <View key={t.id} style={[s.dot, i === index && s.dotOn]} />)}
       </View>
     </View>
@@ -102,7 +101,7 @@ export function CallMarketCard({ take, onOpen, onBelieve, onDoubt, onShare }: { 
   const yes = believePct(take);
   return (
     <View style={s.card}>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open call: ${take.text}`} style={({ pressed }) => [s.head, pressed && { opacity: 0.8 }]}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${takeTitle(take)}, ${signed(g)} since called, ${yes}% believe`} style={({ pressed }) => [s.head, pressed && { opacity: 0.8 }]}>
         <CallLogo take={take} size={40} />
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={s.title} numberOfLines={2}>{takeTitle(take)}</Text>
@@ -114,17 +113,17 @@ export function CallMarketCard({ take, onOpen, onBelieve, onDoubt, onShare }: { 
       </Pressable>
 
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Pressable onPress={onBelieve} accessibilityRole="button" accessibilityLabel={`Believe ${takeTitle(take)}`} style={({ pressed }) => [s.vote, { backgroundColor: colors.accentSoft }, pressed && { transform: [{ scale: 0.97 }] }]}>
+        <Pressable onPress={onBelieve} accessibilityRole="button" accessibilityLabel={`Believe ${takeTitle(take)}`} style={({ pressed }) => [s.vote, { backgroundColor: colors.accentSoft }, pressed && s.pressed]}>
           <Text style={[s.voteText, { color: colors.accent }]}>Believe</Text>
         </Pressable>
-        <Pressable onPress={onDoubt} accessibilityRole="button" accessibilityLabel={`Doubt ${takeTitle(take)}`} style={({ pressed }) => [s.vote, { backgroundColor: colors.fill }, pressed && { transform: [{ scale: 0.97 }] }]}>
+        <Pressable onPress={onDoubt} accessibilityRole="button" accessibilityLabel={`Doubt ${takeTitle(take)}`} style={({ pressed }) => [s.vote, { backgroundColor: colors.fill }, pressed && s.pressed]}>
           <Text style={[s.voteText, { color: colors.ink }]}>Doubt</Text>
         </Pressable>
       </View>
 
       <View style={s.footRow}>
         <Text style={[s.foot, { flex: 1 }, oneLine]} numberOfLines={1}>@{take.authorHandle} · {compact(take.copies)} backing · {timeLeft(take.resolvesAt)}</Text>
-        <Pressable onPress={onShare} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Share ${takeTitle(take)}`}>
+        <Pressable onPress={onShare} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Share ${takeTitle(take)}`} style={({ pressed }) => [s.share, pressed && { backgroundColor: colors.fill }]}>
           <Icon name="share" size={16} color={colors.muted} />
         </Pressable>
       </View>
@@ -138,16 +137,18 @@ const s = StyleSheet.create({
   chipText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
   card: { backgroundColor: colors.card, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: space.lg, gap: space.md, boxShadow: '0 1px 2px rgba(8,60,56,0.05), 0 6px 18px rgba(8,60,56,0.05)' },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  title: { flex: 1, fontFamily: fonts.headingSemi, fontSize: 16, lineHeight: 21, color: colors.ink },
+  title: { flex: 1, fontFamily: fonts.headingSemi, fontSize: 16, lineHeight: 21, letterSpacing: -0.1, color: colors.ink },
   stake: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   outcome: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 2 },
   outcomeLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingTop: space.sm },
   outcomeLabel: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink },
   pill: { minWidth: 64, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   pillText: { fontFamily: fonts.bodyBold, fontSize: 14, fontVariant: ['tabular-nums'] },
-  vote: { flex: 1, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  vote: { flex: 1, height: 44, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
   voteText: { fontFamily: fonts.bodyBold, fontSize: 15 },
-  footRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  footRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginRight: -space.sm },
+  share: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  pressed: { transform: [{ scale: 0.96 }] },
   foot: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.line },

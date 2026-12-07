@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { glassStyle } from '@/components/Glass';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import type { Asset, Take } from '@called-it/shared';
-import { Screen, TabHeader } from '@/components/ui';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { Take } from '@called-it/shared';
+import { Screen, SearchField, TabHeader } from '@/components/ui';
 import { Toast } from '@/components/Toast';
-import { Icon } from '@/components/Icon';
 import { PositionsList, SectionHead, marketColors as mk } from '@/components/Markets';
 import { HotNow, MoverStrip, SettledList } from '@/components/ExploreFeed';
 import { CallMarketCard, FeaturedCarousel, TopicChips } from '@/components/ExploreMarket';
@@ -13,16 +11,14 @@ import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
 import { seedText, useMarkets } from '@/lib/markets';
 import { FOR_YOU, TOPICS, takeMatches } from '@/lib/topics';
-import { gainPct, usd } from '@/lib/format';
-import { colors, fonts, space } from '@/lib/theme';
+import { colors, fonts, radius, space, oneLine } from '@/lib/theme';
 
 /** Explore: the full feed of calls to browse, search and back. */
 export default function Explore() {
-  const { takes, trending, resolved, totalValue, copyTake, resetDraft, updateDraft, notice, clearNotice } = useStore();
+  const { takes, trending, resolved, resetDraft, updateDraft, notice, clearNotice } = useStore();
   const [toast, setToast] = useState<string | null>(null);
   const [topic, setTopic] = useState(FOR_YOU);
   const [query, setQuery] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
 
   useEffect(() => {
     if (!notice) return;
@@ -35,10 +31,6 @@ export default function Explore() {
     const t = setTimeout(() => setToast(null), 3200);
     return () => clearTimeout(t);
   }, [toast]);
-
-  const invested = takes.reduce((s, t) => s + t.investedUsd, 0);
-  const takesValue = takes.reduce((s, t) => s + t.valueUsd, 0);
-  const g = gainPct(invested, takesValue);
 
   const feed = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -64,30 +56,7 @@ export default function Explore() {
       <Screen tabBar>
         <TabHeader title="Explore" />
 
-        <View style={{ gap: space.lg }}>
-          <View style={s.header}>
-            <View style={[s.search, searchFocused && { boxShadow: `0 0 0 2px ${colors.accent}` }]}>
-              <Icon name="search" size={17} color={colors.muted} />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Search calls"
-                placeholderTextColor={colors.muted}
-                style={s.searchInput}
-                returnKeyType="search"
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setSearchFocused(false)}
-                accessibilityLabel="Search calls"
-              />
-              {query ? (
-                <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search">
-                  <Icon name="x" size={15} color={colors.muted} />
-                </Pressable>
-              ) : null}
-            </View>
-          </View>
-
-        </View>
+        <SearchField value={query} onChangeText={setQuery} placeholder="Search calls" />
 
         {/* Hot now: what's moving or just got an update, across every call. */}
         {!query && topic === FOR_YOU && (
@@ -106,7 +75,7 @@ export default function Explore() {
         )}
 
         <View style={{ gap: space.md }}>
-          <SectionHead title={query ? `Results for “${query}”` : 'All calls'} />
+          <SectionHead title={query ? `${feed.length} ${feed.length === 1 ? 'result' : 'results'}` : 'All calls'} />
           <TopicChips value={topic} onChange={setTopic} />
           {feed.length > 0 ? (
             <View style={{ gap: space.md }}>
@@ -123,10 +92,15 @@ export default function Explore() {
             </View>
           ) : (
             <View style={s.empty}>
-              <Text style={s.emptyTitle}>{query ? `No calls match “${query}”` : `No live calls on ${topicInfo?.label} yet`}</Text>
-              <Text style={s.emptySub}>Be the first. If you’re right, everyone sees you called it.</Text>
-              <Pressable onPress={() => startTake(topicInfo?.starter)} accessibilityRole="button" style={({ pressed }) => [s.deposit, { alignSelf: 'center', marginTop: space.sm }, pressed && { opacity: 0.85 }]}>
-                <Text style={s.depositText}>Make a {topicInfo?.label ?? 'new'} call</Text>
+              <Text style={[s.emptyTitle, oneLine]} numberOfLines={1}>
+                {query ? `No calls match “${query.trim()}”` : topicInfo ? `No ${topicInfo.label} calls yet` : 'No calls yet'}
+              </Text>
+              <Pressable
+                onPress={() => startTake(topicInfo?.starter)}
+                accessibilityRole="button"
+                style={({ pressed }) => [s.make, pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] }]}
+              >
+                <Text style={s.makeText}>{topicInfo ? `Make a ${topicInfo.label} call` : 'Make a call'}</Text>
               </Pressable>
             </View>
           )}
@@ -157,20 +131,9 @@ export default function Explore() {
   );
 }
 
-/** A starter sentence for a take, from tapping a mover. The user edits it. */
-
 const s = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.sm },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 42, paddingHorizontal: 14, borderRadius: 21, ...glassStyle('thin') },
-  searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,
-  me: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
-  deposit: { height: 36, paddingHorizontal: 14, borderRadius: 8, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  depositText: { color: colors.white, fontFamily: fonts.bodySemi, fontSize: 14 },
-  flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
-  callBar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 42, paddingHorizontal: space.md, borderRadius: 10, backgroundColor: mk.card, borderWidth: 1, borderColor: mk.line },
-  callBarText: { fontSize: 15, color: mk.sub, fontWeight: '500' },
-  empty: { backgroundColor: mk.card, borderRadius: 12, borderWidth: 1, borderColor: mk.line, padding: space.xl, gap: space.xs },
-  emptyTitle: { fontSize: 17, fontWeight: '700', color: mk.text, textAlign: 'center' },
-  emptySub: { fontSize: 13, color: mk.sub, textAlign: 'center' },
-  toast: { position: 'absolute', left: space.lg, right: space.lg, top: space.xl + 20, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: mk.text, borderRadius: 10, padding: space.md + 2 },
+  empty: { backgroundColor: mk.card, borderRadius: radius.lg, borderWidth: 1, borderColor: mk.line, paddingVertical: space.xl, paddingHorizontal: space.lg, gap: space.md, alignItems: 'center' },
+  emptyTitle: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20, color: mk.text, textAlign: 'center', maxWidth: '100%' },
+  make: { height: 44, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  makeText: { color: colors.white, fontFamily: fonts.bodySemi, fontSize: 15 },
 });

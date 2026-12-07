@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from './Icon';
-import { colors, fonts, space } from '@/lib/theme';
+import { colors, fonts, radius, space } from '@/lib/theme';
 
 const NATIVE = Platform.OS !== 'web';
 
@@ -19,6 +20,7 @@ export function Toast({ message, tone = 'ok' }: { message: string | null; tone?:
   const [shown, setShown] = useState(message);
   const [shownTone, setShownTone] = useState(tone);
   const v = useRef(new Animated.Value(0)).current;
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (message) {
@@ -38,7 +40,7 @@ export function Toast({ message, tone = 'ok' }: { message: string | null; tone?:
       pointerEvents="none"
       role="status"
       accessibilityLiveRegion="polite"
-      style={[s.toast, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }] }]}
+      style={[s.toast, { top: Math.max(insets.top + space.sm, space.xl + 20), opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }] }]}
     >
       {shownTone === 'ok' && <Icon name="check" size={16} color={colors.white} />}
       {shownTone === 'error' && (
@@ -46,13 +48,13 @@ export function Toast({ message, tone = 'ok' }: { message: string | null; tone?:
           <Icon name="x" size={11} color={colors.white} />
         </View>
       )}
-      <Text style={s.text}>{shown}</Text>
+      <Text style={s.text} numberOfLines={2}>{shown}</Text>
     </Animated.View>
   );
 }
 
 const s = StyleSheet.create({
-  toast: { position: 'absolute', left: space.lg, right: space.lg, top: space.xl + 20, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.ink, borderRadius: 12, padding: space.md + 2, boxShadow: '0 8px 24px rgba(0,0,0,0.18)' },
+  toast: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.ink, borderRadius: radius.lg, paddingVertical: space.md, paddingHorizontal: space.lg, minHeight: 48, boxShadow: '0 8px 24px rgba(0,0,0,0.18)' },
   err: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.loss, alignItems: 'center', justifyContent: 'center' },
-  text: { color: colors.white, fontFamily: fonts.bodySemi, fontSize: 14, flex: 1 },
+  text: { color: colors.white, fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 19, flex: 1, fontVariant: ['tabular-nums'] },
 });

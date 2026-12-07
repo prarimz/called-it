@@ -23,7 +23,7 @@ export default function Autopilot() {
     <Screen footer={<Button label={`Invest ${usd(draft.amount, { cents: false })} practice money`} onPress={start} />}>
       <TopBar />
 
-      <Text style={type.h1}>Autopilot</Text>
+      <Text style={type.h1} accessibilityRole="header">The agent</Text>
 
       <GuardrailSettings value={a} onChange={(patch) => updateDraft({ autopilot: { ...a, ...patch } })} />
     </Screen>

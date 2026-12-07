@@ -78,7 +78,7 @@ export function BrandMark({ size = 24, color = colors.brand, small }: { size?: n
 /** Mark + "Foresia" set in the heading face. `size` is the cap height-ish of the word. */
 export function Wordmark({ size = 21, color = colors.ink, markColor = colors.brand }: { size?: number; color?: string; markColor?: string }) {
   return (
-    <View style={s.row} accessible accessibilityLabel="Foresia">
+    <View style={s.row} accessible accessibilityRole="image" accessibilityLabel="Foresia">
       <BrandMark size={size * 1.05} color={markColor} />
       <Text style={[s.word, { fontSize: size, color, letterSpacing: -size * 0.035 }]}>Foresia</Text>
     </View>
