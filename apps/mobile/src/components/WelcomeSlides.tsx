@@ -1,302 +1,222 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type TextStyle } from 'react-native';
-import { Icon } from './Icon';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import Svg, { Circle, Defs, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { AssetLogo } from './AssetLogo';
 import { BrandMark } from './Brand';
-import { colors, fonts, space } from '@/lib/theme';
+import { colors, fonts, space, type } from '@/lib/theme';
 
 /**
- * The welcome screen's swipeable intro, on paper.
- * Slide 1 is the brand; 2–5 show the product in one picture each (the agent one runs live).
+ * The welcome screen's swipeable intro. Each slide is a small piece of art in a
+ * rounded panel; the Foresia mark is always drawn as-is, and the art goes around it.
  * The user swipes (or taps a dot); nothing auto-advances.
  */
-const INK = colors.ink;
-const SUB = colors.muted;
-const FAINT = colors.muted;
-const UP = colors.gain;
-// Web only: balanced lines for the slogan titles so a two-line title never leaves one word alone.
-const balance: TextStyle = Platform.OS === 'web' ? ({ textWrap: 'balance' } as TextStyle) : {};
 
-const s = StyleSheet.create({
-  slide: { flex: 1, paddingHorizontal: space.xl },
-  // Visual sits in the background glow; title anchors just above the buttons.
-  visual: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  text: { gap: 6, paddingBottom: space.sm, minHeight: 76, justifyContent: 'flex-end' },
-  title: { fontFamily: fonts.heading, fontSize: 32, lineHeight: 38, letterSpacing: -0.6, color: INK, textAlign: 'center' },
-  sub: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: SUB, textAlign: 'center' },
-  name: { fontFamily: fonts.brand, fontSize: 24, letterSpacing: -0.8, color: INK },
-  glass: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 10,
-    padding: space.lg,
-  },
-  chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999 },
-  meta: { fontFamily: fonts.bodyMedium, fontSize: 13, color: FAINT, fontVariant: ['tabular-nums'] },
-  prompt: { fontFamily: fonts.bodyMedium, fontSize: 14, color: FAINT },
-  typed: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 33, letterSpacing: -0.3, color: INK },
-  caret: { fontFamily: fonts.body, color: colors.accent, fontSize: 26 },
-  step: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.lineStrong },
-  stepNext: { backgroundColor: colors.accent, borderColor: colors.accent },
-  stepText: { flexShrink: 1, fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20, color: SUB, fontVariant: ['tabular-nums'] },
-  workDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
-  big: { fontFamily: fonts.heading, fontSize: 56, lineHeight: 62, letterSpacing: -1.4, color: UP, fontVariant: ['tabular-nums'] },
-  // Each dot's button is 44pt tall; the side padding sets the visible 8pt gap.
-  dots: { flexDirection: 'row', justifyContent: 'center' },
-  dotHit: { height: 44, paddingHorizontal: 4, justifyContent: 'center' },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.lineStrong },
-  dotOn: { width: 18, backgroundColor: INK },
-});
+const ART = { a1: '#6AD4B6', a2: '#2F9A80', a3: '#1C5E50', ink: colors.ink } as const;
+const PEOPLE: [string, string, string][] = [['M', '#E7E1F7', '#5B3FA8'], ['D', '#FDE8D7', '#B05A1C'], ['S', '#DCEBFB', '#2A5E9E'], ['R', '#F9E1E6', '#A33A55'], ['K', '#E3F3D9', '#3F7A22'], ['J', '#FFF0C9', '#8A6A00'], ['T', '#E0F0F5', '#24707F'], ['L', '#EDE3F8', '#6A3FA0']];
 
-type Slide = { key: string; title: string; sub?: string; visual: ReactNode | ((active: boolean) => ReactNode); label: string };
-
-const STORIES = 14;
-// When each step finishes, in ms after the slide comes into view.
-const T = { read: 1500, check: 2600, suggest: 3500 } as const;
-
-/** Soft pulse for a step that's in progress. */
-function usePulse(run: boolean) {
-  const o = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (!run) { o.setValue(1); return; }
-    const native = Platform.OS !== 'web';
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(o, { toValue: 0.35, duration: 600, useNativeDriver: native }),
-      Animated.timing(o, { toValue: 1, duration: 600, useNativeDriver: native }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [run, o]);
-  return o;
+/** Background light for an art panel. */
+function Glow({ w, h }: { w: number; h: number }) {
+  return (
+    <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+      <Defs>
+        <RadialGradient id="wg" cx="15%" cy="100%" rx="120%" ry="95%" fx="15%" fy="100%">
+          <Stop offset="0" stopColor="#14423A" stopOpacity="1" />
+          <Stop offset="0.55" stopColor="#0E1D19" stopOpacity="1" />
+          <Stop offset="1" stopColor="#0B1311" stopOpacity="1" />
+        </RadialGradient>
+      </Defs>
+      <Rect x="0" y="0" width={w} height={h} fill="url(#wg)" />
+    </Svg>
+  );
 }
 
-function Step({ state, done, working, highlight }: { state: 'wait' | 'work' | 'done'; done: string; working: string; highlight?: boolean }) {
-  const pulse = usePulse(state === 'work');
-  if (state === 'wait') return <View style={{ height: 26 }} />;
+/** Tapered rays from (ox, oy). Abstract light, not the logo. */
+function rays(ox: number, oy: number, list: { a: number; len: number; w: number; c: string; o: number }[], r0: number) {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  return list.map(({ a, len, w, c, o }, i) => {
+    const a1 = rad(a - w), a2 = rad(a + w);
+    const pts = [[r0 * Math.cos(a1), r0 * Math.sin(a1)], [len * Math.cos(a1), len * Math.sin(a1)], [len * Math.cos(a2), len * Math.sin(a2)], [r0 * Math.cos(a2), r0 * Math.sin(a2)]]
+      .map(([x, y]) => `${(ox + x).toFixed(1)},${(oy + y).toFixed(1)}`).join(' ');
+    return <Polygon key={i} points={pts} fill={c} opacity={o} />;
+  });
+}
+
+const Rings = ({ cx, cy, radii }: { cx: number; cy: number; radii: number[] }) => (
+  <>{radii.map((r, i) => <Circle key={r} cx={cx} cy={cy} r={r} fill="none" stroke={ART.a2} strokeOpacity={0.5 - i * 0.1} strokeWidth={1} />)}</>
+);
+
+/** The mark, centred on (cx, cy), on a soft tile so it reads as the logo. */
+function Mark({ cx, cy, size }: { cx: number; cy: number; size: number }) {
+  const tile = size * 1.9;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-      {state === 'work' ? (
-        <View style={s.step}>
-          <Animated.View style={[s.workDot, { opacity: pulse }]} />
-        </View>
-      ) : (
-        <View style={[s.step, highlight && s.stepNext]}>
-          <Icon name={highlight ? 'bolt' : 'check'} size={13} color={highlight ? colors.white : INK} />
-        </View>
-      )}
-      <Text style={[s.stepText, (highlight && state === 'done') && { color: INK }]}>{state === 'done' ? done : working}</Text>
+    <View style={[s.markTile, { left: cx - tile / 2, top: cy - tile / 2, width: tile, height: tile, borderRadius: tile * 0.3 }]}>
+      <BrandMark size={size} color={colors.brandBright} />
     </View>
   );
 }
 
-/**
- * Milliseconds since the slide came into view, capped at `total`. Resets when the slide
- * leaves, so each visit replays; jumps straight to `total` under Reduce Motion.
- */
-function useElapsed(active: boolean, total: number, tick = 40) {
-  const [t, setT] = useState(0);
-  const [still, setStill] = useState(false);
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled?.().then(setStill).catch(() => {});
-  }, []);
-  useEffect(() => {
-    if (!active) { setT(0); return; }
-    if (still) { setT(total); return; }
-    const start = Date.now();
-    const id = setInterval(() => {
-      const now = Math.min(total, Date.now() - start);
-      setT(now);
-      if (now >= total) clearInterval(id);
-    }, tick);
-    return () => clearInterval(id);
-  }, [active, still, total, tick]);
-  return t;
-}
-
-const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
-const easeOut = (x: number) => 1 - (1 - x) ** 3;
-/** Slight overshoot for things popping in. */
-const easeOutBack = (x: number) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
-
-/** The agent at work: reads, checks, then suggests. Replays each time the slide is shown. */
-function AgentLive({ active }: { active: boolean }) {
-  const t = useElapsed(active, T.suggest, 80);
-
-  const read = Math.min(STORIES, Math.floor((t / T.read) * STORIES));
-  const stepState = (doneAt: number, startAt: number) => (t >= doneAt ? 'done' : t >= startAt ? 'work' : 'wait') as 'wait' | 'work' | 'done';
-
+function Note({ x, y, w, title, body }: { x: number; y: number; w: number; title: string; body: string }) {
   return (
-    <View style={{ alignSelf: 'stretch', gap: 14, paddingHorizontal: space.md }}>
-      <Step state={stepState(T.read, 0)} working={`Reading the news… ${read}`} done={`Read ${STORIES} news stories today`} />
-      <Step state={stepState(T.check, T.read)} working="Checking your call…" done="Your call is on track" />
-      <Step state={stepState(T.suggest, T.check)} working="Thinking…" done="Suggests: trim Apple, add gold" highlight />
+    <View style={[s.note, { left: x, top: y, width: w }]}>
+      <Text style={s.noteTitle}>{title}</Text>
+      <Text style={s.noteBody}>{body}</Text>
     </View>
   );
 }
 
-/** Blinking text cursor; holds still when Reduce Motion is on. */
-function Caret() {
-  const o = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    const native = Platform.OS !== 'web';
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(o, { toValue: 0, duration: 1, delay: 530, useNativeDriver: native }),
-      Animated.timing(o, { toValue: 1, duration: 1, delay: 530, useNativeDriver: native }),
-    ]));
-    AccessibilityInfo.isReduceMotionEnabled?.().then((r) => { if (!r) loop.start(); }).catch(() => loop.start());
-    return () => loop.stop();
-  }, [o]);
-  return <Animated.Text style={[s.caret, { opacity: o }]}>|</Animated.Text>;
+function BrandArt({ w, h }: { w: number; h: number }) {
+  const cx = w / 2, cy = h * 0.46;
+  return (
+    <>
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill}><Rings cx={cx} cy={cy} radii={[78, 124, 172, 222]} /></Svg>
+      <Mark cx={cx} cy={cy} size={46} />
+      <Text style={[s.word, { top: cy + 62, width: w }]}>Foresia</Text>
+    </>
+  );
 }
 
-const CALL = 'Chip makers beat the market this half';
-
-/** The call types itself out, then the cursor keeps blinking. */
-function TypedCall({ active }: { active: boolean }) {
-  const t = useElapsed(active, 1700);
-  const shown = CALL.slice(0, Math.round((t / 1700) * CALL.length));
+function CallArt({ w, h }: { w: number; h: number }) {
   return (
-    <View style={{ alignSelf: 'stretch', gap: space.sm }}>
-      <Text style={s.prompt}>What do you think will happen?</Text>
-      {/* Full text reserves the height so the layout doesn't jump while typing. */}
-      <View>
-        <Text style={[s.typed, { opacity: 0 }]} aria-hidden>{CALL}|</Text>
-        <Text style={[s.typed, StyleSheet.absoluteFill]}>
-          {shown}<Caret />
-        </Text>
+    <>
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+        {rays(w + 20, h + 20, Array.from({ length: 5 }, (_, i) => ({ a: -160 + i * 13, len: h * 0.62, w: 2.2, c: [ART.a2, ART.a3, ART.a1][i % 3], o: 0.45 })), 40)}
+      </Svg>
+      <View style={{ position: 'absolute', left: 24, right: 24, top: h * 0.26 }}>
+        <Text style={[type.label, { color: colors.muted }]}>You call it</Text>
+        <Text style={s.quote}>“AI needs so much power that nuclear makes a comeback.”</Text>
+        <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.lg }}>
+          <View style={s.tag}><Text style={s.tagText}>1 year</Text></View>
+          <View style={s.tag}><Text style={s.tagText}>Balanced</Text></View>
+        </View>
       </View>
-    </View>
+    </>
   );
 }
 
-/** Logos pop in one by one; weights count up. */
-function BasketLive({ active }: { active: boolean }) {
-  const total = 1400;
-  const t = useElapsed(active, total);
+/** Holdings as arcs of one ring around the mark; arc length is the weight. */
+function PortfolioArt({ w, h }: { w: number; h: number }) {
+  const cx = w / 2, cy = h * 0.47, r = Math.min(w, h) * 0.33;
+  const holdings: [string, number][] = [['ccj', 35], ['vst', 25], ['gold', 20], ['spy', 12], ['btc', 8]];
+  const tones = [ART.a1, ART.a2, '#8FD9C1', ART.a3, '#3FB596'];
+  let start = -90;
+  const gap = 3;
+  const arcs = holdings.map(([id, wt], i) => {
+    const sweep = (wt / 100) * 360;
+    const a0 = start + gap / 2, a1 = start + sweep - gap / 2;
+    start += sweep;
+    const p = (a: number) => [cx + r * Math.cos((a * Math.PI) / 180), cy + r * Math.sin((a * Math.PI) / 180)];
+    const [x0, y0] = p(a0), [x1, y1] = p(a1);
+    const mid = (a0 + a1) / 2, lr = r + 34;
+    const lx = cx + lr * Math.cos((mid * Math.PI) / 180), ly = cy + lr * Math.sin((mid * Math.PI) / 180);
+    return { id, wt, d: `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${sweep > 180 ? 1 : 0} 1 ${x1.toFixed(1)},${y1.toFixed(1)}`, c: tones[i], lx, ly };
+  });
   return (
-    <View style={[s.glass, { flexDirection: 'row', gap: space.lg, paddingHorizontal: space.xl }]}>
-      {BASKET.map((b, i) => {
-        const p = clamp01((t - i * 180) / 420);
+    <>
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+        <Circle cx={cx} cy={cy} r={r - 30} fill="none" stroke={ART.a2} strokeOpacity={0.25} />
+        {arcs.map((a) => <Path key={a.id} d={a.d} stroke={a.c} strokeWidth={14} strokeLinecap="round" fill="none" />)}
+      </Svg>
+      <Mark cx={cx} cy={cy} size={34} />
+      {arcs.map((a) => (
+        <View key={a.id} style={[s.tip, { left: a.lx - 30, top: a.ly - 12 }]}>
+          <AssetLogo id={a.id} size={22} />
+          <Text style={s.tipText}>{a.wt}%</Text>
+        </View>
+      ))}
+    </>
+  );
+}
+
+function AgentArt({ w, h }: { w: number; h: number }) {
+  const cx = w / 2, cy = h * 0.47;
+  const dot = (r: number, a: number) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  const [d1x, d1y] = dot(110, -0.9), [d2x, d2y] = dot(160, 2.5), [d3x, d3y] = dot(210, 0.5);
+  return (
+    <>
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+        <Rings cx={cx} cy={cy} radii={[60, 110, 160, 210]} />
+        <Circle cx={d1x} cy={d1y} r={6} fill={ART.a1} />
+        <Circle cx={d2x} cy={d2y} r={4} fill={ART.a2} />
+        <Circle cx={d3x} cy={d3y} r={4} fill={ART.a2} />
+      </Svg>
+      <Mark cx={cx} cy={cy} size={30} />
+      <Note x={w - 188} y={h * 0.14} w={170} title="Uranium +9% this month" body="Move 6% to Cameco?" />
+      <Note x={18} y={h * 0.72} w={176} title="New reactor in Texas" body="Good for your call" />
+    </>
+  );
+}
+
+function BackedArt({ w, h }: { w: number; h: number }) {
+  const cx = w / 2, cy = h * 0.45, r = Math.min(w, h) * 0.36;
+  return (
+    <>
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+        <Rings cx={cx} cy={cy} radii={[r * 0.55, r]} />
+        {PEOPLE.map((_, i) => {
+          const a = (i / PEOPLE.length) * Math.PI * 2 - Math.PI / 2;
+          return <Path key={i} d={`M${cx + 40 * Math.cos(a)},${cy + 40 * Math.sin(a)} L${cx + (r - 20) * Math.cos(a)},${cy + (r - 20) * Math.sin(a)}`} stroke={ART.a2} strokeOpacity={0.5} strokeWidth={1.2} strokeDasharray="2 5" />;
+        })}
+      </Svg>
+      <Mark cx={cx} cy={cy} size={30} />
+      {PEOPLE.map(([l, bg, fg], i) => {
+        const a = (i / PEOPLE.length) * Math.PI * 2 - Math.PI / 2;
         return (
-          <View key={b.id} style={{ alignItems: 'center', gap: 6, opacity: p, transform: [{ scale: 0.6 + 0.4 * easeOutBack(p) }] }}>
-            <AssetLogo id={b.id} size={44} ring={colors.card} />
-            <Text style={s.meta}>{Math.round(b.w * easeOut(clamp01((t - i * 180) / 900)))}%</Text>
+          <View key={l} style={[s.person, { left: cx + r * Math.cos(a) - 17, top: cy + r * Math.sin(a) - 17, backgroundColor: bg }]}>
+            <Text style={[s.personText, { color: fg }]}>{l}</Text>
           </View>
         );
       })}
-    </View>
-  );
-}
-
-/** The return and the backers count up. */
-function BackedLive({ active }: { active: boolean }) {
-  const t = useElapsed(active, 1600);
-  const p = easeOut(t / 1600);
-  return (
-    <View style={{ alignItems: 'center', gap: space.sm }}>
-      <Text style={s.big}>+{(34.1 * p).toFixed(1)}%</Text>
-      <View style={[s.glass, s.chip]}>
-        <Text style={[s.meta, { color: INK }]}>{Math.round(1284 * p).toLocaleString('en-US')} backing</Text>
+      <View style={{ position: 'absolute', right: 22, bottom: 20, alignItems: 'flex-end' }}>
+        <Text style={s.count}>1,284</Text>
+        <Text style={[type.small, { color: colors.muted }]}>back @maya’s call</Text>
       </View>
-    </View>
+    </>
   );
 }
 
-// Holdings with real brand marks (MSFT/TSM only have letter fallbacks), still stocks, crypto and gold.
-const BASKET = [
-  { id: 'nvda', w: 35 },
-  { id: 'aapl', w: 25 },
-  { id: 'btc', w: 25 },
-  { id: 'gold', w: 15 },
-];
-
+type Slide = { key: string; title: string; sub: string; Art: (p: { w: number; h: number }) => ReactNode };
 const SLIDES: Slide[] = [
-  {
-    key: 'brand',
-    label: 'Foresia. The world is your market',
-    title: 'The world is your market',
-    visual: (
-      <View style={{ alignItems: 'center', gap: space.md }}>
-        <BrandMark size={76} color={colors.brand} />
-        <Text style={s.name}>Foresia</Text>
-      </View>
-    ),
-  },
-  {
-    key: 'call',
-    label: 'Call what comes next. Write what you think will happen.',
-    title: 'Call what comes next',
-    visual: (active) => <TypedCall active={active} />,
-  },
-  {
-    key: 'basket',
-    label: 'Your view, made real. A portfolio of real stocks, crypto and gold, picked to match.',
-    title: 'Your view, made real',
-    visual: (active) => <BasketLive active={active} />,
-  },
-  {
-    key: 'agent',
-    label: 'Never miss a move. An agent reads the news, checks your call and suggests changes you approve.',
-    title: 'Never miss a move',
-    visual: (active) => <AgentLive active={active} />,
-  },
-  {
-    key: 'backed',
-    label: 'Be right. Get followed. When others back your call, you earn a share.',
-    title: 'Be right. Get followed.',
-    visual: (active) => <BackedLive active={active} />,
-  },
+  { key: 'brand', title: 'The world is your market', sub: 'Turn what you think will happen into a real portfolio.', Art: BrandArt },
+  { key: 'call', title: 'Call what comes next', sub: 'Say it in a sentence, the way you’d tell a friend.', Art: CallArt },
+  { key: 'portfolio', title: 'Your view, made real', sub: 'Foresia picks real stocks, crypto and gold that do well if you’re right.', Art: PortfolioArt },
+  { key: 'agent', title: 'Never miss a move', sub: 'An agent reads the news and suggests changes. You approve them.', Art: AgentArt },
+  { key: 'backed', title: 'Be right. Get backed.', sub: 'When others back your call, you earn a share.', Art: BackedArt },
 ];
 
 export function WelcomeSlides() {
-  const [width, setWidth] = useState(0);
+  const [size, setSize] = useState({ w: 0, h: 0 });
   const [index, setIndex] = useState(0);
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
-
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (!width) return;
-    const i = Math.round(e.nativeEvent.contentOffset.x / width);
+    if (!size.w) return;
+    const i = Math.round(e.nativeEvent.contentOffset.x / size.w);
     if (i !== index) setIndex(i);
   };
-  const go = (i: number) => ref.current?.scrollTo({ x: i * width, animated: true });
+  const go = (i: number) => ref.current?.scrollTo({ x: i * size.w, animated: true });
+  // The art takes what's left after the words.
+  const artW = size.w - 20;
+  const artH = Math.max(280, size.h - 150);
 
   return (
-    <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <ScrollView
-        ref={ref}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        style={{ flex: 1 }}
-      >
-        {width > 0 &&
-          SLIDES.map((sl, i) => (
-            <View key={sl.key} style={[s.slide, { width }]} accessible accessibilityLabel={sl.label} accessibilityRole={i === 0 ? 'header' : undefined}>
-              <View style={s.visual}>
-                {typeof sl.visual === 'function' ? sl.visual(i === index) : sl.visual}
+    <View style={{ flex: 1 }} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      <ScrollView ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16} style={{ flex: 1 }}>
+        {size.w > 0 &&
+          SLIDES.map(({ key, title, sub, Art }, i) => (
+            <View key={key} style={{ width: size.w }} accessible accessibilityLabel={`${title}. ${sub}`} accessibilityRole={i === 0 ? 'header' : undefined}>
+              <View style={[s.art, { width: artW, height: artH }]}>
+                <Glow w={artW} h={artH} />
+                <Art w={artW} h={artH} />
               </View>
               <View style={s.text}>
-                <Text style={[s.title, balance]}>{sl.title}</Text>
-                {sl.sub ? <Text style={s.sub}>{sl.sub}</Text> : null}
+                <Text style={type.display}>{title}</Text>
+                <Text style={[type.body, { color: colors.muted, marginTop: space.sm }]}>{sub}</Text>
               </View>
             </View>
           ))}
       </ScrollView>
-
       <View style={s.dots}>
         {SLIDES.map((sl, i) => (
-          <Pressable
-            key={sl.key}
-            onPress={() => go(i)}
-            style={s.dotHit}
-            accessibilityRole="button"
-            accessibilityLabel={`Slide ${i + 1} of ${SLIDES.length}`}
-            accessibilityState={{ selected: i === index }}
-            aria-selected={i === index}
-          >
+          <Pressable key={sl.key} onPress={() => go(i)} style={s.dotHit} accessibilityRole="button" accessibilityLabel={`Slide ${i + 1} of ${SLIDES.length}`} accessibilityState={{ selected: i === index }} aria-selected={i === index}>
             <View style={[s.dot, i === index && s.dotOn]} />
           </Pressable>
         ))}
@@ -304,3 +224,25 @@ export function WelcomeSlides() {
     </View>
   );
 }
+
+const s = StyleSheet.create({
+  art: { marginLeft: 10, marginTop: 10, borderRadius: 36, overflow: 'hidden', borderWidth: 1, borderColor: colors.edge },
+  text: { paddingHorizontal: space.xl + 8, paddingTop: space.xl },
+  markTile: { position: 'absolute', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge, alignItems: 'center', justifyContent: 'center', boxShadow: '0 18px 40px rgba(0,0,0,0.5)' },
+  word: { position: 'absolute', left: 0, textAlign: 'center', fontFamily: fonts.brand, fontSize: 22, letterSpacing: -0.6, color: colors.ink },
+  quote: { fontFamily: fonts.bodyMedium, fontSize: 26, lineHeight: 33, letterSpacing: -0.6, color: colors.ink, marginTop: space.sm },
+  tag: { height: 32, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.fill, justifyContent: 'center' },
+  tagText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
+  tip: { position: 'absolute', width: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  tipText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.ink, fontVariant: ['tabular-nums'] },
+  note: { position: 'absolute', backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.edge, paddingHorizontal: 12, paddingVertical: 10, boxShadow: '0 14px 30px rgba(0,0,0,0.45)' },
+  noteTitle: { fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 16, color: colors.ink },
+  noteBody: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted },
+  person: { position: 'absolute', width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#0E1D19' },
+  personText: { fontFamily: fonts.bodySemi, fontSize: 13 },
+  count: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 32, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] },
+  dots: { flexDirection: 'row', paddingHorizontal: space.xl + 4 },
+  dotHit: { height: 36, paddingHorizontal: 3, justifyContent: 'center' },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.faint },
+  dotOn: { width: 20, backgroundColor: colors.ink },
+});

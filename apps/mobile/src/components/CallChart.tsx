@@ -167,7 +167,7 @@ export function CallChart({ take }: { take: Take }) {
             {updates.map((u) => {
               const p = at(u.t);
               const on = picked === u.i;
-              return <Circle key={u.i} cx={x(p.t)} cy={y(p.v)} r={on ? 7 : 5.5} fill={colors.accent} stroke={colors.white} strokeWidth={2} />;
+              return <Circle key={u.i} cx={x(p.t)} cy={y(p.v)} r={on ? 7 : 5.5} fill={colors.accent} stroke={colors.bg} strokeWidth={2} />;
             })}
 
             {/* Scrub marker. */}

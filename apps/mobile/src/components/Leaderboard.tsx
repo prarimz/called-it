@@ -14,7 +14,7 @@ function Rank({ n }: { n: number }) {
   if (n > 3) return <Text style={s.rank}>{n}</Text>;
   return (
     <View style={[s.disc, n === 1 && { backgroundColor: colors.accent }]}>
-      <Text style={[s.discText, n === 1 && { color: colors.white }]}>{n}</Text>
+      <Text style={[s.discText, n === 1 && { color: colors.onPrimary }]}>{n}</Text>
     </View>
   );
 }

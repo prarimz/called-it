@@ -42,7 +42,7 @@ export function Toast({ message, tone = 'ok' }: { message: string | null; tone?:
       accessibilityLiveRegion="polite"
       style={[s.toast, { top: Math.max(insets.top + space.sm, space.xl + 20), opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }] }]}
     >
-      {shownTone === 'ok' && <Icon name="check" size={16} color={colors.white} />}
+      {shownTone === 'ok' && <Icon name="check" size={16} color={colors.accent} />}
       {shownTone === 'error' && (
         <View style={s.err}>
           <Icon name="x" size={11} color={colors.white} />
@@ -54,7 +54,7 @@ export function Toast({ message, tone = 'ok' }: { message: string | null; tone?:
 }
 
 const s = StyleSheet.create({
-  toast: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.ink, borderRadius: radius.lg, paddingVertical: space.md, paddingHorizontal: space.lg, minHeight: 48, boxShadow: '0 8px 24px rgba(0,0,0,0.18)' },
+  toast: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: '#1D2924', borderWidth: 1, borderColor: colors.edge, borderRadius: radius.lg, paddingVertical: space.md, paddingHorizontal: space.lg, minHeight: 48, boxShadow: '0 12px 30px rgba(0,0,0,0.5)' },
   err: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.loss, alignItems: 'center', justifyContent: 'center' },
-  text: { color: colors.white, fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 19, flex: 1, fontVariant: ['tabular-nums'] },
+  text: { color: colors.ink, fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 19, flex: 1, fontVariant: ['tabular-nums'] },
 });

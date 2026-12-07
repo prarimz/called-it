@@ -48,7 +48,7 @@ function YesNo({ tone, label, onPress, solid }: { tone: 'yes' | 'no'; label: str
   const bg = solid ? fg : tone === 'yes' ? mk.believeBg : mk.doubtBg;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" hitSlop={{ top: 7, bottom: 7, left: 4, right: 4 }} style={({ pressed }) => [s.yn, { backgroundColor: bg }, pressed && { transform: [{ scale: 0.96 }] }]}>
-      <Text style={[s.ynText, { color: solid ? colors.white : fg }]}>{label}</Text>
+      <Text style={[s.ynText, { color: solid ? colors.onPrimary : fg }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -322,7 +322,7 @@ const s = StyleSheet.create({
   mrow: { gap: 10, paddingVertical: 14 },
   rowPct: { fontFamily: fonts.bodyBold, fontSize: 20, lineHeight: 26, color: mk.text, fontVariant: ['tabular-nums'] },
   yn: { height: 30, paddingHorizontal: 14, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  ynText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.white },
+  ynText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.onPrimary },
   title: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20, fontWeight: '600', color: mk.text, letterSpacing: -0.1 },
   heroTitle: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, color: mk.text, letterSpacing: -0.4 },
   heroPct: { fontFamily: fonts.bodyBold, color: mk.text, fontSize: 34, lineHeight: 38, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },

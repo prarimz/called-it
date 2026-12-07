@@ -3,7 +3,8 @@ import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { assetById, RULES, type AutopilotSettings } from '@called-it/shared';
-import { Avatar, Button, Chip, Screen, Toggle, TopBar, goBack } from '@/components/ui';
+import { Avatar, Button, Chip, Group, Ring, Row, Screen, Toggle, TopBar, goBack } from '@/components/ui';
+import { BrandMark } from '@/components/Brand';
 import { AssetLogo } from '@/components/AssetLogo';
 import { Icon } from '@/components/Icon';
 import { ThemeBar, ThemeList } from '@/components/Themes';
@@ -53,11 +54,15 @@ function Portfolio() {
     return (
       <Screen>
         <TopBar />
-        <View style={{ gap: space.sm }}>
-          <Text style={s.take}>{draft.text}</Text>
+        {/* The mark's rays light up as the build moves through its steps. */}
+        <View style={s.buildArt} accessible accessibilityRole="progressbar" accessibilityLabel={`Building your portfolio. ${STEPS[line]}, step ${line + 1} of ${STEPS.length}`}>
+          <View style={s.buildTile}><BrandMark size={64} color={colors.brandBright} lit={[2, 4, 5][line]} /></View>
+        </View>
+        <View style={{ alignItems: 'center', gap: 4 }}>
+          <Text style={type.h2}>Building your portfolio</Text>
+          <Text style={[type.small, { textAlign: 'center' }]} numberOfLines={2}>“{draft.text}”</Text>
         </View>
         <Steps current={line} />
-        <Skeleton />
       </Screen>
     );
   }
@@ -206,20 +211,18 @@ function autopilotLine(a: AutopilotSettings): string {
 /** The build's steps: done ones ticked, the current one in ink, the rest faint. */
 function Steps({ current }: { current: number }) {
   return (
-    <View style={{ gap: space.sm }} accessibilityLiveRegion="polite" accessibilityLabel={`${STEPS[current]}, step ${current + 1} of ${STEPS.length}`}>
+    <Group>
       {STEPS.map((label, i) => {
         const done = i < current;
         const now = i === current;
         return (
-          <View key={label} style={s.step}>
-            <View style={[s.stepMark, done && s.stepDone, now && s.stepNow]}>
-              {done ? <Icon name="check" size={12} color={colors.white} /> : null}
-            </View>
-            <Text style={[type.body, { color: done || now ? colors.ink : colors.faint }, now && { fontFamily: fonts.bodySemi }]}>{now ? `${label}…` : label}</Text>
-          </View>
+          <Row key={label} first={i === 0} style={{ minHeight: 52 }}>
+            <Ring p={done ? 1 : now ? 0.6 : 0} color={done || now ? colors.accent : colors.faint} size={22} />
+            <Text style={[type.body, { flex: 1, color: done || now ? colors.ink : colors.faint }, now && { fontFamily: fonts.bodySemi }]}>{now ? `${label}…` : label}</Text>
+          </Row>
         );
       })}
-    </View>
+    </Group>
   );
 }
 
@@ -257,6 +260,8 @@ const s = StyleSheet.create({
   stepMark: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   stepDone: { backgroundColor: colors.accent, borderColor: colors.accent },
   stepNow: { borderColor: colors.accent },
+  buildArt: { height: 300, borderRadius: 32, backgroundColor: '#0E1D19', borderWidth: 1, borderColor: colors.edge, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  buildTile: { width: 128, height: 128, borderRadius: 38, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge, alignItems: 'center', justifyContent: 'center', boxShadow: '0 18px 40px rgba(0,0,0,0.5)' },
   skRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14 },
   skDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.line },
   skBar: { height: 11, borderRadius: 4, backgroundColor: colors.line },

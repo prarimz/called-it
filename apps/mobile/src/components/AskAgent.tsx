@@ -153,7 +153,7 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
           accessibilityLabel="Ask the agent to change this call"
         />
         <Pressable onPress={() => ask()} disabled={!canSend} hitSlop={6} accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: !canSend }} style={({ pressed }) => [s.send, !canSend && s.sendOff, pressed && canSend && s.pressed]}>
-          <Icon name="arrow-right" size={16} color={colors.white} />
+          <Icon name="arrow-right" size={16} color={colors.onPrimary} />
         </Pressable>
       </View>
 
@@ -254,7 +254,7 @@ const s = StyleSheet.create({
   logText: { flex: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },
   waiting: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: colors.accentSoft },
   you: { alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: colors.ink, borderRadius: 18, borderBottomRightRadius: 6, paddingHorizontal: 14, paddingVertical: 9 },
-  youText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.white },
+  youText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.onPrimary },
   agent: { alignSelf: 'stretch', gap: space.sm, backgroundColor: colors.fill, borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 10 },
   box: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 48, paddingLeft: space.lg, paddingRight: 6, borderRadius: 24, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.line },
   input: { flex: 1, alignSelf: 'stretch', fontFamily: fonts.body, fontSize: 15, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,

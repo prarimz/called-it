@@ -57,7 +57,8 @@ export function drawBrandMark(ctx: CanvasRenderingContext2D, x: number, cy: numb
   return g.width * k;
 }
 
-export function BrandMark({ size = 24, color = colors.brand, small }: { size?: number; color?: string; small?: boolean }) {
+/** `lit`: how many rays are lit, top to bottom (the rest are faint). The shape never changes. */
+export function BrandMark({ size = 24, color = colors.brand, small, lit }: { size?: number; color?: string; small?: boolean; lit?: number }) {
   const useSmall = small ?? size < 16;
   const spec = useSmall ? SMALL : MAIN;
   const g = useSmall ? GEO.small : GEO.main;
@@ -67,7 +68,7 @@ export function BrandMark({ size = 24, color = colors.brand, small }: { size?: n
     <View aria-hidden>
       <Svg width={(size * g.width) / g.height} height={size} viewBox={vb}>
         {g.rays.map((r, i) => (
-          <Polygon key={i} points={r.map(([x, y]) => `${x * k},${y * k}`).join(' ')} fill={color} />
+          <Polygon key={i} points={r.map(([x, y]) => `${x * k},${y * k}`).join(' ')} fill={color} opacity={lit === undefined || i < lit ? 1 : 0.18} />
         ))}
         <Circle cx={0} cy={0} r={spec.dot * k} fill={color} />
       </Svg>

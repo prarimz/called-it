@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Redirect, router, useLocalSearchParams, usePathname } from 'expo-router';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui';
@@ -22,6 +22,7 @@ export default function Welcome() {
   const auth = useAuth();
   const insets = useSafeAreaInsets();
   const desktop = useDesktop();
+  const [sheet, setSheet] = useState(false);
   const path = usePathname();
   // Invite links land here as /?ref=<handle>; keep it until after sign-in.
   const { ref, next } = useLocalSearchParams<{ ref?: string; next?: string }>();
@@ -58,11 +59,9 @@ export default function Welcome() {
   const buttons = (
     <>
       {/* Apple sign-in needs Apple developer credentials in Privy; web offers Google and email for now. */}
-      {!auth.real && <Button variant="ink" label="Continue with Apple" icon="apple" onPress={() => go('apple')} />}
+      {!auth.real && <Button variant="primary" label="Continue with Apple" icon="apple" onPress={() => go('apple')} />}
       <Button variant="secondary" label="Continue with Google" icon="google" onPress={() => go('google')} />
-      <Pressable onPress={() => go('email')} style={({ pressed }) => [s.emailLink, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Continue with email">
-        <Text style={s.email}>Use email instead</Text>
-      </Pressable>
+      <Button variant="secondary" label="Continue with email" onPress={() => go('email')} accessibilityLabel="Continue with email" />
       {auth.error ? <Text role="alert" accessibilityLiveRegion="assertive" style={s.error}>{auth.error}</Text> : null}
     </>
   );
@@ -70,7 +69,7 @@ export default function Welcome() {
   if (desktop) {
     return (
       <View style={s.bg}>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         {/* Desktop skips the welcome slides: just sign in. */}
         <View style={d.wrap}>
           <View style={{ alignSelf: 'center' }}>
@@ -93,7 +92,7 @@ export default function Welcome() {
 
   return (
     <View style={s.bg}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
 
       {/* Swipeable intro: the brand first, then the product in three pictures. */}
       <View style={s.column}>
@@ -102,15 +101,22 @@ export default function Welcome() {
       </View>
 
       <View style={[s.bottom, { paddingBottom: insets.bottom + space.lg }]}>
+        <Button variant="secondary" label="Log in" onPress={() => setSheet(true)} style={{ paddingHorizontal: space.xl }} />
+        <Button variant="primary" label="Get started" onPress={() => setSheet(true)} style={{ flex: 1 }} />
+      </View>
+      </View>
 
-        {buttons}
-
-        <View style={s.note}>
-          <Icon name="shield" size={13} color={ON_DARK.faint} />
-          <Text style={s.noteText}>Real assets · live prices</Text>
+      {/* Sign-in options in a sheet over the intro. */}
+      <Modal visible={sheet} transparent animationType="slide" onRequestClose={() => setSheet(false)}>
+        <Pressable style={s.scrim} onPress={() => setSheet(false)} accessibilityRole="button" accessibilityLabel="Close" />
+        <View style={[s.sheet, { paddingBottom: insets.bottom + space.xl }]}>
+          <View style={s.grab} />
+          <Text style={s.sheetTitle}>Welcome to Foresia</Text>
+          <Text style={s.sheetSub}>Sign in to make your first call. It takes a few seconds.</Text>
+          <View style={{ gap: space.sm }}>{buttons}</View>
+          <Text style={s.legal}>By continuing you agree to the Terms and Privacy Policy.</Text>
         </View>
-      </View>
-      </View>
+      </Modal>
     </View>
   );
 }
@@ -119,9 +125,15 @@ const s = StyleSheet.create({
   bg: { flex: 1, backgroundColor: colors.bg, overflow: 'hidden' },
   // Phone-width column, centered on big screens over the full-bleed background.
   column: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  bottom: { paddingHorizontal: space.xl, gap: space.sm },
+  bottom: { flexDirection: 'row', paddingHorizontal: space.xl, paddingTop: space.md, gap: space.sm },
+  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
+  sheet: { position: 'absolute', left: 8, right: 8, bottom: 8, borderRadius: 32, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge, paddingHorizontal: space.xl, paddingTop: space.md, maxWidth: 480, alignSelf: 'center' },
+  grab: { width: 36, height: 5, borderRadius: 3, backgroundColor: colors.lineStrong, alignSelf: 'center', marginBottom: space.xl },
+  sheetTitle: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink },
+  sheetSub: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: 6, marginBottom: space.xl },
+  legal: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.faint, textAlign: 'center', marginTop: space.lg },
   emailLink: { alignItems: 'center', justifyContent: 'center', height: 44 },
-  email: { fontFamily: fonts.bodyMedium, fontSize: 15, color: ON_DARK.sub },
+  email: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   error: { fontFamily: fonts.body, fontSize: 13, color: ON_DARK.error, textAlign: 'center' },
   note: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: space.xs },
   noteText: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: ON_DARK.faint },

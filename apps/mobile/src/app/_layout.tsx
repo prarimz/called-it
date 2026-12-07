@@ -1,8 +1,7 @@
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
-import { InstrumentSans_400Regular, InstrumentSans_500Medium, InstrumentSans_600SemiBold, InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans';
-import { Newsreader_400Regular, Newsreader_500Medium } from '@expo-google-fonts/newsreader';
+import { PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans';
 import { StatusBar } from 'expo-status-bar';
 import { StoreProvider } from '@/state/store';
 import { AuthProvider } from '@/lib/auth';
@@ -13,12 +12,10 @@ import { colors } from '@/lib/theme';
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     SpaceGrotesk_700Bold,
-    InstrumentSans_400Regular,
-    InstrumentSans_500Medium,
-    InstrumentSans_600SemiBold,
-    InstrumentSans_700Bold,
-    Newsreader_400Regular,
-    Newsreader_500Medium,
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
   });
   // Hold the first frame until fonts are ready so text doesn't jump.
   // If loading fails, carry on with system fonts rather than a blank app.
@@ -28,7 +25,7 @@ export default function RootLayout() {
     <StoreProvider>
       <AuthProvider>
       <PhoneFrame>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         {/* Swipe back from anywhere on the screen (iOS), not just the edge. */}
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, gestureEnabled: true, fullScreenGestureEnabled: true }}>
           <Stack.Screen name="index" />

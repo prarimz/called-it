@@ -95,7 +95,7 @@ const s = StyleSheet.create({
   input: { flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.ink, padding: 0, outlineStyle: 'none', resize: 'none' } as object,
   post: { height: 36, paddingHorizontal: 16, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
   postOff: { backgroundColor: 'transparent' },
-  postText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.white },
+  postText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.onPrimary },
   list: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   item: { flexDirection: 'row', gap: space.md, paddingVertical: 12 },
   line: { borderTopWidth: 1, borderTopColor: colors.line },

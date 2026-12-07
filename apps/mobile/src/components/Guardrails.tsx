@@ -61,7 +61,7 @@ export function GuardrailSettings({ value, onChange }: { value: AutopilotSetting
                       hitSlop={{ top: 4, bottom: 4 }}
                       style={({ pressed }) => [s.chip, on && s.chipOn, pressed && s.pressed]}
                     >
-                      <Text style={[s.chipText, oneLine, on && { color: colors.white }]}>{n.word}</Text>
+                      <Text style={[s.chipText, oneLine, on && { color: colors.onPrimary }]}>{n.word}</Text>
                     </Pressable>
                   );
                 })}

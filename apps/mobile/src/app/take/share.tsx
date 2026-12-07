@@ -141,7 +141,7 @@ function ShareTakeScreen() {
 
 const s = StyleSheet.create({
   x: { height: 50, borderRadius: radius.lg, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  xText: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.white },
+  xText: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.onPrimary },
   more: { flex: 1, height: 48, paddingHorizontal: 18, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   moreText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   link: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted, textAlign: 'center', marginTop: space.xs },

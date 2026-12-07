@@ -7,9 +7,10 @@ import { router } from 'expo-router';
 import type { AssetClass } from '@called-it/shared';
 import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
 import { Icon, type IconName } from './Icon';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 /** Room to leave under scrolling content so the floating tab bar never hides it. */
-export const TAB_BAR_SPACE = 0;
+export const TAB_BAR_SPACE = 92;
 
 const NATIVE_DRIVER = Platform.OS !== 'web';
 /** Strong ease-out for UI motion: fast start, soft landing. */
@@ -43,7 +44,7 @@ export function Screen({ children, footer, scroll = true, padTop = true, tabBar 
   // The footer floats over the content (so it scrolls behind the glass); pad by its height.
   const [footerH, setFooterH] = useState(0);
   const body = (
-    <View style={[column, { paddingTop: padTop ? insets.top + (desktop ? space.xxl : space.md) : 0, paddingHorizontal: space.xl, paddingBottom: space.xxl + (tabBar ? TAB_BAR_SPACE : 0) + (footer ? footerH : 0), gap: space.xl }]}>
+    <View style={[column, { paddingTop: padTop ? insets.top + (desktop ? space.xxl : space.md) : 0, paddingHorizontal: space.xl, paddingBottom: space.xxl + (tabBar ? TAB_BAR_SPACE + insets.bottom : 0) + (footer ? footerH : 0), gap: space.xl }]}>
       {children}
     </View>
   );
@@ -157,8 +158,8 @@ export function ModalHeader({ title, onClose, closeSide = 'left' }: { title: str
 /** `light` and `glass` are for dark screens (welcome): solid white, and see-through white. */
 type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'ghost' | 'light' | 'glass';
 export function Button({ label, onPress, variant = 'primary', icon, disabled, style, hitSlop, accessibilityLabel, accessibilityHint }: { label: string; onPress?: () => void; variant?: ButtonVariant; icon?: IconName | ReactNode; disabled?: boolean; style?: StyleProp<ViewStyle>; hitSlop?: number | { top?: number; bottom?: number; left?: number; right?: number }; accessibilityLabel?: string; accessibilityHint?: string }) {
-  const bg = { primary: colors.primary, ink: colors.ink, secondary: colors.card, ghost: 'transparent', light: colors.white, glass: 'rgba(255,255,255,0.10)' }[variant];
-  const fg = disabled ? colors.muted : variant === 'primary' || variant === 'ink' || variant === 'glass' ? colors.white : colors.ink;
+  const bg = { primary: colors.primary, ink: colors.ink, secondary: colors.fill, ghost: 'transparent', light: colors.white, glass: 'rgba(255,255,255,0.10)' }[variant];
+  const fg = disabled ? colors.muted : variant === 'primary' || variant === 'ink' ? colors.onPrimary : colors.ink;
   return (
     <Pressable
       onPress={onPress}
@@ -170,7 +171,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, st
       accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => [
         s.button,
-        variant === 'secondary' ? { borderWidth: 1, borderColor: colors.lineStrong } : null,
+        null,
         pressed && !disabled && s.pressed,
         variant === 'ghost' && pressed && !disabled && { backgroundColor: colors.fill },
         bg !== undefined || disabled ? { backgroundColor: disabled ? colors.line : bg } : null,
@@ -213,8 +214,8 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
       aria-pressed={!!selected}
       style={({ pressed }) => [s.chip, selected && s.chipOn, pressed && s.pressed]}
     >
-      {icon && <Icon name={icon} size={14} color={selected ? colors.white : colors.ink} />}
-      <Text style={[s.chipText, oneLine, selected && { color: colors.white }]} numberOfLines={1}>{label}</Text>
+      {icon && <Icon name={icon} size={14} color={selected ? colors.accent : colors.ink} />}
+      <Text style={[s.chipText, oneLine, selected && { color: colors.accent }]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
@@ -227,8 +228,8 @@ export function Segmented<T extends string>({ options, value, onChange, hints }:
         const on = o === value;
         return (
           <Pressable key={o} onPress={() => onChange(o)} accessibilityRole="button" accessibilityState={{ selected: on }} aria-pressed={on} style={({ pressed }) => [s.segmentItem, on && s.segmentOn, pressed && !on && { backgroundColor: colors.fill }]}>
-            <Text style={[type.h3, oneLine, { fontSize: 15, color: on ? colors.white : colors.ink }]} numberOfLines={1}>{o}</Text>
-            {hints?.[o] ? <Text style={[type.small, { fontSize: 12, lineHeight: 16, color: on ? 'rgba(255,255,255,0.75)' : colors.muted, fontVariant: ['tabular-nums'] }]}>{hints[o]}</Text> : null}
+            <Text style={[type.h3, oneLine, { fontSize: 15, color: on ? colors.accent : colors.ink }]} numberOfLines={1}>{o}</Text>
+            {hints?.[o] ? <Text style={[type.small, { fontSize: 12, lineHeight: 16, color: on ? colors.accent : colors.muted, fontVariant: ['tabular-nums'] }]}>{hints[o]}</Text> : null}
           </Pressable>
         );
       })}
@@ -246,10 +247,10 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
 /** One empty section: what's missing, one sentence, and the next step. Used wherever a list can be empty. */
 export function EmptyState({ icon, title, body, action, style }: { icon?: IconName; title: string; body?: string; action?: { label: string; onPress: () => void }; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[s.empty, style]}>
-      <Text style={type.h2}>{title}</Text>
-      {body ? <Text style={[type.body, { color: colors.muted }]}>{body}</Text> : null}
-      {action && <Button label={action.label} variant="secondary" onPress={action.onPress} style={{ alignSelf: 'flex-start', marginTop: space.sm, height: 44 }} />}
+    <View style={[s.card, s.empty, style]}>
+      <Text style={[type.h2, { textAlign: 'center' }]}>{title}</Text>
+      {body ? <Text style={[type.small, { textAlign: 'center' }]}>{body}</Text> : null}
+      {action && <Button label={action.label} variant="secondary" onPress={action.onPress} style={{ alignSelf: 'center', marginTop: space.sm, height: 40, paddingHorizontal: space.lg }} />}
     </View>
   );
 }
@@ -293,7 +294,7 @@ export function Badge({ label, tone = 'accent', icon }: { label: string; tone?: 
     accent: { bg: colors.accentSoft, fg: colors.accent },
     gain: { bg: colors.gainSoft, fg: colors.gain },
     loss: { bg: colors.lossSoft, fg: colors.loss },
-    ink: { bg: colors.ink, fg: colors.white },
+    ink: { bg: colors.ink, fg: colors.onPrimary },
   }[tone];
   return (
     <View style={[s.tag, { backgroundColor: map.bg, flexDirection: 'row', gap: 4, alignItems: 'center' }]}>
@@ -330,30 +331,30 @@ export function SectionLabel({ children, right }: { children: string; right?: Re
 
 const s = StyleSheet.create({
   tab: { fontFamily: fonts.bodySemi, color: colors.muted, paddingBottom: 3, borderBottomWidth: 2, borderBottomColor: 'transparent', fontVariant: ['tabular-nums'] },
-  tabOn: { color: colors.ink, borderBottomColor: colors.accent },
+  tabOn: { color: colors.ink, borderBottomColor: 'transparent' },
   topBar: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
   pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
-  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 46, paddingLeft: 14, paddingRight: space.xs, borderRadius: radius.md, backgroundColor: colors.fill },
+  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 46, paddingLeft: 14, paddingRight: space.xs, borderRadius: radius.md, backgroundColor: colors.fill, borderWidth: 1, borderColor: colors.edge },
   searchInput: { flex: 1, alignSelf: 'stretch', fontFamily: fonts.body, fontSize: 16, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,
   searchClear: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  statValue: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 28, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] },
+  statValue: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 25, letterSpacing: -0.25, color: colors.ink, fontVariant: ['tabular-nums'] },
   statLabel: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted },
   modalTop: { flexDirection: 'row', alignItems: 'center', minHeight: 44, marginHorizontal: -space.md + 2 },
   modalSide: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   iconBtn: { width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 20, fontWeight: '600', fontVariant: ['tabular-nums'], flexShrink: 1 },
+  buttonText: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20, fontWeight: '600', fontVariant: ['tabular-nums'], flexShrink: 1 },
   button: { height: 52, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: space.xl },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 34, borderRadius: radius.sm, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { ...type.body, fontFamily: fonts.bodyMedium, fontSize: 14, fontWeight: '500' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: radius.sm, backgroundColor: colors.fill },
+  chipOn: { backgroundColor: colors.accentSoft },
+  chipText: { ...type.body, fontFamily: fonts.bodySemi, fontSize: 13, fontWeight: '600' },
   segment: { flexDirection: 'row', gap: space.sm },
-  segmentItem: { flex: 1, minHeight: 48, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, paddingVertical: 8 },
-  segmentOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  empty: { gap: space.xs, paddingTop: space.lg, borderTopWidth: 1, borderTopColor: colors.line },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: colors.line, gap: space.md },
+  segmentItem: { flex: 1, minHeight: 48, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill, paddingVertical: 8 },
+  segmentOn: { backgroundColor: colors.accentSoft },
+  empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: colors.edge, gap: space.md, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.03), 0 14px 30px -18px rgba(0,0,0,0.7)' },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 52 },
   toggleIcon: { width: 22, alignItems: 'center', justifyContent: 'center' },
-  track: { width: 48, height: 28, borderRadius: 14, backgroundColor: colors.line, padding: 3 },
+  track: { width: 48, height: 28, borderRadius: 14, backgroundColor: colors.lineStrong, padding: 3 },
   knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white, boxShadow: '0 1px 3px rgba(14,14,16,0.18), 0 0 0 0.5px rgba(14,14,16,0.04)' },
   tag: { alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 4 },
   tagText: { fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 16, fontWeight: '600' },
@@ -362,8 +363,8 @@ const s = StyleSheet.create({
 /** The top row of a tab screen: same height and place as Home's logo row, so tabs line up. */
 export function TabHeader({ title, right }: { title: string; right?: ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 40, marginBottom: -space.xs }}>
-      <Text style={[{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.5, color: colors.ink }, oneLine]} numberOfLines={1} accessibilityRole="header">{title}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 36, marginBottom: -space.xs }}>
+      <Text style={[type.h1, oneLine]} numberOfLines={1} accessibilityRole="header">{title}</Text>
       {right}
     </View>
   );
@@ -379,7 +380,7 @@ export function ChunkyButton({ label, value, tone, onPress, style }: { label: st
       accessibilityRole="button"
       accessibilityLabel={value ? `${label} ${value}` : label}
       style={({ pressed }) => [
-        { flex: 1, height: 46, borderRadius: radius.md, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: space.md },
+        { flex: 1, height: 44, borderRadius: radius.sm, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: space.md },
         pressed && s.pressed,
         style,
       ]}
@@ -403,5 +404,40 @@ export function AvatarStack({ names, label }: { names: string[]; label: string }
       </View>}
       <Text style={[type.small, oneLine, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{label}</Text>
     </View>
+  );
+}
+
+/** A rounded raised panel that holds rows, Things-style. */
+export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[s.card, { padding: 0, gap: 0, overflow: 'hidden' }, style]}>{children}</View>;
+}
+
+/** One row in a Group. Rows after the first get a hairline on top. */
+export function Row({ children, first, onPress, accessibilityLabel, style }: { children: ReactNode; first?: boolean; onPress?: () => void; accessibilityLabel?: string; style?: StyleProp<ViewStyle> }) {
+  const base = [{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 60 } as ViewStyle, !first && { borderTopWidth: 1, borderTopColor: colors.line }, style];
+  if (!onPress) return <View style={base}>{children}</View>;
+  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [...base, pressed && { backgroundColor: colors.fill }]}>{children}</Pressable>;
+}
+
+/** Progress ring, like a Things project: fills as `p` (0 to 1) goes up. */
+export function Ring({ p, color = colors.accent, size = 24 }: { p: number; color?: string; size?: number }) {
+  const c = size / 2, r = c - 2, ri = r - 2.6;
+  const q = Math.max(0, Math.min(1, p));
+  const a = q * 2 * Math.PI, x = c + ri * Math.sin(a), y = c - ri * Math.cos(a);
+  return (
+    <Svg width={size} height={size} aria-hidden>
+      <Circle cx={c} cy={c} r={r} fill="none" stroke={color} strokeWidth={1.6} />
+      {q >= 1 ? <Circle cx={c} cy={c} r={ri} fill={color} /> : q > 0 ? <Path d={`M${c},${c} L${c},${c - ri} A${ri},${ri} 0 ${q > 0.5 ? 1 : 0} 1 ${x.toFixed(2)},${y.toFixed(2)} Z`} fill={color} /> : null}
+    </Svg>
+  );
+}
+
+/** Small button for actions inside a card: Review, Back, Doubt. */
+export function MiniButton({ label, onPress, tone = 'quiet' }: { label: string; onPress?: () => void; tone?: 'primary' | 'soft' | 'quiet' }) {
+  const [bg, fg] = { primary: [colors.primary, colors.onPrimary], soft: [colors.accentSoft, colors.accent], quiet: [colors.fill, colors.ink] }[tone];
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [{ height: 32, paddingHorizontal: 12, borderRadius: 10, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
+      <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: fg }}>{label}</Text>
+    </Pressable>
   );
 }
