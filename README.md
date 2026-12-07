@@ -61,6 +61,17 @@ pnpm run deploy                             # builds the web app and deploys the
 
 Set your own KV namespace ids, `PRIVY_APP_ID` and `ALLOWED_ORIGINS` in `apps/api/wrangler.jsonc` first.
 
+## Design preview
+
+A static build for the team, phone layout on every screen size, sample data and mock sign-in (no API):
+
+```bash
+cd apps/mobile
+EXPO_PUBLIC_DEMO_AUTH=1 EXPO_PUBLIC_DEMO_CONTENT=1 EXPO_PUBLIC_USE_MOCK_AI=1 EXPO_PUBLIC_PHONE_ONLY=1 npx expo export --platform web
+```
+
+Then deploy `apps/mobile/dist` as Workers static assets (SPA fallback), separate from the `called-it` Worker.
+
 ## Safety rails
 
 - The model can only choose from the allowlist in `packages/shared/src/assets.ts`. The rules engine rejects anything else.

@@ -39,6 +39,7 @@
     <table>
       <tr><th>Where</th><th>Link</th></tr>
       <tr><td>This Mac</td><td><a href="http://localhost:8081">http://localhost:8081</a></td></tr>
+      <tr><td>Share with the team</td><td><a href="https://foresia-preview.ayush-23a.workers.dev">https://foresia-preview.ayush-23a.workers.dev</a> (phone layout everywhere; sample data, mock sign-in)</td></tr>
       <tr><td>Your phone (same Wi-Fi)</td><td><a href="http://192.168.18.140:8081">http://192.168.18.140:8081</a></td></tr>
     </table>
     <p style="margin:12px 0 0;color:var(--muted);font-size:14px">Real-app content (no sample data), mock sign-in and mock AI, so it works without API keys. It picks up my changes as I make them; reload the page to see them. A reload signs you out. On a laptop, use a phone-sized window or the browser's device mode to see the phone layout.</p>
@@ -115,6 +116,7 @@
   <h2>Change log</h2>
   <div class="card">
     <table class="log">
+      <tr><td>2026-12-08</td><td>Team preview live at foresia-preview.ayush-23a.workers.dev: a separate static Worker, so the existing called-it Worker is untouched. Light/dark switch in Profile. Calmer onboarding motion, frosted panels, roomier Home.</td></tr>
       <tr><td>2026-12-08</td><td>New look in the app (from <code>docs/mockups-soft.html</code>): soft dark theme, Plus Jakarta Sans, floating tab bar, art onboarding around the intact logo, Home rebuilt with grouped lists and progress rings. Dev server now shows sample calls (<code>EXPO_PUBLIC_DEMO_CONTENT=1</code>) so Home has data to review.</td></tr>
       <tr><td>2026-12-08</td><td>Phase 3 first pass on <code>phase-3-design</code> (383649a): new fonts and palette, flat paper surfaces, word tab bar with one New call button, Home rebuilt as money → your calls → next call → moving today, Welcome on paper, "practice" removed from all copy.</td></tr>
       <tr><td>2026-12-08</td><td>Phase 2 built: P2-02 to P2-06 done. Checked end to end at 390 px: Portfolio → Invest → success → Done → Home, with nothing in between. The AI's per-holding reasons still need an API change.</td></tr>
