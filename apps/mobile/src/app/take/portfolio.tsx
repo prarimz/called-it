@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
-import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'react-native';
-import { assetById, RULES } from '@called-it/shared';
+import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { assetById, RULES, type AutopilotSettings } from '@called-it/shared';
 import { Avatar, Button, Chip, Screen, Toggle, TopBar, goBack } from '@/components/ui';
 import { AssetLogo } from '@/components/AssetLogo';
 import { Icon } from '@/components/Icon';
@@ -18,7 +18,7 @@ const STEP_MS = 2500;
 
 function Portfolio() {
   const { generate: shouldGenerate } = useLocalSearchParams<{ generate?: string }>();
-  const { draft, cash, generate, updateDraft, quickCopyUsd, setQuickCopyUsd } = useStore();
+  const { draft, cash, generate, updateDraft, invest, quickCopyUsd, setQuickCopyUsd } = useStore();
   const [loading, setLoading] = useState(shouldGenerate === '1');
   const [line, setLine] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -83,11 +83,19 @@ function Portfolio() {
   const amountOptions = [50, 100, 250].filter((a) => a <= cash);
   if (cash > 0 && !amountOptions.includes(Math.floor(cash))) amountOptions.push(Math.floor(cash));
 
+  // The one decision: invest from here, then straight to the share card.
+  const investNow = () => {
+    const t = invest();
+    router.dismissAll();
+    router.replace('/home');
+    router.push(`/take/share?id=${t.id}&fresh=1`);
+  };
+
   return (
     <Screen
       footer={
         enough ? (
-          <Button label={`Invest ${usd(draft.amount, { cents: false })}`} onPress={() => router.push('/take/autopilot')} />
+          <Button label={`Invest ${usd(draft.amount, { cents: false })} practice money`} onPress={investNow} />
         ) : (
           <Button label="Add money to invest" icon="plus" onPress={() => router.push('/add-money')} />
         )
@@ -114,40 +122,6 @@ function Portfolio() {
             {p.chat.question} <Text style={{ fontFamily: fonts.bodySemi, color: colors.ink }}>You said: {p.chat.answer}</Text>
           </Text>
         ) : null}
-        {p.idea ? (
-          <View style={{ gap: 4, marginTop: space.sm }}>
-            <Text style={type.section}>The idea</Text>
-            <Text style={type.body}>{p.idea}</Text>
-          </View>
-        ) : null}
-      </View>
-
-      <View style={{ gap: space.sm }}>
-        <Text style={type.section}>What you’d own</Text>
-        <ThemeBar groups={groups} />
-        <ThemeList groups={groups} />
-        {groups.filter((g) => !g.cash).map((g) => (
-          <View key={g.name} style={{ marginTop: space.sm }}>
-            <Text style={[type.label, s.num, { color: colors.ink, marginBottom: 2 }]} accessibilityRole="header">{g.name} · {g.weight}%</Text>
-            <View style={s.flat}>
-              {g.holdings.map((h, i) => {
-                const a = assetById(h.assetId)!;
-                return (
-                  <View key={h.assetId} style={[s.holding, i > 0 && s.divider]} accessible accessibilityLabel={`${a.name}, ${h.weight}%. ${h.reason}`}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                      <AssetLogo id={a.id} size={32} />
-                      <Text style={[type.h3, oneLine, { flex: 1 }]} numberOfLines={1}>{a.name}</Text>
-                      <Text style={s.weight}>{h.weight}%</Text>
-                    </View>
-                    <Text style={[type.small, { paddingLeft: 32 + space.md }]}>{h.reason}</Text>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        ))}
-        {cashPct > 0 && <Text style={type.small}>{cashPct}% stays in cash so the agent can buy dips.</Text>}
-        <Text style={[type.small, s.num]}>Max {RULES.maxHoldingWeight}% in any one holding.</Text>
       </View>
 
       <View style={s.falsifier}>
@@ -176,8 +150,58 @@ function Portfolio() {
           ) : null}
         </View>
       )}
+
+      {/* The agent's settings in one line; Edit opens them and comes back here. */}
+      <Pressable onPress={() => router.push('/take/autopilot')} accessibilityRole="button" accessibilityLabel={`${autopilotLine(draft.autopilot)}. Edit`} style={({ pressed }) => [s.autoRow, pressed && { opacity: 0.7 }]}>
+        <Icon name="robot" size={18} color={colors.accent} />
+        <Text style={[type.body, { flex: 1 }]} numberOfLines={2}>{autopilotLine(draft.autopilot)}</Text>
+        <Text style={s.edit}>Edit</Text>
+      </Pressable>
+
+      <View style={{ gap: space.sm }}>
+        <Text style={type.section}>What you’d own</Text>
+        {/* One segment says nothing a list doesn't. */}
+        {groups.filter((g) => !g.cash).length > 1 && <ThemeBar groups={groups} />}
+        <ThemeList groups={groups} />
+        {groups.filter((g) => !g.cash).map((g) => (
+          <View key={g.name} style={{ marginTop: space.sm }}>
+            <Text style={[type.label, s.num, { color: colors.ink, marginBottom: 2 }]} accessibilityRole="header">{g.name} · {g.weight}%</Text>
+            <View style={s.flat}>
+              {g.holdings.map((h, i) => {
+                const a = assetById(h.assetId)!;
+                return (
+                  <View key={h.assetId} style={[s.holding, i > 0 && s.divider]} accessible accessibilityLabel={`${a.name}, ${h.weight}%. ${h.reason}`}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                      <AssetLogo id={a.id} size={32} />
+                      <Text style={[type.h3, oneLine, { flex: 1 }]} numberOfLines={1}>{a.name}</Text>
+                      <Text style={s.weight}>{h.weight}%</Text>
+                    </View>
+                    <Text style={[type.small, { paddingLeft: 32 + space.md }]}>{h.reason}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        ))}
+        {cashPct > 0 && <Text style={type.small}>{cashPct}% stays in cash so the agent can buy dips.</Text>}
+        <Text style={[type.small, s.num]}>Max {RULES.maxHoldingWeight}% in any one holding.</Text>
+      </View>
+
+      {p.idea ? (
+        <View style={{ gap: 4, marginTop: space.sm }}>
+          <Text style={type.section}>The idea</Text>
+          <Text style={type.body}>{p.idea}</Text>
+        </View>
+      ) : null}
+
     </Screen>
   );
+}
+
+/** "Autopilot: on · asks before moves over 10%", for the one-row summary. */
+function autopilotLine(a: AutopilotSettings): string {
+  if (!a.enabled) return 'Autopilot: off';
+  return a.askEveryChange ? 'Autopilot: on · asks before every change' : `Autopilot: on · asks before moves over ${a.maxMovePct ?? RULES.askAboveMovePct}%`;
 }
 
 /** The build's steps: done ones ticked, the current one in ink, the rest faint. */
@@ -228,6 +252,8 @@ function Skeleton() {
 }
 
 const s = StyleSheet.create({
+  autoRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
+  edit: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.accent },
   step: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   stepMark: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   stepDone: { backgroundColor: colors.accent, borderColor: colors.accent },

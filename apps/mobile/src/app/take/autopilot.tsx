@@ -4,27 +4,18 @@ import { Text } from 'react-native';
 import { Button, Screen, TopBar } from '@/components/ui';
 import { GuardrailSettings } from '@/components/Guardrails';
 import { useStore } from '@/state/store';
-import { usd } from '@/lib/format';
 import { type } from '@/lib/theme';
 
-/** Last step before investing: how the agent may act on this call, and its limits. */
+/** Edits the agent's settings for the call being made, then goes back to the portfolio. */
 function Autopilot() {
-  const { draft, updateDraft, invest } = useStore();
+  const { draft, updateDraft } = useStore();
   const a = draft.autopilot;
 
-  const start = () => {
-    const t = invest();
-    router.dismissAll();
-    router.replace('/home');
-    // Straight to the share card, like a receipt you want to show off.
-    router.push(`/take/share?id=${t.id}&fresh=1`);
-  };
-
   return (
-    <Screen footer={<Button label={`Invest ${usd(draft.amount, { cents: false })} practice money`} onPress={start} />}>
+    <Screen footer={<Button label="Done" onPress={() => router.back()} />}>
       <TopBar />
 
-      <Text style={type.h1} accessibilityRole="header">The agent</Text>
+      <Text style={type.h1} accessibilityRole="header">Autopilot</Text>
 
       <GuardrailSettings value={a} onChange={(patch) => updateDraft({ autopilot: { ...a, ...patch } })} />
     </Screen>
