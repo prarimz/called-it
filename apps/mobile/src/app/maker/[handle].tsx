@@ -5,7 +5,7 @@ import { Avatar, Screen, TextTabs, TopBar } from '@/components/ui';
 import { MarketCard, ResolvedList, SectionHead } from '@/components/Markets';
 import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
-import { MAKER_SHARE_PCT, makerEarnings, makerRecord } from '@/lib/rewards';
+import { makerEarnings, makerRecord } from '@/lib/rewards';
 import { usd } from '@/lib/format';
 import { colors, fonts, space, type } from '@/lib/theme';
 
@@ -74,7 +74,6 @@ export default function Maker() {
           <TextTabs size={15} options={[10, 20, 50].map((a) => ({ key: a, label: `$${a}` }))} value={follow.autoCopyUsd} onChange={(a) => setAutoCopy(handle, a)} />
         ) : null}
       </View>
-      <Text style={type.small}>{name.split(' ')[0]} earns {MAKER_SHARE_PCT}% a year of what backers put in.</Text>
 
       {live.length > 0 && (
         <View style={{ gap: space.sm }}>

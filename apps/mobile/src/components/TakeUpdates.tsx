@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
 import { TAKE_UPDATE_MAX, type Take } from '@called-it/shared';
 import { Avatar, Button } from './ui';
 import { ago } from './Markets';
@@ -12,6 +13,7 @@ import { colors, fonts, radius, space, type } from '@/lib/theme';
 export function TakeUpdates({ take, canPost, onPost }: { take: Take; canPost: boolean; onPost: (text: string) => void }) {
   const [draft, setDraft] = useState('');
   const updates = [...(take.updates ?? [])].reverse();
+  const openMaker = () => router.push(`/maker/${take.authorHandle}`);
   if (!canPost && updates.length === 0) return null;
 
   const post = () => {
@@ -46,11 +48,16 @@ export function TakeUpdates({ take, canPost, onPost }: { take: Take; canPost: bo
         <View style={s.list}>
           {updates.map((u, i) => (
             <View key={u.at + i} style={[s.item, i > 0 && s.line]}>
-              <Avatar name={take.authorHandle} size={26} />
+              <Pressable onPress={openMaker} accessibilityRole="button" accessibilityLabel={`@${take.authorHandle}'s profile`} hitSlop={6}>
+                <Avatar name={take.authorHandle} size={26} />
+              </Pressable>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={s.meta}>
-                  <Text style={s.who}>@{take.authorHandle}</Text> · {ago(u.at)}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Pressable onPress={openMaker} accessibilityRole="button" accessibilityLabel={`@${take.authorHandle}'s profile`} hitSlop={6}>
+                    {({ pressed }) => <Text style={[s.meta, s.who, pressed && { opacity: 0.6 }]}>@{take.authorHandle}</Text>}
+                  </Pressable>
+                  <Text style={s.meta}> · {ago(u.at)}</Text>
+                </View>
                 <Text style={s.text}>{u.text}</Text>
               </View>
             </View>

@@ -6,7 +6,7 @@ import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
 import { useAuth } from '@/lib/auth';
 import { gainPct, usd } from '@/lib/format';
-import { MAKER_SHARE_PCT, takeEarnings } from '@/lib/rewards';
+import { takeEarnings } from '@/lib/rewards';
 import { colors, fonts, space, type } from '@/lib/theme';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useCountUp } from '@/lib/useCountUp';
@@ -83,7 +83,6 @@ export default function Profile() {
           <Stat value={called} label="called" color={colors.gain} />
           <Stat value={missed} label="missed" color={colors.loss} />
         </View>
-        <Text style={type.small}>When people back a call you made, you earn {MAKER_SHARE_PCT}% a year of what they put in.</Text>
       </View>
 
       <View style={s.flat}>
