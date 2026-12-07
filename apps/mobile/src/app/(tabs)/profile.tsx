@@ -89,7 +89,7 @@ function Profile() {
       <View style={s.stats}>
         <Stat value={called + missed ? `${Math.round((called / (called + missed)) * 100)}%` : '—'} label="hit rate" />
         <Stat value={String(live)} label="live calls" />
-        <Stat value={usd(earned, { cents: false })} label="earned" />
+        <Stat value={usd(earned, { cents: false })} label="est. earned" />
       </View>
 
       <View style={s.flat}>
@@ -98,7 +98,7 @@ function Profile() {
           <>
             <Row label="Cash to invest" value={usd(cash, { cents: true })} />
             <Row label="In calls" value={usd(worth, { cents: true })} divider />
-            <Row label="Earned from backers" value={usd(earned, { cents: true })} divider />
+            <Row label="Estimated earned from backers" value={usd(earned, { cents: true })} divider />
           </>
         ) : null}
         <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.row, (invested > 0 || earned > 0) && s.divider, pressed && s.pressed]}>

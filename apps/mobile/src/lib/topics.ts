@@ -1,5 +1,6 @@
 import { assetById, type Take } from '@called-it/shared';
 import type { IconName } from '@/components/Icon';
+import { DEMO_CONTENT } from './demo';
 
 export interface Topic {
   key: string;
@@ -43,8 +44,9 @@ export function topicOf(take: Take): Topic | undefined {
   return TOPICS.find((t) => t.words.some((w) => hasWord(text, w))) ?? TOPICS.find((t) => takeMatches(take, t.key));
 }
 
-/** Mock share of people who agree, steady per take. Real numbers come with the API. */
-export function believePct(take: Take): number {
+/** Mock share of people who agree, steady per take; null outside demo builds, since no one has voted. */
+export function believePct(take: Take): number | null {
+  if (!DEMO_CONTENT) return null;
   const seed = [...take.id].reduce((a, c) => a + c.charCodeAt(0), 0);
   return Math.max(18, Math.min(88, 52 + ((seed * 7) % 30) - 10));
 }

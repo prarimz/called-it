@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { registerAssets, TAKE_UPDATE_MAX, type AutopilotSettings, type Holding, type Horizon, type Risk, type Take, type TakePortfolio } from '@called-it/shared';
 import { DEFAULT_AUTOPILOT, TRENDING, RESOLVED } from '@/lib/mockData';
+import { DEMO_CONTENT } from '@/lib/demo';
 import { mockGenerate } from '@/lib/mockAi';
 import { createTake } from '@/lib/api';
 import { countCopy, removeTake, saveTake } from '@/lib/sync';
@@ -88,6 +89,7 @@ interface Store {
 }
 
 const Ctx = createContext<Store | null>(null);
+const SETTLED: Take[] = DEMO_CONTENT ? RESOLVED : [];
 
 const WATCH_KEY = 'foresia.watching';
 // Web only for now: localStorage can be missing or throw (private mode, blocked storage).
@@ -115,7 +117,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Latest takes for callbacks that shouldn't re-create on every change.
   const takesRef = useRef(takes);
   takesRef.current = takes;
-  const [trending, setTrending] = useState<Take[]>(TRENDING);
+  // Sample calls only in demo builds; the real app shows only calls that exist.
+  const [trending, setTrending] = useState<Take[]>(DEMO_CONTENT ? TRENDING : []);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [notice, setNotice] = useState<string | null>(null);
   const [remote, setRemote] = useState<Record<string, Take>>({});
@@ -329,7 +332,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const totalValue = cash + takes.reduce((s, t) => s + t.valueUsd, 0);
 
   const value = useMemo<Store>(
-    () => ({ user, cash, takes, trending, resolved: RESOLVED, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings }),
+    () => ({ user, cash, takes, trending, resolved: SETTLED, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings }),
     [user, cash, takes, trending, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

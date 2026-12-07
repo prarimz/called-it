@@ -183,7 +183,7 @@ export function HeroMarket({ take, onOpen, onBelieve, onDoubt }: { take: Take; o
         <YesNo tone="no" label="Doubt" onPress={onDoubt} />
         <View style={{ flex: 1 }} />
         {/* The vote sits with the vote buttons, not next to the return. */}
-        <Text style={[s.change, { color: mk.believe, alignSelf: 'center' }]}>{yes}% <Text style={s.metaText}>believe</Text></Text>
+        {yes !== null && <Text style={[s.change, { color: mk.believe, alignSelf: 'center' }]}>{yes}% <Text style={s.metaText}>believe</Text></Text>}
       </View>
     </View>
   );
@@ -202,10 +202,12 @@ export function MarketCard({ take, onOpen, onBelieve, onDoubt, first }: { take: 
           <Stake take={take} />
           <LatestUpdate take={take} />
         </View>
-        <View style={{ alignItems: 'flex-end', minWidth: 56 }}>
-          <Text style={s.rowPct}>{yes}%</Text>
-          <Text style={s.gaugeLabel}>believe</Text>
-        </View>
+        {yes !== null && (
+          <View style={{ alignItems: 'flex-end', minWidth: 56 }}>
+            <Text style={s.rowPct}>{yes}%</Text>
+            <Text style={s.gaugeLabel}>believe</Text>
+          </View>
+        )}
       </Pressable>
       <View style={{ flexDirection: 'row', gap: space.sm, paddingLeft: 34 + space.md }}>
         <YesNo tone="yes" label="Believe" onPress={onBelieve} />

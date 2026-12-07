@@ -1,4 +1,5 @@
 import { assetById, explainMove, moveSize, type Holding, type Take, type TakeEvent } from '@called-it/shared';
+import { DEMO_CONTENT } from './demo';
 
 /**
  * Stand-in for the take_events feed until the API exists (step 5).
@@ -17,7 +18,8 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
     events.push({ id: `${t.id}-c`, takeId: t.id, at: t.createdAt, type: 'take.created', text: t.text, copiedFromId: t.copiedFromId });
     events.push({ id: `${t.id}-i`, takeId: t.id, at: at(t.createdAt, 1), type: 'take.invested', amountUsd: t.investedUsd, holdings: t.portfolio.holdings });
 
-    if (t.status !== 'live') return;
+    // The rest is invented (news, agent moves): demo builds only.
+    if (!DEMO_CONTENT || t.status !== 'live') return;
     const age = ageMin(t.createdAt);
 
     // Only things that could have happened by now: news after ~a day, a change after the cooldown.

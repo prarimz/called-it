@@ -9,6 +9,7 @@ import { useMarkets } from '@/lib/markets';
 import { useAlerts } from '@/lib/alerts';
 import { useStore } from '@/state/store';
 import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
+import { DEMO_CONTENT } from '@/lib/demo';
 
 const TRY = ['Less crypto', 'Add gold', 'Make it safer'];
 const EVERY_MIN = 30;
@@ -199,7 +200,7 @@ export function Pulse({ on }: { on: boolean }) {
 
 /**
  * Last check, next check and the run log. Signed in: from the API. Demo: a sample
- * built from the call's own holdings on the same half-hour schedule.
+ * built from the call's own holdings on the same half-hour schedule (demo builds only).
  */
 function useAgentStatus(take: Take) {
   const alerts = useAlerts();
@@ -209,6 +210,8 @@ function useAgentStatus(take: Take) {
     const now = Date.now();
     const next = new Date(Math.ceil(now / every) * every).toISOString();
     if (alerts.real) return { lastRunAt: real?.lastRunAt ?? null, nextRunAt: real?.nextRunAt ?? next, log: real?.log ?? [], waiting: Boolean(real?.waiting) };
+    // No server and no sample content: nothing has run yet, so show no runs.
+    if (!DEMO_CONTENT) return { lastRunAt: null, nextRunAt: next, log: [], waiting: false };
     const last = Math.floor(now / every) * every;
     const hs = take.portfolio.holdings.filter((h) => !h.assetId.startsWith('pm-'));
     const log = [0, 1, 2].map((i) => {

@@ -1,4 +1,5 @@
 import type { Take } from '@called-it/shared';
+import { DEMO_CONTENT } from './demo';
 
 /**
  * Creator rewards. The person who makes a take earns a small yearly share of
@@ -20,8 +21,8 @@ export interface MakerRecord {
   pastEarnedUsd: number;
 }
 
-// Track records for the sample makers. Real ones come from resolved takes.
-const RECORDS: Record<string, MakerRecord> = {
+// Track records for the sample makers, demo builds only. Real ones come from resolved takes.
+const SAMPLE_RECORDS: Record<string, MakerRecord> = {
   mayar_: { name: 'Maya R.', followers: 2391, called: 7, missed: 2, pastEarnedUsd: 412.18 },
   devonk: { name: 'Devon K.', followers: 618, called: 4, missed: 3, pastEarnedUsd: 96.4 },
   '0xpriya': { name: 'Priya S.', followers: 1487, called: 5, missed: 1, pastEarnedUsd: 233.75 },
@@ -29,6 +30,7 @@ const RECORDS: Record<string, MakerRecord> = {
   'leo.m': { name: 'Leo M.', followers: 342, called: 3, missed: 1, pastEarnedUsd: 61.2 },
   anapark: { name: 'Ana P.', followers: 127, called: 1, missed: 2, pastEarnedUsd: 8.9 },
 };
+const RECORDS: Record<string, MakerRecord> = DEMO_CONTENT ? SAMPLE_RECORDS : {};
 
 export function makerRecord(handle: string): MakerRecord {
   return RECORDS[handle] ?? { name: handle, followers: 0, called: 0, missed: 0, pastEarnedUsd: 0 };

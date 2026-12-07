@@ -59,7 +59,7 @@ export default function Maker() {
     <>
         <View style={s.stats}>
           <Stat value={total ? `${Math.round((r.called / total) * 100)}%` : '—'} label="hit rate" />
-          <Stat value={usd(makerEarnings(handle, live), { cents: false })} label="earned" />
+          <Stat value={usd(makerEarnings(handle, live), { cents: false })} label="est. earned" />
           <Stat value={backers.toLocaleString()} label="backing" />
         </View>
 

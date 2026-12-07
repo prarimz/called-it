@@ -16,6 +16,7 @@ import { groupThemes, takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
+import { DEMO_CONTENT } from '@/lib/demo';
 import { believePct, callProgress, daysLeft, timeLeft, topicOf } from '@/lib/topics';
 import { makerEarnings, makerRecord, recordLabel, takeEarnings } from '@/lib/rewards';
 import { gainPct, horizonLabel, shortDate, usd } from '@/lib/format';
@@ -260,20 +261,26 @@ export default function TakeDetail() {
         </View>
 
         <View style={{ gap: space.sm }}>
-          <View style={s.split} accessible accessibilityLabel={`${yes}% believe, ${100 - yes}% doubt`}>
-            <View style={{ flex: yes, backgroundColor: colors.accent }} />
-            <View style={{ flex: 100 - yes, backgroundColor: colors.line }} />
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={[type.small, tabular, { color: colors.accent, fontFamily: fonts.bodySemi }]} importantForAccessibility="no-hide-descendants" aria-hidden>{yes}% believe</Text>
-            <Text style={[type.small, tabular, { color: colors.muted, fontFamily: fonts.bodySemi }]} importantForAccessibility="no-hide-descendants" aria-hidden>{100 - yes}% doubt</Text>
-          </View>
-          <AvatarStack names={take.copies > 0 ? BACKERS.slice(take.copies % 4) : []} label={take.copies > 0 ? `${take.copies.toLocaleString()} backing this call` : 'No one backing it yet'} />
+          {yes !== null && (
+            <>
+              <View style={s.split} accessible accessibilityLabel={`${yes}% believe, ${100 - yes}% doubt`}>
+                <View style={{ flex: yes, backgroundColor: colors.accent }} />
+                <View style={{ flex: 100 - yes, backgroundColor: colors.line }} />
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={[type.small, tabular, { color: colors.accent, fontFamily: fonts.bodySemi }]} importantForAccessibility="no-hide-descendants" aria-hidden>{yes}% believe</Text>
+                <Text style={[type.small, tabular, { color: colors.muted, fontFamily: fonts.bodySemi }]} importantForAccessibility="no-hide-descendants" aria-hidden>{100 - yes}% doubt</Text>
+              </View>
+            </>
+          )}
+          {/* Faces are samples: only demo builds show them; the count is real. */}
+          <AvatarStack names={take.copies > 0 && DEMO_CONTENT ? BACKERS.slice(take.copies % 4) : []} label={take.copies > 0 ? `${take.copies.toLocaleString()} backing this call` : 'No one backing it yet'} />
         </View>
 
         {mine && !take.copiedFromId ? (
           <View style={[s.maker, { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }]}>
-            <Text style={type.h3}>Your earnings</Text>
+            {/* Real backer counts times an assumed stake, so it's an estimate. */}
+            <Text style={type.h3}>Your estimated earnings</Text>
             <Text style={s.makerEarned}>{usd(takeEarnings(take), { cents: true })}</Text>
           </View>
         ) : !mine ? (
@@ -286,7 +293,7 @@ export default function TakeDetail() {
               </View>
               <View style={{ alignItems: 'flex-end', gap: 2 }}>
                 <Text style={s.makerEarned}>{usd(makerEarnings(take.authorHandle, [take]), { cents: false })}</Text>
-                <Text style={[type.small, { fontSize: 12, lineHeight: 16 }]}>earned</Text>
+                <Text style={[type.small, { fontSize: 12, lineHeight: 16 }]}>est. earned</Text>
               </View>
             </View>
           </Pressable>

@@ -48,6 +48,8 @@ pnpm web                                  # app on http://localhost:8081
 
 No AI key? Start the app with `EXPO_PUBLIC_USE_MOCK_AI=1 pnpm web` to use a local mock and still click through every screen.
 
+Sample content (trending calls, top callers, believe %, backers, agent events) shows only when `EXPO_PUBLIC_DEMO_CONTENT=1`. Unset, it follows `EXPO_PUBLIC_DEMO_AUTH` on web and is on for native.
+
 ## Deploy
 
 ```bash

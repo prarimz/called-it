@@ -70,7 +70,7 @@ export function FeaturedCarousel({ takes, onOpen }: { takes: Take[]; onOpen: (t:
             const g = gainPct(t.investedUsd, t.valueUsd);
             const yes = believePct(t);
             return (
-              <Pressable key={t.id} onPress={() => onOpen(t)} accessibilityRole="button" accessibilityLabel={`${takeTitle(t)}, ${signed(g)} since called, ${yes}% believe`} style={({ pressed }) => [s.card, { width: cardW }, pressed && { opacity: 0.9 }]}>
+              <Pressable key={t.id} onPress={() => onOpen(t)} accessibilityRole="button" accessibilityLabel={`${takeTitle(t)}, ${signed(g)} since called${yes !== null ? `, ${yes}% believe` : ''}`} style={({ pressed }) => [s.card, { width: cardW }, pressed && { opacity: 0.9 }]}>
                 <View style={s.head}>
                   <CallLogo take={t} size={40} />
                   <Text style={s.title} numberOfLines={2}>{takeTitle(t)}</Text>
@@ -81,12 +81,14 @@ export function FeaturedCarousel({ takes, onOpen }: { takes: Take[]; onOpen: (t:
                     <Text style={[s.pillText, { color: tone(g) }]}>{signed(g)}</Text>
                   </View>
                 </View>
-                <View style={[s.outcome, s.outcomeLine]}>
-                  <Text style={s.outcomeLabel}>Believe</Text>
-                  <View style={[s.pill, { backgroundColor: colors.accentSoft }]}>
-                    <Text style={[s.pillText, { color: colors.accent }]}>{yes}%</Text>
+                {yes !== null && (
+                  <View style={[s.outcome, s.outcomeLine]}>
+                    <Text style={s.outcomeLabel}>Believe</Text>
+                    <View style={[s.pill, { backgroundColor: colors.accentSoft }]}>
+                      <Text style={[s.pillText, { color: colors.accent }]}>{yes}%</Text>
+                    </View>
                   </View>
-                </View>
+                )}
                 <Text style={[s.foot, oneLine]} numberOfLines={1}>@{t.authorHandle} · {compact(t.copies)} backing · {timeLeft(t.resolvesAt)}</Text>
               </Pressable>
             );
@@ -105,7 +107,7 @@ export function CallMarketCard({ take, onOpen, onBelieve, onDoubt, onShare }: { 
   const yes = believePct(take);
   return (
     <View style={s.card}>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${takeTitle(take)}, ${signed(g)} since called, ${yes}% believe`} style={({ pressed }) => [s.head, pressed && { opacity: 0.8 }]}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${takeTitle(take)}, ${signed(g)} since called${yes !== null ? `, ${yes}% believe` : ''}`} style={({ pressed }) => [s.head, pressed && { opacity: 0.8 }]}>
         <CallLogo take={take} size={40} />
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={s.title} numberOfLines={2}>{takeTitle(take)}</Text>
@@ -113,7 +115,7 @@ export function CallMarketCard({ take, onOpen, onBelieve, onDoubt, onShare }: { 
             {usd(take.investedUsd, { cents: false })} in · <Text style={{ color: tone(g), fontFamily: fonts.bodySemi }}>{signed(g)}</Text>
           </Text>
         </View>
-        <Gauge pct={yes} size={52} />
+        {yes !== null && <Gauge pct={yes} size={52} />}
       </Pressable>
 
       <View style={{ flexDirection: 'row', gap: space.sm }}>

@@ -101,12 +101,11 @@ function NewTake() {
 
       {!ready && (
         <View>
-          <Text style={s.listHead} accessibilityRole="header">People are calling</Text>
+          <Text style={s.listHead} accessibilityRole="header">Try one</Text>
           {IDEAS.map((idea, i) => (
-            <Pressable key={idea.text} onPress={() => updateDraft({ text: idea.text })} accessibilityRole="button" accessibilityLabel={`${idea.text}, ${idea.backing.toLocaleString()} backing`} accessibilityHint="Fills in your call" style={({ pressed }) => [s.idea, i > 0 && s.divider, pressed && { opacity: 0.6 }]}>
+            <Pressable key={idea.text} onPress={() => updateDraft({ text: idea.text })} accessibilityRole="button" accessibilityLabel={idea.text} accessibilityHint="Fills in your call" style={({ pressed }) => [s.idea, i > 0 && s.divider, pressed && { opacity: 0.6 }]}>
               <View style={{ width: 52 }}><LogoStack ids={idea.ids} size={22} max={3} ring={colors.bg} /></View>
               <Text style={[s.ideaText, oneLine]} numberOfLines={1}>{idea.text}</Text>
-              <Text style={[s.ideaCount, oneLine]}>{idea.backing.toLocaleString()} backing</Text>
             </Pressable>
           ))}
         </View>
@@ -152,7 +151,6 @@ const s = StyleSheet.create({
   listHead: { ...t.label, marginBottom: space.xs },
   idea: { flexDirection: 'row', alignItems: 'center', gap: space.md, ...row.compact },
   ideaText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.ink },
-  ideaCount: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] },
 });
 
 export default function NewTakeScreen() {
