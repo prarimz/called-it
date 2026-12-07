@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { colors } from '@/lib/theme';
 
 /**
@@ -78,27 +78,6 @@ export function Sheen() {
  * Static (no motion) and low-contrast, so text on top stays easy to read.
  */
 export function Backdrop() {
-  return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]}>
-      <Svg width="100%" height="100%" preserveAspectRatio="none">
-        <Defs>
-          <RadialGradient id="bd1" cx="0.05" cy="0.02" r="0.75">
-            <Stop offset="0" stopColor={colors.brandBright} stopOpacity="0.22" />
-            <Stop offset="1" stopColor={colors.brandBright} stopOpacity="0" />
-          </RadialGradient>
-          <RadialGradient id="bd2" cx="1" cy="0.3" r="0.6">
-            <Stop offset="0" stopColor="#7FD0C3" stopOpacity="0.28" />
-            <Stop offset="1" stopColor="#7FD0C3" stopOpacity="0" />
-          </RadialGradient>
-          <RadialGradient id="bd3" cx="0.3" cy="1" r="0.7">
-            <Stop offset="0" stopColor="#B9E6DE" stopOpacity="0.45" />
-            <Stop offset="1" stopColor="#B9E6DE" stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#bd1)" />
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#bd2)" />
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#bd3)" />
-      </Svg>
-    </View>
-  );
+  // Plain warm off-white, no tint: the teal lives in the logo, links and controls.
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} />;
 }
