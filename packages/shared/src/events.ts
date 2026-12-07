@@ -19,15 +19,17 @@ export type TakeEvent = Base &
     | { type: 'take.copied'; byUserHandle: string }
     | { type: 'rebalance.proposed'; proposalId: string; from: Holding[]; to: Holding[]; movePct: number; why: string }
     | { type: 'rebalance.blocked'; proposalId: string; violations: Violation[] }
-    | { type: 'rebalance.approval_requested'; proposalId: string; movePct: number; reasons: RuleCode[] }
+    | { type: 'rebalance.approval_requested'; proposalId: string; movePct: number; reasons: RuleCode[]; why?: string }
     | { type: 'rebalance.approved'; proposalId: string }
     | { type: 'rebalance.declined'; proposalId: string }
-    | { type: 'rebalance.executed'; proposalId: string; to: Holding[]; slippageBps: number; from?: Holding[] }
+    | { type: 'rebalance.executed'; proposalId: string; to: Holding[]; slippageBps: number; from?: Holding[]; why?: string }
     | { type: 'rebalance.failed'; proposalId: string; error: string }
     | { type: 'autopilot.paused'; by: 'user' | 'guard'; reason?: RuleCode }
     | { type: 'autopilot.resumed' }
     | { type: 'guard.hard_stop'; gainPct: number }
     | { type: 'guard.gain_lock'; gainPct: number; floorPct: number }
+    | { type: 'guard.take_profit'; gainPct: number; targetPct: number }
+    | { type: 'guard.stop_loss'; gainPct: number; limitPct: number }
     | { type: 'take.challenged'; headline: string; source?: string }
     | { type: 'take.resolved'; status: Exclude<TakeStatus, 'live'>; gainPct: number }
   );
@@ -42,6 +44,8 @@ export const NOTIFY_EVENTS: ReadonlySet<TakeEventType> = new Set([
   'autopilot.paused',
   'guard.hard_stop',
   'guard.gain_lock',
+  'guard.take_profit',
+  'guard.stop_loss',
   'take.challenged',
   'take.resolved',
   'take.copied',
@@ -85,6 +89,8 @@ export function describeEvent(e: TakeEvent, name: (assetId: string) => string = 
     case 'autopilot.resumed': return 'The agent is back on';
     case 'guard.hard_stop': return `Down ${Math.abs(e.gainPct).toFixed(0)}% from what you put in. Want to exit?`;
     case 'guard.gain_lock': return `Your gain slipped below the ${e.floorPct}% you locked in`;
+    case 'guard.take_profit': return `Up ${e.gainPct.toFixed(1)}%, past your +${e.targetPct}% target. Sell to lock it in?`;
+    case 'guard.stop_loss': return `Down ${Math.abs(e.gainPct).toFixed(1)}%, past your −${e.limitPct}% exit. Sell now?`;
     case 'take.challenged': return `News went against your call: ${e.headline}`;
     case 'take.resolved': return e.status === 'called' ? `Called it ✓ ${e.gainPct >= 0 ? '+' : ''}${e.gainPct.toFixed(1)}%` : `Missed ✗ ${e.gainPct.toFixed(1)}%`;
   }

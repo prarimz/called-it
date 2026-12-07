@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button } from '@/components/ui';
+import { Button, goBack } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { useAuth } from '@/lib/auth';
 import { useStore } from '@/state/store';

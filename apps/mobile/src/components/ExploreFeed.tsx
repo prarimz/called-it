@@ -111,6 +111,8 @@ const s = StyleSheet.create({
   quoteText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
   small: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   tick: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12 },
+  hotPill: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  hotPct: { fontFamily: fonts.bodySemi, fontSize: 13, fontVariant: ['tabular-nums'] },
   tickLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   rank: { width: 16, fontFamily: fonts.bodySemi, fontSize: 13, color: colors.faint, textAlign: 'center', fontVariant: ['tabular-nums'] },
   tickTitle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
@@ -120,3 +122,56 @@ const s = StyleSheet.create({
   moverPct: { fontFamily: fonts.bodySemi, fontSize: 13, fontVariant: ['tabular-nums'] },
   mark: { width: 16, textAlign: 'center', fontFamily: fonts.bodyBold, fontSize: 15 },
 });
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** How much a call moved since its previous price point (about a day in the mock data). */
+export function todayMove(t: Take): number {
+  const h = t.history;
+  if (h.length < 2 || h[h.length - 2] <= 0) return 0;
+  return ((h[h.length - 1] - h[h.length - 2]) / h[h.length - 2]) * 100;
+}
+
+type Hot = { take: Take; why: string; move: number; score: number };
+
+/**
+ * What's happening right now across calls: the fastest movers today and calls whose
+ * maker just posted an update. One reason per row, so it reads like a feed, not a table.
+ */
+export function HotNow({ takes, onOpen, now = Date.now() }: { takes: Take[]; onOpen: (t: Take) => void; now?: number }) {
+  const hot: Hot[] = takes
+    .map((t) => {
+      const move = todayMove(t);
+      const last = t.updates?.[t.updates.length - 1];
+      const fresh = last && now - new Date(last.at).getTime() < DAY;
+      const why = fresh ? `New update: ${last.text}` : `${signed(move)} today`;
+      return { take: t, why, move, score: Math.abs(move) + (fresh ? 3 : 0) };
+    })
+    .filter((h) => h.score >= 0.5)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4);
+  if (!hot.length) return null;
+  return (
+    <View>
+      {hot.map(({ take: t, why, move }, i) => (
+        <Pressable
+          key={t.id}
+          onPress={() => onOpen(t)}
+          accessibilityRole="button"
+          accessibilityLabel={`${takeTitle(t)}. ${why}`}
+          style={({ pressed }) => [s.tick, i > 0 && s.tickLine, pressed && { opacity: 0.6 }]}
+        >
+          <CallLogo take={t} size={30} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[s.tickTitle, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
+            <Text style={[s.small, oneLine]} numberOfLines={1}>{why}</Text>
+          </View>
+          <View style={[s.hotPill, { backgroundColor: move >= 0 ? colors.gainSoft : colors.lossSoft }]}>
+            <Text style={[s.hotPct, { color: tone(move) }]}>{signed(move)}</Text>
+          </View>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+

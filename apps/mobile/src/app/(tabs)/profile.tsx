@@ -112,7 +112,12 @@ export default function Profile() {
 
       {takes.length > 0 && (
         <View>
-          <Text style={[type.section, { marginBottom: space.xs }]}>Agent</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.xs }}>
+            <Text style={type.section}>Agent</Text>
+            <Pressable onPress={() => router.push('/agent')} accessibilityRole="link" hitSlop={8}>
+              <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: colors.accent }}>What it can do</Text>
+            </Pressable>
+          </View>
           <View style={s.flat}>
             {takes.map((t, i) => (
               <View key={t.id} style={i > 0 ? s.divider : undefined}>

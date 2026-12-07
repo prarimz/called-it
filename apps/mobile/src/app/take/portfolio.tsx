@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { assetById, RULES } from '@called-it/shared';
-import { Avatar, Button, Chip, FadeIn, Screen, Toggle, TopBar } from '@/components/ui';
+import { Avatar, Button, Chip, FadeIn, Screen, Toggle, TopBar, goBack } from '@/components/ui';
 import { AssetLogo } from '@/components/AssetLogo';
 import { ThemeBar, ThemeList } from '@/components/Themes';
 import { groupThemes, titleOf } from '@/lib/themes';

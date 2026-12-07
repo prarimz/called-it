@@ -10,7 +10,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/t/*"]
+    "run_worker_first": ["/api/*", "/t/*", "/mcp"]
   },
   "observability": { "enabled": true },
   // Abuse protection for POST /api/takes (each take costs AI credits).

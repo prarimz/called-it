@@ -1,10 +1,12 @@
-import { moveSize, type Holding, type Take, type TakeEvent } from '@called-it/shared';
+import { assetById, explainMove, moveSize, type Holding, type Take, type TakeEvent } from '@called-it/shared';
 
 /**
  * Stand-in for the take_events feed until the API exists (step 5).
  * Builds a believable timeline from the user's real (mock) takes, in order
  * right after each take was made.
  */
+const nameOf = (id: string) => assetById(id)?.name ?? id;
+
 export function mockActivity(takes: Take[]): TakeEvent[] {
   const events: TakeEvent[] = [];
   const now = Date.now();
@@ -23,7 +25,7 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
       events.push({ id: `${t.id}-ch`, takeId: t.id, at: at(t.createdAt, 20 * 60), type: 'take.challenged', headline: 'chip export limits hit the sector', source: 'Market news' });
     }
     if (t.autopilot.enabled && age > 26 * 60) {
-      events.push({ id: `${t.id}-rx`, takeId: t.id, at: at(t.createdAt, 26 * 60), type: 'rebalance.executed', proposalId: `${t.id}-p0`, from: t.portfolio.holdings, to: shift(t.portfolio.holdings, 4), slippageBps: 18 });
+      events.push({ id: `${t.id}-rx`, takeId: t.id, at: at(t.createdAt, 26 * 60), type: 'rebalance.executed', proposalId: `${t.id}-p0`, from: t.portfolio.holdings, to: shift(t.portfolio.holdings, 4), slippageBps: 18, why: explainMove(t.portfolio.holdings, shift(t.portfolio.holdings, 4), nameOf) });
     }
     // Newest call: the agent's first suggestion, waiting for the user.
     if (i === 0 && t.autopilot.enabled) {
@@ -36,6 +38,7 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
         proposalId: `${t.id}-p1`,
         movePct: moveSize(t.portfolio.holdings, to),
         reasons: [],
+        why: explainMove(t.portfolio.holdings, to, nameOf),
       });
     }
   });

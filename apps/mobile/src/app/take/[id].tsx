@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { glassStyle } from '@/components/Glass';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { assetById, RULES } from '@called-it/shared';
+import { assetById, checkStops, RULES } from '@called-it/shared';
 import { Avatar, AvatarStack, Badge, Button, ChunkyButton, Gain, Screen, TopBar } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { AssetLogo, CallLogo } from '@/components/AssetLogo';
@@ -12,6 +12,7 @@ import { WhatIf } from '@/components/WhatIf';
 import { CallChart } from '@/components/CallChart';
 import { guardrailSummary } from '@/components/Guardrails';
 import { TakeUpdates } from '@/components/TakeUpdates';
+import { AskAgent } from '@/components/AskAgent';
 import { groupThemes, takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
@@ -26,7 +27,7 @@ const BACKERS = ['Maya', 'Devon', 'Priya', 'Sam', 'Leo', 'Ana', 'Kai', 'Noor'];
 
 export default function TakeDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { takes, trending, resolved, remote, cacheTake, copyTake, resetDraft, updateDraft, sellTake, refreshValues, addTakeUpdate } = useStore();
+  const { takes, trending, resolved, remote, cacheTake, copyTake, resetDraft, updateDraft, sellTake, refreshValues, addTakeUpdate, setTakeHoldings } = useStore();
   const take = useMemo(() => [...takes, ...trending, ...resolved].find((t) => t.id === id) ?? remote[id], [takes, trending, resolved, remote, id]);
   const [looking, setLooking] = useState(!take);
   const believeTake = useBelieve();
@@ -186,6 +187,26 @@ export default function TakeDetail() {
           );
         })()}
 
+        {mine && live && (() => {
+          const stop = checkStops({
+            investedUsd: take.investedUsd,
+            valueUsd: take.valueUsd,
+            peakValueUsd: Math.max(take.valueUsd, ...take.history),
+            protectGains: Boolean(take.autopilot.protectGains),
+            takeProfitPct: take.autopilot.takeProfitPct,
+            stopLossPct: take.autopilot.stopLossPct,
+          });
+          if (!stop) return null;
+          const good = stop.kind === 'take_profit';
+          return (
+            <View style={[s.exit, { backgroundColor: good ? colors.gainSoft : colors.lossSoft }]} accessibilityRole="alert">
+              <Text style={[type.h3, { color: good ? colors.gain : colors.loss }]}>{good ? 'Your target is hit' : 'Your exit is hit'}</Text>
+              <Text style={type.small}>{stop.message}. The agent won’t sell without you.</Text>
+              <Button label={`Sell for ${usd(take.valueUsd)}`} onPress={sell} style={{ height: 44, marginTop: space.xs }} />
+            </View>
+          );
+        })()}
+
         {/* The reasoning comes first: it's what makes a call more than a bet. */}
         <View style={{ gap: space.md }}>
           <Text style={type.section}>The thinking</Text>
@@ -276,6 +297,8 @@ export default function TakeDetail() {
 
         <WhatIf holdings={take.portfolio.holdings} />
 
+        {mine && live && <AskAgent take={take} onApply={(h) => setTakeHoldings(take.id, h)} />}
+
         {mine && live && (
           <Pressable onPress={() => router.navigate('/activity')} style={({ pressed }) => [s.autopilot, pressed && { opacity: 0.85 }]} accessibilityRole="button">
             <Icon name="bolt" size={18} color={colors.ink} />
@@ -309,6 +332,7 @@ const s = StyleSheet.create({
   leg: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
   track: { height: 5, borderRadius: 3, backgroundColor: colors.accentSoft, overflow: 'hidden' },
   fill: { height: 5, borderRadius: 3, backgroundColor: colors.accent },
+  exit: { gap: 4, borderRadius: 14, padding: space.lg },
   falsifier: { gap: 4, borderLeftWidth: 2, borderLeftColor: colors.loss, paddingLeft: space.md },
   autopilot: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
   autoIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },

@@ -7,7 +7,7 @@ import { Screen, TabHeader } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { Icon } from '@/components/Icon';
 import { PositionsList, SectionHead, marketColors as mk } from '@/components/Markets';
-import { MoverStrip, SettledList } from '@/components/ExploreFeed';
+import { HotNow, MoverStrip, SettledList } from '@/components/ExploreFeed';
 import { CallMarketCard, FeaturedCarousel, TopicChips } from '@/components/ExploreMarket';
 import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
@@ -88,6 +88,14 @@ export default function Explore() {
           </View>
 
         </View>
+
+        {/* Hot now: what's moving or just got an update, across every call. */}
+        {!query && topic === FOR_YOU && (
+          <View style={{ gap: space.xs }}>
+            <SectionHead title="Hot now" />
+            <HotNow takes={[...trending, ...takes.filter((t) => !trending.some((x) => x.id === t.id))]} onOpen={open} />
+          </View>
+        )}
 
         {/* Featured: the three most-backed calls, swipeable, when you're not searching. */}
         {!query && topic === FOR_YOU && feed.length > 0 && (

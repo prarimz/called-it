@@ -62,6 +62,7 @@ export default function Activity() {
                         </View>
                       ))}
                     </View>
+                    {e.why && <Text style={type.body}>{e.why}</Text>}
                     <Text style={type.small}>
                       Passed the safety rules.{' '}
                       {take.autopilot.askEveryChange
@@ -98,6 +99,7 @@ export default function Activity() {
                     <View style={s.dot}><Icon name={look.icon} size={17} color={look.fg} /></View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text style={[type.body, { fontSize: 14 }]}>{text}</Text>
+                      {'why' in e && e.why && !answered && <Text style={[type.small, { color: colors.muted }]}>{e.why}</Text>}
                       {take && <Text style={type.small} numberOfLines={1}>{takeTitle(take)}</Text>}
                     </View>
                     <Text style={[type.small, { fontSize: 12, fontVariant: ['tabular-nums'] }]}>{timeAgo(e.at)}</Text>

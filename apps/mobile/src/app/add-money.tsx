@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button, Chip, Screen, TextTabs, TopBar } from '@/components/ui';
+import { Button, Chip, Screen, TextTabs, TopBar, goBack } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useStore, type PayMethod } from '@/state/store';

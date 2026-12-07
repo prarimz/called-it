@@ -24,7 +24,7 @@ const TakeRequest = z.object({
 });
 
 let client: Anthropic | null = null;
-const anthropic = () => (client ??= new Anthropic());
+export const anthropic = () => (client ??= new Anthropic());
 
 export const app = new Hono<{ Bindings: Env }>().basePath('/api');
 
@@ -158,18 +158,23 @@ app.get('/prices', async (c) => {
   }
 });
 
+/** Everything a call can hold, with live prices. Shared by /markets and the MCP server. */
+export async function listMarkets(env: Env | undefined) {
+  const xs = await getXStocks(kv(env));
+  const all = [...TRADEABLE.filter((a) => a.id !== 'usd'), ...xs];
+  const live = await getAllLivePrices(xs);
+  return all
+    .map((a) => {
+      const p = live.get(a.id);
+      return { id: a.id, symbol: a.symbol, name: a.name, class: a.class, tags: a.tags, logo: a.logo, price: p?.price ?? a.price, change24h: p ? p.change24h : null, source: a.source?.mint ? { mint: a.source.mint, decimals: a.source.decimals } : undefined };
+    })
+    .filter((m) => m.price > 0);
+}
+
 // Everything a call can hold, with live prices: curated table plus liquid xStocks.
 app.get('/markets', async (c) => {
   try {
-    const xs = await getXStocks(kv(c.env));
-    const all = [...TRADEABLE.filter((a) => a.id !== 'usd'), ...xs];
-    const live = await getAllLivePrices(xs);
-    const markets = all
-      .map((a) => {
-        const p = live.get(a.id);
-        return { id: a.id, symbol: a.symbol, name: a.name, class: a.class, tags: a.tags, logo: a.logo, price: p?.price ?? a.price, change24h: p ? p.change24h : null, source: a.source?.mint ? { mint: a.source.mint, decimals: a.source.decimals } : undefined };
-      })
-      .filter((m) => m.price > 0);
+    const markets = await listMarkets(c.env);
     c.header('Cache-Control', 'public, max-age=60');
     return c.json({ markets });
   } catch (e) {

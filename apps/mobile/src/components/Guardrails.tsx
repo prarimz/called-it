@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { RULES, type AssetClass, type AutopilotSettings } from '@called-it/shared';
 import { Icon } from './Icon';
 import { colors, fonts, space } from '@/lib/theme';
@@ -16,12 +17,17 @@ const NEVER: { cls: AssetClass; word: string }[] = [
 ];
 const MOVES = [5, 10, 20];
 const DROPS = [5, 8, 15];
+// Exit rules: 0 = off.
+const PROFITS = [0, 25, 50, 100];
+const LOSSES = [0, 10, 20, 30];
 const next = <T,>(list: T[], v: T) => list[(list.indexOf(v) + 1) % list.length];
 
 export function GuardrailSettings({ value, onChange }: { value: AutopilotSettings; onChange: (patch: Partial<AutopilotSettings>) => void }) {
   const a = value;
   const move = a.maxMovePct ?? RULES.askAboveMovePct;
   const drop = a.pauseOnDropPct ?? RULES.dailyDrawdownPausePct;
+  const tp = a.takeProfitPct ?? 0;
+  const sl = a.stopLossPct ?? 0;
   const never = a.neverBuy ?? [];
   const toggleNever = (cls: AssetClass) => onChange({ neverBuy: never.includes(cls) ? never.filter((c) => c !== cls) : [...never, cls] });
 
@@ -36,6 +42,8 @@ export function GuardrailSettings({ value, onChange }: { value: AutopilotSetting
               <Row label="Changes on its own up to"><Cycle value={`${move}%`} onPress={() => onChange({ maxMovePct: next(MOVES, move) })} label={`Changes on its own up to ${move}%`} /></Row>
             )}
             <Row label="Pause if down in a day"><Cycle value={`${drop}%`} onPress={() => onChange({ pauseOnDropPct: next(DROPS, drop) })} label={`Pause if down ${drop}% in a day`} /></Row>
+            <Row label="Take profit at"><Cycle value={tp ? `+${tp}%` : 'Off'} onPress={() => onChange({ takeProfitPct: next(PROFITS, tp) })} label={`Take profit at ${tp ? `+${tp}%` : 'off'}`} /></Row>
+            <Row label="Get out at"><Cycle value={sl ? `−${sl}%` : 'Off'} onPress={() => onChange({ stopLossPct: next(LOSSES, sl) })} label={`Get out at ${sl ? `minus ${sl}%` : 'off'}`} /></Row>
             <Row label="Alert on bad news"><Switch value={a.alertOnChallenge} onChange={(alertOnChallenge) => onChange({ alertOnChallenge })} label="Alert on bad news" /></Row>
             <View style={[s.row, s.rowLine, { flexDirection: 'column', alignItems: 'stretch', gap: space.sm }]}>
               <Text style={s.label}>Never buy</Text>
@@ -61,7 +69,12 @@ export function GuardrailSettings({ value, onChange }: { value: AutopilotSetting
 
 /** The fixed limits, in one line. */
 export function AlwaysOn() {
-  return <Text style={s.fine}>It can never withdraw money, and makes at most {RULES.maxRebalancesPerWeek} changes a week.</Text>;
+  return (
+    <Text style={s.fine}>
+      It can never withdraw money, and makes at most {RULES.maxRebalancesPerWeek} changes a week.{' '}
+      <Text onPress={() => router.push('/agent')} accessibilityRole="link" style={{ color: colors.accent, fontFamily: fonts.bodySemi }}>What it can do</Text>
+    </Text>
+  );
 }
 
 /** One-line summary of a call's guardrails, for the call page. */
@@ -73,6 +86,8 @@ export function guardrailSummary(a: AutopilotSettings): string {
   ];
   const never = (a.neverBuy ?? []).map((c) => NEVER.find((n) => n.cls === c)?.word.toLowerCase() ?? c.toLowerCase());
   if (never.length) parts.push(`no ${never.join(', ')}`);
+  if (a.takeProfitPct) parts.push(`sell at +${a.takeProfitPct}%`);
+  if (a.stopLossPct) parts.push(`out at −${a.stopLossPct}%`);
   return parts.join(' · ');
 }
 

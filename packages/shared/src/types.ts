@@ -86,6 +86,12 @@ export interface AutopilotSettings {
   neverBuy?: AssetClass[];
   /** Pause and ask if the call falls this much within a day. Default RULES.dailyDrawdownPausePct. */
   pauseOnDropPct?: number;
+
+  // Exit rules: when to get out. 0 or missing = off. Never sells on its own; it asks.
+  /** Offer to sell once the call is up this much from what was put in. */
+  takeProfitPct?: number;
+  /** Offer to sell once the call is down this much from what was put in. */
+  stopLossPct?: number;
 }
 
 export type TakeStatus = 'live' | 'called' | 'missed';

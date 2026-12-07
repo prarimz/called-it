@@ -4,11 +4,14 @@
 // then sends people on to the app's take page.
 import { Hono } from 'hono';
 import { app as api } from './api.js';
+import { mcp } from './mcp.js';
 import type { Env } from './limits.js';
 import { getTake, kv } from './store.js';
 
 export const site = new Hono<{ Bindings: Env }>();
 site.route('/', api);
+// MCP server for Claude, ChatGPT and other assistants (see mcp.ts).
+site.route('/mcp', mcp);
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
 

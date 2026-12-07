@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { router, useCanGoBack } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { TAKE_TEXT, type Horizon, type Risk } from '@called-it/shared';
-import { Button, Screen } from '@/components/ui';
+import { Button, Screen, goBack } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { LogoStack } from '@/components/AssetLogo';
 import { useStore } from '@/state/store';

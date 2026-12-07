@@ -258,17 +258,34 @@ export function gainLockFloor(peakGainPct: number): number | null {
 
 export type StopSignal =
   | { kind: 'hard_stop'; gainPct: number; message: string }
+  | { kind: 'stop_loss'; gainPct: number; limitPct: number; message: string }
+  | { kind: 'take_profit'; gainPct: number; targetPct: number; message: string }
   | { kind: 'gain_lock'; gainPct: number; floorPct: number; message: string };
 
 /**
  * Checked on every price update. Never sells on its own: a signal means
  * "alert the user and offer to exit". Hard stop wins over gain lock.
  */
-export function checkStops(p: { investedUsd: number; valueUsd: number; peakValueUsd: number; protectGains: boolean }): StopSignal | null {
+export function checkStops(p: {
+  investedUsd: number;
+  valueUsd: number;
+  peakValueUsd: number;
+  protectGains: boolean;
+  /** The user's exit rules (AutopilotSettings). 0 or missing = off. */
+  takeProfitPct?: number;
+  stopLossPct?: number;
+}): StopSignal | null {
   if (p.investedUsd <= 0) return null;
   const gainPct = ((p.valueUsd - p.investedUsd) / p.investedUsd) * 100;
   if (gainPct <= -RULES.hardStopPct) {
     return { kind: 'hard_stop', gainPct, message: `Down ${Math.abs(gainPct).toFixed(0)}% from what you put in` };
+  }
+  // The user's own exit rules come before the automatic gain lock.
+  if (p.stopLossPct && gainPct <= -p.stopLossPct) {
+    return { kind: 'stop_loss', gainPct, limitPct: p.stopLossPct, message: `Down ${Math.abs(gainPct).toFixed(1)}%, past your −${p.stopLossPct}% exit` };
+  }
+  if (p.takeProfitPct && gainPct >= p.takeProfitPct) {
+    return { kind: 'take_profit', gainPct, targetPct: p.takeProfitPct, message: `Up ${gainPct.toFixed(1)}%, past your +${p.takeProfitPct}% target` };
   }
   if (p.protectGains) {
     const peakGain = ((p.peakValueUsd - p.investedUsd) / p.investedUsd) * 100;

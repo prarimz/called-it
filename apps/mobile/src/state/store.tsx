@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import { registerAssets, TAKE_UPDATE_MAX, type AutopilotSettings, type Horizon, type Risk, type Take, type TakePortfolio } from '@called-it/shared';
+import { registerAssets, TAKE_UPDATE_MAX, type AutopilotSettings, type Holding, type Horizon, type Risk, type Take, type TakePortfolio } from '@called-it/shared';
 import { DEFAULT_AUTOPILOT, TRENDING, RESOLVED, walk } from '@/lib/mockData';
 import { mockGenerate } from '@/lib/mockAi';
 import { createTake } from '@/lib/api';
@@ -77,6 +77,8 @@ interface Store {
   setTakeCheck: (id: string, check: NonNullable<Take['check']>) => void;
   /** Post a short update on one of your own calls. */
   addTakeUpdate: (id: string, text: string) => void;
+  /** Apply a basket change you approved (from Ask the agent). */
+  setTakeHoldings: (id: string, holdings: Holding[]) => void;
   toggleFollow: (handle: string) => void;
   setAutoCopy: (handle: string, usd: number) => void;
 }
@@ -272,6 +274,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const setTakeHoldings = useCallback((id: string, holdings: Holding[]) => {
+    setTakes((ts) => ts.map((t) => {
+      if (t.id !== id) return t;
+      const next = { ...t, portfolio: { ...t.portfolio, holdings } };
+      void saveTake(next);
+      return next;
+    }));
+    setNotice('Done. Your call has the new mix.');
+  }, []);
+
   const setTakeAutopilot = useCallback((id: string, a: AutopilotSettings) => {
     setTakes((ts) => ts.map((t) => (t.id === id ? { ...t, autopilot: a } : t)));
   }, []);
@@ -288,8 +300,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const totalValue = cash + takes.reduce((s, t) => s + t.valueUsd, 0);
 
   const value = useMemo<Store>(
-    () => ({ user, cash, takes, trending, resolved: RESOLVED, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, setTakeCheck, addTakeUpdate }),
-    [user, cash, takes, trending, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, setTakeCheck, addTakeUpdate],
+    () => ({ user, cash, takes, trending, resolved: RESOLVED, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, setTakeCheck, addTakeUpdate, setTakeHoldings }),
+    [user, cash, takes, trending, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, setTakeCheck, addTakeUpdate, setTakeHoldings],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import { Button, Screen } from '@/components/ui';
+import { Button, Screen, goBack } from '@/components/ui';
 import { Toast, type ToastTone } from '@/components/Toast';
 import { Icon } from '@/components/Icon';
 import { CARD_STYLES, ShareCard, type CardStyle } from '@/components/ShareCard';
