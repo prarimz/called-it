@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foresia — soft mockups (light and dark)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #E9ECEA; color: #16201D; font: 15px/1.5 -apple-system, system-ui, sans-serif; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 28px 24px 60px; }
+  .page > h1 { font-size: 21px; letter-spacing: -0.3px; }
+  .page > p { color: #5b625e; max-width: 760px; margin-top: 4px; }
+  .switch { display: flex; gap: 8px; margin: 18px 0 18px; }
+  .switch button { font: 600 14px system-ui; padding: 8px 14px; border-radius: 10px; border: 1px solid #cfd6d2; background: #fff; cursor: pointer; }
+  .switch button.on { background: #16201D; color: #fff; border-color: #16201D; }
+  .grid { display: flex; flex-wrap: wrap; gap: 26px 22px; }
+  .cap { font: 600 12px system-ui; color: #6a716d; margin: 0 0 8px 6px; }
+
+  /* ---------- tokens ---------- */
+  .light { --bg: #F7F8F6; --surf: #FFFFFF; --surf2: #F1F3F0; --ink: #16201D; --sub: #6B7672; --faint: #A2ABA7; --line: rgba(22,32,29,.07);
+           --accent: #13806F; --accentSoft: #E2F2ED; --gain: #1E8A5F; --loss: #C2483A;
+           --wash: radial-gradient(120% 70% at 0% 0%, #D9F1E8 0%, rgba(217,241,232,0) 60%), radial-gradient(90% 60% at 100% 0%, #EEF5E3 0%, rgba(238,245,227,0) 55%);
+           --shadow: 0 1px 2px rgba(16,40,34,.04), 0 10px 30px -12px rgba(16,40,34,.12); --btn: #16201D; --btnInk: #fff; --bar: rgba(255,255,255,.78); }
+  .dark  { --bg: #0E1412; --surf: #161E1B; --surf2: #1D2723; --ink: #EDF3F0; --sub: #93A19B; --faint: #5E6C66; --line: rgba(255,255,255,.06);
+           --accent: #4CD3B0; --accentSoft: rgba(76,211,176,.12); --gain: #4CD3B0; --loss: #FF8A78;
+           --wash: radial-gradient(120% 70% at 0% 0%, #12352D 0%, rgba(18,53,45,0) 60%), radial-gradient(90% 60% at 100% 0%, #1A2A1E 0%, rgba(26,42,30,0) 55%);
+           --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 12px 30px -14px rgba(0,0,0,.6); --btn: #EDF3F0; --btnInk: #0E1412; --bar: rgba(29,39,35,.82); }
+
+  .phone { width: 360px; height: 760px; border-radius: 44px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); font-family: 'Plus Jakarta Sans', sans-serif; box-shadow: 0 24px 50px -28px rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.08); }
+  .wash { position: absolute; inset: 0 0 auto 0; height: 360px; background: var(--wash); pointer-events: none; }
+  .status { position: relative; height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; font: 600 14px system-ui; color: var(--ink); }
+  .pad { position: relative; padding: 0 20px; }
+  .muted { color: var(--sub); }
+  .t-title { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.4px; }
+  .t-h { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.2px; }
+  .t-sec { font-size: 15px; font-weight: 600; letter-spacing: -0.1px; }
+  .t-small { font-size: 13px; line-height: 18px; color: var(--sub); }
+  .num { font-variant-numeric: tabular-nums; }
+  .money { font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+  .money .c { color: var(--faint); }
+  .btn { height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px; }
+  .btn.primary { background: var(--btn); color: var(--btnInk); }
+  .btn.plain { background: var(--surf); color: var(--ink); box-shadow: var(--shadow); }
+  .btn.soft { background: var(--accentSoft); color: var(--accent); }
+  .mini { height: 38px; padding: 0 14px; border-radius: 12px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+  .group { background: var(--surf); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; }
+  .row + .row { border-top: 1px solid var(--line); margin-left: 0; }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .title { font-weight: 500; font-size: 15px; line-height: 20px; }
+  .gain { color: var(--gain); } .loss { color: var(--loss); }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accentSoft); color: var(--accent); display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+  .bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 22px; display: flex; gap: 10px; align-items: center; }
+  .bar .pill { height: 52px; padding: 0 6px; border-radius: 26px; background: var(--bar); backdrop-filter: blur(18px); box-shadow: var(--shadow); display: flex; align-items: center; gap: 2px; }
+  .bar .pill span { width: 56px; height: 40px; border-radius: 20px; display: grid; place-items: center; color: var(--faint); }
+  .bar .pill span.on { background: var(--accentSoft); color: var(--accent); }
+  .bar svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .bar .new { width: 52px; height: 52px; border-radius: 50%; background: var(--btn); color: var(--btnInk); display: grid; place-items: center; box-shadow: var(--shadow); }
+  .bar .new svg { stroke-width: 2.2; }
+  .chip { height: 32px; padding: 0 12px; border-radius: 10px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; background: var(--surf2); color: var(--ink); }
+  .chip.on { background: var(--accentSoft); color: var(--accent); }
+  .logo { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font: 700 9px system-ui; border: 2px solid var(--surf); margin-left: -7px; }
+  .logo:first-child { margin-left: 0; }
+  .stack { display: flex; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Foresia — soft and crafted (Arc / Things)</h1>
+  <p>One design in light and dark. Plus Jakarta Sans at modest sizes, a soft wash of the logo green at the top of each screen, grouped lists, and one small detail: each call has a progress ring (like a Things project) that fills as the call runs. Onboarding and Home only, no features.</p>
+  <div class="switch" id="sw"><button class="on" data-t="light">Light</button><button data-t="dark">Dark</button></div>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+const RAYS = (op = [1,1,1,1,1]) => `<svg viewBox="-10 -60 100 120" fill="currentColor"><polygon opacity="${op[0]}" points="7.7,-18.5 23.7,-57.3 37.7,-49.2 12.2,-15.9"/><polygon opacity="${op[1]}" points="15.9,-12.2 63.5,-48.7 73.9,-30.6 18.5,-7.7"/><polygon opacity="${op[2]}" points="19.8,-2.6 89.2,-11.7 89.2,11.7 19.8,2.6"/><polygon opacity="${op[3]}" points="18.5,7.7 73.9,30.6 63.5,48.7 15.9,12.2"/><polygon opacity="${op[4]}" points="12.2,15.9 37.7,49.2 23.7,57.3 7.7,18.5"/><circle r="9.5"/></svg>`;
+const ICON = {
+  home: '<path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/>',
+  explore: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+};
+const ic = (k, size = 18, sw = 1.8) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+// Things-style progress ring: share of the call's time that has passed.
+const ring = (p, color = 'var(--accent)', s = 22) => {
+  const r = s / 2 - 2, c = 2 * Math.PI * r;
+  const a = p * 2 * Math.PI, x = s / 2 + (r - 2.5) * Math.sin(a), y = s / 2 - (r - 2.5) * Math.cos(a);
+  const pie = p >= 1 ? `<circle cx="${s/2}" cy="${s/2}" r="${r-2.5}" fill="${color}"/>` : `<path d="M${s/2},${s/2} L${s/2},${s/2-(r-2.5)} A${r-2.5},${r-2.5} 0 ${p > .5 ? 1 : 0} 1 ${x.toFixed(2)},${y.toFixed(2)} Z" fill="${color}"/>`;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="${color}" stroke-width="1.6"/>${pie}</svg>`;
+};
+const spark = (pts, color, w, h, fill) => {
+  const max = Math.max(...pts), min = Math.min(...pts);
+  const xy = pts.map((p, i) => [i * (w / (pts.length - 1)), h - 4 - ((p - min) / (max - min || 1)) * (h - 10)]);
+  const d = xy.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const last = xy[xy.length - 1];
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">${fill ? `<defs><linearGradient id="g${w}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${fill}" stop-opacity=".22"/><stop offset="1" stop-color="${fill}" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w},${h} L0,${h} Z" fill="url(#g${w})"/>` : ''}<path d="${d}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="3.2" fill="${color}"/></svg>`;
+};
+const L = { ccj: ['#1C5FD6', 'C'], vst: ['#3A3A3A', 'V'], gold: ['#C9A227', 'Au'], nvda: ['#76B900', 'N'], tsm: ['#C4161C', 'T'], btc: ['#F7931A', '₿'], spy: ['#24408F', 'S'], lly: ['#D52B1E', 'L'] };
+const logos = (ids) => `<div class="stack">${ids.map((i) => `<span class="logo" style="background:${L[i][0]}">${L[i][1]}</span>`).join('')}</div>`;
+const status = '<div class="status"><span>9:41</span><span style="letter-spacing:1px">●●● ▮</span></div>';
+const tabbar = `<div class="bar"><div class="pill"><span class="on">${ic('home', 21, 1.7)}</span><span>${ic('explore', 21, 1.7)}</span><span>${ic('bell', 21, 1.7)}</span></div><div class="new">${ic('plus', 21, 2.2)}</div></div>`;
+
+const CALLS = [
+  { t: 'Nuclear is back', ids: ['ccj', 'vst', 'gold'], p: 64 / 365, v: '$112.40', g: '+12.4%', up: true, d: 'Day 64 of 365' },
+  { t: 'AI chips keep winning', ids: ['nvda', 'tsm'], p: 20 / 180, v: '$104.10', g: '+4.1%', up: true, d: 'Day 20 of 180' },
+  { t: 'Rate cuts by June', ids: ['spy', 'gold'], p: 141 / 180, v: '$98.00', g: '−2.0%', up: false, d: 'Day 141 of 180' },
+];
+
+const SCREENS = [
+  ['Welcome', () => `<div class="wash" style="height:520px"></div>${status}
+    <div class="pad" style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="width:20px;color:var(--accent)">${RAYS()}</div><span style="font-weight:600;font-size:16px;letter-spacing:-.2px">Foresia</span></div>
+    <div style="position:absolute;left:0;right:0;top:150px;height:320px">
+      <div class="group" style="position:absolute;left:62px;right:42px;top:0;padding:16px;transform:rotate(-4deg);opacity:.8">
+        <div style="display:flex;justify-content:space-between;align-items:center">${logos(['nvda', 'tsm'])}<span class="t-small">Day 20</span></div>
+        <div class="t-sec" style="margin-top:12px">AI chips keep winning</div><div class="t-small gain" style="font-weight:600;margin-top:2px">+4.1%</div>
+      </div>
+      <div class="group" style="position:absolute;left:36px;right:58px;top:118px;padding:18px;transform:rotate(2.5deg)">
+        <div style="display:flex;justify-content:space-between;align-items:center">${logos(['ccj', 'vst', 'gold'])}${ring(64 / 365)}</div>
+        <div class="t-h" style="margin-top:14px">Nuclear is back</div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px"><div><div class="gain num" style="font-weight:600;font-size:20px;letter-spacing:-.4px">+12.4%</div><div class="t-small">Day 64 of 365</div></div>${spark([10, 11, 10.6, 12, 12.4, 12.1, 13.5, 14.2, 13.8, 15, 16.1, 15.7, 17], 'var(--gain)', 100, 34)}</div>
+      </div>
+    </div>
+    <div class="pad" style="position:absolute;left:0;right:0;bottom:32px">
+      <div class="t-title" style="font-size:26px;line-height:32px">Call what happens next</div>
+      <p class="muted" style="margin:8px 0 24px;font-size:15px;line-height:22px">Write what you think will happen. Foresia builds a portfolio of real assets that does well if you’re right.</p>
+      <div class="btn primary">Get started</div>
+      <div style="text-align:center;margin-top:14px;font-weight:600;font-size:14px" class="muted">I have an account</div>
+    </div>`],
+  ['Sign in', () => `<div class="wash" style="height:520px"></div>${status}
+    <div style="position:absolute;inset:0;background:rgba(0,0,0,.18)"></div>
+    <div style="position:absolute;left:8px;right:8px;bottom:8px;background:var(--surf);border-radius:34px;padding:12px 22px 28px;box-shadow:var(--shadow)">
+      <div style="width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 22px;background:var(--surf2)"></div>
+      <div style="width:28px;color:var(--accent)">${RAYS()}</div>
+      <div class="t-title" style="margin-top:14px">Welcome to Foresia</div>
+      <p class="muted" style="margin:6px 0 22px;font-size:15px">Sign in to make your first call. It takes a few seconds.</p>
+      <div style="display:grid;gap:10px">
+        <div class="btn primary"> Continue with Apple</div>
+        <div class="btn" style="background:var(--surf2)"><b style="color:#4285F4">G</b> Continue with Google</div>
+        <div class="btn" style="background:var(--surf2)">Continue with email</div>
+      </div>
+      <p class="t-small" style="text-align:center;margin-top:16px">By continuing you agree to the Terms and Privacy Policy.</p>
+    </div>`],
+  ['First call', () => `${status}
+    <div class="pad" style="display:flex;align-items:center;justify-content:space-between;height:44px"><span class="muted">${ic('x', 22)}</span><span class="t-sec">New call</span><span style="width:22px"></span></div>
+    <div class="pad" style="margin-top:22px">
+      <div class="t-small" style="font-weight:600">What do you think will happen?</div>
+      <div style="font-size:22px;line-height:30px;font-weight:500;letter-spacing:-.4px;margin-top:8px;min-height:90px">Nuclear makes a comeback as AI needs more power<span style="color:var(--accent)">|</span></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><span class="chip">3 mo</span><span class="chip">6 mo</span><span class="chip on">1 year</span><span class="chip">2 years</span></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><span class="chip">Steady</span><span class="chip on">Balanced</span><span class="chip">Bold</span></div>
+      <div class="t-small" style="font-weight:600;margin:30px 0 8px">Or start from one of these</div>
+      <div class="group">
+        ${[['Gold hits a record', ['gold']], ['Bitcoin goes higher', ['btc']], ['Weight-loss drugs go mainstream', ['lly']]].map(([t, ids]) => `<div class="row">${logos(ids)}<span class="grow title">${t}</span><span style="color:var(--faint)">${ic('chev', 16)}</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="pad" style="position:absolute;left:0;right:0;bottom:30px"><div class="btn primary">Build portfolio</div></div>`],
+  ['Building', () => `<div class="wash" style="height:100%;opacity:.9"></div>${status}
+    <div style="position:absolute;left:0;right:0;top:190px;display:grid;justify-items:center">
+      <div style="width:96px;height:96px;border-radius:30px;background:var(--surf);box-shadow:var(--shadow);display:grid;place-items:center"><div style="width:46px;color:var(--accent)">${RAYS([1, 1, 1, .2, .2])}</div></div>
+      <div class="t-h" style="margin-top:26px">Building your portfolio</div>
+      <div class="t-small" style="margin-top:4px">“Nuclear makes a comeback as AI needs more power”</div>
+    </div>
+    <div class="pad" style="position:absolute;left:28px;right:28px;bottom:80px">
+      <div class="group" style="padding:4px 0">
+        <div class="row"><span style="width:20px;height:20px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:var(--btnInk)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${'#fff'}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span><span class="grow title">Reading your call</span></div>
+        <div class="row">${ring(.6)}<span class="grow title">Picking holdings</span><span class="t-small">CCJ, VST…</span></div>
+        <div class="row" style="opacity:.45"><span style="width:20px;height:20px;border-radius:50%;border:1.6px solid var(--faint)"></span><span class="grow title">Checking rules</span></div>
+      </div>
+    </div>`],
+  ['Home · new', () => `<div class="wash"></div>${status}
+    <div class="pad" style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><div><div class="t-small">Tuesday, December 8</div><div class="t-title">Hi Alex</div></div><div class="avatar">A</div></div>
+    <div class="pad" style="margin-top:26px">
+      <div class="t-small">Ready to invest</div>
+      <div class="money">$1,000<span class="c">.00</span></div>
+      <div style="display:flex;gap:8px;margin-top:14px"><span class="mini" style="background:var(--surf);box-shadow:var(--shadow)">Add money</span></div>
+    </div>
+    <div class="pad" style="margin-top:26px">
+      <div class="group" style="padding:18px">
+        <div style="display:flex;gap:10px;align-items:center"><div style="width:16px;color:var(--accent)">${RAYS()}</div><span class="t-small" style="font-weight:600;color:var(--accent)">Your first call</span></div>
+        <div class="t-h" style="margin-top:10px">What do you think will happen this year?</div>
+        <div style="margin-top:14px;height:46px;border-radius:12px;background:var(--surf2);display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 14px;color:var(--faint);font-size:15px">Gold beats the S&amp;P…<span style="width:34px;height:34px;border-radius:10px;background:var(--btn);color:var(--btnInk);display:grid;place-items:center">${ic('arrow', 16, 2.2)}</span></div>
+      </div>
+    </div>
+    <div class="pad" style="margin-top:26px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><span class="t-sec">Moving today</span><span class="t-small" style="color:var(--accent);font-weight:600">See all</span></div>
+      <div class="group">${[['ccj', 'Cameco', '+2.9%'], ['btc', 'Bitcoin', '+1.8%']].map(([i, n, g]) => `<div class="row">${logos([i])}<span class="grow title">${n}</span><span class="gain num" style="font-weight:600;font-size:14px">${g}</span></div>`).join('')}</div>
+    </div>
+    ${tabbar}`],
+  ['Home · with calls', () => `<div class="wash"></div>${status}
+    <div class="pad" style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><div><div class="t-small">Tuesday, December 8</div><div class="t-title">Good morning, Alex</div></div><div class="avatar">A</div></div>
+    <div class="pad" style="margin-top:22px">
+      <div class="t-small">Balance</div>
+      <div class="money">$1,248<span class="c">.30</span></div>
+      <div class="num" style="font-size:13px;font-weight:600;margin-top:2px"><span class="gain">+$48.30 (4.0%)</span> <span class="muted" style="font-weight:500">this month</span></div>
+      <div style="margin:14px -20px 0">${spark([10, 10.2, 10.1, 10.6, 10.4, 11, 11.3, 11.1, 11.8, 12.1, 12.0, 12.48], 'var(--accent)', 360, 64, 'var(--accent)')}</div>
+    </div>
+    <div class="pad" style="margin-top:18px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><span class="t-sec">Your calls</span><span class="t-small">3 live</span></div>
+      <div class="group">
+        ${CALLS.map((c) => `<div class="row">${ring(c.p, c.up ? 'var(--accent)' : 'var(--loss)')}<div class="grow"><div class="title">${c.t}</div><div class="t-small num">${c.d} · ${c.v}</div></div><span class="${c.up ? 'gain' : 'loss'} num" style="font-weight:600;font-size:15px">${c.g}</span></div>`).join('')}
+      </div>
+    </div>
+    ${tabbar}`],
+];
+
+const render = (theme) => {
+  document.getElementById('grid').innerHTML = SCREENS.map(([cap, f]) => `<div><div class="cap">${cap}</div><div class="phone ${theme}">${f()}</div></div>`).join('');
+};
+render('light');
+document.getElementById('sw').addEventListener('click', (e) => {
+  const t = e.target.dataset?.t; if (!t) return;
+  document.querySelectorAll('#sw button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  render(t);
+});
+</script>
+</body>
+</html>
