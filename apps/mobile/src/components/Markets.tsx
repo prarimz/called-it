@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { ASSETS, type Asset, type Take } from '@called-it/shared';
 import { Icon } from './Icon';
-import { AssetLogo, LogoStack } from './AssetLogo';
+import { AssetLogo, CallLogo, LogoStack } from './AssetLogo';
 import { LineChart } from './LineChart';
 import { believePct, timeLeft } from '@/lib/topics';
 import { makerRecord, recordLabel } from '@/lib/rewards';
@@ -38,7 +38,7 @@ const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%
 
 /** The take's lead holding, as its real logo. */
 export function Thumb({ take, size = 40 }: { take: Take; size?: number }) {
-  return <AssetLogo id={take.portfolio.holdings[0].assetId} size={size} />;
+  return <CallLogo take={take} size={size} />;
 }
 
 /** Believe / Doubt chip: quiet tint in lists, solid on the featured take. */

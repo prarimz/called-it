@@ -57,7 +57,10 @@ export function Screen({ children, footer, scroll = true, padTop = true, tabBar 
   );
 }
 
-export function TopBar({ title, step, onBack = () => router.back(), right }: { title?: string; step?: string; onBack?: (() => void) | null; right?: ReactNode }) {
+// With no history (opened from a link, or after a refresh) back() does nothing; go Home instead.
+const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
+
+export function TopBar({ title, step, onBack = goBack, right }: { title?: string; step?: string; onBack?: (() => void) | null; right?: ReactNode }) {
   return (
     <View style={s.topBar}>
       {onBack ? (

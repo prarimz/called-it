@@ -1,6 +1,6 @@
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { ASSETS, type Asset, type Take } from '@called-it/shared';
-import { AssetLogo } from './AssetLogo';
+import { AssetLogo, CallLogo } from './AssetLogo';
 import { LineChart } from './LineChart';
 import { glassStyle } from './Glass';
 import { takeTitle } from '@/lib/themes';
@@ -25,7 +25,6 @@ export function CallTicker({ takes, onOpen, startRank = 2 }: { takes: Take[]; on
     <View>
       {takes.map((t, i) => {
         const g = gainPct(t.investedUsd, t.valueUsd);
-        const lead = t.portfolio.holdings[0]?.assetId;
         return (
           <Pressable
             key={t.id}
@@ -35,7 +34,7 @@ export function CallTicker({ takes, onOpen, startRank = 2 }: { takes: Take[]; on
             style={({ pressed }) => [s.tick, i > 0 && s.tickLine, pressed && { opacity: 0.6 }]}
           >
             <Text style={s.rank}>{startRank + i}</Text>
-            {lead ? <AssetLogo id={lead} size={28} /> : null}
+            <CallLogo take={t} size={30} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[s.tickTitle, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
               <Text style={[s.small, oneLine]} numberOfLines={1}>@{t.authorHandle} · {compact(t.copies)} backing</Text>

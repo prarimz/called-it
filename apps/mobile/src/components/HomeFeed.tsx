@@ -3,7 +3,7 @@ import type { Take } from '@called-it/shared';
 import { AvatarStack, ChunkyButton, Gain } from './ui';
 import { LineChart } from './LineChart';
 import { Icon } from './Icon';
-import { AssetLogo, LogoStack } from './AssetLogo';
+import { AssetLogo, CallLogo, LogoStack } from './AssetLogo';
 import { FOR_YOU, TOPICS, believePct, daysLeft, topicOf } from '@/lib/topics';
 import { compact, gainPct } from '@/lib/format';
 import { colors, radius, space, type } from '@/lib/theme';
@@ -38,7 +38,7 @@ export function FeaturedTake({ take, onOpen, onBelieve, onDoubt }: { take: Take;
   return (
     <View style={[s.featured, { backgroundColor: topic?.tint ?? colors.accentSoft }]}>
       <Pressable onPress={onOpen} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} accessibilityRole="button" accessibilityLabel={`Open call: ${take.text}`}>
-        <AssetLogo id={take.portfolio.holdings[0].assetId} size={46} />
+        <CallLogo take={take} size={46} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={s.featuredTitle} numberOfLines={3}>{take.text}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

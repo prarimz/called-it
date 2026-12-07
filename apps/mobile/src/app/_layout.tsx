@@ -26,7 +26,8 @@ export default function RootLayout() {
       <AuthProvider>
       <PhoneFrame>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        {/* Swipe back from anywhere on the screen (iOS), not just the edge. */}
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, gestureEnabled: true, fullScreenGestureEnabled: true }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
           <Stack.Screen name="add-money" />

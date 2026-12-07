@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { takeTitle } from '@/lib/themes';
+import { guardrailSummary } from '@/components/Guardrails';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar, Screen, TabHeader, TextTabs, Toggle } from '@/components/ui';
@@ -43,7 +45,7 @@ export default function Profile() {
       <TabHeader title="Profile" />
 
       <View style={s.who}>
-        <Avatar name={user.handle} size={32} />
+        <Avatar name={user.handle} size={64} />
         <View style={{ flex: 1 }}>
           <Text style={s.name}>{user.name}</Text>
           <Text style={type.small}>@{user.handle}{user.email ? ` · ${user.email}` : ''}</Text>
@@ -70,19 +72,20 @@ export default function Profile() {
       <View style={{ gap: 2 }}>
         <Text style={s.rowLabel}>Practice balance</Text>
         <Text style={s.balance}>{usd(counted, { cents: true })}</Text>
-        <Text style={[s.today, { color: invested > 0 ? (change >= 0 ? colors.gain : colors.loss) : colors.muted }]}>
-          {invested > 0 ? `${change >= 0 ? '+' : '−'}${usd(Math.abs(change), { cents: true })} (${Math.abs(g).toFixed(1)}%) all time` : 'Nothing invested yet'}
+        <Text style={[s.today, { color: invested > 0 && Math.abs(change) >= 0.005 ? (change >= 0 ? colors.gain : colors.loss) : colors.muted }]}>
+          {invested === 0
+            ? 'Nothing invested yet'
+            : Math.abs(change) < 0.005
+              ? 'No change yet'
+              : `${change >= 0 ? '+' : '−'}${usd(Math.abs(change), { cents: true })} (${Math.abs(g).toFixed(1)}%) all time`}
         </Text>
       </View>
 
       {/* Your record sits right under the money: it's the point of the app. */}
-      <View style={{ gap: space.xs }}>
-        <Text style={type.section}>Your record</Text>
-        <View style={s.record}>
-          <Stat value={live} label="live" />
-          <Stat value={called} label="called" color={colors.gain} />
-          <Stat value={missed} label="missed" color={colors.loss} />
-        </View>
+      <View style={s.stats}>
+        <BigStat value={called + missed ? `${Math.round((called / (called + missed)) * 100)}%` : '—'} label="hit rate" />
+        <BigStat value={String(live)} label="live calls" />
+        <BigStat value={usd(earned, { cents: false })} label="earned" />
       </View>
 
       <View style={s.flat}>
@@ -109,11 +112,11 @@ export default function Profile() {
 
       {takes.length > 0 && (
         <View>
-          <Text style={[type.section, { marginBottom: space.xs }]}>Autopilot</Text>
+          <Text style={[type.section, { marginBottom: space.xs }]}>Agent</Text>
           <View style={s.flat}>
             {takes.map((t, i) => (
               <View key={t.id} style={i > 0 ? s.divider : undefined}>
-                <Toggle label={t.text} hint={t.autopilot.enabled ? 'Rebalancing on its own' : 'Paused'} value={t.autopilot.enabled} onChange={(enabled) => setTakeAutopilot(t.id, { ...t.autopilot, enabled })} />
+                <Toggle label={takeTitle(t)} hint={guardrailSummary(t.autopilot)} value={t.autopilot.enabled} onChange={(enabled) => setTakeAutopilot(t.id, { ...t.autopilot, enabled })} />
               </View>
             ))}
           </View>
@@ -136,6 +139,15 @@ function Row({ label, value, divider }: { label: string; value: string; divider?
   );
 }
 
+function BigStat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={{ flex: 1, gap: 2 }}>
+      <Text style={s.bigStat}>{value}</Text>
+      <Text style={[type.small, { fontSize: 12 }]}>{label}</Text>
+    </View>
+  );
+}
+
 function Stat({ value, label, color = colors.ink }: { value: number; label: string; color?: string }) {
   return (
     <Text style={s.statText}>
@@ -147,8 +159,8 @@ function Stat({ value, label, color = colors.ink }: { value: number; label: stri
 const s = StyleSheet.create({
   account: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 12 },
   address: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 2 },
-  who: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },
-  name: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
+  who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  name: { fontFamily: fonts.headingSemi, fontSize: 22, letterSpacing: -0.3, color: colors.ink },
   balance: { fontFamily: fonts.bodyBold, fontSize: 36, lineHeight: 42, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] },
   today: { fontFamily: fonts.bodyMedium, fontSize: 14, fontVariant: ['tabular-nums'] },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
@@ -157,6 +169,8 @@ const s = StyleSheet.create({
   rowLabel: { fontFamily: fonts.body, fontSize: 15, color: colors.ink },
   rowValue: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
   record: { flexDirection: 'row', gap: space.lg },
+  stats: { flexDirection: 'row', gap: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
+  bigStat: { fontFamily: fonts.bodyBold, fontSize: 20, color: colors.ink, fontVariant: ['tabular-nums'] },
   statText: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
   statNum: { fontFamily: fonts.bodyBold, fontSize: 14, fontVariant: ['tabular-nums'] },
 });

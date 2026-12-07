@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { assetById, RULES } from '@called-it/shared';
 import { Avatar, AvatarStack, Badge, Button, ChunkyButton, Gain, Screen, TopBar } from '@/components/ui';
 import { Toast } from '@/components/Toast';
-import { AssetLogo } from '@/components/AssetLogo';
+import { AssetLogo, CallLogo } from '@/components/AssetLogo';
 import { ThemeBar, ThemeList } from '@/components/Themes';
 import { CheckPanel } from '@/components/CheckPanel';
 import { WhatIf } from '@/components/WhatIf';
@@ -127,7 +127,7 @@ export default function TakeDetail() {
 
         <View style={{ gap: space.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <AssetLogo id={take.portfolio.holdings[0].assetId} size={30} />
+            <CallLogo take={take} size={30} />
             <Text style={type.small}>{topic?.label ?? 'Idea'} · {mine ? 'Your call' : `@${take.authorHandle}`} · {take.portfolio.risk}</Text>
           </View>
           <Text style={s.title}>{takeTitle(take)}</Text>

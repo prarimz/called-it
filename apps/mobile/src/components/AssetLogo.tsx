@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
-import { assetById } from '@called-it/shared';
+import { assetById, type Take } from '@called-it/shared';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { BRAND_PATHS, type BrandKey } from '@/lib/brandPaths';
 import { colors, fonts } from '@/lib/theme';
@@ -122,6 +122,27 @@ export function AssetLogo({ id, size = 32, ring }: { id: string; size?: number; 
   return (
     <View style={box}>
       <Text style={{ color: colors.white, fontFamily: fonts.heading, fontSize: Math.round(size * 0.46), lineHeight: Math.round(size * 0.56), includeFontPadding: false }} numberOfLines={1}>{look.text}</Text>
+    </View>
+  );
+}
+
+/**
+ * A call's picture: its two biggest holdings, overlapping. A call is a basket, so one
+ * logo would misread as "this call is about that company" (an Anthropic call showing
+ * only Amazon, its biggest holding). Cash never counts.
+ */
+export function CallLogo({ take, size = 40 }: { take: Take; size?: number }) {
+  const ids = [...take.portfolio.holdings]
+    .filter((h) => h.assetId !== 'usd')
+    .sort((a, b) => b.weight - a.weight)
+    .slice(0, 2)
+    .map((h) => h.assetId);
+  if (ids.length < 2) return ids[0] ? <AssetLogo id={ids[0]} size={size} /> : <View style={{ width: size, height: size }} />;
+  const s = Math.round(size * 0.68);
+  return (
+    <View style={{ width: size, height: size }} aria-hidden>
+      <View style={{ position: 'absolute', left: 0, top: 0 }}><AssetLogo id={ids[0]} size={s} /></View>
+      <View style={{ position: 'absolute', right: 0, bottom: 0 }}><AssetLogo id={ids[1]} size={s} ring={colors.card} /></View>
     </View>
   );
 }

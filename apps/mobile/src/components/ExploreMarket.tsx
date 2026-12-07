@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type TextStyle } from 'react-native';
 import type { Take } from '@called-it/shared';
-import { AssetLogo } from './AssetLogo';
+import { CallLogo } from './AssetLogo';
 import { Gauge } from './Markets';
 import { Icon } from './Icon';
 import { glassStyle } from './Glass';
@@ -19,7 +19,6 @@ import { colors, fonts, space } from '@/lib/theme';
 const oneLine: TextStyle = Platform.OS === 'web' ? ({ whiteSpace: 'nowrap' } as TextStyle) : {};
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`;
 const tone = (n: number) => (n >= 0 ? colors.gain : colors.loss);
-const lead = (t: Take) => t.portfolio.holdings[0]?.assetId;
 
 /** Topic filter as pills: ink when chosen, glass otherwise. */
 export function TopicChips({ value, onChange }: { value: string; onChange: (key: string) => void }) {
@@ -67,11 +66,10 @@ export function FeaturedCarousel({ takes, onOpen }: { takes: Take[]; onOpen: (t:
           takes.map((t) => {
             const g = gainPct(t.investedUsd, t.valueUsd);
             const yes = believePct(t);
-            const id = lead(t);
             return (
               <Pressable key={t.id} onPress={() => onOpen(t)} accessibilityRole="button" accessibilityLabel={`Featured: ${takeTitle(t)}`} style={({ pressed }) => [s.card, { width: cardW }, pressed && { opacity: 0.9 }]}>
                 <View style={s.head}>
-                  {id ? <AssetLogo id={id} size={40} /> : null}
+                  <CallLogo take={t} size={40} />
                   <Text style={s.title} numberOfLines={2}>{takeTitle(t)}</Text>
                 </View>
                 <View style={s.outcome}>
@@ -102,11 +100,10 @@ export function FeaturedCarousel({ takes, onOpen }: { takes: Take[]; onOpen: (t:
 export function CallMarketCard({ take, onOpen, onBelieve, onDoubt, onShare }: { take: Take; onOpen: () => void; onBelieve: () => void; onDoubt: () => void; onShare: () => void }) {
   const g = gainPct(take.investedUsd, take.valueUsd);
   const yes = believePct(take);
-  const id = lead(take);
   return (
     <View style={s.card}>
       <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open call: ${take.text}`} style={({ pressed }) => [s.head, pressed && { opacity: 0.8 }]}>
-        {id ? <AssetLogo id={id} size={40} /> : null}
+        <CallLogo take={take} size={40} />
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={s.title} numberOfLines={2}>{takeTitle(take)}</Text>
           <Text style={[s.stake, oneLine]} numberOfLines={1}>
