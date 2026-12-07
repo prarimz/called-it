@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
 import { Icon } from './Icon';
 import { colors, fonts, space } from '@/lib/theme';
 
@@ -24,6 +24,7 @@ export function Toast({ message, tone = 'ok' }: { message: string | null; tone?:
     if (message) {
       setShown(message);
       setShownTone(tone);
+      if (NATIVE) AccessibilityInfo.announceForAccessibility(message);
       Animated.timing(v, { toValue: 1, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }).start();
     } else {
       Animated.timing(v, { toValue: 0, duration: 150, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }).start(({ finished }) => {
@@ -32,10 +33,10 @@ export function Toast({ message, tone = 'ok' }: { message: string | null; tone?:
     }
   }, [message, tone, v]);
 
-  if (!shown) return null;
   return (
     <Animated.View
       pointerEvents="none"
+      role="status"
       accessibilityLiveRegion="polite"
       style={[s.toast, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }] }]}
     >

@@ -6,25 +6,25 @@ import { Icon, type IconName } from './Icon';
 
 /**
  * How each allowlisted asset is drawn: a real brand mark where Simple Icons
- * has one, a brand-colored lettermark where it doesn't, and a Phosphor glyph
+ * has one, a white letter on the brand color where it doesn't, and a Phosphor glyph
  * for things with no logo (gold, currencies, prediction markets).
  */
-type Look =
+export type Look =
   | { kind: 'brand'; brand: BrandKey; bg: string; fg?: string }
   | { kind: 'letters'; text: string; bg: string }
   | { kind: 'icon'; icon: IconName; bg: string };
 
-const LOOKS: Record<string, Look> = {
+export const LOOKS: Record<string, Look> = {
   nvda: { kind: 'brand', brand: 'nvidia', bg: '#76B900' },
-  msft: { kind: 'letters', text: 'MS', bg: '#0078D4' },
+  msft: { kind: 'letters', text: 'M', bg: '#0078D4' },
   googl: { kind: 'brand', brand: 'google', bg: '#FFFFFF', fg: '#4285F4' },
-  tsm: { kind: 'letters', text: 'TSM', bg: '#C4161C' },
+  tsm: { kind: 'letters', text: 'T', bg: '#C4161C' },
   tsla: { kind: 'brand', brand: 'tesla', bg: '#E82127' },
   aapl: { kind: 'brand', brand: 'apple', bg: '#111111' },
-  ccj: { kind: 'letters', text: 'CCJ', bg: '#0072CE' },
-  vst: { kind: 'letters', text: 'VST', bg: '#00857C' },
-  lly: { kind: 'letters', text: 'Lilly', bg: '#D52B1E' },
-  nvo: { kind: 'letters', text: 'NVO', bg: '#001965' },
+  ccj: { kind: 'letters', text: 'C', bg: '#0072CE' },
+  vst: { kind: 'letters', text: 'V', bg: '#00857C' },
+  lly: { kind: 'letters', text: 'L', bg: '#D52B1E' },
+  nvo: { kind: 'letters', text: 'N', bg: '#001965' },
   spy: { kind: 'icon', icon: 'chart-up', bg: '#1F3A93' },
   coin: { kind: 'letters', text: 'C', bg: '#0052FF' },
   btc: { kind: 'brand', brand: 'bitcoin', bg: '#FFFFFF', fg: '#F7931A' },
@@ -45,14 +45,13 @@ const LOOKS: Record<string, Look> = {
 };
 
 export function AssetLogo({ id, size = 32, ring }: { id: string; size?: number; ring?: string }) {
-  const look = LOOKS[id] ?? ({ kind: 'letters', text: id.slice(0, 3).toUpperCase(), bg: colors.ink } as Look);
-  const plain = look.kind !== 'brand';
-  const light = plain || look.bg === '#FFFFFF';
+  const look = LOOKS[id] ?? ({ kind: 'letters', text: id.slice(0, 1).toUpperCase(), bg: colors.ink } as Look);
+  const light = look.bg === '#FFFFFF';
   const box = {
     width: size,
     height: size,
     borderRadius: size / 2,
-    backgroundColor: plain ? colors.card : look.bg,
+    backgroundColor: look.bg,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     borderWidth: ring ? 2 : light ? 1 : 0,
@@ -70,12 +69,11 @@ export function AssetLogo({ id, size = 32, ring }: { id: string; size?: number; 
     );
   }
   if (look.kind === 'icon') {
-    return <View style={box}><Icon name={look.icon} size={size * 0.5} color={colors.ink} /></View>;
+    return <View style={box}><Icon name={look.icon} size={size * 0.5} color={colors.white} /></View>;
   }
-  const len = look.text.length;
   return (
     <View style={box}>
-      <Text style={{ color: colors.ink, fontFamily: fonts.bodySemi, fontSize: size * (len <= 2 ? 0.36 : len === 3 ? 0.28 : 0.22), letterSpacing: -0.2 }} numberOfLines={1}>{look.text}</Text>
+      <Text style={{ color: colors.white, fontFamily: fonts.heading, fontSize: Math.round(size * 0.46), lineHeight: Math.round(size * 0.56), includeFontPadding: false }} numberOfLines={1}>{look.text}</Text>
     </View>
   );
 }

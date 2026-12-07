@@ -42,7 +42,7 @@ function YesNo({ tone, label, onPress, solid }: { tone: 'yes' | 'no'; label: str
   const fg = tone === 'yes' ? mk.yes : mk.no;
   const bg = solid ? fg : tone === 'yes' ? mk.yesBg : mk.noBg;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={4} style={({ pressed }) => [s.yn, { backgroundColor: bg }, pressed && { transform: [{ scale: 0.96 }] }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={{ top: 7, bottom: 7, left: 4, right: 4 }} style={({ pressed }) => [s.yn, { backgroundColor: bg }, pressed && { transform: [{ scale: 0.96 }] }]}>
       <Text style={[s.ynText, { color: solid ? '#FFFFFF' : fg }]}>{label}</Text>
     </Pressable>
   );
@@ -123,7 +123,7 @@ export function MarketTabs({ value, onChange }: { value: string; onChange: (key:
 
   return (
     <View style={s.tabsWrap}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.lg }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.lg }} accessibilityRole="tablist">
         {items.map((t) => {
           const on = t.key === value;
           return (
@@ -155,7 +155,7 @@ export function HeroMarket({ take, onOpen, onBelieve, onDoubt }: { take: Take; o
   const g = gainPct(take.investedUsd, take.valueUsd);
   return (
     <View style={[s.card, { gap: space.md }]}>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open take: ${take.text}`} style={({ pressed }) => [{ gap: space.md }, pressed && { opacity: 0.8 }]}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open call: ${take.text}`} style={({ pressed }) => [{ gap: space.md }, pressed && { opacity: 0.8 }]}>
       <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
         <Thumb take={take} size={48} />
         <View style={{ flex: 1, gap: 2 }}>
@@ -177,8 +177,8 @@ export function HeroMarket({ take, onOpen, onBelieve, onDoubt }: { take: Take; o
 
       <Meta take={take} handle />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <YesNo solid tone="yes" label="Believe" onPress={onBelieve} />
-        <YesNo solid tone="no" label="Doubt" onPress={onDoubt} />
+        <YesNo tone="yes" label="Believe" onPress={onBelieve} />
+        <YesNo tone="no" label="Doubt" onPress={onDoubt} />
       </View>
     </View>
   );
@@ -189,7 +189,7 @@ export function MarketCard({ take, onOpen, onBelieve, onDoubt, first }: { take: 
   const yes = believePct(take);
   return (
     <View style={[s.mrow, !first && s.rowLine]}>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open take: ${take.text}`} style={({ pressed }) => [{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }, pressed && { opacity: 0.7 }]}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open call: ${take.text}`} style={({ pressed }) => [{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }, pressed && { opacity: 0.7 }]}>
         <Thumb take={take} size={34} />
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={s.title} numberOfLines={2}>{takeTitle(take)}</Text>
@@ -242,7 +242,7 @@ export function MoversList({ onPick, limit = 5 }: { onPick: (a: Asset) => void; 
       {movers.map((a, i) => {
         const up = a.change24h >= 0;
         return (
-          <Pressable key={a.id} onPress={() => onPick(a)} accessibilityRole="button" accessibilityLabel={`${a.name}, ${up ? 'up' : 'down'} ${Math.abs(a.change24h)}% today. Make a take`} style={({ pressed }) => [s.row, i > 0 && s.rowLine, pressed && { opacity: 0.7 }]}>
+          <Pressable key={a.id} onPress={() => onPick(a)} accessibilityRole="button" accessibilityLabel={`${a.name}, ${up ? 'up' : 'down'} ${Math.abs(a.change24h)}% today. Make a call`} style={({ pressed }) => [s.row, i > 0 && s.rowLine, pressed && { opacity: 0.7 }]}>
             <Text style={s.rank}>{i + 1}</Text>
             <AssetLogo id={a.id} size={30} />
             <View style={{ flex: 1, gap: 1 }}>
@@ -313,14 +313,14 @@ const s = StyleSheet.create({
   title: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20, fontWeight: '600', color: mk.text, letterSpacing: -0.1 },
   heroTitle: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, color: mk.text, letterSpacing: -0.4 },
   heroPct: { fontFamily: fonts.bodyBold, color: mk.text, fontSize: 34, lineHeight: 38, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },
-  heroPctLabel: { fontSize: 15, fontWeight: '600', color: mk.sub },
-  change: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  gaugePct: { fontSize: 15, lineHeight: 18, fontWeight: '700', color: mk.text, fontVariant: ['tabular-nums'] },
-  gaugeLabel: { fontSize: 11, lineHeight: 12, color: mk.sub, fontWeight: '500' },
+  heroPctLabel: { fontFamily: fonts.bodySemi, fontSize: 15, fontWeight: '600', color: mk.sub },
+  change: { fontFamily: fonts.bodyBold, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  gaugePct: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 18, fontWeight: '700', color: mk.text, fontVariant: ['tabular-nums'] },
+  gaugeLabel: { fontFamily: fonts.bodyMedium, fontSize: 11, lineHeight: 14, color: mk.sub, fontWeight: '500' },
   soft: { flex: 1, height: 40, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  softText: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  softText: { fontFamily: fonts.bodyBold, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { fontSize: 12, lineHeight: 16, color: mk.sub, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  metaText: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: mk.sub, fontWeight: '500', fontVariant: ['tabular-nums'] },
   metaDot: { fontSize: 12, color: mk.sub },
   tabsWrap: { marginHorizontal: -space.xl, borderBottomWidth: 1, borderBottomColor: mk.line },
   tab: { alignItems: 'center', paddingTop: 2, paddingBottom: 10 },
@@ -328,15 +328,15 @@ const s = StyleSheet.create({
   tabLine: { position: 'absolute', bottom: 0, height: 2, borderRadius: 1, backgroundColor: mk.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 11 },
   rowLine: { borderTopWidth: 1, borderTopColor: mk.line },
-  rowTitle: { fontSize: 15, lineHeight: 19, fontWeight: '600', color: mk.text },
-  rowValue: { fontSize: 15, fontWeight: '700', color: mk.text, fontVariant: ['tabular-nums'] },
-  rowChange: { fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  rank: { width: 14, fontSize: 13, fontWeight: '700', color: mk.sub, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  rowTitle: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 19, fontWeight: '600', color: mk.text },
+  rowValue: { fontFamily: fonts.bodyBold, fontSize: 15, fontWeight: '700', color: mk.text, fontVariant: ['tabular-nums'] },
+  rowChange: { fontFamily: fonts.bodyBold, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  rank: { width: 14, fontFamily: fonts.bodyBold, fontSize: 13, fontWeight: '700', color: mk.sub, textAlign: 'center', fontVariant: ['tabular-nums'] },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
-  pillText: { fontSize: 12, fontWeight: '700' },
+  pillText: { fontFamily: fonts.bodyBold, fontSize: 12, fontWeight: '700' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: mk.text, letterSpacing: -0.3 },
-  sectionAction: { fontSize: 13, fontWeight: '600', color: mk.blue },
+  sectionTitle: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, fontWeight: '700', color: mk.text, letterSpacing: -0.3 },
+  sectionAction: { fontFamily: fonts.bodySemi, fontSize: 13, fontWeight: '600', color: mk.blue },
 });
 
 export const marketColors = mk;

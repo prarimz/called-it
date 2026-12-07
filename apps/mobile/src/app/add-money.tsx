@@ -65,19 +65,19 @@ export default function AddMoney() {
         <Text style={type.small}>{cash > 0 ? `You have ${usd(cash)} ready to invest` : 'Start small. You can add more anytime.'}</Text>
       </View>
 
-      <View style={s.practice}>
-        <Text style={s.practiceTitle}>Practice money</Text>
-        <Text style={type.small}>Takes run on practice money for now, valued on real prices. Real trading is coming next.</Text>
-      </View>
-
-      <View style={s.chips}>
+      <View style={[s.chips, { marginTop: -space.md }]}>
         {AMOUNTS.map((a) => (
           <Chip key={a} label={`$${a}`} selected={a === amount} onPress={() => setAmount(a)} />
         ))}
       </View>
+
+      <View style={s.practice}>
+        <Text style={s.practiceTitle}>Practice money</Text>
+        <Text style={type.small}>Calls run on practice money for now, valued on real prices. Real trading is coming next.</Text>
+      </View>
       </>)}
 
-      <View>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Pay with">
         <Text style={[type.section, { marginBottom: space.sm }]}>Pay with</Text>
         {METHODS.map((m) => {
           const on = m.id === method;
@@ -105,7 +105,7 @@ export default function AddMoney() {
               <Text style={[type.small, { flex: 1 }]}>{usdc === null ? 'Checking your account…' : 'Watching for deposits'}</Text>
               <Text style={s.held}>{usdc === null ? '—' : `${usd(usdc, { cents: true })} USDC`}</Text>
             </View>
-            <Pressable onPress={copyAddress} accessibilityRole="button" style={({ pressed }) => [s.copy, pressed && { opacity: 0.8 }]}>
+            <Pressable onPress={copyAddress} accessibilityRole="button" hitSlop={5} style={({ pressed }) => [s.copy, pressed && { opacity: 0.8 }]}>
               <Text style={s.copyText}>{copied ? 'Copied' : 'Copy address'}</Text>
             </Pressable>
           </View>
@@ -126,7 +126,7 @@ const s = StyleSheet.create({
   practiceTitle: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
   deposit: { gap: space.sm, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 14 },
   address: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] },
-  copy: { alignSelf: 'flex-start', height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  copy: { alignSelf: 'flex-start', minWidth: 124, height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   copyText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.white },
   watch: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.sm },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gain },

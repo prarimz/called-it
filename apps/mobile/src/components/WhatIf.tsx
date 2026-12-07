@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import type { Holding } from '@called-it/shared';
 import { assetById } from '@called-it/shared';
-import { Chip, Gain } from './ui';
+import { FadeIn, Gain, TextTabs } from './ui';
 import { fetchBacktest, type Backtest } from '@/lib/sync';
 import { colors, fonts, space, type } from '@/lib/theme';
 import { scrubProps } from '@/lib/scrub';
@@ -42,7 +42,7 @@ function CompareChart({ a, b, height = 130, onScrub }: { a: number[]; b: number[
       {width > 0 && a.length > 1 && (
         <Svg width={width} height={height} pointerEvents="none">
           <Line x1={0} x2={width} y1={y(1)} y2={y(1)} stroke={colors.line} strokeWidth={1} strokeDasharray="2 4" />
-          <Path d={path(b)} stroke={colors.faint} strokeWidth={1.5} strokeDasharray="4 3" fill="none" strokeLinejoin="round" />
+          <Path d={path(b)} stroke={colors.faint} strokeWidth={1.25} fill="none" strokeLinejoin="round" />
           <Path d={path(a)} stroke={up ? colors.gain : colors.loss} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
           {cx !== null && idx !== null && (
             <>
@@ -93,14 +93,18 @@ export function WhatIf({ holdings }: { holdings: Holding[] }) {
     <View style={{ gap: space.md }}>
       <Text style={type.section}>What if</Text>
       {r === 'error' ? (
-        <Text style={type.small}>Price history isn’t available right now.</Text>
+        <Text style={type.small}>Price history isn’t available right now. Try another range or check back later.</Text>
       ) : !bt ? (
-        <View style={{ gap: space.sm }} accessibilityLabel="Loading price history">
-          <View style={[s.bone, { width: 180, height: 22 }]} />
+        <View style={{ gap: space.md }} accessible accessibilityRole="progressbar" accessibilityLabel="Loading price history">
+          <View style={{ gap: 8 }}>
+            <View style={[s.bone, { width: 120, height: 14 }]} />
+            <View style={[s.bone, { width: 96, height: 28 }]} />
+          </View>
           <View style={[s.bone, { height: 130 }]} />
+          <View style={[s.bone, { width: 150, height: 15 }]} />
         </View>
       ) : (
-        <>
+        <FadeIn style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md }}>
             <View style={{ gap: 2, flexShrink: 1 }}>
               <Text style={type.small}>{scrub !== null && bt.points[at] ? `By ${shortDate(new Date(bt.points[at].t).toISOString())}` : `If you’d called it ${bt.days} days ago`}</Text>
@@ -112,16 +116,20 @@ export function WhatIf({ holdings }: { holdings: Holding[] }) {
             </View>
           </View>
           <CompareChart a={basket} b={market} onScrub={setScrub} />
-        </>
+          <View style={{ flexDirection: 'row', gap: space.lg }}>
+            <View style={s.key}><View style={[s.swatch, { backgroundColor: g >= 0 ? colors.gain : colors.loss }]} /><Text style={s.keyText}>This call</Text></View>
+            <View style={s.key}><View style={[s.swatch, { backgroundColor: colors.faint }]} /><Text style={s.keyText}>S&amp;P 500</Text></View>
+          </View>
+        </FadeIn>
       )}
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        {RANGES.map((x) => <Chip key={x.label} label={x.label} selected={x.days === days} onPress={() => setDays(x.days)} />)}
+        <TextTabs options={RANGES.map((x) => ({ key: x.days, label: x.label }))} value={days} onChange={setDays} />
       </View>
       {bt ? (
         <Text style={[type.small, { fontSize: 12 }]}>
           Real daily prices, same weights held the whole time. Past moves, not a promise.
           {shortWindow ? ` Some holdings only have ${bt.days} days of history.` : ''}
-          {skippedNames.length ? ` Leaves out ${skippedNames.join(', ')} (no price history yet).` : ''}
+          {skippedNames.length ? ` Not included: ${skippedNames.join(', ')} (no price history).` : ''}
         </Text>
       ) : null}
     </View>
@@ -130,5 +138,8 @@ export function WhatIf({ holdings }: { holdings: Holding[] }) {
 
 const s = StyleSheet.create({
   bone: { backgroundColor: colors.line, borderRadius: 8, opacity: 0.6 },
+  key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  swatch: { width: 12, height: 2, borderRadius: 1 },
+  keyText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.muted },
   mkt: { fontFamily: fonts.bodySemi, fontSize: 15, fontVariant: ['tabular-nums'] },
 });

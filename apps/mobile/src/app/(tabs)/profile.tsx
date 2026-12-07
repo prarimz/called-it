@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Avatar, Screen, Toggle } from '@/components/ui';
+import { Avatar, Screen, TextTabs, Toggle } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
 import { useAuth } from '@/lib/auth';
@@ -51,7 +51,7 @@ export default function Profile() {
       {user.wallet ? (
         <Pressable onPress={copyAccount} accessibilityRole="button" accessibilityLabel="Copy your account address" style={({ pressed }) => [s.account, pressed && { opacity: 0.7 }]}>
           <View style={{ flex: 1 }}>
-            <Text style={s.rowLabel}>Your account</Text>
+            <Text style={s.rowLabel}>Your account{usdc !== null ? ` · ${usd(usdc, { cents: true })} real USDC` : ''}</Text>
             <Text style={s.address}>{user.wallet.slice(0, 6)}…{user.wallet.slice(-6)}</Text>
           </View>
           <Text style={[s.rowLabel, { color: colors.accent, fontFamily: fonts.bodySemi }]}>{copied ? 'Copied' : 'Copy'}</Text>
@@ -59,7 +59,7 @@ export default function Profile() {
       ) : null}
       {user.wallet ? (
         <Pressable onPress={() => router.push('/add-money?method=usdc')} accessibilityRole="button" hitSlop={6} style={{ alignSelf: 'flex-start', marginTop: -space.sm }}>
-          <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: colors.accent }}>Make it real: add USDC →</Text>
+          <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: colors.accent }}>Add USDC to your account</Text>
         </Pressable>
       ) : user.privyId ? (
         <Text style={type.small}>Setting up your account…</Text>
@@ -75,9 +75,8 @@ export default function Profile() {
 
       <View style={s.flat}>
         <Row label="Cash to invest" value={usd(cash, { cents: true })} />
-        <Row label="In takes" value={usd(worth, { cents: true })} divider />
+        <Row label="In calls" value={usd(worth, { cents: true })} divider />
         <Row label="Earned from backers" value={usd(earned, { cents: true })} divider />
-        {user.wallet ? <Row label="Real USDC on your account" value={usdc === null ? '—' : usd(usdc, { cents: true })} divider /> : null}
         <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.row, s.divider, pressed && { opacity: 0.6 }]}>
           <Text style={[s.rowLabel, { color: colors.accent, fontFamily: fonts.bodySemi }]}>Add money</Text>
           <Icon name="chevron-right" size={16} color={colors.accent} />
@@ -86,14 +85,8 @@ export default function Profile() {
 
       <View style={{ gap: space.sm }}>
         <Text style={type.section}>Quick copy</Text>
-        <Text style={type.small}>{quickCopyUsd ? `Believe backs a take instantly with $${quickCopyUsd}.` : 'Off. Believe opens the take so you can review it first.'}</Text>
-        <View style={{ flexDirection: 'row', gap: space.sm }}>
-          {[0, 25, 50, 100].map((a) => (
-            <Pressable key={a} onPress={() => setQuickCopyUsd(a)} accessibilityRole="button" aria-pressed={quickCopyUsd === a} style={[s.qc, quickCopyUsd === a && s.qcOn]}>
-              <Text style={[s.qcText, quickCopyUsd === a && { color: colors.white }]}>{a ? `$${a}` : 'Off'}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Text style={type.small}>{quickCopyUsd ? `Believe backs a call instantly with $${quickCopyUsd}.` : 'Off. Believe opens the call so you can review it first.'}</Text>
+        <TextTabs size={15} options={[0, 25, 50, 100].map((a) => ({ key: a, label: a ? `$${a}` : 'Off' }))} value={quickCopyUsd} onChange={setQuickCopyUsd} />
       </View>
 
       <View style={s.record}>
@@ -101,7 +94,7 @@ export default function Profile() {
         <Stat value={called} label="called" color={colors.gain} />
         <Stat value={missed} label="missed" color={colors.loss} />
       </View>
-      <Text style={[type.small, { marginTop: -space.md }]}>When people back a take you made, you earn {MAKER_SHARE_PCT}% a year of what they put in.</Text>
+      <Text style={[type.small, { marginTop: -space.md }]}>When people back a call you made, you earn {MAKER_SHARE_PCT}% a year of what they put in.</Text>
 
       {takes.length > 0 && (
         <View>
@@ -116,7 +109,7 @@ export default function Profile() {
         </View>
       )}
 
-      <Pressable onPress={async () => { await auth.logout(); signOut(); router.replace('/'); }} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: 'flex-start' }, pressed && { opacity: 0.6 }]}>
+      <Pressable onPress={async () => { await auth.logout(); signOut(); router.replace('/'); }} accessibilityRole="button" hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} style={({ pressed }) => [{ alignSelf: 'flex-start' }, pressed && { opacity: 0.6 }]}>
         <Text style={[type.body, { color: colors.loss, fontFamily: fonts.bodySemi }]}>Sign out</Text>
       </Pressable>
     </Screen>
@@ -141,9 +134,6 @@ function Stat({ value, label, color = colors.ink }: { value: number; label: stri
 }
 
 const s = StyleSheet.create({
-  qc: { flex: 1, height: 36, borderRadius: 8, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-  qcOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  qcText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
   account: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 12 },
   address: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 2 },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },

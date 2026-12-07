@@ -57,7 +57,7 @@ export default function SignIn() {
       <TopBar onBack={() => (step === 'code' ? setStep('email') : router.back())} />
 
       <View style={{ gap: space.sm }}>
-        <Text style={type.h1}>{step === 'email' ? 'Your email' : 'Check your email'}</Text>
+        <Text style={type.h1} accessibilityRole="header">{step === 'email' ? 'Your email' : 'Check your email'}</Text>
         <Text style={type.small}>
           {step === 'email' ? 'We’ll send you a 6-digit code. No password needed.' : `Enter the code we sent to ${email.trim()}.`}
         </Text>
@@ -68,7 +68,7 @@ export default function SignIn() {
           value={email}
           onChangeText={setEmail}
           placeholder="you@example.com"
-          placeholderTextColor={colors.faint}
+          placeholderTextColor={colors.muted}
           autoCapitalize="none"
           autoComplete="email"
           keyboardType="email-address"
@@ -82,7 +82,7 @@ export default function SignIn() {
           value={code}
           onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
           placeholder="123456"
-          placeholderTextColor={colors.faint}
+          placeholderTextColor={colors.muted}
           keyboardType="number-pad"
           autoComplete="one-time-code"
           autoFocus
@@ -92,7 +92,7 @@ export default function SignIn() {
         />
       )}
 
-      {auth.error ? <Text style={[type.small, { color: colors.loss }]}>{auth.error}</Text> : null}
+      {auth.error ? <Text role="alert" accessibilityLiveRegion="assertive" style={[type.small, { color: colors.loss }]}>{auth.error}</Text> : null}
     </Screen>
   );
 }

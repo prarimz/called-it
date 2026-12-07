@@ -4,13 +4,16 @@ import { useCreateWallet } from '@privy-io/react-auth/solana';
 import { useStore, type SignInMethod } from '@/state/store';
 import { PRIVY_APP_ID, type Auth } from './authTypes';
 import { loadMyTakes, setTokenGetter } from './sync';
+import * as Mock from './authMock';
+
+const DEMO = process.env.EXPO_PUBLIC_DEMO_AUTH === '1';
 
 /**
  * Web sign-in through Privy: email codes, Google and Apple, plus a Solana
  * account created for every user. (Native uses lib/auth.tsx until the Privy
  * Expo SDK is set up in a development build.)
  */
-export function AuthProvider({ children }: { children: ReactNode }) {
+function PrivyAuthProvider({ children }: { children: ReactNode }) {
   return (
     <PrivyProvider
       appId={PRIVY_APP_ID}
@@ -75,7 +78,7 @@ function AuthSync() {
   return null;
 }
 
-export function useAuth(): Auth {
+function usePrivyAuth(): Auth {
   const { ready, authenticated, logout, getAccessToken } = usePrivy();
   const { signOut } = useStore();
   const [error, setError] = useState<string | null>(null);
@@ -121,3 +124,6 @@ export function useAuth(): Auth {
     getToken: () => getAccessToken(),
   };
 }
+
+export const AuthProvider = DEMO ? Mock.AuthProvider : PrivyAuthProvider;
+export const useAuth: () => Auth = DEMO ? Mock.useAuth : usePrivyAuth;

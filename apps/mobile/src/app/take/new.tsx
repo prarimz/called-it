@@ -66,7 +66,7 @@ export default function NewTake() {
             <Icon name="x" size={22} color={colors.ink} />
           </Pressable>
         ) : <View style={{ width: 22 }} />}
-        <Text style={s.topTitle}>New take</Text>
+        <Text style={s.topTitle}>New call</Text>
         <View style={{ width: 22 }} />
       </View>
 
@@ -80,7 +80,7 @@ export default function NewTake() {
           autoFocus
           maxLength={TAKE_TEXT.maxLength}
           style={s.input}
-          accessibilityLabel="Your take"
+          accessibilityLabel="Your call"
         />
         {draft.text.length > 0 && <Text style={s.count}>{draft.text.length.toLocaleString()}/{TAKE_TEXT.maxLength.toLocaleString()}</Text>}
       </View>
@@ -105,7 +105,7 @@ export default function NewTake() {
         <View style={s.ask}>
           <Text style={s.askQ}>{q.question}</Text>
           {[...q.options, 'Spread it across all of them'].map((o) => (
-            <Pressable key={o} onPress={() => go(o)} accessibilityRole="button" style={({ pressed }) => [s.askOpt, pressed && { backgroundColor: '#EBEBE4' }]}>
+            <Pressable key={o} onPress={() => go(o)} accessibilityRole="button" style={({ pressed }) => [s.askOpt, pressed && { backgroundColor: colors.fill }]}>
               <Text style={s.askOptText}>{o}</Text>
               <Icon name="arrow-right" size={16} color={colors.muted} />
             </Pressable>
@@ -154,7 +154,7 @@ const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32 },
   topTitle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   input: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 33, letterSpacing: -0.6, color: colors.ink, minHeight: 140, padding: 0, textAlignVertical: 'top', outlineStyle: 'none' } as object,
-  count: { alignSelf: 'flex-end', fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.faint, fontVariant: ['tabular-nums'] },
+  count: { alignSelf: 'flex-end', fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   settings: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12 },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
@@ -162,7 +162,7 @@ const s = StyleSheet.create({
   setHint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   seg: { flexDirection: 'row', gap: 16 },
   segItem: { alignItems: 'center', gap: 4, paddingTop: 4 },
-  segText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.faint },
+  segText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.muted },
   segTextOn: { fontFamily: fonts.bodySemi, color: colors.ink },
   segLine: { height: 2, width: 14, borderRadius: 1, backgroundColor: 'transparent' },
   listHead: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.muted, marginBottom: 4 },

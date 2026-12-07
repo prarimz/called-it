@@ -4,13 +4,18 @@ export const colors = {
   accent: '#2D4BE0',
   accentSoft: '#E4E8FB',
   gain: '#0F7B3F',
-  gainSoft: '#DDEFE4',
+  gainSoft: '#E4F2E9',
   loss: '#B3261E',
   lossSoft: '#F6E0DE',
+  warn: '#8A5A00',
+  warnSoft: '#F7EDD9',
   card: '#FFFFFF',
   line: '#E3E3DC',
-  muted: '#6B6B70',
-  faint: '#A3A3A6',
+  /** Recessed neutral fill: search field, round buttons, pressed rows. */
+  fill: '#EBEBE4',
+  muted: '#636368',
+  /** Non-text only (icons, strokes, dots) or text >= 24px. Small text uses muted. */
+  faint: '#8A8A8E',
   white: '#FFFFFF',
 } as const;
 

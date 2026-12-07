@@ -29,8 +29,8 @@ export default function Activity() {
         <Card style={{ alignItems: 'center', paddingVertical: space.xxl }}>
           <View style={s.emptyIcon}><Icon name="bell" size={24} color={colors.muted} /></View>
           <Text style={type.h3}>Nothing yet</Text>
-          <Text style={[type.small, { textAlign: 'center' }]}>Once you make a take, every move Autopilot makes shows up here.</Text>
-          <Button label="Make a take" style={{ alignSelf: 'stretch', marginTop: space.sm }} onPress={() => { resetDraft(); router.push('/take/new'); }} />
+          <Text style={[type.small, { textAlign: 'center' }]}>Once you make a call, every move Autopilot makes shows up here.</Text>
+          <Button label="Make a call" style={{ alignSelf: 'stretch', marginTop: space.sm }} onPress={() => { resetDraft(); router.push('/take/new'); }} />
         </Card>
       ) : (
         <>
@@ -45,7 +45,7 @@ export default function Activity() {
                   .map((h) => ({ id: h.assetId, from: before.find((b) => b.assetId === h.assetId)?.weight ?? 0, to: h.weight }))
                   .filter((c) => c.from !== c.to);
                 return (
-                  <Card key={e.id} style={{ borderColor: colors.accent, borderWidth: 1.5 }}>
+                  <Card key={e.id} style={{ borderColor: colors.accent, borderWidth: 1.5, borderRadius: 24 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                       <Icon name="bolt" size={16} color={colors.accent} />
                       <Text style={[type.label, { color: colors.accent, fontSize: 12 }]}>Autopilot · {timeAgo(e.at)}</Text>

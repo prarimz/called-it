@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { assetById, RULES } from '@called-it/shared';
-import { Avatar, AvatarStack, Badge, Button, Chip, ChunkyButton, Gain, Screen, TopBar } from '@/components/ui';
+import { Avatar, AvatarStack, Badge, Button, ChunkyButton, Gain, Screen, TextTabs, TopBar } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { AssetLogo } from '@/components/AssetLogo';
 import { ThemeBar, ThemeList } from '@/components/Themes';
@@ -72,7 +72,7 @@ export default function TakeDetail() {
     return (
       <Screen>
         <TopBar />
-        <Text style={type.h2}>This take isn’t here anymore</Text>
+        <Text style={type.h2}>This call isn’t here anymore</Text>
         <Text style={type.small}>It may have been sold or removed.</Text>
         <Button label="Back to Home" variant="secondary" onPress={() => router.replace('/home')} />
       </Screen>
@@ -92,7 +92,7 @@ export default function TakeDetail() {
   const believe = () => believeTake(take);
   const doubt = () => {
     resetDraft();
-    updateDraft({ text: `${take.text}? I don't buy it` });
+    updateDraft({ text: `I doubt it: ${take.text}` });
     router.push('/take/new');
   };
   const sell = () => {
@@ -103,11 +103,11 @@ export default function TakeDetail() {
   };
 
   const footer = !live ? (
-    <Button label="Make a take like this" onPress={() => { resetDraft(); updateDraft({ text: take.text }); router.push('/take/new'); }} />
+    <Button label="Make a call like this" onPress={() => { resetDraft(); updateDraft({ text: take.text }); router.push('/take/new'); }} />
   ) : mine ? (
     <View style={{ flexDirection: 'row', gap: space.sm }}>
       <Button label="Share" variant="secondary" icon="share" style={{ flex: 1 }} onPress={() => router.push(`/take/share?id=${take.id}`)} />
-      <Pressable onPress={sell} style={({ pressed }) => [s.sell, confirmSell && s.sellConfirm, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+      <Pressable onPress={sell} style={({ pressed }) => [s.sell, confirmSell && s.sellConfirm, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="button">
         <Text style={[type.h3, { color: confirmSell ? colors.white : colors.ink }]}>{confirmSell ? `Sell for ${usd(take.valueUsd)}` : 'Sell'}</Text>
       </Pressable>
     </View>
@@ -123,7 +123,7 @@ export default function TakeDetail() {
       <Screen footer={footer}>
         <TopBar
           right={
-            <Pressable onPress={() => router.push(`/take/share?id=${take.id}`)} hitSlop={10} style={s.iconBtn} accessibilityRole="button" accessibilityLabel="Share">
+            <Pressable onPress={() => router.push(`/take/share?id=${take.id}`)} hitSlop={10} style={({ pressed }) => [s.iconBtn, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="button" accessibilityLabel="Share">
               <Icon name="share" size={18} />
             </Pressable>
           }
@@ -132,21 +132,21 @@ export default function TakeDetail() {
         <View style={{ gap: space.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <AssetLogo id={take.portfolio.holdings[0].assetId} size={30} />
-            <Text style={type.small}>{topic?.label ?? 'Idea'} · {mine ? 'Your take' : `@${take.authorHandle}`} · {take.portfolio.risk}</Text>
+            <Text style={type.small}>{topic?.label ?? 'Idea'} · {mine ? 'Your call' : `@${take.authorHandle}`} · {take.portfolio.risk}</Text>
           </View>
           <Text style={s.title}>{takeTitle(take)}</Text>
           <Text style={[type.body, { color: colors.muted }]}>{take.text}</Text>
           {live ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={s.liveDot} />
-              <Text style={[type.small, { color: colors.loss, fontFamily: fonts.bodySemi }]}>{daysLeft(take.resolvesAt) <= 60 ? timeLeft(take.resolvesAt) : `Ends ${shortDate(take.resolvesAt)}`}</Text>
+              <Text style={[type.small, { color: daysLeft(take.resolvesAt) <= 14 ? colors.loss : colors.ink, fontFamily: fonts.bodySemi }]}>{daysLeft(take.resolvesAt) <= 60 ? timeLeft(take.resolvesAt) : `Ends ${shortDate(take.resolvesAt)}`}</Text>
               {take.practice && <Badge label="Practice" tone="ink" />}
               {take.autopilot.enabled && <Badge label="Autopilot" tone="accent" icon="bolt" />}
             </View>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <Badge label={take.status === 'called' ? 'Called it ✓' : 'Missed ✗'} tone={take.status === 'called' ? 'gain' : 'loss'} />
-              <Text style={type.small}>Resolved {shortDate(take.resolvesAt)}</Text>
+              <Text style={type.small}>Settled {shortDate(take.resolvesAt)}</Text>
             </View>
           )}
         </View>
@@ -176,7 +176,7 @@ export default function TakeDetail() {
           <LineChart data={chart} height={150} baseline color={rangeGain >= 0 ? colors.gain : colors.loss} onScrub={setScrub} />
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            {RANGES.map((r) => <Chip key={r} label={r} selected={r === range} onPress={() => setRange(r)} />)}
+            <TextTabs options={RANGES.map((r) => ({ key: r, label: r }))} value={range} onChange={setRange} />
             <View style={{ flex: 1 }} />
             <Gain value={scrub !== null ? gainPct(chart[0], chart[scrub]) : rangeGain} style={{ fontSize: 13 }} />
           </View>
@@ -217,9 +217,9 @@ export default function TakeDetail() {
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={[type.small, { color: colors.gain, fontFamily: fonts.bodySemi, fontVariant: ['tabular-nums'] }]}>{yes}% believe</Text>
-            <AvatarStack names={take.copies > 0 ? BACKERS.slice(take.copies % 4) : []} label={take.copies > 0 ? `${take.copies.toLocaleString()} backing` : 'No one yet'} />
             <Text style={[type.small, { color: colors.loss, fontFamily: fonts.bodySemi, fontVariant: ['tabular-nums'] }]}>{100 - yes}% doubt</Text>
           </View>
+          <AvatarStack names={take.copies > 0 ? BACKERS.slice(take.copies % 4) : []} label={take.copies > 0 ? `${take.copies.toLocaleString()} backing this call` : 'No one backing it yet'} />
         </View>
 
         {mine && !take.copiedFromId ? (
@@ -321,7 +321,7 @@ const s = StyleSheet.create({
   makerEarned: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
   iconBtn: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, letterSpacing: -0.6, color: colors.ink },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.loss },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.gain },
   panel: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space.lg, gap: space.md },
   big: { fontFamily: fonts.bodyBold, fontSize: 24, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] },
   split: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', gap: 2 },

@@ -26,7 +26,7 @@ export default function TabsLayout() {
             if (route) navigateToTab(route.key);
           }}
           action={{
-            label: 'Take',
+            label: 'New',
             onPress: () => {
               resetDraft();
               router.push('/take/new');

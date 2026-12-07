@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Animated, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { assetById, RULES } from '@called-it/shared';
-import { Avatar, Button, Chip, Screen, Toggle, TopBar } from '@/components/ui';
+import { Avatar, Button, Chip, FadeIn, Screen, Toggle, TopBar } from '@/components/ui';
 import { AssetLogo } from '@/components/AssetLogo';
 import { ThemeBar, ThemeList } from '@/components/Themes';
 import { groupThemes, titleOf } from '@/lib/themes';
@@ -10,7 +10,7 @@ import { useStore } from '@/state/store';
 import { horizonLabel, usd } from '@/lib/format';
 import { colors, fonts, space, type } from '@/lib/theme';
 
-const LOADING_LINES = ['Reading your take…', 'Searching what moves if you are right…', 'Checking prices…', 'Weighing how bold to go…', 'Balancing the mix…', 'Running our safety checks…', 'Almost there…'];
+const LOADING_LINES = ['Reading your call…', 'Searching what moves if you are right…', 'Checking prices…', 'Weighing how bold to go…', 'Balancing the mix…', 'Running our safety checks…', 'Almost there…'];
 
 export default function Portfolio() {
   const { generate: shouldGenerate } = useLocalSearchParams<{ generate?: string }>();
@@ -44,10 +44,9 @@ export default function Portfolio() {
         <TopBar />
         <View style={{ gap: space.sm }}>
           <Text style={s.take}>{draft.text}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <ActivityIndicator size="small" color={colors.muted} />
+          <FadeIn key={line}>
             <Text style={type.small}>{LOADING_LINES[line]}</Text>
-          </View>
+          </FadeIn>
         </View>
         <Skeleton />
       </Screen>
@@ -59,9 +58,9 @@ export default function Portfolio() {
     return (
       <Screen>
         <TopBar />
-        <Text style={type.h2}>Could not build that one</Text>
-        <Text style={type.small}>{error ?? 'Go back and try a take with a bit more detail.'}</Text>
-        <Button label="Edit my take" variant="secondary" onPress={() => router.back()} />
+        <Text style={type.h2}>Couldn’t build a portfolio for this call</Text>
+        <Text style={type.small}>{error ?? 'Add a bit more detail to your call and try again.'}</Text>
+        <Button label="Edit call" variant="secondary" onPress={() => router.back()} />
       </Screen>
     );
   }
@@ -82,7 +81,7 @@ export default function Portfolio() {
         )
       }
     >
-      <TopBar title={draft.copiedFrom ? 'Copy this take' : 'Your portfolio'} />
+      <TopBar title={draft.copiedFrom ? 'Back this call' : 'Your portfolio'} />
 
       {draft.copiedFrom && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -155,7 +154,7 @@ export default function Portfolio() {
           {draft.copiedFrom ? (
             <Toggle
               label={`Use ${usd(draft.amount, { cents: false })} for quick copy`}
-              hint="Next time, Believe backs a take in one tap"
+              hint="Next time, tapping Believe backs a call right away"
               value={quickCopyUsd > 0}
               onChange={(on) => setQuickCopyUsd(on ? draft.amount : 0)}
             />
@@ -174,11 +173,11 @@ function Skeleton() {
       Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
       Animated.timing(pulse, { toValue: 0.5, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
     ]));
-    loop.start();
+    AccessibilityInfo.isReduceMotionEnabled().then((r) => { if (!r) loop.start(); }).catch(() => loop.start());
     return () => loop.stop();
   }, [pulse]);
   return (
-    <Animated.View style={[s.flat, { opacity: pulse }]} accessibilityLabel="Loading portfolio">
+    <Animated.View style={[s.flat, { opacity: pulse }]} accessible accessibilityRole="progressbar" accessibilityLabel="Loading portfolio">
       {[0.62, 0.48, 0.4, 0.3].map((w, i) => (
         <View key={i} style={[s.skRow, i > 0 && s.divider]}>
           <View style={s.skDot} />
@@ -195,8 +194,8 @@ function Skeleton() {
 
 const s = StyleSheet.create({
   skRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14 },
-  skDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#E6E6DF' },
-  skBar: { height: 11, borderRadius: 4, backgroundColor: '#E6E6DF' },
+  skDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.line },
+  skBar: { height: 11, borderRadius: 4, backgroundColor: colors.line },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingBottom: 80, paddingHorizontal: space.md },
   take: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: colors.ink },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
