@@ -98,10 +98,6 @@ export default function Home() {
   // HotNow renders nothing when the day is quiet; skip its header too.
   const anyHot = useMemo(() => trending.some((t) => Math.abs(todayMove(t)) >= 0.5 || (t.updates?.length ?? 0) > 0), [trending]);
 
-  const newCall = () => {
-    resetDraft();
-    router.push('/take/new');
-  };
   const open = (t: Take) => router.push(`/take/${t.id}`);
   const copy = useBelieve();
   const doubt = (t: Take) => {
@@ -144,10 +140,6 @@ export default function Home() {
         <View>
           <View style={s.headRow}>
             <Text style={type.section} accessibilityRole="header">{takes.length ? 'Your calls' : 'Start a call'}</Text>
-            <Pressable onPress={newCall} accessibilityRole="button" accessibilityLabel="New call" hitSlop={6} style={({ pressed }) => [s.newCall, pressed && { transform: [{ scale: 0.96 }] }]}>
-              <Icon name="plus" size={14} color={colors.white} />
-              <Text style={s.newCallText}>New call</Text>
-            </Pressable>
           </View>
 
           {takes.length === 0 ? (
@@ -317,8 +309,6 @@ const s = StyleSheet.create({
   round: { height: 34, paddingHorizontal: 14, borderRadius: 17, ...glassStyle('thin'), alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   roundText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm },
-  newCall: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.ink },
-  newCallText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.white },
   link: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.accent },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },

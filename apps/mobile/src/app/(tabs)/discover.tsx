@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { EmptyState, Screen, SearchField, TabHeader } from '@/components/ui';
 import { Toast } from '@/components/Toast';
-import { PositionsList, SectionHead } from '@/components/Markets';
+import { SectionHead } from '@/components/Markets';
 import { HotNow, MoverStrip, SettledList, hotCalls } from '@/components/ExploreFeed';
 import { CallMarketCard, FeaturedCarousel, TopicChips } from '@/components/ExploreMarket';
 import { useStore } from '@/state/store';
@@ -107,13 +107,6 @@ export default function Explore() {
             />
           )}
         </View>
-
-        {takes.length > 0 && (
-          <View style={{ gap: space.md }}>
-            <SectionHead title="Your calls" />
-            <PositionsList takes={takes} onOpen={open} />
-          </View>
-        )}
 
         <View style={{ gap: space.md }}>
           <SectionHead title="Moving today" action="All markets" onAction={() => router.push('/markets')} />

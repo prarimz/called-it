@@ -9,20 +9,18 @@ import { Icon } from '@/components/Icon';
 import { Invite } from '@/components/Invite';
 import { useStore } from '@/state/store';
 import { useAuth } from '@/lib/auth';
-import { gainPct, usd } from '@/lib/format';
+import { usd } from '@/lib/format';
 import { takeEarnings } from '@/lib/rewards';
 import { colors, fonts, space, type, oneLine } from '@/lib/theme';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
-import { useCountUp } from '@/lib/useCountUp';
 
 const SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
 function Profile() {
-  const { user, cash, takes, totalValue, signOut, setTakeAutopilot, quickCopyUsd, setQuickCopyUsd } = useStore();
+  const { user, cash, takes, signOut, setTakeAutopilot, quickCopyUsd, setQuickCopyUsd } = useStore();
   const auth = useAuth();
   const [copied, setCopied] = useState(false);
   const { usdc } = useUsdcBalance(user?.wallet, { every: 30000 });
-  const counted = useCountUp(totalValue);
   if (!user) return null;
 
   const called = takes.filter((t) => t.status === 'called').length;
@@ -30,8 +28,6 @@ function Profile() {
   const live = takes.filter((t) => t.status === 'live').length;
   const invested = takes.reduce((s, t) => s + t.investedUsd, 0);
   const worth = takes.reduce((s, t) => s + t.valueUsd, 0);
-  const change = worth - invested;
-  const g = gainPct(invested, worth);
   const copyAccount = async () => {
     const nav = (globalThis as { navigator?: Navigator }).navigator;
     try {
@@ -73,17 +69,7 @@ function Profile() {
         <Text style={type.small}>Setting up your account…</Text>
       ) : null}
 
-      <View style={{ gap: 2 }}>
-        <Text style={s.caption}>Practice balance</Text>
-        <Text style={s.balance}>{usd(counted, { cents: true })}</Text>
-        <Text style={[s.today, { color: invested > 0 && Math.abs(change) >= 0.005 ? (change >= 0 ? colors.gain : colors.loss) : colors.muted }]}>
-          {invested === 0
-            ? 'Nothing invested yet'
-            : Math.abs(change) < 0.005
-              ? 'No change yet'
-              : `${change >= 0 ? '+' : '−'}${usd(Math.abs(change), { cents: true })} (${Math.abs(g).toFixed(1)}%) all time`}
-        </Text>
-      </View>
+      {/* The balance lives on Home; Profile is your account and settings. */}
 
       {/* Your record sits right under the money: it's the point of the app. */}
       <View style={s.stats}>
@@ -157,8 +143,6 @@ const s = StyleSheet.create({
   address: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 2 },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   name: { fontFamily: fonts.headingSemi, fontSize: 22, letterSpacing: -0.3, color: colors.ink },
-  balance: { fontFamily: fonts.bodyBold, fontSize: 36, lineHeight: 42, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] },
-  today: { fontFamily: fonts.bodyMedium, fontSize: 14, fontVariant: ['tabular-nums'] },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13 },
