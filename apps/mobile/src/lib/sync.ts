@@ -109,3 +109,17 @@ export async function loadAgentEvents(): Promise<{ events: TakeEvent[]; pending:
 export async function answerAgent(takeId: string, proposalId: string, approve: boolean): Promise<boolean> {
   return Boolean(await call(`/my/takes/${encodeURIComponent(takeId)}/proposals/${encodeURIComponent(proposalId)}`, { method: 'POST', body: JSON.stringify({ approve }) }, true));
 }
+
+export interface AgentStatus {
+  takeId: string;
+  lastRunAt: string | null;
+  nextRunAt: string;
+  log: { at: string; text: string }[];
+  waiting: boolean;
+}
+
+/** What the agent is doing on each of your calls (last and next check, recent log). */
+export async function loadAgentStatus(): Promise<AgentStatus[] | null> {
+  const r = await call<{ calls: AgentStatus[] }>('/my/agent', {}, true);
+  return r?.calls ?? null;
+}

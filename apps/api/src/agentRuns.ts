@@ -22,6 +22,8 @@ const SERVER_DEFAULT: AutopilotSettings = { enabled: false, askBeforeBigMoves: t
 const INDEX = 'agent:index';
 const MAX_EVENTS = 100;
 const MAX_PER_RUN = 300;
+/** Matches the cron in wrangler.jsonc. */
+const RUN_EVERY_MS = 30 * 60_000;
 
 const readJson = async <T>(store: KV, key: string, fallback: T): Promise<T> => {
   const raw = await store.get(key);
@@ -142,6 +144,25 @@ export function registerAgentRoutes(app: Hono<{ Bindings: Env }>) {
     const states = await Promise.all(ids.slice(0, 60).map((id) => readState(store, id)));
     const pending = states.map((s) => s.pending?.id).filter((x): x is string => Boolean(x));
     return c.json({ events, pending });
+  });
+
+  // What the agent is doing on each of your calls: last check, next check, its recent log.
+  app.get('/my/agent', async (c) => {
+    const me = await getCaller(c.req.header('Authorization'));
+    if (!me) return c.json({ error: 'Not signed in.' }, 401);
+    const store = kv(c.env);
+    const ids = (await listIds(store, me.userId)).slice(0, 60);
+    const states = await Promise.all(ids.map((id) => readState(store, id)));
+    const now = Date.now();
+    const next = new Date(Math.ceil(now / RUN_EVERY_MS) * RUN_EVERY_MS).toISOString();
+    const calls = ids.map((takeId, i) => ({
+      takeId,
+      lastRunAt: states[i].lastRunAt ?? null,
+      nextRunAt: next,
+      log: (states[i].log ?? []).slice(-6).reverse(),
+      waiting: Boolean(states[i].pending),
+    }));
+    return c.json({ calls, everyMinutes: RUN_EVERY_MS / 60_000 });
   });
 
   // Approve or turn down a change the agent asked about.

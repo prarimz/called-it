@@ -17,6 +17,7 @@ import { explainMove } from './adjust';
  * here; only the baseline the drift is measured from does.
  */
 export const DRIFT_PTS = 5;
+const LOG_MAX = 12;
 const DAY = 86_400_000;
 /** After you say no, don't ask again for this long. */
 const QUIET_AFTER_DECLINE_MS = DAY;
@@ -44,6 +45,8 @@ export interface AgentState {
   valueUsd?: number;
   peakValueUsd?: number;
   seq: number;
+  /** What each run looked at, in plain words, newest last (for the agent panel). */
+  log?: { at: string; text: string }[];
 }
 
 export const emptyAgentState = (): AgentState => ({ rebalanceTimes: [], values: [], seq: 0 });
@@ -80,11 +83,14 @@ export function runAgent(input: AgentInput): AgentResult {
   const events: TakeEvent[] = [];
   const name = input.name ?? ((id: string) => id);
   const id = () => `${input.takeId}-a${++st.seq}`;
-  const done = (note?: string): AgentResult => ({ state: { ...st, lastRunAt: iso }, events, note });
+  const done = (note?: string, line?: string): AgentResult => {
+    const log = line ? [...(st.log ?? []), { at: iso, text: line }].slice(-LOG_MAX) : st.log;
+    return { state: { ...st, lastRunAt: iso, log }, events, note };
+  };
 
   const held = input.holdings.filter((h) => h.weight > 0);
   if (!held.length) return done('no holdings');
-  if (held.some((h) => !(input.prices[h.assetId] > 0))) return done('missing prices');
+  if (held.some((h) => !(input.prices[h.assetId] > 0))) return done('missing prices', 'Prices were unavailable. Trying again next check.');
 
   if (!st.baseline) {
     const fromEntry = input.entry && held.every((h) => input.entry!.prices[h.assetId] > 0);
@@ -124,13 +130,17 @@ export function runAgent(input: AgentInput): AgentResult {
   }
   st.lastStop = stop?.kind;
 
-  if (st.pending) return done('waiting for you');
-  if (st.quietUntil && now.getTime() < new Date(st.quietUntil).getTime()) return done('quiet after a no');
+  const stopLine = stop && events.length ? `${stop.message}. Sell is your call.` : undefined;
+  if (st.pending) return done('waiting for you', stopLine ?? 'Waiting for your OK on a change.');
+  if (st.quietUntil && now.getTime() < new Date(st.quietUntil).getTime()) return done('quiet after a no', stopLine ?? 'You said no to a change. Holding off until tomorrow.');
 
   // Drift from the weights the user set.
   const current = held.map((h, i) => (grown[i] / total) * 100);
   const drift = Math.max(...held.map((h, i) => Math.abs(current[i] - h.weight)));
-  if (drift < DRIFT_PTS) return done(`drift ${drift.toFixed(1)}`);
+  const worst = held.reduce((w, h, i) => (Math.abs(current[i] - h.weight) > Math.abs(current[w] - held[w].weight) ? i : w), 0);
+  const off = current[worst] - held[worst].weight;
+  const checked = `Checked ${held.length} holdings. ${name(held[worst].assetId)} is ${off >= 0 ? '+' : '−'}${Math.abs(off).toFixed(1)} pts off your mix`;
+  if (drift < DRIFT_PTS) return done(`drift ${drift.toFixed(1)}`, stopLine ?? `${checked}; acts at ${DRIFT_PTS}.`);
 
   const ints = toCappedWeights(current, 100);
   const from: Holding[] = held.map((h, i) => ({ ...h, weight: ints[i] }));
@@ -152,18 +162,22 @@ export function runAgent(input: AgentInput): AgentResult {
     neverBuy: a.neverBuy,
     pauseOnDropPct: a.pauseOnDropPct,
   });
-  if (decision.action === 'blocked') return done(`blocked: ${decision.violations.map((v) => v.code).join(',')}`);
+  if (decision.action === 'blocked') {
+    const code = decision.violations[0]?.code;
+    const why = code === 'rebalance_cooldown' ? 'last change was under a day ago' : code === 'weekly_rebalance_limit' ? 'already made the most changes for this week' : code === 'never_buy' ? 'it would buy something on your never-buy list' : 'a safety rule said no';
+    return done(`blocked: ${decision.violations.map((v) => v.code).join(',')}`, `${checked}. Holding off: ${why}.`);
+  }
 
   const why = explainMove(from, to, name);
   const proposalId = `${input.takeId}-p${st.seq + 1}`;
   if (decision.action === 'execute') {
     events.push({ id: id(), takeId: input.takeId, at: iso, type: 'rebalance.executed', proposalId, from, to, slippageBps: 0, why });
     rebase(st, input.prices, held, valueUsd, iso);
-    return done('rebalanced');
+    return done('rebalanced', `${checked}. Moved it back to your weights.`);
   }
   st.pending = { id: proposalId, at: iso, from, to, movePct: decision.movePct, why };
   events.push({ id: id(), takeId: input.takeId, at: iso, type: 'rebalance.approval_requested', proposalId, movePct: round2(decision.movePct), reasons: decision.violations.map((v) => v.code), why, from, to });
-  return done('asked');
+  return done('asked', `${checked}. Asked you before moving ${Math.round(decision.movePct)}%.`);
 }
 
 function rebase(st: AgentState, prices: Record<string, number>, held: Holding[], valueUsd: number, iso: string) {

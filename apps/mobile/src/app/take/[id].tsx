@@ -298,27 +298,13 @@ export default function TakeDetail() {
 
         {!desktop && askSection}
 
-        {mine && live && (
-          <Pressable
-            onPress={() => router.navigate('/activity')}
-            style={({ pressed }) => [s.autopilot, pressed && { opacity: 0.7 }]}
-            accessibilityRole="button"
-            accessibilityLabel={take.autopilot.enabled ? `The agent is on. ${guardrailSummary(take.autopilot)}` : 'The agent is off'}
-          >
-            <Icon name="bolt" size={18} color={take.autopilot.enabled ? colors.accent : colors.faint} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={type.h3}>The agent is {take.autopilot.enabled ? 'on' : 'off'}</Text>
-              {take.autopilot.enabled && <Text style={type.small}>{guardrailSummary(take.autopilot)}</Text>}
-            </View>
-            <Icon name="chevron-right" size={18} color={colors.faint} />
-          </Pressable>
-        )}
     </>
   );
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen footer={footer} wide={desktop}>
+      {/* Desktop: the actions sit at the top of the right column instead of floating over the page. */}
+      <Screen footer={desktop ? undefined : footer} wide={desktop}>
         <TopBar
           right={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -347,6 +333,7 @@ export default function TakeDetail() {
             main={content}
             rail={
               <>
+                {footer}
                 {holdsSection}
                 {askSection}
               </>

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { NOTIFY_EVENTS, assetById, describeEvent, type TakeEvent } from '@called-it/shared';
-import { isSignedInSync, loadAgentEvents } from './sync';
+import { isSignedInSync, loadAgentEvents, loadAgentStatus, type AgentStatus } from './sync';
 
 /**
  * The agent's events for the signed-in user, shared by Activity, the tab bar and the
@@ -14,6 +14,8 @@ interface AlertState {
   events: TakeEvent[];
   pending: ReadonlySet<string>;
   seenAt: string | null;
+  /** The agent's last/next check and log per call. */
+  status: Record<string, AgentStatus>;
 }
 
 const SEEN_KEY = 'foresia.alertsSeenAt';
@@ -36,7 +38,7 @@ const storage = {
   },
 };
 
-let state: AlertState = { real: false, events: [], pending: new Set(), seenAt: storage.get(SEEN_KEY) };
+let state: AlertState = { real: false, events: [], pending: new Set(), seenAt: storage.get(SEEN_KEY), status: {} };
 let loadedOnce = false;
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -48,10 +50,10 @@ const emit = (next: Partial<AlertState>) => {
 
 export async function refreshAlerts(): Promise<void> {
   if (!isSignedInSync()) {
-    if (state.real) emit({ real: false, events: [], pending: new Set() });
+    if (state.real) emit({ real: false, events: [], pending: new Set(), status: {} });
     return;
   }
-  const r = await loadAgentEvents();
+  const [r, st] = await Promise.all([loadAgentEvents(), loadAgentStatus()]);
   if (!r) return;
   // Notify only for events that arrived while the app was open, not the backlog.
   if (loadedOnce) {
@@ -59,7 +61,7 @@ export async function refreshAlerts(): Promise<void> {
     for (const e of r.events) if (!known.has(e.id) && NOTIFY_EVENTS.has(e.type)) showNotification(e);
   }
   loadedOnce = true;
-  emit({ real: true, events: r.events, pending: new Set(r.pending) });
+  emit({ real: true, events: r.events, pending: new Set(r.pending), status: st ? Object.fromEntries(st.map((x) => [x.takeId, x])) : state.status });
 }
 
 export function markAlertsSeen() {

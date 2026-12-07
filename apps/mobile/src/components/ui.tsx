@@ -63,9 +63,12 @@ export function Screen({ children, footer, scroll = true, padTop = true, tabBar 
       {/* Desktop: a floating glass panel as wide as the content column, not a full-width slab. */}
       {footer && desktop && (
         <View pointerEvents="box-none" onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', paddingHorizontal: space.xl, paddingBottom: space.lg }}>
-          <View style={[glassStyle('bar', solid), { width: '100%', maxWidth: (wide ? WIDE_MAX : CONTENT_MAX) - space.xl * 2, borderRadius: 24, overflow: 'hidden', padding: space.md, gap: space.sm }]}>
-            {!solid && <Sheen />}
-            {footer}
+          {/* A compact bar, not a full-width slab: centered under the column, or over the right rail on wide pages. */}
+          <View pointerEvents="box-none" style={{ width: '100%', maxWidth: (wide ? WIDE_MAX : CONTENT_MAX) - space.xl * 2, alignItems: wide ? 'flex-end' : 'center' }}>
+            <View style={[glassStyle('bar', solid), { width: '100%', maxWidth: 420, borderRadius: 24, overflow: 'hidden', padding: space.sm, gap: space.sm }]}>
+              {!solid && <Sheen />}
+              {footer}
+            </View>
           </View>
         </View>
       )}
