@@ -2,7 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { Avatar, Screen, TextTabs, TopBar } from '@/components/ui';
-import { MarketCard, ResolvedList, SectionHead } from '@/components/Markets';
+import { SectionHead, ago } from '@/components/Markets';
+import { CallMarketCard } from '@/components/ExploreMarket';
+import { SettledList } from '@/components/ExploreFeed';
+import { takeTitle } from '@/lib/themes';
 import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
 import { makerEarnings, makerRecord } from '@/lib/rewards';
@@ -20,6 +23,10 @@ export default function Maker() {
   const name = r.name;
   const total = r.called + r.missed;
   const backers = live.reduce((s, t) => s + t.copies, 0);
+  const notes = live
+    .flatMap((t) => (t.updates ?? []).map((u) => ({ ...u, take: t })))
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 5);
 
   const open = (t: Take) => router.push(`/take/${t.id}`);
   const copy = useBelieve();
@@ -34,7 +41,7 @@ export default function Maker() {
       <TopBar />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-        <Avatar name={handle} size={52} />
+        <Avatar name={handle} size={64} />
         <View style={{ flex: 1 }}>
           <Text style={type.h2}>{name}</Text>
           <Text style={type.small}>@{handle} · {(r.followers + (follow ? 1 : 0)).toLocaleString()} followers</Text>
@@ -45,9 +52,9 @@ export default function Maker() {
       </View>
 
       <View style={s.stats}>
-        <Stat value={total ? `${Math.round((r.called / total) * 100)}%` : '—'} label={total ? `called ${r.called} of ${total}` : 'no calls settled'} />
-        <Stat value={usd(makerEarnings(handle, live), { cents: false })} label="earned from backers" />
-        <Stat value={backers.toLocaleString()} label="backing now" />
+        <Stat value={total ? `${Math.round((r.called / total) * 100)}%` : '—'} label="hit rate" />
+        <Stat value={usd(makerEarnings(handle, live), { cents: false })} label="earned" />
+        <Stat value={backers.toLocaleString()} label="backing" />
       </View>
 
       {/* The record itself, one mark per settled call, so "9 of 13" can be seen, not just read. */}
@@ -75,19 +82,33 @@ export default function Maker() {
         ) : null}
       </View>
 
-      {live.length > 0 && (
+      {notes.length > 0 && (
         <View style={{ gap: space.sm }}>
-          <SectionHead title="Live calls" />
-          <View style={s.flat}>
-            {live.map((t, i) => <MarketCard key={t.id} first={i === 0} take={t} onOpen={() => open(t)} onBelieve={() => copy(t)} onDoubt={() => doubt(t)} />)}
+          <SectionHead title="Updates" />
+          <View>
+            {notes.map((n, i) => (
+              <Pressable key={n.take.id + n.at} onPress={() => open(n.take)} accessibilityRole="button" accessibilityLabel={`Update on ${takeTitle(n.take)}: ${n.text}`} style={({ pressed }) => [s.note, i > 0 && s.noteLine, pressed && { opacity: 0.6 }]}>
+                <Text style={s.noteHead}>{takeTitle(n.take)} · {ago(n.at)}</Text>
+                <Text style={s.noteText}>{n.text}</Text>
+              </Pressable>
+            ))}
           </View>
+        </View>
+      )}
+
+      {live.length > 0 && (
+        <View style={{ gap: space.md }}>
+          <SectionHead title="Live calls" />
+          {live.map((t) => (
+            <CallMarketCard key={t.id} take={t} onOpen={() => open(t)} onBelieve={() => copy(t)} onDoubt={() => doubt(t)} onShare={() => router.push(`/take/share?id=${t.id}`)} />
+          ))}
         </View>
       )}
 
       {settled.length > 0 && (
         <View style={{ gap: space.sm }}>
           <SectionHead title="Settled" />
-          <ResolvedList takes={settled} onOpen={open} />
+          <SettledList takes={settled} onOpen={open} />
         </View>
       )}
     </Screen>
@@ -112,6 +133,10 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 const s = StyleSheet.create({
+  note: { gap: 3, paddingVertical: 12, borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: space.md },
+  noteLine: { marginTop: 2 },
+  noteHead: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.accent },
+  noteText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
   follow: { height: 34, paddingHorizontal: 16, borderRadius: 17, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   following: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
   followText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
