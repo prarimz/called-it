@@ -1,10 +1,10 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { registerAssets, type AutopilotSettings, type Horizon, type Risk, type Take, type TakePortfolio } from '@called-it/shared';
 import { DEFAULT_AUTOPILOT, TRENDING, RESOLVED, walk } from '@/lib/mockData';
 import { mockGenerate } from '@/lib/mockAi';
 import { createTake } from '@/lib/api';
 import { countCopy, removeTake, saveTake } from '@/lib/sync';
-import { fetchPrices, pickPrices, valueOnPrices } from '@/lib/prices';
+import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib/prices';
 import { resolveDate } from '@/lib/format';
 
 export type SignInMethod = 'apple' | 'google' | 'email';
@@ -85,13 +85,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [cash, setCash] = useState(0);
   const [takes, setTakes] = useState<Take[]>([]);
+  // Latest takes for callbacks that shouldn't re-create on every change.
+  const takesRef = useRef(takes);
+  takesRef.current = takes;
   const [trending, setTrending] = useState<Take[]>(TRENDING);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [notice, setNotice] = useState<string | null>(null);
   const [remote, setRemote] = useState<Record<string, Take>>({});
   const [quickCopyUsd, setQuickCopyUsd] = useState(0);
-  const cacheTake = useCallback((t: Take) => setRemote((r) => ({ ...r, [t.id]: t })), []);
+  const cacheTake = useCallback((t: Take) => {
+    registerAssets(t.portfolio.assets);
+    setRemote((r) => ({ ...r, [t.id]: t }));
+  }, []);
   const loadTakes = useCallback((ts: Take[]) => {
+    for (const t of ts) registerAssets(t.portfolio.assets);
     setTakes((mine) => {
       // Keep anything made locally that the server doesn't have yet.
       const ids = new Set(ts.map((t) => t.id));
@@ -149,8 +156,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Record real prices at the moment a take is made (best effort), then save it.
-  const stampEntry = useCallback(async (id: string) => {
-    const prices = await fetchPrices();
+  const stampEntry = useCallback(async (id: string, holdingIds: string[] = []) => {
+    const prices = await fetchPrices(holdingIds.filter((h) => h.startsWith('jp-')));
     if (!prices) return;
     setTakes((ts) => ts.map((t) => {
       if (t.id !== id || t.entry) return t;
@@ -162,7 +169,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshValues = useCallback(async () => {
-    const prices = await fetchPrices();
+    const prices = await fetchPrices(heldPredictionIds(takesRef.current));
     if (!prices) return;
     setTakes((ts) => ts.map((t) => {
       const next = valueOnPrices(t, prices);
@@ -196,7 +203,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
     setTakes((ts) => [take, ...ts]);
     setCash((c) => c - draft.amount);
-    void stampEntry(take.id);
+    void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId));
     // Signed in: save it to your account so it survives reloads and share links work.
     void saveTake(take);
     if (draft.copiedFrom) {
@@ -235,7 +242,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
     setTakes((ts) => [take, ...ts]);
     setCash((c) => c - amount);
-    void stampEntry(take.id);
+    void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId));
     setTrending((ts) => ts.map((t) => (t.id === src.id ? { ...t, copies: t.copies + 1 } : t)));
     void saveTake(take);
     void countCopy(src.id);

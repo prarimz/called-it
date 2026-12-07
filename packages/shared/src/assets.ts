@@ -60,8 +60,8 @@ const SOURCES: Record<string, AssetSource> = {
   aapl: { pythId: '49f6b65cb1de6b10eaf75e7c03ca029c306d0357e91b5311b175084a5ad55688', mint: 'XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp', decimals: 8 },
   ccj: { pythId: '8c92b96bf7ec66766d7400f91eee36370df38ec751ec48933396760f8c73cc78' },
   vst: { pythId: '665d46c8142ca4486ebcdcfc0bbb913dee5255e0be63b6f971933620a7f69045' },
-  lly: { pythId: '70dcf5fd56553d0023693e4b590336a8c9bcfd0d98dd9f093b1f697820d98325' },
-  nvo: { pythId: '8dde322496e031d942b9eee8ca769d618cd2e69b18196644369379f5a1e7c23d' },
+  lly: { pythId: '70dcf5fd56553d0023693e4b590336a8c9bcfd0d98dd9f093b1f697820d98325', mint: 'Xsnuv4omNoHozR6EEW5mXkw8Nrny5rB3jVfLqi6gKMH', decimals: 8 },
+  nvo: { pythId: '8dde322496e031d942b9eee8ca769d618cd2e69b18196644369379f5a1e7c23d', mint: 'XsfAzPzYrYjd4Dpa9BU3cusBsvWfVB9gBcyGC87S57n', decimals: 8 },
   spy: { pythId: '19e09bb805456ada3979a7d1cbb4b6d63babc3a0f8e8a9509f68afa5c4c11cd5', mint: 'XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W', decimals: 8 },
   coin: { pythId: 'fee33f2a978bf32dd6b662b65ba8083c6773b494f8401194ec1870c640860245', mint: 'Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu', decimals: 8 },
   btc: { pythId: 'e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43', mint: 'cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij', decimals: 8 },
@@ -98,6 +98,9 @@ export function registerAssets(list: Asset[] | undefined): void {
 }
 
 export const assetById = (id: string): Asset | undefined => ASSETS.find((a) => a.id === id) ?? registry.get(id);
+
+/** Prediction markets learned at runtime (so their live odds can be fetched). */
+export const registeredPredictionIds = (): string[] => [...registry.values()].filter((a) => a.class === 'Prediction').map((a) => a.id);
 
 /** The search_assets tool backs onto this. */
 export function searchAssets(query: string, limit = 8, pool: Asset[] = ASSETS): Asset[] {

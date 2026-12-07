@@ -3,6 +3,9 @@ export const colors = {
   ink: '#0E0E10',
   accent: '#2D4BE0',
   accentSoft: '#E4E8FB',
+  /** Foresia teal, for the logo. Deep shade on light backgrounds (4.9:1 on bg); bright on dark. */
+  brand: '#0C7A6C',
+  brandBright: '#1AAA96',
   gain: '#0F7B3F',
   gainSoft: '#E4F2E9',
   loss: '#B3261E',

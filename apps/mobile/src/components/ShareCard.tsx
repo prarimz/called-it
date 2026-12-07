@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { LineChart } from './LineChart';
 import { LogoStack } from './AssetLogo';
+import { Wordmark } from './Brand';
 import { gainPct } from '@/lib/format';
 import { fonts } from '@/lib/theme';
 
@@ -17,14 +18,16 @@ export interface SlipLook {
   loss: string;
   accent: string;
   avatar: string;
+  /** Foresia mark colour on this background. */
+  mark: string;
   border?: string;
 }
 
 /** Shared with the canvas renderer (lib/cardImage.web.ts) so both match. */
 export const SLIP_LOOK: Record<CardStyle, SlipLook> = {
-  paper: { bg: '#FFFFFF', ink: '#0E0E10', sub: '#6B6B70', rule: '#D9D7CE', gain: '#0F7B3F', loss: '#B3261E', accent: '#2D4BE0', avatar: '#2D4BE0', border: '#E6E4DC' },
-  navy: { bg: '#0F1E4D', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.66)', rule: 'rgba(255,255,255,0.22)', gain: '#7DE0A6', loss: '#FF8A7A', accent: '#A9BBFF', avatar: '#2D4BE0' },
-  ink: { bg: '#0E0E10', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.62)', rule: 'rgba(255,255,255,0.2)', gain: '#5CD08B', loss: '#FF8A7A', accent: '#8EA3F6', avatar: '#2D4BE0' },
+  paper: { bg: '#FFFFFF', ink: '#0E0E10', sub: '#6B6B70', rule: '#D9D7CE', gain: '#0F7B3F', loss: '#B3261E', accent: '#2D4BE0', avatar: '#2D4BE0', mark: '#0C7A6C', border: '#E6E4DC' },
+  navy: { bg: '#0F1E4D', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.66)', rule: 'rgba(255,255,255,0.22)', gain: '#7DE0A6', loss: '#FF8A7A', accent: '#A9BBFF', avatar: '#2D4BE0', mark: '#1AAA96' },
+  ink: { bg: '#0E0E10', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.62)', rule: 'rgba(255,255,255,0.2)', gain: '#5CD08B', loss: '#FF8A7A', accent: '#8EA3F6', avatar: '#2D4BE0', mark: '#1AAA96' },
 };
 
 /** What the slip says, worked out once for the card and the image. */
@@ -95,7 +98,7 @@ export function ShareCard({ take, style = 'paper' }: { take: Take; style?: CardS
 
       <View style={s.stub}>
         <Text style={[s.slip, { color: l.sub }]}>SLIP No. {f.slipNo}</Text>
-        <Text style={[s.brand, { color: l.ink }]}>called it<Text style={{ color: l.accent }}>.</Text></Text>
+        <Wordmark size={15} color={l.ink} markColor={l.mark} />
       </View>
     </View>
   );
@@ -115,5 +118,4 @@ const s = StyleSheet.create({
   result: { fontFamily: fonts.bodyBold, fontSize: 30, lineHeight: 34, letterSpacing: -1, fontVariant: ['tabular-nums'] },
   stub: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 2 },
   slip: { fontFamily: fonts.bodySemi, fontSize: 11, letterSpacing: 1.2 },
-  brand: { fontFamily: fonts.heading, fontSize: 15, letterSpacing: -0.4 },
 });

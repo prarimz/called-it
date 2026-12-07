@@ -263,7 +263,7 @@ export default function TakeDetail() {
                   <View style={{ flex: 1, gap: 6 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                       <Text style={[type.h3, { flexShrink: 1 }]} numberOfLines={1}>{name}</Text>
-                      {a && <Text style={[type.small, { fontSize: 12 }]}>{a.class}</Text>}
+                      {a && <Text style={[type.small, { fontSize: 12 }]}>{a.class === 'Prediction' ? `${Math.round(a.price * 100)}% chance` : a.class}</Text>}
                     </View>
                     <View style={s.track}>
                       <View style={[s.fill, { width: `${(h.weight / RULES.maxHoldingWeight) * 100}%` }]} />

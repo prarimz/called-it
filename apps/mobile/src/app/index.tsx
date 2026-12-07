@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar, Button, Screen } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { LogoStack } from '@/components/AssetLogo';
+import { Wordmark } from '@/components/Brand';
 import { LineChart } from '@/components/LineChart';
 import { useStore, type SignInMethod } from '@/state/store';
 import { useAuth } from '@/lib/auth';
@@ -51,9 +52,7 @@ export default function Welcome() {
         </>
       }
     >
-      <Text style={s.wordmark}>
-        called it<Text style={{ color: colors.accent }}>.</Text>
-      </Text>
+      <Wordmark size={21} />
 
       <View style={s.receipt}>
         <View style={s.stamp} accessibilityLabel="Called it">
@@ -94,7 +93,6 @@ export default function Welcome() {
 }
 
 const s = StyleSheet.create({
-  wordmark: { fontFamily: fonts.heading, fontSize: 21, letterSpacing: -0.8, color: colors.ink },
   receipt: {
     backgroundColor: colors.card,
     borderRadius: radius.md,

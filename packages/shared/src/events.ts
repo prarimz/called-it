@@ -55,6 +55,7 @@ export const REASON_TEXT: Record<RuleCode, string> = {
   duplicate_holding: 'it listed the same thing twice',
   bad_weight: 'the amounts didn’t add up',
   over_holding_cap: 'one holding would be over 35%',
+  over_prediction_cap: 'prediction markets would be over 25% of it',
   weights_not_100: 'the amounts didn’t add up',
   slippage_too_high: 'prices were moving too fast to trade well',
   move_too_small: 'the change was too small to be worth it',
