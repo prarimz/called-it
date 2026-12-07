@@ -38,9 +38,15 @@ export interface Draft {
 
 const EMPTY_DRAFT: Draft = { text: '', horizon: '1yr', risk: 'Balanced', amount: 100, autopilot: DEFAULT_AUTOPILOT };
 
+/** Every account starts with this much practice money, granted at sign-in. */
+export const PRACTICE_GRANT_USD = 1000;
+
 interface Store {
   user: User | null;
+  /** Practice cash: the grant, less what's in your calls, plus this session's top-ups and sell gains. */
   cash: number;
+  /** False until a real account's saved calls have loaded; true right away for mock sign-in. */
+  takesLoaded: boolean;
   takes: Take[];
   trending: Take[];
   resolved: Take[];
@@ -72,8 +78,8 @@ interface Store {
   /** Takes fetched from the server (other people's share links). */
   remote: Record<string, Take>;
   cacheTake: (t: Take) => void;
-  /** Replace your takes with the ones saved on your account (after sign-in). */
-  loadTakes: (ts: Take[]) => void;
+  /** Merge in the takes saved on your account (after sign-in); null if loading failed. */
+  loadTakes: (ts: Take[] | null) => void;
   /** Re-price takes made with real entry prices, and how the market did since. */
   refreshValues: () => Promise<void>;
   /** Store a take's latest check (and save it). */
@@ -112,11 +118,16 @@ function saveWatching(w: Record<string, true>) {
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [cash, setCash] = useState(0);
+  // The server keeps no practice balance yet, so cash is derived from your calls. This holds
+  // what that can't see (top-ups, invite bonuses, sell gains); it's lost on reload until a ledger exists.
+  const [sessionDelta, setSessionDelta] = useState(0);
+  const [takesLoaded, setTakesLoaded] = useState(false);
   const [takes, setTakes] = useState<Take[]>([]);
   // Latest takes for callbacks that shouldn't re-create on every change.
   const takesRef = useRef(takes);
   takesRef.current = takes;
+  // Every call is practice today, so all of them come out of the grant.
+  const cash = PRACTICE_GRANT_USD - takes.reduce((s, t) => s + t.investedUsd, 0) + sessionDelta;
   // Sample calls only in demo builds; the real app shows only calls that exist.
   const [trending, setTrending] = useState<Take[]>(DEMO_CONTENT ? TRENDING : []);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
@@ -127,7 +138,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     registerAssets(t.portfolio.assets);
     setRemote((r) => ({ ...r, [t.id]: t }));
   }, []);
-  const loadTakes = useCallback((ts: Take[]) => {
+  const loadTakes = useCallback((ts: Take[] | null) => {
+    // Failed loads still count as loaded, so sign-in never waits forever.
+    setTakesLoaded(true);
+    if (!ts) return;
     for (const t of ts) registerAssets(t.portfolio.assets);
     setTakes((mine) => {
       // Keep anything made locally that the server doesn't have yet.
@@ -162,23 +176,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback((method: SignInMethod, profile?: Profile) => {
     setUser((u) => ({ name: 'Alex', handle: 'alex', ...u, method, ...profile }));
+    // No server account (mock sign-in): there's nothing to load.
+    if (!profile?.privyId) setTakesLoaded(true);
   }, []);
 
   const signOut = useCallback(() => {
     setUser(null);
-    setCash(0);
+    setSessionDelta(0);
+    setTakesLoaded(false);
     setTakes([]);
     setDraft(EMPTY_DRAFT);
   }, []);
 
   const addMoney = useCallback((amount: number, _method: PayMethod) => {
     // Stub: on-ramp (Apple Pay / card / bank) or deposit lands instantly.
-    setCash((c) => c + amount);
+    setSessionDelta((c) => c + amount);
   }, []);
 
   const creditPractice = useCallback((amount: number, note: string) => {
     if (!(amount > 0)) return;
-    setCash((c) => c + amount);
+    setSessionDelta((c) => c + amount);
     setNotice(note);
   }, []);
 
@@ -247,7 +264,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       history,
     };
     setTakes((ts) => [take, ...ts]);
-    setCash((c) => c - draft.amount);
     void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId));
     // Signed in: save it to your account so it survives reloads and share links work.
     void saveTake(take);
@@ -286,7 +302,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       history,
     };
     setTakes((ts) => [take, ...ts]);
-    setCash((c) => c - amount);
     void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId));
     setTrending((ts) => ts.map((t) => (t.id === src.id ? { ...t, copies: t.copies + 1 } : t)));
     void saveTake(take);
@@ -324,7 +339,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const t = takes.find((x) => x.id === id);
     if (!t) return;
     setTakes((ts) => ts.filter((x) => x.id !== id));
-    setCash((c) => c + t.valueUsd);
+    // Dropping the call from the sum already returns its stake; only the gain or loss is new.
+    setSessionDelta((c) => c + t.valueUsd - t.investedUsd);
     void removeTake(id);
     setNotice(`Sold. $${t.valueUsd.toFixed(2)} is back in your balance.`);
   }, [takes]);
@@ -332,8 +348,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const totalValue = cash + takes.reduce((s, t) => s + t.valueUsd, 0);
 
   const value = useMemo<Store>(
-    () => ({ user, cash, takes, trending, resolved: SETTLED, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings }),
-    [user, cash, takes, trending, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings],
+    () => ({ user, cash, takesLoaded, takes, trending, resolved: SETTLED, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings }),
+    [user, cash, takesLoaded, takes, trending, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

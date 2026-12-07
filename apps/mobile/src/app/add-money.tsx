@@ -21,7 +21,7 @@ const MODES: { key: Mode; label: string }[] = [
 ];
 
 function AddMoney() {
-  const { next, method: wanted } = useLocalSearchParams<{ next?: 'take' | 'portfolio'; method?: PayMethod }>();
+  const { method: wanted } = useLocalSearchParams<{ method?: PayMethod }>();
   const { cash, addMoney, user } = useStore();
   const [amount, setAmount] = useState(100);
   const [mode, setMode] = useState<Mode>(wanted === 'usdc' ? 'usdc' : 'practice');
@@ -46,8 +46,7 @@ function AddMoney() {
 
   const done = () => {
     addMoney(amount, method);
-    if (next === 'take') router.replace('/take/new');
-    else router.back();
+    router.back();
   };
 
   // Practice money is free; the button says so rather than looking like a charge.

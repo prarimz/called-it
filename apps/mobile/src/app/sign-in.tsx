@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { Image, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { useStore } from '@/state/store';
 import { colors, fonts, radius, space } from '@/lib/theme';
 import { useDesktop } from '@/lib/layout';
+import { goToLanding, landingPath } from '@/lib/landing';
 import { Wordmark } from '@/components/Brand';
 
 // Same dark look as the welcome screen, so signing up is one continuous flow.
@@ -20,7 +21,7 @@ const D = { ink: '#FFFFFF', sub: 'rgba(255,255,255,0.72)', faint: 'rgba(255,255,
 /** Email sign-in: send a 6-digit code, then enter it. Real accounts via Privy on web. */
 export default function SignIn() {
   const auth = useAuth();
-  const { user } = useStore();
+  const { user, takes, takesLoaded } = useStore();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'email' | 'code'>('email');
@@ -29,10 +30,13 @@ export default function SignIn() {
   const desktop = useDesktop();
   const [focused, setFocused] = useState(false);
 
-  // Once Privy signs them in and the store has the user, carry on to funding.
+  // Once Privy signs them in and their calls have loaded: New call if they have none, else Home.
+  const landed = useRef(false);
   useEffect(() => {
-    if (user) router.replace('/add-money?next=take');
-  }, [user]);
+    if (!user || !takesLoaded || landed.current) return;
+    landed.current = true;
+    goToLanding(landingPath(takes.length > 0));
+  }, [user, takesLoaded, takes.length]);
 
   const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());
 

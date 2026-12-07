@@ -48,7 +48,8 @@ function AuthSync() {
     setTokenGetter(() => getAccessToken());
     if (loadedFor.current === user.id) return;
     loadedFor.current = user.id;
-    loadMyTakes().then((ts) => ts && loadTakes(ts));
+    // Null on failure still marks them loaded, so sign-in doesn't wait forever.
+    loadMyTakes().then(loadTakes, () => loadTakes(null));
   }, [ready, authenticated, user, getAccessToken, loadTakes]);
 
   useEffect(() => {

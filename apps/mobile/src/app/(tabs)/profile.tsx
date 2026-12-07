@@ -93,15 +93,15 @@ function Profile() {
       </View>
 
       <View style={s.flat}>
-        {/* The breakdown only once there's something to break down; before that it was four $0.00s. */}
+        {/* Cash always (everyone starts with the practice grant); the rest once there's something in it. */}
+        <Row label="Cash to invest" value={usd(cash, { cents: true })} />
         {invested > 0 || earned > 0 ? (
           <>
-            <Row label="Cash to invest" value={usd(cash, { cents: true })} />
             <Row label="In calls" value={usd(worth, { cents: true })} divider />
             <Row label="Estimated earned from backers" value={usd(earned, { cents: true })} divider />
           </>
         ) : null}
-        <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.row, (invested > 0 || earned > 0) && s.divider, pressed && s.pressed]}>
+        <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.row, s.divider, pressed && s.pressed]}>
           <Text style={[s.link, { fontSize: 15 }]}>Add money</Text>
           <Icon name="chevron-right" size={16} color={colors.accent} />
         </Pressable>
