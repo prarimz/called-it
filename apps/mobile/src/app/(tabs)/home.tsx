@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AgentStrip } from '@/components/AgentStrip';
 import { useDesktop } from '@/lib/layout';
 import { glassStyle } from '@/components/Glass';
 import { router } from 'expo-router';
@@ -165,8 +164,6 @@ export default function Home() {
               ))}
             </View>
           ) : (
-            <View style={{ gap: space.md }}>
-            <AgentStrip takes={takes} />
             <View style={s.flat}>
               {takes.map((t, i) => {
                 const tg = gainPct(t.investedUsd, t.valueUsd);
@@ -188,7 +185,6 @@ export default function Home() {
                   </Pressable>
                 );
               })}
-            </View>
             </View>
           )}
         </View>

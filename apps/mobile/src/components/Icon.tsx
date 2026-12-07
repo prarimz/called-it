@@ -25,7 +25,7 @@ import { CurrencyEur } from 'phosphor-react-native/src/icons/CurrencyEur';
 import { CurrencyJpy } from 'phosphor-react-native/src/icons/CurrencyJpy';
 import { Drop } from 'phosphor-react-native/src/icons/Drop';
 import { Envelope } from 'phosphor-react-native/src/icons/Envelope';
-import { Export } from 'phosphor-react-native/src/icons/Export';
+import { PaperPlaneTilt } from 'phosphor-react-native/src/icons/PaperPlaneTilt';
 import { Flag } from 'phosphor-react-native/src/icons/Flag';
 import { Flame } from 'phosphor-react-native/src/icons/Flame';
 import { Globe } from 'phosphor-react-native/src/icons/Globe';
@@ -61,7 +61,7 @@ const MAP: Record<Exclude<IconName, 'apple' | 'google'>, React.FC<IconProps>> = 
   'dollar': CurrencyCircleDollar,
   'arrow-left': ArrowLeft,
   'arrow-right': ArrowRight,
-  'share': Export,
+  'share': PaperPlaneTilt,
   'copy': Copy,
   'bolt': Lightning,
   'check': Check,

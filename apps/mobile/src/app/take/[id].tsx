@@ -117,7 +117,7 @@ export default function TakeDetail() {
         accessibilityLabel={confirmSell ? `Confirm: sell for ${usd(take.valueUsd)}` : 'Sell'}
         accessibilityHint={confirmSell ? undefined : 'Asks you to confirm'}
       >
-        <Text style={[type.h3, oneLine, tabular, { color: confirmSell ? colors.white : colors.ink }]} numberOfLines={1}>{confirmSell ? `Sell for ${usd(take.valueUsd)}` : 'Sell'}</Text>
+        <Text style={[type.h3, oneLine, tabular, { color: confirmSell ? colors.white : colors.loss }]} numberOfLines={1}>{confirmSell ? `Sell for ${usd(take.valueUsd)}` : 'Sell'}</Text>
       </Pressable>
     </View>
   ) : (
@@ -364,7 +364,8 @@ const s = StyleSheet.create({
   exit: { gap: space.xs, borderRadius: radius.lg, padding: space.lg },
   falsifier: { gap: 4, borderLeftWidth: 2, borderLeftColor: colors.loss, paddingLeft: space.md },
   autopilot: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
-  sell: { flex: 1, height: 50, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.card },
+  // Selling is the one destructive action here: red, soft until you tap, solid when it asks you to confirm.
+  sell: { flex: 1, height: 50, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lossSoft },
   sellConfirm: { backgroundColor: colors.loss, borderColor: colors.loss },
   pressed: { transform: [{ scale: 0.96 }] },
   watch: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 18, ...glassStyle('thin') },

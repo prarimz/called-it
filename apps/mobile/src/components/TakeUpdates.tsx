@@ -14,6 +14,8 @@ const SLOP = { top: 12, bottom: 12, left: 6, right: 6 };
  */
 export function TakeUpdates({ take, canPost, onPost }: { take: Take; canPost: boolean; onPost: (text: string) => void }) {
   const [draft, setDraft] = useState('');
+  // One line to start; grows with the text (web textareas otherwise open two rows tall).
+  const [inputH, setInputH] = useState(20);
   const updates = [...(take.updates ?? [])].reverse();
   const openMaker = () => router.push(`/maker/${take.authorHandle}`);
   if (!canPost && updates.length === 0) return null;
@@ -23,6 +25,7 @@ export function TakeUpdates({ take, canPost, onPost }: { take: Take; canPost: bo
     if (!text) return;
     onPost(text);
     setDraft('');
+    setInputH(20);
   };
 
   return (
@@ -39,7 +42,9 @@ export function TakeUpdates({ take, canPost, onPost }: { take: Take; canPost: bo
             placeholder={updates.length ? 'Post an update for your backers' : 'How’s it going?'}
             placeholderTextColor={colors.muted}
             multiline
-            style={s.input}
+            numberOfLines={1}
+            onContentSizeChange={(e) => setInputH(Math.min(120, Math.max(20, Math.ceil(e.nativeEvent.contentSize.height))))}
+            style={[s.input, { height: inputH }]}
             accessibilityLabel="Update for your backers"
             maxLength={TAKE_UPDATE_MAX}
           />
@@ -86,8 +91,8 @@ export function TakeUpdates({ take, canPost, onPost }: { take: Take; canPost: bo
 }
 
 const s = StyleSheet.create({
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, minHeight: 48, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 24, paddingLeft: 10, paddingRight: 6, paddingVertical: 6 },
-  input: { flex: 1, alignSelf: 'center', fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.ink, maxHeight: 120, paddingVertical: 6, outlineStyle: 'none' } as object,
+  composer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 24, paddingLeft: 10, paddingRight: 6, paddingVertical: 6 },
+  input: { flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.ink, padding: 0, outlineStyle: 'none', resize: 'none' } as object,
   post: { height: 36, paddingHorizontal: 16, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
   postOff: { backgroundColor: 'transparent' },
   postText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.white },
