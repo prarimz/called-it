@@ -39,6 +39,9 @@ export function adjustBasket(
   opts: { neverBuy?: AssetClass[] } = {},
 ): Adjustment {
   const text = ` ${request.toLowerCase().replace(/[^a-z0-9%\s-]/g, ' ')} `;
+  // Whatever the call already holds is allowed to stay, even if it isn't in today's
+  // market list (live prediction markets come and go from it).
+  allowlist = [...allowlist, ...current.filter((h) => !allowlist.some((a) => a.id === h.assetId)).map((h) => heldAsset(h.assetId))];
   const byId = new Map(allowlist.map((a) => [a.id, a]));
   const cls = (id: string) => byId.get(id)?.class;
   const name = (id: string) => byId.get(id)?.name ?? id;
@@ -142,6 +145,12 @@ export function explainMove(from: Holding[], to: Holding[], name: (id: string) =
   if (!cut || !add) return 'Small tidy-up to keep the weights where you set them.';
   const before = from.find((f) => f.assetId === cut.id)?.weight ?? 0;
   return `${name(cut.id)} had grown to ${before}% of the call, so it’s taking some off and adding to ${name(add.id)}. Keeps one holding from carrying the whole call.`;
+}
+
+/** Stand-in for a held asset missing from the market list. Live prediction ids start with jp- or pm-. */
+function heldAsset(id: string): Asset {
+  const prediction = /^(jp|pm)-/.test(id);
+  return { id, symbol: id.toUpperCase(), name: id, class: prediction ? 'Prediction' : 'Stock', price: 0, change24h: 0, tags: [] };
 }
 
 function findAsset(text: string, allowlist: Asset[], current: Holding[]): Asset | undefined {
