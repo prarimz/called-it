@@ -64,6 +64,9 @@ export default function TakeDetail() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // "Why this?": which holding's reason is open.
+  const [openLeg, setOpenLeg] = useState<string | null>(null);
+
   if (!take && looking) {
     return (
       <Screen>
@@ -144,8 +147,18 @@ export default function TakeDetail() {
             {take.portfolio.holdings.map((h, i) => {
               const a = assetById(h.assetId);
               const name = a?.name ?? h.assetId;
+              const open = openLeg === h.assetId;
               return (
-                <View key={h.assetId} style={[s.leg, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
+                <Pressable
+                  key={h.assetId}
+                  onPress={() => setOpenLeg(open ? null : h.assetId)}
+                  disabled={!h.reason}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                  accessibilityLabel={`${name}, ${h.weight}%. ${open ? h.reason : 'Why this?'}`}
+                  style={({ pressed }) => [s.legWrap, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { opacity: 0.75 }]}
+                >
+                <View style={s.leg}>
                   <AssetLogo id={h.assetId} size={36} />
                   <View style={{ flex: 1, gap: 6 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -160,11 +173,15 @@ export default function TakeDetail() {
                     <Text style={[type.h3, tabular, { fontFamily: fonts.bodyBold }]}>{h.weight}%</Text>
                     {a && <Gain value={a.change24h} style={{ fontSize: 12 }} />}
                   </View>
+                  {h.reason ? <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}><Icon name="chevron-right" size={14} color={colors.faint} /></View> : null}
                 </View>
+                {/* "Why this?": the reason it's in the basket, written when the call was built. */}
+                {open && h.reason ? <Text style={s.why}>{h.reason}</Text> : null}
+                </Pressable>
               );
             })}
           </View>
-          <Text style={[type.small, { fontSize: 12, lineHeight: 16 }]}>Change is today’s · max {RULES.maxHoldingWeight}% each</Text>
+          <Text style={[type.small, { fontSize: 12, lineHeight: 16 }]}>Tap a holding to see why it’s in · change is today’s · max {RULES.maxHoldingWeight}% each</Text>
         </View>
   );
   const askSection = mine && live && <AskAgent take={take} onApply={(h) => setTakeHoldings(take.id, h)} />;
@@ -364,6 +381,8 @@ const s = StyleSheet.create({
   big: { fontFamily: fonts.bodyBold, fontSize: 24, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] },
   split: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', gap: 2 },
   legs: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
+  legWrap: { paddingVertical: 0 },
+  why: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted, paddingLeft: 36 + space.md, paddingBottom: space.md, marginTop: -4 },
   leg: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
   track: { height: 5, borderRadius: 3, backgroundColor: colors.accentSoft, overflow: 'hidden' },
   fill: { height: 5, borderRadius: 3, backgroundColor: colors.accent },

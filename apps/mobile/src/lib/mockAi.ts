@@ -44,7 +44,7 @@ const REASONS: Record<Asset['class'], (a: Asset) => string> = {
   Stock: (a) => `${a.name} is one of the most direct ways to own this idea.`,
   Crypto: (a) => `${a.name} moves fastest when this idea gains believers.`,
   Commodity: (a) => `${a.name} tends to rise when this plays out, and steadies the mix.`,
-  Currency: (a) => `${a.name} adds stability and gives Autopilot room to buy dips.`,
+  Currency: (a) => `${a.name} adds stability and gives the agent room to buy dips.`,
   Prediction: (a) => `Pays out if "${a.name}" happens. A direct bet on the call.`,
 };
 
