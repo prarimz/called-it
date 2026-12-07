@@ -34,7 +34,7 @@ export default function Maker() {
       <TopBar />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-        <Avatar name={name} size={52} />
+        <Avatar name={handle} size={52} />
         <View style={{ flex: 1 }}>
           <Text style={type.h2}>{name}</Text>
           <Text style={type.small}>@{handle} · {(r.followers + (follow ? 1 : 0)).toLocaleString()} followers</Text>

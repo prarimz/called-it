@@ -3,6 +3,7 @@ import type { Take } from '@called-it/shared';
 import { LineChart } from './LineChart';
 import { LogoStack } from './AssetLogo';
 import { Wordmark } from './Brand';
+import { Avatar } from './ui';
 import { gainPct } from '@/lib/format';
 import { fonts } from '@/lib/theme';
 
@@ -67,9 +68,7 @@ export function ShareCard({ take, style = 'paper' }: { take: Take; style?: CardS
   return (
     <View style={[s.card, { backgroundColor: l.bg, borderColor: l.border ?? l.bg }]}>
       <View style={s.head}>
-        <View style={[s.avatar, { backgroundColor: l.avatar }]}>
-          <Text style={s.avatarText}>{take.authorName.slice(0, 1).toUpperCase()}</Text>
-        </View>
+        <Avatar name={take.authorHandle} size={24} />
         <Text style={[s.meta, { color: l.sub, flex: 1 }]} numberOfLines={1}>
           <Text style={{ color: l.ink, fontFamily: fonts.bodySemi }}>@{take.authorHandle}</Text> · {f.called}
         </Text>

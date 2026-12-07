@@ -43,7 +43,7 @@ export default function Profile() {
       <TabHeader title="Profile" />
 
       <View style={s.who}>
-        <Avatar name={user.name} size={32} />
+        <Avatar name={user.handle} size={32} />
         <View style={{ flex: 1 }}>
           <Text style={s.name}>{user.name}</Text>
           <Text style={type.small}>@{user.handle}{user.email ? ` · ${user.email}` : ''}</Text>

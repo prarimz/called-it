@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { assetById } from '@called-it/shared';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { BRAND_PATHS, type BrandKey } from '@/lib/brandPaths';
 import { colors, fonts } from '@/lib/theme';
 import { Icon, type IconName } from './Icon';
@@ -12,13 +12,14 @@ import { Icon, type IconName } from './Icon';
  * for things with no logo (gold, currencies, prediction markets).
  */
 export type Look =
+  | { kind: 'mark'; mark: 'microsoft' | 'coinbase'; bg: string }
   | { kind: 'brand'; brand: BrandKey; bg: string; fg?: string }
   | { kind: 'letters'; text: string; bg: string }
   | { kind: 'icon'; icon: IconName; bg: string };
 
 export const LOOKS: Record<string, Look> = {
   nvda: { kind: 'brand', brand: 'nvidia', bg: '#76B900' },
-  msft: { kind: 'letters', text: 'M', bg: '#0078D4' },
+  msft: { kind: 'mark', mark: 'microsoft', bg: '#FFFFFF' },
   googl: { kind: 'brand', brand: 'google', bg: '#FFFFFF', fg: '#4285F4' },
   tsm: { kind: 'letters', text: 'T', bg: '#C4161C' },
   tsla: { kind: 'brand', brand: 'tesla', bg: '#E82127' },
@@ -28,7 +29,7 @@ export const LOOKS: Record<string, Look> = {
   lly: { kind: 'letters', text: 'L', bg: '#D52B1E' },
   nvo: { kind: 'letters', text: 'N', bg: '#001965' },
   spy: { kind: 'icon', icon: 'chart-up', bg: '#1F3A93' },
-  coin: { kind: 'letters', text: 'C', bg: '#0052FF' },
+  coin: { kind: 'mark', mark: 'coinbase', bg: '#0052FF' },
   btc: { kind: 'brand', brand: 'bitcoin', bg: '#FFFFFF', fg: '#F7931A' },
   eth: { kind: 'brand', brand: 'ethereum', bg: '#627EEA' },
   sol: { kind: 'brand', brand: 'solana', bg: '#111111' },
@@ -66,8 +67,8 @@ export function AssetLogo({ id, size = 32, ring }: { id: string; size?: number; 
   const logo = src && failed !== src ? src : undefined;
   if (logo) {
     return (
-      <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', borderWidth: ring ? 2 : 1, borderColor: ring ?? 'rgba(0,0,0,0.1)', backgroundColor: colors.card }}>
-        <Image source={{ uri: logo }} onError={() => setFailed(logo)} resizeMode="contain" style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
+      <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', borderWidth: ring ? 2 : 1, borderColor: ring ?? 'rgba(0,0,0,0.1)', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+        <Image source={{ uri: logo }} onError={() => setFailed(logo)} resizeMode="contain" style={{ width: '72%', height: '72%' }} accessibilityIgnoresInvertColors />
       </View>
     );
   }
@@ -84,6 +85,27 @@ export function AssetLogo({ id, size = 32, ring }: { id: string; size?: number; 
     borderColor: ring ?? 'rgba(0,0,0,0.1)',
     overflow: 'hidden' as const,
   };
+  if (look.kind === 'mark') {
+    const g = size * (look.mark === 'microsoft' ? 0.5 : 1);
+    return (
+      <View style={box}>
+        {look.mark === 'microsoft' ? (
+          <Svg width={g} height={g} viewBox="0 0 22 22">
+            <Rect x="0" y="0" width="10" height="10" fill="#F25022" />
+            <Rect x="12" y="0" width="10" height="10" fill="#7FBA00" />
+            <Rect x="0" y="12" width="10" height="10" fill="#00A4EF" />
+            <Rect x="12" y="12" width="10" height="10" fill="#FFB900" />
+          </Svg>
+        ) : (
+          <Svg width={g} height={g} viewBox="0 0 24 24">
+            <Circle cx="12" cy="12" r="12" fill="#0052FF" />
+            {/* White ring with a squared notch on the right: Coinbase's "C". */}
+            <Path fill="#FFFFFF" fillRule="evenodd" d="M12 4.6a7.4 7.4 0 1 0 7.3 8.6h-4.4a3.2 3.2 0 1 1 0-2.4h4.4A7.4 7.4 0 0 0 12 4.6z" />
+          </Svg>
+        )}
+      </View>
+    );
+  }
   if (look.kind === 'brand') {
     // A full-bleed mark (Bitcoin's coin) fills the circle; the rest sit inset.
     const full = look.brand === 'bitcoin';

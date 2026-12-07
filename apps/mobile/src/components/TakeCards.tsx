@@ -32,7 +32,7 @@ export function TrendingRow({ take, onCopy, onOpen }: { take: Take; onCopy: () =
   return (
     <Pressable onPress={onOpen} disabled={!onOpen} style={({ pressed }) => [s.row, pressed && { opacity: 0.9 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Avatar name={take.authorName} size={28} />
+        <Avatar name={take.authorHandle} size={28} />
         <Text style={[type.small, { color: colors.ink, fontWeight: '600' }]}>@{take.authorHandle}</Text>
         <Text style={[type.small, { flexShrink: 1 }]} numberOfLines={1}>· {horizonLabel(take.portfolio.horizon)} · {take.portfolio.risk}</Text>
         <View style={{ flex: 1 }} />

@@ -51,7 +51,7 @@ export function ResolvedStrip({ takes, onOpen }: { takes: Take[]; onOpen: (t: Ta
         return (
           <Pressable key={t.id} onPress={() => onOpen(t)} style={({ pressed }) => [s.resolved, { borderColor: called ? colors.gainSoft : colors.line }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <Avatar name={t.authorName} size={24} />
+              <Avatar name={t.authorHandle} size={24} />
               <Text style={[type.small, { color: colors.ink, fontWeight: '600', flex: 1 }]} numberOfLines={1}>@{t.authorHandle}</Text>
               <Badge label={called ? 'Called it ✓' : 'Missed ✗'} tone={called ? 'gain' : 'loss'} />
             </View>

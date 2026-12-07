@@ -93,7 +93,7 @@ export default function Portfolio() {
 
       {draft.copiedFrom && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Avatar name={draft.copiedFrom.authorName} size={20} />
+          <Avatar name={draft.copiedFrom.authorHandle} size={20} />
           <Text style={type.small}>
             From <Text style={{ fontFamily: fonts.bodySemi, color: colors.ink }}>@{draft.copiedFrom.authorHandle}</Text> · {draft.copiedFrom.copies.toLocaleString()} others in
           </Text>

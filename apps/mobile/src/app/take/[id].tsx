@@ -239,7 +239,7 @@ export default function TakeDetail() {
         ) : !mine ? (
           <Pressable onPress={() => router.push(`/maker/${take.authorHandle}`)} accessibilityRole="button" style={({ pressed }) => [s.maker, pressed && { opacity: 0.7 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-              <Avatar name={take.authorName} size={36} />
+              <Avatar name={take.authorHandle} size={36} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={type.h3}>@{take.authorHandle}</Text>
                 <Text style={type.small}>{recordLabel(maker)}</Text>

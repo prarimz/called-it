@@ -4,6 +4,7 @@ import { LOOKS, type Look } from '@/components/AssetLogo';
 import { BRAND_PATHS } from './brandPaths';
 import { BRAND_MARK_ASPECT, drawBrandMark } from '@/components/Brand';
 import { takeTitle } from './themes';
+import { auraFor } from './aura';
 
 /**
  * Draws the call slip onto a 1080x1350 canvas (portrait, what X and Instagram
@@ -55,6 +56,25 @@ function logo(ctx: CanvasRenderingContext2D, id: string, cx: number, cy: number,
     ctx.lineWidth = 3;
     ctx.stroke();
   }
+  if (look.kind === 'mark') {
+    ctx.save();
+    if (look.mark === 'microsoft') {
+      const g = size * 0.5;
+      ctx.translate(cx - g / 2, cy - g / 2);
+      ctx.scale(g / 22, g / 22);
+      [['#F25022', 0, 0], ['#7FBA00', 12, 0], ['#00A4EF', 0, 12], ['#FFB900', 12, 12]].forEach(([c, x, y]) => {
+        ctx.fillStyle = c as string;
+        ctx.fillRect(x as number, y as number, 10, 10);
+      });
+    } else {
+      ctx.translate(cx - r, cy - r);
+      ctx.scale(size / 24, size / 24);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill(new Path2D('M12 4.6a7.4 7.4 0 1 0 7.3 8.6h-4.4a3.2 3.2 0 1 1 0-2.4h4.4A7.4 7.4 0 0 0 12 4.6z'), 'evenodd');
+    }
+    ctx.restore();
+    return;
+  }
   if (look.kind === 'brand') {
     const g = look.brand === 'bitcoin' ? size : size * 0.56;
     ctx.save();
@@ -98,15 +118,29 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Pro
 
   // Who called it, and when.
   const headY = PAD + 40;
-  ctx.beginPath();
-  ctx.arc(PAD + 34, headY - 12, 34, 0, Math.PI * 2);
-  ctx.fillStyle = l.avatar;
-  ctx.fill();
-  ctx.font = BODY(32, 'Inter_700Bold');
-  ctx.fillStyle = '#FFFFFF';
-  ctx.textAlign = 'center';
-  ctx.fillText(take.authorName.slice(0, 1).toUpperCase(), PAD + 34, headY);
-  ctx.textAlign = 'left';
+  {
+    const cx = PAD + 34;
+    const cy = headY - 12;
+    const R = 34;
+    const au = auraFor(take.authorHandle);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = au.base;
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    for (const lt of au.lights) {
+      const gx = cx - R + lt.x * 2 * R;
+      const gy = cy - R + lt.y * 2 * R;
+      const gr = lt.r * 2 * R;
+      const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      grad.addColorStop(0, lt.color);
+      grad.addColorStop(1, `${lt.color}00`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    }
+    ctx.restore();
+  }
   ctx.font = BODY(38, 'Inter_600SemiBold');
   ctx.fillStyle = l.ink;
   const handle = `@${take.authorHandle}`;

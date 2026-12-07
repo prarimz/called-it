@@ -74,7 +74,7 @@ export default function TopCallers() {
                 <View key={m.handle} style={[s.row, i > 0 && s.divider]}>
                   <Pressable onPress={() => openMaker(m.handle)} accessibilityRole="button" accessibilityLabel={`@${m.handle}'s page`} style={({ pressed }) => [s.rowMain, pressed && { opacity: 0.7 }]}>
                   <Text style={s.rank}>{i + 3}</Text>
-                  <Avatar name={m.name} size={38} />
+                  <Avatar name={m.handle} size={38} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={s.handle}>@{m.handle}</Text>
                     <Text style={s.meta} numberOfLines={1}>

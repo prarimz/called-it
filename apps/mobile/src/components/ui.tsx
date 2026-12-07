@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { auraFor } from '@/lib/aura';
 import { Backdrop, Sheen, glassStyle, useReduceTransparency } from './Glass';
 import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -209,12 +211,24 @@ export function Gain({ value, style }: { value: number; style?: StyleProp<TextSt
   return <Text numberOfLines={1} style={[type.h3, { fontFamily: fonts.bodySemi, color, fontVariant: ['tabular-nums'], flexShrink: 0 }, style]}>{s2}</Text>;
 }
 
+/** A person's aura: soft gradient lights from their name. Decorative; the name is shown beside it. */
 export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
-  const hue = [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
-  const bg = [colors.accent, colors.ink, colors.gain, colors.warn][hue];
+  const a = auraFor(name);
+  const id = `au${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: colors.white, fontFamily: fonts.heading, fontSize: Math.round(size * 0.42), includeFontPadding: false }}>{name.slice(0, 1).toUpperCase()}</Text>
+    <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: a.base }}>
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        <Defs>
+          {a.lights.map((l, i) => (
+            <RadialGradient key={i} id={`${id}${i}`} cx={l.x} cy={l.y} r={l.r}>
+              <Stop offset="0" stopColor={l.color} stopOpacity="1" />
+              <Stop offset="1" stopColor={l.color} stopOpacity="0" />
+            </RadialGradient>
+          ))}
+        </Defs>
+        <Rect x="0" y="0" width="100" height="100" fill={a.base} />
+        {a.lights.map((_, i) => <Rect key={i} x="0" y="0" width="100" height="100" fill={`url(#${id}${i})`} />)}
+      </Svg>
     </View>
   );
 }

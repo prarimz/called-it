@@ -1,0 +1,48 @@
+/**
+ * Profile "auras": a soft, two-light gradient made from a person's handle, so the
+ * same person always gets the same one. Replaces the letter-in-a-circle placeholder.
+ * Shared by the in-app Avatar (SVG) and the share image (canvas).
+ */
+
+// Hand-picked trios (base, light 1, light 2): earthy and brand-adjacent, no neon.
+const PALETTES: [string, string, string][] = [
+  ['#0B7366', '#7FD0C3', '#F2C14E'],
+  ['#1B3A4B', '#4DBCAB', '#F28C6B'],
+  ['#E9C46A', '#F4A261', '#2A9D8F'],
+  ['#2D3047', '#93B7BE', '#E0CA3C'],
+  ['#F2E8CF', '#6A994E', '#BC4749'],
+  ['#264653', '#E76F51', '#E9C46A'],
+  ['#D8E2DC', '#F79D84', '#6D6875'],
+  ['#3D405B', '#81B29A', '#F2CC8F'],
+  ['#083C38', '#1AAA96', '#F4D58D'],
+  ['#5F0F40', '#FB8B24', '#E36414'],
+];
+
+function hash(s: string): number {
+  // FNV-1a: tiny, stable across platforms.
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+export interface Aura {
+  base: string;
+  /** Two soft lights: centre (0–1 of the circle) and radius (0–1). */
+  lights: { color: string; x: number; y: number; r: number }[];
+}
+
+export function auraFor(seed: string): Aura {
+  const h = hash(seed.toLowerCase());
+  const [base, c1, c2] = PALETTES[h % PALETTES.length];
+  const f = (shift: number, lo: number, hi: number) => lo + (((h >>> shift) & 0xff) / 255) * (hi - lo);
+  return {
+    base,
+    lights: [
+      { color: c1, x: f(3, 0.05, 0.55), y: f(11, 0.05, 0.6), r: f(19, 0.6, 0.95) },
+      { color: c2, x: f(7, 0.5, 0.95), y: f(15, 0.45, 0.95), r: f(23, 0.45, 0.8) },
+    ],
+  };
+}

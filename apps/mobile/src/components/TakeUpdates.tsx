@@ -46,7 +46,7 @@ export function TakeUpdates({ take, canPost, onPost }: { take: Take; canPost: bo
         <View style={s.list}>
           {updates.map((u, i) => (
             <View key={u.at + i} style={[s.item, i > 0 && s.line]}>
-              <Avatar name={take.authorName} size={26} />
+              <Avatar name={take.authorHandle} size={26} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={s.meta}>
                   <Text style={s.who}>@{take.authorHandle}</Text> · {ago(u.at)}
