@@ -3,15 +3,18 @@ import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { assetById, RULES } from '@called-it/shared';
-import { Avatar, Button, Chip, FadeIn, Screen, Toggle, TopBar, goBack } from '@/components/ui';
+import { Avatar, Button, Chip, Screen, Toggle, TopBar, goBack } from '@/components/ui';
 import { AssetLogo } from '@/components/AssetLogo';
+import { Icon } from '@/components/Icon';
 import { ThemeBar, ThemeList } from '@/components/Themes';
 import { groupThemes, titleOf } from '@/lib/themes';
 import { useStore } from '@/state/store';
 import { horizonLabel, usd } from '@/lib/format';
 import { colors, fonts, space, type, oneLine } from '@/lib/theme';
 
-const LOADING_LINES = ['Reading your call…', 'Searching what moves if you are right…', 'Checking prices…', 'Weighing how bold to go…', 'Balancing the mix…', 'Running our safety checks…', 'Almost there…'];
+// What building a portfolio does, in order. Each ticks off as it passes; the last waits for the answer.
+const STEPS = ['Reading your call', 'Picking holdings', 'Checking rules'];
+const STEP_MS = 2500;
 
 function Portfolio() {
   const { generate: shouldGenerate } = useLocalSearchParams<{ generate?: string }>();
@@ -25,7 +28,7 @@ function Portfolio() {
     setError(null);
     setLoading(true);
     setLine(0);
-    const tick = setInterval(() => setLine((l) => Math.min(l + 1, LOADING_LINES.length - 1)), 3500);
+    const tick = setInterval(() => setLine((l) => Math.min(l + 1, STEPS.length - 1)), STEP_MS);
     generate()
       .catch((e: Error) => setError(e.message))
       .finally(() => {
@@ -52,10 +55,8 @@ function Portfolio() {
         <TopBar />
         <View style={{ gap: space.sm }}>
           <Text style={s.take}>{draft.text}</Text>
-          <FadeIn key={line}>
-            <Text style={type.small} accessibilityLiveRegion="polite">{LOADING_LINES[line]}</Text>
-          </FadeIn>
         </View>
+        <Steps current={line} />
         <Skeleton />
       </Screen>
     );
@@ -179,6 +180,26 @@ function Portfolio() {
   );
 }
 
+/** The build's steps: done ones ticked, the current one in ink, the rest faint. */
+function Steps({ current }: { current: number }) {
+  return (
+    <View style={{ gap: space.sm }} accessibilityLiveRegion="polite" accessibilityLabel={`${STEPS[current]}, step ${current + 1} of ${STEPS.length}`}>
+      {STEPS.map((label, i) => {
+        const done = i < current;
+        const now = i === current;
+        return (
+          <View key={label} style={s.step}>
+            <View style={[s.stepMark, done && s.stepDone, now && s.stepNow]}>
+              {done ? <Icon name="check" size={12} color={colors.white} /> : null}
+            </View>
+            <Text style={[type.body, { color: done || now ? colors.ink : colors.faint }, now && { fontFamily: fonts.bodySemi }]}>{now ? `${label}…` : label}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Grey placeholder rows in the shape of the holdings list, gently pulsing. */
 function Skeleton() {
   const pulse = useRef(new Animated.Value(0.5)).current;
@@ -207,6 +228,10 @@ function Skeleton() {
 }
 
 const s = StyleSheet.create({
+  step: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  stepMark: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  stepDone: { backgroundColor: colors.accent, borderColor: colors.accent },
+  stepNow: { borderColor: colors.accent },
   skRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14 },
   skDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.line },
   skBar: { height: 11, borderRadius: 4, backgroundColor: colors.line },

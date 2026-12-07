@@ -205,8 +205,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const generate = useCallback(async () => {
     // POST /takes: the AI builds the basket, the rules engine checks it.
     // EXPO_PUBLIC_USE_MOCK_AI=1 skips the API (offline demos).
+    // The mock waits a few seconds, like the real build, so the building steps show in demos.
     const p = process.env.EXPO_PUBLIC_USE_MOCK_AI === '1'
-      ? mockGenerate(draft.text, draft.horizon, draft.risk)
+      ? await new Promise<TakePortfolio>((done) => setTimeout(() => done(mockGenerate(draft.text, draft.horizon, draft.risk)), 5000))
       : await createTake(draft.text, draft.horizon, draft.risk, draft.chat);
     // Live prediction markets aren't in the static asset table.
     registerAssets(p.assets);
