@@ -11,7 +11,7 @@ import { mockActivity, proposalFor, timeAgo } from '@/lib/mockActivity';
 import { askForNotifications, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
 import { answerAgent } from '@/lib/sync';
 import { WeeklyRecap } from '@/components/WeeklyRecap';
-import { colors, radius, space, type, oneLine, row as rowH } from '@/lib/theme';
+import { colors, fonts, radius, space, type, oneLine, row as rowH } from '@/lib/theme';
 
 const nameOf = (id: string) => assetById(id)?.name ?? id;
 
@@ -85,7 +85,7 @@ function Activity() {
                   .map((h) => ({ id: h.assetId, from: before.find((b) => b.assetId === h.assetId)?.weight ?? 0, to: h.weight }))
                   .filter((c) => c.from !== c.to);
                 return (
-                  <Card key={e.id} style={{ borderColor: colors.accent, borderWidth: 1.5, borderRadius: 24 }}>
+                  <Card key={e.id} style={{ borderRadius: 20 }}>
                     <View style={{ gap: space.xs }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Icon name="bolt" size={14} color={colors.accent} />
@@ -110,8 +110,10 @@ function Activity() {
                         : `Over your ${take.autopilot.maxMovePct ?? RULES.askAboveMovePct}% limit.`}
                     </Text>
                     <View style={{ flexDirection: 'row', gap: space.sm }}>
-                      <Button label="Not now" variant="secondary" disabled={busy === e.proposalId} style={{ flex: 1, height: 46 }} onPress={() => answer(take.id, e.proposalId, false)} />
-                      <Button label={busy === e.proposalId ? 'Working…' : 'Approve'} disabled={busy === e.proposalId} style={{ flex: 1, height: 46 }} onPress={() => answer(take.id, e.proposalId, true)} />
+                      <Pressable disabled={busy === e.proposalId} onPress={() => answer(take.id, e.proposalId, false)} accessibilityRole="button" style={({ pressed }) => [s.notNow, pressed && { opacity: 0.7 }]}>
+                        <Text style={[type.h3, { fontSize: 15 }]}>Not now</Text>
+                      </Pressable>
+                      <Button label={busy === e.proposalId ? 'Working…' : 'Approve'} disabled={busy === e.proposalId} style={{ flex: 1, flexBasis: 0, height: 46, borderRadius: radius.md }} onPress={() => answer(take.id, e.proposalId, true)} />
                     </View>
                   </Card>
                 );
@@ -133,8 +135,11 @@ function Activity() {
 
           <View style={{ gap: space.md }}>
             <SectionLabel>Timeline</SectionLabel>
-            <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line }}>
-              {timeline.map((e, i) => {
+            {byDay(timeline).map(([day, items]) => (
+              <View key={day} style={{ gap: space.xs }}>
+                <Text style={s.day}>{day}</Text>
+                <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line }}>
+              {items.map((e, i) => {
                 const take = takes.find((t) => t.id === e.takeId);
                 const answered = e.type === 'rebalance.approval_requested' ? answers[e.proposalId] : undefined;
                 const text = answered === 'approved' ? 'You approved the change' : answered === 'declined' ? 'You declined the change' : describeEvent(e, nameOf);
@@ -148,22 +153,49 @@ function Activity() {
                     accessibilityLabel={`${text}${take ? `, ${takeTitle(take)}` : ''}, ${timeAgo(e.at)}`}
                     style={({ pressed }) => [s.row, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { opacity: 0.6 }]}
                   >
-                    <View style={s.dot}><Icon name={look.icon} size={17} color={look.fg} /></View>
+                    <View style={[s.dot, { backgroundColor: look.bg }]}><Icon name={look.icon} size={14} color={look.fg} /></View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text style={[type.body, { fontSize: 14, lineHeight: 20 }]}>{text}</Text>
                       {'why' in e && e.why && !answered && <Text style={[type.small, { color: colors.muted }]}>{e.why}</Text>}
                       {take && <Text style={[type.small, oneLine]} numberOfLines={1}>{takeTitle(take)}</Text>}
                     </View>
-                    <Text style={[type.small, s.meta, oneLine]}>{timeAgo(e.at)}</Text>
+                    <Text style={[type.small, s.meta, oneLine]}>{timeOf(e.at)}</Text>
                   </Pressable>
                 );
               })}
-            </View>
+                </View>
+              </View>
+            ))}
           </View>
         </>
       )}
     </Screen>
   );
+}
+
+/** Groups events (newest first) under Today, Yesterday, or the date. */
+function byDay(events: TakeEvent[]): [string, TakeEvent[]][] {
+  const groups = new Map<string, TakeEvent[]>();
+  const key = (iso: string) => {
+    const d = new Date(iso);
+    const today = new Date();
+    const days = Math.round((new Date(today.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 86_400_000);
+    if (days <= 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+  for (const e of events) {
+    const k = key(e.at);
+    groups.set(k, [...(groups.get(k) ?? []), e]);
+  }
+  return [...groups];
+}
+
+/** Time of day for today/yesterday rows; the day header already says which day. */
+function timeOf(iso: string): string {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 60) return timeAgo(iso);
+  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
 const LOOK: Record<string, { icon: IconName; bg: string; fg: string }> = {
@@ -187,7 +219,9 @@ const s = StyleSheet.create({
   changeRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, ...rowH.twoLine },
   // Same height as the first text line so the icon sits on it when the text wraps.
-  dot: { width: 22, height: 20, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  day: { fontFamily: fonts.bodySemi, fontSize: 13, lineHeight: 18, color: colors.muted },
+  notNow: { flex: 1, flexBasis: 0, height: 46, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill },
   meta: { fontSize: 12, lineHeight: 20, fontVariant: ['tabular-nums'] },
   pct: { minWidth: 36, textAlign: 'right', fontVariant: ['tabular-nums'] },
 });

@@ -4,7 +4,7 @@ import { takeTitle } from '@/lib/themes';
 import { guardrailSummary } from '@/components/Guardrails';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Avatar, Screen, SectionLabel, Stat, TabHeader, TextTabs, Toggle } from '@/components/ui';
+import { Avatar, Screen, SectionLabel, SettingRow, Stat, TabHeader, Toggle } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Invite } from '@/components/Invite';
 import { useStore } from '@/state/store';
@@ -92,7 +92,7 @@ function Profile() {
         <Stat value={usd(earned, { cents: false })} label="earned" />
       </View>
 
-      <View style={s.flat}>
+      <View style={s.flatBottom}>
         {/* The breakdown only once there's something to break down; before that it was four $0.00s. */}
         {invested > 0 || earned > 0 ? (
           <>
@@ -107,17 +107,19 @@ function Profile() {
         </Pressable>
       </View>
 
-      <View style={{ gap: space.sm }}>
-        <Text style={type.section}>One-tap backing</Text>
-        <Text style={type.small}>{quickCopyUsd ? `Believe puts $${quickCopyUsd} in right away.` : 'Believe opens the call first.'}</Text>
-        <TextTabs size={15} options={[0, 25, 50, 100].map((a) => ({ key: a, label: a ? `$${a}` : 'Off' }))} value={quickCopyUsd} onChange={setQuickCopyUsd} />
-      </View>
-
-      <Invite />
-
-      <View style={{ gap: space.sm }}>
-        <Text style={type.section}>Appearance</Text>
-        <TextTabs<ThemePref> size={15} options={[{ key: 'system', label: 'System' }, { key: 'light', label: 'Light' }, { key: 'dark', label: 'Dark' }]} value={themePref()} onChange={setThemePref} />
+      {/* Settings: one list, every row the same shape. Tap a value to change it. */}
+      <View style={{ gap: space.xs }}>
+        <SectionLabel>Settings</SectionLabel>
+        <View style={s.flat}>
+          <SettingRow
+            label="One-tap backing"
+            hint={quickCopyUsd ? `Believe puts $${quickCopyUsd} in right away` : 'Believe opens the call first'}
+            value={quickCopyUsd ? `$${quickCopyUsd}` : 'Off'}
+            onPress={() => setQuickCopyUsd(nextOf(QUICK, quickCopyUsd))}
+          />
+          <SettingRow label="Appearance" value={THEME_LABEL[themePref()]} onPress={() => setThemePref(nextOf(THEMES, themePref()))} divider />
+          <Invite />
+        </View>
       </View>
 
       {takes.length > 0 && (
@@ -148,6 +150,11 @@ function Profile() {
   );
 }
 
+const QUICK = [0, 25, 50, 100];
+const THEMES: ThemePref[] = ['system', 'light', 'dark'];
+const THEME_LABEL: Record<ThemePref, string> = { system: 'System', light: 'Light', dark: 'Dark' };
+const nextOf = <T,>(list: T[], v: T) => list[(list.indexOf(v) + 1) % list.length];
+
 function Row({ label, value, divider }: { label: string; value: string; divider?: boolean }) {
   return (
     <View style={[s.row, divider && s.divider]}>
@@ -165,6 +172,7 @@ const s = StyleSheet.create({
   balance: { fontFamily: fonts.bodyBold, fontSize: 36, lineHeight: 42, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] },
   today: { fontFamily: fonts.bodyMedium, fontSize: 14, fontVariant: ['tabular-nums'] },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
+  flatBottom: { borderBottomWidth: 1, borderColor: colors.line, marginTop: -space.xl },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13 },
   rowLabel: { fontFamily: fonts.body, fontSize: 15, color: colors.ink },

@@ -408,3 +408,28 @@ export function AvatarStack({ names, label }: { names: string[]; label: string }
     </View>
   );
 }
+
+/** A settings row: label (and an optional hint) on the left, the current value on the right. Tapping changes it. */
+export function SettingRow({ label, hint, value, onPress, divider, valueColor }: { label: string; hint?: string; value: string; onPress: () => void; divider?: boolean; valueColor?: string }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}${value ? `: ${value}` : ''}${hint ? `. ${hint}` : ''}`} style={({ pressed }) => [sr.row, divider && sr.divider, pressed && { opacity: 0.6 }]}>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text style={[sr.label, oneLine]} numberOfLines={1}>{label}</Text>
+        {hint ? <Text style={sr.hint} numberOfLines={2}>{hint}</Text> : null}
+      </View>
+      <View style={sr.value}>
+        {value ? <Text style={[sr.valueText, valueColor ? { color: valueColor } : null]}>{value}</Text> : null}
+        <Icon name="chevron-right" size={14} color={colors.faint} />
+      </View>
+    </Pressable>
+  );
+}
+
+const sr = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: 10 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.line },
+  label: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.ink },
+  hint: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },
+  value: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  valueText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
+});
