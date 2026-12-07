@@ -109,7 +109,10 @@ export default function TakeDetail() {
     <Button label="Make a call like this" onPress={() => { resetDraft(); updateDraft({ text: take.text }); router.push('/take/new'); }} />
   ) : mine ? (
     <View style={{ flexDirection: 'row', gap: space.sm }}>
-      <Button label="Share" variant="secondary" icon="share" style={{ flex: 1 }} onPress={() => router.push(`/take/share?id=${take.id}`)} />
+      <Pressable onPress={() => router.push(`/take/share?id=${take.id}`)} style={({ pressed }) => [s.sell, s.share, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Share">
+        <Icon name="share" size={18} color={colors.ink} />
+        <Text style={[type.h3, oneLine]} numberOfLines={1}>Share</Text>
+      </Pressable>
       <Pressable
         onPress={sell}
         style={({ pressed }) => [s.sell, confirmSell && s.sellConfirm, pressed && s.pressed]}
@@ -365,7 +368,9 @@ const s = StyleSheet.create({
   falsifier: { gap: 4, borderLeftWidth: 2, borderLeftColor: colors.loss, paddingLeft: space.md },
   autopilot: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
   // Selling is the one destructive action here: red, soft until you tap, solid when it asks you to confirm.
-  sell: { flex: 1, height: 50, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lossSoft },
+  sell: { flex: 1, height: 50, borderRadius: radius.md, flexDirection: 'row', gap: space.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lossSoft },
+  // Same flat shape as Sell, neutral fill, so the pair matches.
+  share: { backgroundColor: colors.fill },
   sellConfirm: { backgroundColor: colors.loss, borderColor: colors.loss },
   pressed: { transform: [{ scale: 0.96 }] },
   watch: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 18, ...glassStyle('thin') },
