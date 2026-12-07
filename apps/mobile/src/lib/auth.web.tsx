@@ -1,3 +1,5 @@
+// First: keeps a harmless styled-components dev warning (from Privy) out of the error toast.
+import './devLogs';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PrivyProvider, useLoginWithEmail, useLoginWithOAuth, usePrivy } from '@privy-io/react-auth';
 import { useCreateWallet } from '@privy-io/react-auth/solana';
