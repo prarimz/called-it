@@ -29,8 +29,8 @@ export default function Activity() {
         <Card style={{ alignItems: 'center', paddingVertical: space.xxl }}>
           <View style={s.emptyIcon}><Icon name="bell" size={24} color={colors.muted} /></View>
           <Text style={type.h3}>Nothing yet</Text>
-          <Text style={[type.small, { textAlign: 'center' }]}>Once you make a take, every move Autopilot makes shows up here.</Text>
-          <Button label="Make a take" style={{ alignSelf: 'stretch', marginTop: space.sm }} onPress={() => { resetDraft(); router.push('/take/new'); }} />
+          <Text style={[type.small, { textAlign: 'center' }]}>Once you make a call, every move Autopilot makes shows up here.</Text>
+          <Button label="Make a call" style={{ alignSelf: 'stretch', marginTop: space.sm }} onPress={() => { resetDraft(); router.push('/take/new'); }} />
         </Card>
       ) : (
         <>

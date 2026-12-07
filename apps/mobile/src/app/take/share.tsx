@@ -106,33 +106,36 @@ export default function ShareTake() {
 
         <ShareCard take={take} style={style} />
 
-        <Pressable onPress={shuffle} accessibilityRole="button" style={({ pressed }) => [s.shuffle, pressed && { opacity: 0.7 }]}>
-          <Text style={s.shuffleText}>↻  Shuffle style</Text>
-        </Pressable>
-
         <View style={{ gap: space.sm }}>
-          <Pressable onPress={copyLink} accessibilityRole="button" style={({ pressed }) => [s.copy, pressed && { opacity: 0.85 }]}>
-            <Icon name="copy" size={17} color={colors.white} />
-            <Text style={s.copyText}>Tap to copy link</Text>
+          <Pressable onPress={postOnX} accessibilityRole="button" style={({ pressed }) => [s.x, pressed && { transform: [{ scale: 0.98 }] }]}>
+            <Text style={s.xText}>Post on X</Text>
           </Pressable>
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Pressable onPress={copyLink} accessibilityRole="button" style={({ pressed }) => [s.more, { flex: 1 }, pressed && { transform: [{ scale: 0.98 }] }]}>
+              <Icon name="copy" size={17} color={colors.ink} />
+              <Text style={s.moreText}>Copy link</Text>
+            </Pressable>
+            <Pressable onPress={shareMore} accessibilityRole="button" accessibilityLabel="More ways to share" style={({ pressed }) => [s.more, { flex: 1 }, pressed && { transform: [{ scale: 0.98 }] }]}>
+              <Icon name="share" size={17} color={colors.ink} />
+              <Text style={s.moreText}>More</Text>
+            </Pressable>
+          </View>
           <Text style={s.link} numberOfLines={1} selectable>{link.replace(/^https?:\/\//, '')}</Text>
         </View>
 
-        <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Pressable onPress={postOnX} accessibilityRole="button" style={({ pressed }) => [s.x, pressed && { opacity: 0.85 }]}>
-            <Text style={s.xText}>Post on X</Text>
+        <View style={s.tertiary}>
+          <Pressable onPress={shuffle} accessibilityRole="button" hitSlop={10}>
+            <Text style={s.tertiaryText}>Change style</Text>
           </Pressable>
-          <Pressable onPress={shareMore} accessibilityRole="button" accessibilityLabel="More ways to share" style={({ pressed }) => [s.more, pressed && { opacity: 0.7 }]}>
-            <Icon name="share" size={18} color={colors.ink} />
-            <Text style={s.moreText}>More</Text>
-          </Pressable>
+          {Platform.OS === 'web' && (
+            <>
+              <Text style={s.dotSep}>·</Text>
+              <Pressable onPress={saveImage} accessibilityRole="button" hitSlop={10}>
+                <Text style={s.tertiaryText}>Save image</Text>
+              </Pressable>
+            </>
+          )}
         </View>
-
-        {Platform.OS === 'web' && (
-          <Pressable onPress={saveImage} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center' }}>
-            <Text style={s.saveImage}>Save image</Text>
-          </Pressable>
-        )}
       </Screen>
 
       <Toast message={toast} tone={tone} />
@@ -147,10 +150,13 @@ const s = StyleSheet.create({
   shuffleText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   copy: { height: 50, borderRadius: 12, backgroundColor: colors.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   copyText: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.white },
+  tertiary: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.md },
+  tertiaryText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.muted },
+  dotSep: { color: colors.faint, fontSize: 14 },
   link: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, textAlign: 'center' },
-  x: { flex: 1, height: 48, borderRadius: 12, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  x: { height: 50, borderRadius: 12, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   xText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.white },
-  more: { height: 48, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  more: { height: 46, paddingHorizontal: 18, justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 6 },
   saveImage: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink, textDecorationLine: 'underline' },
   moreText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   toast: { position: 'absolute', left: space.lg, right: space.lg, top: space.xl + 20, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.ink, borderRadius: 10, padding: space.md + 2 },

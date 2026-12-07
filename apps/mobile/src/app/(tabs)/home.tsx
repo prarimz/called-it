@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
-import { Screen } from '@/components/ui';
+import { Screen, TextTabs } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useCountUp } from '@/lib/useCountUp';
@@ -92,8 +92,8 @@ export default function Home() {
           <Text style={s.kicker}>Practice balance</Text>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
             <Text style={[s.balance, { flex: 1 }]}>{usd(headline, { cents: true })}</Text>
-            <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" accessibilityLabel="Add money" hitSlop={8} style={({ pressed }) => [s.round, pressed && { opacity: 0.7 }]}>
-              <Icon name="plus" size={18} color={colors.ink} />
+            <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" accessibilityLabel="Add money" hitSlop={8} style={({ pressed }) => [s.round, pressed && { transform: [{ scale: 0.96 }] }]}>
+              <Text style={s.roundText}>Add money</Text>
             </Pressable>
           </View>
           <Text style={[s.change, { color: invested === 0 ? colors.muted : change >= 0 ? colors.gain : colors.loss }]}>
@@ -107,19 +107,12 @@ export default function Home() {
           ) : null}
         </View>
 
-        <View style={{ gap: space.sm, marginTop: -space.sm }}>
-          <LineChart data={chart} height={120} fill={false} color={invested === 0 ? colors.faint : up ? colors.gain : colors.loss} onScrub={setScrub} />
-          <View style={{ flexDirection: 'row', gap: 22 }}>
-            {RANGES.map((r) => {
-              const on = r.key === range;
-              return (
-                <Pressable key={r.key} onPress={() => setRange(r.key)} hitSlop={8} accessibilityRole="button" aria-pressed={on}>
-                  <Text style={[s.range, on && s.rangeOn]}>{r.key}</Text>
-                </Pressable>
-              );
-            })}
+        {invested > 0 && (
+          <View style={{ gap: space.sm, marginTop: -space.sm }}>
+            <LineChart data={chart} height={120} fill={false} color={up ? colors.gain : colors.loss} onScrub={setScrub} />
+            <TextTabs options={RANGES.map((r) => ({ key: r.key, label: r.key }))} value={range} onChange={setRange} />
           </View>
-        </View>
+        )}
 
         <View>
           <View style={s.headRow}>
@@ -189,9 +182,8 @@ const s = StyleSheet.create({
   realText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] },
   balance: { fontFamily: fonts.bodyBold, fontSize: 40, lineHeight: 46, letterSpacing: -1.4, color: colors.ink, fontVariant: ['tabular-nums'] },
   change: { fontFamily: fonts.bodySemi, fontSize: 14, marginTop: 2, fontVariant: ['tabular-nums'] },
-  round: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#EBEBE4', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  range: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.faint, paddingBottom: 3 },
-  rangeOn: { color: colors.ink, borderBottomWidth: 2, borderBottomColor: colors.ink },
+  round: { height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: '#EBEBE4', alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  roundText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm },
   newCall: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.ink },
   newCallText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.white },

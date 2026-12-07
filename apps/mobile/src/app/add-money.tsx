@@ -65,15 +65,15 @@ export default function AddMoney() {
         <Text style={type.small}>{cash > 0 ? `You have ${usd(cash)} ready to invest` : 'Start small. You can add more anytime.'}</Text>
       </View>
 
-      <View style={s.practice}>
-        <Text style={s.practiceTitle}>Practice money</Text>
-        <Text style={type.small}>Takes run on practice money for now, valued on real prices. Real trading is coming next.</Text>
-      </View>
-
-      <View style={s.chips}>
+      <View style={[s.chips, { marginTop: -space.md }]}>
         {AMOUNTS.map((a) => (
           <Chip key={a} label={`$${a}`} selected={a === amount} onPress={() => setAmount(a)} />
         ))}
+      </View>
+
+      <View style={s.practice}>
+        <Text style={s.practiceTitle}>Practice money</Text>
+        <Text style={type.small}>Calls run on practice money for now, valued on real prices. Real trading is coming next.</Text>
       </View>
       </>)}
 

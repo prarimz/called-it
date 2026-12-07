@@ -206,7 +206,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     setDraft(EMPTY_DRAFT);
     const lead = draft.copiedFrom ? `You copied @${draft.copiedFrom.authorHandle}.` : 'You’re in.';
-    setNotice(`${lead} ${draft.autopilot.enabled ? 'Autopilot is watching your take.' : 'Your take is live.'}`);
+    setNotice(`${lead} ${draft.autopilot.enabled ? 'Autopilot is watching your call.' : 'Your call is live.'}`);
     return take;
   }, [draft, user, stampEntry]);
 

@@ -37,7 +37,7 @@ export function FeaturedTake({ take, onOpen, onBelieve, onDoubt }: { take: Take;
   const up = g >= 0;
   return (
     <View style={[s.featured, { backgroundColor: topic?.tint ?? colors.accentSoft }]}>
-      <Pressable onPress={onOpen} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} accessibilityRole="button" accessibilityLabel={`Open take: ${take.text}`}>
+      <Pressable onPress={onOpen} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} accessibilityRole="button" accessibilityLabel={`Open call: ${take.text}`}>
         <AssetLogo id={take.portfolio.holdings[0].assetId} size={46} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={s.featuredTitle} numberOfLines={3}>{take.text}</Text>
@@ -77,7 +77,7 @@ export function TopicRow({ onPick }: { onPick: (starter: string) => void }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.xl, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.md }}>
       {TOPICS.map((t) => (
-        <Pressable key={t.key} onPress={() => onPick(t.starter)} style={({ pressed }) => [s.topic, pressed && { transform: [{ scale: 0.94 }] }]} accessibilityRole="button" accessibilityLabel={`Make a take about ${t.label}`}>
+        <Pressable key={t.key} onPress={() => onPick(t.starter)} style={({ pressed }) => [s.topic, pressed && { transform: [{ scale: 0.94 }] }]} accessibilityRole="button" accessibilityLabel={`Make a call about ${t.label}`}>
           <View style={[s.topicCircle, { backgroundColor: t.tint }]}><Icon name={t.icon} size={26} color={colors.ink} weight="duotone" /></View>
           <Text style={s.topicLabel}>{t.label}</Text>
         </Pressable>
@@ -94,7 +94,7 @@ export function TrendingCards({ takes, onOpen }: { takes: Take[]; onOpen: (t: Ta
         const g = gainPct(t.investedUsd, t.valueUsd);
         const topic = topicOf(t);
         return (
-          <Pressable key={t.id} onPress={() => onOpen(t)} style={({ pressed }) => [s.trend, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={`Open @${t.authorHandle}'s take`}>
+          <Pressable key={t.id} onPress={() => onOpen(t)} style={({ pressed }) => [s.trend, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={`Open @${t.authorHandle}'s call`}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={[s.trendMeta, { color: colors.loss }]}>● {daysLeft(t.resolvesAt)}d</Text>
               <Text style={s.trendMeta}>{topic?.label ?? 'Idea'}</Text>

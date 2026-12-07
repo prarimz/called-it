@@ -64,11 +64,11 @@ export default function Explore() {
               <TextInput
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Search takes"
+                placeholder="Search calls"
                 placeholderTextColor={colors.muted}
                 style={s.searchInput}
                 returnKeyType="search"
-                accessibilityLabel="Search takes"
+                accessibilityLabel="Search calls"
               />
               {query ? (
                 <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search">
@@ -85,10 +85,10 @@ export default function Explore() {
           <HeroMarket take={hero} onOpen={() => open(hero)} onBelieve={() => copy(hero)} onDoubt={() => doubt(hero)} />
         ) : (
           <View style={s.empty}>
-            <Text style={s.emptyTitle}>{query ? `No takes match “${query}”` : `No live takes on ${topicInfo?.label} yet`}</Text>
+            <Text style={s.emptyTitle}>{query ? `No calls match “${query}”` : `No live calls on ${topicInfo?.label} yet`}</Text>
             <Text style={s.emptySub}>Be the first. If you’re right, everyone sees you called it.</Text>
             <Pressable onPress={() => startTake(topicInfo?.starter)} accessibilityRole="button" style={({ pressed }) => [s.deposit, { alignSelf: 'center', marginTop: space.sm }, pressed && { opacity: 0.85 }]}>
-              <Text style={s.depositText}>Make a {topicInfo?.label} take</Text>
+              <Text style={s.depositText}>Make a {topicInfo?.label} call</Text>
             </Pressable>
           </View>
         )}
@@ -102,7 +102,7 @@ export default function Explore() {
 
         {rest.length > 0 && (
           <View style={{ gap: space.md }}>
-            <SectionHead title={topic === FOR_YOU ? 'Trending takes' : `${topicInfo?.label} takes`} />
+            <SectionHead title={topic === FOR_YOU ? 'Trending calls' : `${topicInfo?.label} calls`} />
             <View style={s.flat}>
               {rest.map((t, i) => (
                 <MarketCard key={t.id} first={i === 0} take={t} onOpen={() => open(t)} onBelieve={() => copy(t)} onDoubt={() => doubt(t)} />

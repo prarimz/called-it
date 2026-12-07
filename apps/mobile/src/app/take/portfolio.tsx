@@ -10,7 +10,7 @@ import { useStore } from '@/state/store';
 import { horizonLabel, usd } from '@/lib/format';
 import { colors, fonts, space, type } from '@/lib/theme';
 
-const LOADING_LINES = ['Reading your take…', 'Searching what moves if you are right…', 'Checking prices…', 'Weighing how bold to go…', 'Balancing the mix…', 'Running our safety checks…', 'Almost there…'];
+const LOADING_LINES = ['Reading your call…', 'Searching what moves if you are right…', 'Checking prices…', 'Weighing how bold to go…', 'Balancing the mix…', 'Running our safety checks…', 'Almost there…'];
 
 export default function Portfolio() {
   const { generate: shouldGenerate } = useLocalSearchParams<{ generate?: string }>();
@@ -82,7 +82,7 @@ export default function Portfolio() {
         )
       }
     >
-      <TopBar title={draft.copiedFrom ? 'Copy this take' : 'Your portfolio'} />
+      <TopBar title={draft.copiedFrom ? 'Copy this call' : 'Your portfolio'} />
 
       {draft.copiedFrom && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>

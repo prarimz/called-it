@@ -19,7 +19,7 @@ export function Screen({ children, footer, scroll = true, padTop = true, tabBar 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {scroll ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">{body}</ScrollView> : <View style={{ flex: 1 }}>{body}</View>}
-      {footer && <View style={{ paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: insets.bottom + space.lg, gap: space.sm, backgroundColor: colors.bg }}>{footer}</View>}
+      {footer && <View style={{ paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: insets.bottom + space.lg, gap: space.sm, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line }}>{footer}</View>}
     </View>
   );
 }
@@ -60,6 +60,25 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, st
       {typeof icon === 'string' ? <Icon name={icon as IconName} size={20} color={fg} /> : icon}
       <Text style={[type.h3, { color: fg }]}>{label}</Text>
     </Pressable>
+  );
+}
+
+/**
+ * Quiet text options with an underline on the chosen one (chart ranges,
+ * small settings). One style everywhere, instead of boxed pills.
+ */
+export function TextTabs<T extends string | number>({ options, value, onChange, size = 13 }: { options: { key: T; label: string }[]; value: T; onChange: (v: T) => void; size?: number }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 22 }} accessibilityRole="tablist">
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable key={String(o.key)} onPress={() => onChange(o.key)} hitSlop={10} accessibilityRole="tab" aria-selected={on}>
+            <Text style={[s.tab, { fontSize: size }, on && s.tabOn]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -176,6 +195,8 @@ export function SectionLabel({ children, right }: { children: string; right?: Re
 }
 
 const s = StyleSheet.create({
+  tab: { fontFamily: fonts.bodySemi, color: colors.faint, paddingBottom: 3, borderBottomWidth: 2, borderBottomColor: 'transparent', fontVariant: ['tabular-nums'] },
+  tabOn: { color: colors.ink, borderBottomColor: colors.ink },
   topBar: { flexDirection: 'row', alignItems: 'center', minHeight: 40 },
   iconBtn: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   button: { height: 50, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: space.xl },

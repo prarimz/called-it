@@ -155,7 +155,7 @@ export function HeroMarket({ take, onOpen, onBelieve, onDoubt }: { take: Take; o
   const g = gainPct(take.investedUsd, take.valueUsd);
   return (
     <View style={[s.card, { gap: space.md }]}>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open take: ${take.text}`} style={({ pressed }) => [{ gap: space.md }, pressed && { opacity: 0.8 }]}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open call: ${take.text}`} style={({ pressed }) => [{ gap: space.md }, pressed && { opacity: 0.8 }]}>
       <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
         <Thumb take={take} size={48} />
         <View style={{ flex: 1, gap: 2 }}>
@@ -177,8 +177,8 @@ export function HeroMarket({ take, onOpen, onBelieve, onDoubt }: { take: Take; o
 
       <Meta take={take} handle />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <YesNo solid tone="yes" label="Believe" onPress={onBelieve} />
-        <YesNo solid tone="no" label="Doubt" onPress={onDoubt} />
+        <YesNo tone="yes" label="Believe" onPress={onBelieve} />
+        <YesNo tone="no" label="Doubt" onPress={onDoubt} />
       </View>
     </View>
   );
@@ -189,7 +189,7 @@ export function MarketCard({ take, onOpen, onBelieve, onDoubt, first }: { take: 
   const yes = believePct(take);
   return (
     <View style={[s.mrow, !first && s.rowLine]}>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open take: ${take.text}`} style={({ pressed }) => [{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }, pressed && { opacity: 0.7 }]}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open call: ${take.text}`} style={({ pressed }) => [{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }, pressed && { opacity: 0.7 }]}>
         <Thumb take={take} size={34} />
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={s.title} numberOfLines={2}>{takeTitle(take)}</Text>
@@ -242,7 +242,7 @@ export function MoversList({ onPick, limit = 5 }: { onPick: (a: Asset) => void; 
       {movers.map((a, i) => {
         const up = a.change24h >= 0;
         return (
-          <Pressable key={a.id} onPress={() => onPick(a)} accessibilityRole="button" accessibilityLabel={`${a.name}, ${up ? 'up' : 'down'} ${Math.abs(a.change24h)}% today. Make a take`} style={({ pressed }) => [s.row, i > 0 && s.rowLine, pressed && { opacity: 0.7 }]}>
+          <Pressable key={a.id} onPress={() => onPick(a)} accessibilityRole="button" accessibilityLabel={`${a.name}, ${up ? 'up' : 'down'} ${Math.abs(a.change24h)}% today. Make a call`} style={({ pressed }) => [s.row, i > 0 && s.rowLine, pressed && { opacity: 0.7 }]}>
             <Text style={s.rank}>{i + 1}</Text>
             <AssetLogo id={a.id} size={30} />
             <View style={{ flex: 1, gap: 1 }}>

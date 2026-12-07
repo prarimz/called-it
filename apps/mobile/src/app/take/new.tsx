@@ -66,7 +66,7 @@ export default function NewTake() {
             <Icon name="x" size={22} color={colors.ink} />
           </Pressable>
         ) : <View style={{ width: 22 }} />}
-        <Text style={s.topTitle}>New take</Text>
+        <Text style={s.topTitle}>New call</Text>
         <View style={{ width: 22 }} />
       </View>
 
@@ -80,7 +80,7 @@ export default function NewTake() {
           autoFocus
           maxLength={TAKE_TEXT.maxLength}
           style={s.input}
-          accessibilityLabel="Your take"
+          accessibilityLabel="Your call"
         />
         {draft.text.length > 0 && <Text style={s.count}>{draft.text.length.toLocaleString()}/{TAKE_TEXT.maxLength.toLocaleString()}</Text>}
       </View>

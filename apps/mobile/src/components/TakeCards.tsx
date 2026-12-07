@@ -43,7 +43,7 @@ export function TrendingRow({ take, onCopy, onOpen }: { take: Take; onCopy: () =
         <View style={{ width: 72 }}><LineChart data={take.history} height={28} fill={false} color={g >= 0 ? colors.gain : colors.loss} /></View>
         <Gain value={g} style={{ fontSize: 14 }} />
         <View style={{ flex: 1 }} />
-        <Pressable onPress={onCopy} style={({ pressed }) => [s.copyBtn, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel={`Copy @${take.authorHandle}'s take`}>
+        <Pressable onPress={onCopy} style={({ pressed }) => [s.copyBtn, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel={`Copy @${take.authorHandle}'s call`}>
           <Icon name="copy" size={15} color={colors.white} />
           <Text style={{ color: colors.white, fontWeight: '700', fontSize: 14 }}>Copy</Text>
         </Pressable>
@@ -71,7 +71,7 @@ export function ResolvedRow({ take, onOpen }: { take: Take; onOpen?: () => void 
 
 export async function shareTake(take: Take, onFallback: (msg: string) => void) {
   const g = gainPct(take.investedUsd, take.valueUsd);
-  const message = `I'm calling it: "${take.text}" — ${g >= 0 ? 'up' : 'down'} ${Math.abs(g).toFixed(1)}% so far. Copy my take on Called It.`;
+  const message = `I'm calling it: "${take.text}" — ${g >= 0 ? 'up' : 'down'} ${Math.abs(g).toFixed(1)}% so far. Back my call on Called It.`;
   if (Platform.OS !== 'web') {
     try {
       await Share.share({ message });
