@@ -30,4 +30,4 @@ export function groupThemes(holdings: Holding[]): ThemeGroup[] {
 }
 
 /** Blues from deep to light for theme bars; cash is drawn as an empty box. */
-export const THEME_SHADES = ['#0B1B4D', '#1C3196', '#2D4BE0', '#5B76EC', '#93A7F4', '#C3CFFA'];
+export const THEME_SHADES = ['#06332E', '#08574D', '#0B7366', '#3E9E91', '#86C6BC', '#C4E4DF'];

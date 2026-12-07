@@ -19,7 +19,7 @@ function PrivyAuthProvider({ children }: { children: ReactNode }) {
       appId={PRIVY_APP_ID}
       config={{
         loginMethods: ['email', 'google'],
-        appearance: { theme: 'light', accentColor: '#2D4BE0', walletChainType: 'solana-only' },
+        appearance: { theme: 'light', accentColor: '#0B7366', walletChainType: 'solana-only' },
         embeddedWallets: { solana: { createOnLogin: 'users-without-wallets' }, ethereum: { createOnLogin: 'off' } },
       }}
     >

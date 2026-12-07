@@ -87,5 +87,5 @@ export function Wordmark({ size = 21, color = colors.ink, markColor = colors.bra
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
-  word: { fontFamily: fonts.heading },
+  word: { fontFamily: fonts.brand },
 });

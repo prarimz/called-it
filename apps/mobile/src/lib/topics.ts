@@ -13,7 +13,7 @@ export interface Topic {
 }
 
 export const TOPICS: Topic[] = [
-  { key: 'ai', label: 'AI', icon: 'chip', words: ['ai', 'chips', 'data center', 'gpu', 'tech'], starter: 'AI keeps eating the world', tint: '#E4E8FB' },
+  { key: 'ai', label: 'AI', icon: 'chip', words: ['ai', 'chips', 'data center', 'gpu', 'tech'], starter: 'AI keeps eating the world', tint: '#E2F2EF' },
   { key: 'energy', label: 'Energy', icon: 'zap', words: ['nuclear', 'power', 'energy', 'uranium', 'oil', 'electricity'], starter: 'Nuclear is back', tint: '#FFF1D6' },
   { key: 'rates', label: 'Rates', icon: 'percent', words: ['fed', 'rate', 'rates', 'inflation', 'recession'], starter: 'Rate cuts are coming', tint: '#E6F1EA' },
   { key: 'gold', label: 'Gold', icon: 'bar', words: ['gold', 'silver', 'dollar', 'safe haven'], starter: 'Gold beats the dollar', tint: '#F7EDD9' },

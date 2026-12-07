@@ -100,5 +100,5 @@ export async function shareTake(take: Take, onFallback: (msg: string) => void) {
 
 const s = StyleSheet.create({
   row: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space.lg, gap: space.sm + 2 },
-  copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: 14, height: 34 },
+  copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: 14, height: 34 },
 });

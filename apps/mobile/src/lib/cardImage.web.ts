@@ -13,7 +13,9 @@ const W = 1080;
 const H = 1350;
 const PAD = 84;
 
-const HEAD = (px: number) => `${px}px SpaceGrotesk_700Bold, "Space Grotesk", system-ui, sans-serif`;
+const HEAD = (px: number) => `${px}px Inter_700Bold, Inter, system-ui, sans-serif`;
+/** The Foresia wordmark keeps the logo's face. */
+const BRAND = (px: number) => `${px}px SpaceGrotesk_700Bold, "Space Grotesk", system-ui, sans-serif`;
 const BODY = (px: number, w: 'Inter_400Regular' | 'Inter_500Medium' | 'Inter_600SemiBold' | 'Inter_700Bold' = 'Inter_400Regular') => `${px}px ${w}, Inter, system-ui, sans-serif`;
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxLines: number): string[] {
@@ -210,7 +212,7 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Pro
   ctx.fillStyle = l.sub;
   ctx.fillText(`SLIP No. ${f.slipNo}`, PAD, stubY);
   ctx.restore();
-  ctx.font = HEAD(44);
+  ctx.font = BRAND(44);
   const bw = ctx.measureText('Foresia').width;
   const markH = 46;
   const markW = markH * BRAND_MARK_ASPECT;

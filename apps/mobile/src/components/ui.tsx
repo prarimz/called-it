@@ -64,7 +64,7 @@ export function TopBar({ title, step, onBack = () => router.back(), right }: { t
 
 type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'ghost';
 export function Button({ label, onPress, variant = 'primary', icon, disabled, style }: { label: string; onPress?: () => void; variant?: ButtonVariant; icon?: IconName | ReactNode; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
-  const bg = { primary: colors.accent, ink: colors.ink, secondary: colors.card, ghost: 'transparent' }[variant];
+  const bg = { primary: colors.ink, ink: colors.ink, secondary: colors.card, ghost: 'transparent' }[variant];
   const fg = disabled ? colors.muted : variant === 'primary' || variant === 'ink' ? colors.white : colors.ink;
   return (
     <Pressable

@@ -5,7 +5,7 @@ import { THEME_SHADES, type ThemeGroup } from '@/lib/themes';
 import { colors, fonts, space } from '@/lib/theme';
 
 // On dark cards the ramp runs light to mid, so the biggest theme still stands out.
-const DARK_SHADES = ['#E3E9FF', '#B9C6FB', '#8EA3F6', '#6680EF', '#4361E6', '#2D4BE0'];
+const DARK_SHADES = ['#DDF3EF', '#B3E3DB', '#7FD0C3', '#4DBCAB', '#1AAA96', '#0B7366'];
 const shade = (i: number, onDark = false) => {
   const ramp = onDark ? DARK_SHADES : THEME_SHADES;
   return ramp[Math.min(i, ramp.length - 1)];

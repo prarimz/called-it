@@ -92,7 +92,7 @@ export default function TopCallers() {
 }
 
 const s = StyleSheet.create({
-  title: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 32, letterSpacing: -0.8, color: colors.ink },
+  title: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 32, letterSpacing: -0.6, color: colors.ink },
   tabs: { flexDirection: 'row', gap: space.lg },
   tab: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.muted, paddingBottom: 6 },
   tabOn: { fontFamily: fonts.bodySemi, color: colors.ink, borderBottomWidth: 2, borderBottomColor: colors.ink },
