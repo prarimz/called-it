@@ -76,6 +76,16 @@ export interface AutopilotSettings {
   alertOnChallenge: boolean;
   /** Alert if the take gives back gains past a locked-in floor (RULES.gainLockTiers). */
   protectGains?: boolean;
+
+  // Guardrails the user sets. The rules engine enforces them; the AI can't override them.
+  /** "Ask me first": every change waits for your OK, not just big ones. */
+  askEveryChange?: boolean;
+  /** Changes moving more than this share of the basket need your OK. Default RULES.askAboveMovePct. */
+  maxMovePct?: number;
+  /** Kinds of asset Autopilot may never add (deny list). */
+  neverBuy?: AssetClass[];
+  /** Pause and ask if the call falls this much within a day. Default RULES.dailyDrawdownPausePct. */
+  pauseOnDropPct?: number;
 }
 
 export type TakeStatus = 'live' | 'called' | 'missed';

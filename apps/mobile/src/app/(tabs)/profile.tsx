@@ -121,7 +121,7 @@ export default function Profile() {
       )}
 
       <Pressable onPress={async () => { await auth.logout(); signOut(); router.replace('/'); }} accessibilityRole="button" hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} style={({ pressed }) => [{ alignSelf: 'flex-start' }, pressed && { opacity: 0.6 }]}>
-        <Text style={[type.body, { color: colors.muted, fontFamily: fonts.bodySemi }]}>Sign out</Text>
+        <Text style={[type.body, { color: colors.loss, fontFamily: fonts.bodySemi }]}>Sign out</Text>
       </Pressable>
     </Screen>
   );

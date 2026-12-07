@@ -1,4 +1,4 @@
-import type { Asset, Holding } from './types';
+import type { Asset, AssetClass, Holding } from './types';
 
 /** How long a take (the user's own thesis) can be, in characters. */
 export const TAKE_TEXT = { minLength: 8, maxLength: 2000 } as const;
@@ -62,7 +62,8 @@ export type RuleCode =
   | 'rebalance_cooldown'
   | 'weekly_rebalance_limit'
   | 'asset_cooldown'
-  | 'drawdown_pause';
+  | 'drawdown_pause'
+  | 'never_buy';
 
 export interface Violation {
   code: RuleCode;
@@ -154,6 +155,11 @@ export interface RebalanceContext {
   values: ValuePoint[];
   /** Worst slippage quoted across the swaps this rebalance needs, if known. */
   quotedSlippageBps?: number;
+  /** The user's guardrails (see AutopilotSettings). */
+  askEveryChange?: boolean;
+  maxMovePct?: number;
+  neverBuy?: AssetClass[];
+  pauseOnDropPct?: number;
 }
 
 export type RebalanceDecision =
@@ -205,13 +211,26 @@ export function decideRebalance(ctx: RebalanceContext): RebalanceDecision {
     }
   }
 
+  // Deny list: never add to a kind of asset the user ruled out (trimming is fine).
+  if (ctx.neverBuy?.length) {
+    const blocked = new Set(ctx.neverBuy);
+    const classOf = new Map(ctx.allowlist.map((a) => [a.id, a.class]));
+    for (const h of ctx.proposed) {
+      const cls = classOf.get(h.assetId);
+      if (!cls || !blocked.has(cls)) continue;
+      const before = ctx.current.find((c) => c.assetId === h.assetId)?.weight ?? 0;
+      if (h.weight > before) hard.push({ code: 'never_buy', assetId: h.assetId, message: `You told Autopilot never to buy ${cls.toLowerCase()}` });
+    }
+  }
+
   const dd = drawdown24h(ctx.values, ctx.now);
-  if (dd >= RULES.dailyDrawdownPausePct) {
+  if (dd >= (ctx.pauseOnDropPct ?? RULES.dailyDrawdownPausePct)) {
     soft.push({ code: 'drawdown_pause', message: `Down ${dd.toFixed(1)}% in the last 24h; pausing for your call` });
   }
 
   if (hard.length) return { action: 'blocked', movePct, violations: hard };
-  if (soft.length || (ctx.askBeforeBigMoves && movePct > RULES.askAboveMovePct)) {
+  const askAbove = ctx.maxMovePct ?? RULES.askAboveMovePct;
+  if (soft.length || ctx.askEveryChange || (ctx.askBeforeBigMoves && movePct > askAbove)) {
     return { action: 'ask_user', movePct, violations: soft };
   }
   return { action: 'execute', movePct, violations: [] };

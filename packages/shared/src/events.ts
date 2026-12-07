@@ -65,6 +65,7 @@ export const REASON_TEXT: Record<RuleCode, string> = {
   weekly_rebalance_limit: 'it already made 3 changes this week',
   asset_cooldown: 'it just sold that at a loss',
   drawdown_pause: 'your take dropped fast today',
+  never_buy: 'you told it never to buy that kind of asset',
 };
 
 /** One line for the activity timeline. `name` maps an asset id to a display name. */

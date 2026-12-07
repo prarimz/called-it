@@ -4,6 +4,10 @@ import { mockGenerate } from './mockAi';
 export const DEFAULT_AUTOPILOT: AutopilotSettings = {
   enabled: true,
   askBeforeBigMoves: true,
+  askEveryChange: false,
+  maxMovePct: 10,
+  neverBuy: [],
+  pauseOnDropPct: 8,
   capHoldings: true,
   alertOnChallenge: true,
 };

@@ -10,6 +10,7 @@ import { ThemeBar, ThemeList } from '@/components/Themes';
 import { CheckPanel } from '@/components/CheckPanel';
 import { WhatIf } from '@/components/WhatIf';
 import { CallChart } from '@/components/CallChart';
+import { guardrailSummary } from '@/components/Guardrails';
 import { TakeUpdates } from '@/components/TakeUpdates';
 import { groupThemes, takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
@@ -280,7 +281,7 @@ export default function TakeDetail() {
             <Icon name="bolt" size={18} color={colors.ink} />
             <View style={{ flex: 1 }}>
               <Text style={type.h3}>Autopilot is {take.autopilot.enabled ? 'on' : 'off'}</Text>
-              <Text style={type.small}>{take.autopilot.enabled ? 'See every move it made in Activity' : 'Turn it on from Profile'}</Text>
+              <Text style={type.small}>{guardrailSummary(take.autopilot)}</Text>
             </View>
             <Icon name="chevron-right" size={18} color={colors.faint} />
           </Pressable>

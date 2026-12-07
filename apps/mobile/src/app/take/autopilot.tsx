@@ -1,16 +1,15 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
-import { RULES } from '@called-it/shared';
-import { Button, Card, Screen, TopBar, Toggle } from '@/components/ui';
-import { Icon } from '@/components/Icon';
+import { Button, Screen, TopBar } from '@/components/ui';
+import { GuardrailSettings } from '@/components/Guardrails';
 import { useStore } from '@/state/store';
 import { usd } from '@/lib/format';
 import { colors, space, type } from '@/lib/theme';
 
+/** Last step before investing: how the agent may act on this call, and its limits. */
 export default function Autopilot() {
   const { draft, updateDraft, invest } = useStore();
   const a = draft.autopilot;
-  const set = (patch: Partial<typeof a>) => updateDraft({ autopilot: { ...a, ...patch } });
 
   const start = () => {
     const t = invest();
@@ -25,26 +24,13 @@ export default function Autopilot() {
       <TopBar title="Autopilot" />
 
       <View style={{ gap: space.sm }}>
-        <Text style={type.h1}>Let it run itself</Text>
+        <Text style={type.h1}>Set its guardrails</Text>
         <Text style={[type.body, { color: colors.muted }]}>
-          Autopilot checks your call every day and rebalances when the facts change. Every move passes our safety rules first.
+          The agent reads the news and checks your call every day. You decide how far it can go; our rules hold it to that.
         </Text>
       </View>
 
-      <Card style={{ paddingVertical: space.sm }}>
-        <Toggle icon="bolt" label="Autopilot" hint="Rebalance as news and prices change" value={a.enabled} onChange={(enabled) => set({ enabled })} />
-        <View style={{ height: 1, backgroundColor: colors.line }} />
-        <Toggle icon="shield" label={`Ask me before moves over ${RULES.askAboveMovePct}%`} hint="Small tweaks happen on their own" value={a.askBeforeBigMoves} onChange={(askBeforeBigMoves) => set({ askBeforeBigMoves })} disabled={!a.enabled} />
-        <View style={{ height: 1, backgroundColor: colors.line }} />
-        <Toggle icon="check" label={`Cap any one holding at ${RULES.maxHoldingWeight}%`} hint="Keeps one bad pick from sinking the call" value={a.capHoldings} onChange={(capHoldings) => set({ capHoldings })} />
-        <View style={{ height: 1, backgroundColor: colors.line }} />
-        <Toggle icon="bell" label="Alert me when my call is challenged" hint="News or prices that point the other way" value={a.alertOnChallenge} onChange={(alertOnChallenge) => set({ alertOnChallenge })} />
-      </Card>
-
-      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
-        <Icon name="shield" size={16} color={colors.muted} />
-        <Text style={[type.small, { flex: 1 }]}>You can change these or sell anytime.</Text>
-      </View>
+      <GuardrailSettings value={a} onChange={(patch) => updateDraft({ autopilot: { ...a, ...patch } })} />
     </Screen>
   );
 }
