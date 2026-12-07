@@ -49,6 +49,7 @@ export default function TakeDetail() {
   }, [id, take, cacheTake]);
   const mine = takes.some((t) => t.id === id);
   const [range, setRange] = useState<Range>('All');
+  const [scrub, setScrub] = useState<number | null>(null);
   const [confirmSell, setConfirmSell] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -172,12 +173,12 @@ export default function TakeDetail() {
             </View>
           )}
 
-          <LineChart data={chart} height={150} baseline color={rangeGain >= 0 ? colors.gain : colors.loss} />
+          <LineChart data={chart} height={150} baseline color={rangeGain >= 0 ? colors.gain : colors.loss} onScrub={setScrub} />
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             {RANGES.map((r) => <Chip key={r} label={r} selected={r === range} onPress={() => setRange(r)} />)}
             <View style={{ flex: 1 }} />
-            <Gain value={rangeGain} style={{ fontSize: 13 }} />
+            <Gain value={scrub !== null ? gainPct(chart[0], chart[scrub]) : rangeGain} style={{ fontSize: 13 }} />
           </View>
           {take.marketPct !== undefined ? (() => {
             const lead = g - take.marketPct;

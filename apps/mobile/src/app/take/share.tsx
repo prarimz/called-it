@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Button, Screen } from '@/components/ui';
-import { Toast } from '@/components/Toast';
+import { Toast, type ToastTone } from '@/components/Toast';
 import { Icon } from '@/components/Icon';
 import { CARD_STYLES, ShareCard, type CardStyle } from '@/components/ShareCard';
 import { useStore } from '@/state/store';
@@ -20,6 +20,11 @@ export default function ShareTake() {
   const take = useMemo(() => [...takes, ...trending, ...resolved].find((t) => t.id === id), [takes, trending, resolved, id]);
   const [style, setStyle] = useState<CardStyle>('paper');
   const [toast, setToast] = useState<string | null>(null);
+  const [tone, setTone] = useState<ToastTone>('ok');
+  const say = (text: string, t: ToastTone = 'ok') => {
+    setTone(t);
+    setToast(text);
+  };
 
   // Save the call to your account and upload the card image (debounced while shuffling styles).
   const publishMine = Boolean(take && takes.some((t) => t.id === take.id) && isSignedInSync());
@@ -60,14 +65,14 @@ export default function ShareTake() {
     try {
       if (!nav?.clipboard) throw new Error('no clipboard');
       await nav.clipboard.writeText(link);
-      setToast('Link copied');
+      say('Link copied');
     } catch {
-      setToast('Couldn’t copy. Long-press the link instead.');
+      say('Couldn’t copy. Long-press the link instead.', 'error');
     }
   };
   const postOnX = () => {
     const url = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`;
-    Linking.openURL(url).catch(() => setToast('Couldn’t open X'));
+    Linking.openURL(url).catch(() => say('Couldn’t open X', 'error'));
   };
   const shareMore = async () => {
     const nav = (globalThis as { navigator?: Navigator }).navigator;
@@ -79,11 +84,11 @@ export default function ShareTake() {
         await Share.share({ message: `${text} ${link}` });
       }
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setToast('Couldn’t open sharing');
+      if ((e as Error).name !== 'AbortError') say('Couldn’t open sharing', 'error');
     }
   };
   const saveImage = async () => {
-    if (!(await saveCardImage(take, style))) setToast('Saving images works on the web for now.');
+    if (!(await saveCardImage(take, style))) say('Saving images works on the web for now.', 'info');
   };
   const shuffle = () => setStyle((s) => CARD_STYLES[(CARD_STYLES.indexOf(s) + 1) % CARD_STYLES.length]);
   const done = () => (fresh ? router.replace('/home') : router.back());
@@ -130,7 +135,7 @@ export default function ShareTake() {
         )}
       </Screen>
 
-      <Toast message={toast} />
+      <Toast message={toast} tone={tone} />
     </View>
   );
 }

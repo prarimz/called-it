@@ -12,9 +12,9 @@ import { colors, fonts, radius, space, type } from '@/lib/theme';
 const AMOUNTS = [50, 100, 250, 500];
 const METHODS: { id: PayMethod; label: string; hint: string; icon: IconName }[] = [
   { id: 'applepay', label: 'Apple Pay', hint: 'Instant', icon: 'apple' },
-  { id: 'card', label: 'Debit or credit card', hint: 'Instant · 1.5% fee', icon: 'card' },
-  { id: 'bank', label: 'Bank transfer', hint: '1–2 days · free', icon: 'bank' },
-  { id: 'usdc', label: 'USDC', hint: 'Send digital dollars you already hold', icon: 'dollar' },
+  { id: 'card', label: 'Debit or credit card', hint: 'Instant', icon: 'card' },
+  { id: 'bank', label: 'Bank transfer', hint: '1–2 days', icon: 'bank' },
+  { id: 'usdc', label: 'USDC', hint: 'Real money · send from any Solana app', icon: 'dollar' },
 ];
 
 export default function AddMoney() {
@@ -46,12 +46,20 @@ export default function AddMoney() {
     else router.back();
   };
 
-  const payLabel = method === 'applepay' ? `Pay ${usd(amount, { cents: false })} with Apple Pay` : `Add ${usd(amount, { cents: false })}`;
+  // Only USDC is real money today. Everything else tops up practice money,
+  // and the button says so rather than looking like a charge.
+  const footer =
+    method === 'usdc' ? (
+      <Button variant="ink" label={usdc ? 'Done' : 'I’ll send it later'} onPress={() => router.back()} />
+    ) : (
+      <Button variant="primary" label={`Add ${usd(amount, { cents: false })} practice money`} onPress={done} />
+    );
 
   return (
-    <Screen footer={<Button variant={method === 'applepay' ? 'ink' : 'primary'} icon={method === 'applepay' ? 'apple' : undefined} label={payLabel} onPress={done} />}>
+    <Screen footer={footer}>
       <TopBar title="Add money" />
 
+      {method !== 'usdc' && (<>
       <View style={{ alignItems: 'center', gap: space.xs, paddingVertical: space.lg }}>
         <Text style={[type.money, { fontFamily: fonts.bodyBold, fontSize: 52, lineHeight: 58, letterSpacing: -1.6 }]}>{usd(amount, { cents: false })}</Text>
         <Text style={type.small}>{cash > 0 ? `You have ${usd(cash)} ready to invest` : 'Start small. You can add more anytime.'}</Text>
@@ -67,6 +75,7 @@ export default function AddMoney() {
           <Chip key={a} label={`$${a}`} selected={a === amount} onPress={() => setAmount(a)} />
         ))}
       </View>
+      </>)}
 
       <View>
         <Text style={[type.section, { marginBottom: space.sm }]}>Pay with</Text>

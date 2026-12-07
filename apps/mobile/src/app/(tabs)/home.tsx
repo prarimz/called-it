@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { Screen } from '@/components/ui';
 import { Toast } from '@/components/Toast';
+import { useUsdcBalance } from '@/lib/useUsdcBalance';
+import { useCountUp } from '@/lib/useCountUp';
 import { Icon } from '@/components/Icon';
 import { LineChart } from '@/components/LineChart';
 import { MarketCard } from '@/components/Markets';
@@ -32,9 +34,10 @@ function balanceHistory(takes: Take[], cash: number): number[] {
 }
 
 export default function Home() {
-  const { cash, takes, trending, totalValue, following, copyTake, resetDraft, updateDraft, notice, clearNotice, refreshValues } = useStore();
+  const { user, cash, takes, trending, totalValue, following, copyTake, resetDraft, updateDraft, notice, clearNotice, refreshValues } = useStore();
   const [toast, setToast] = useState<string | null>(null);
   const [range, setRange] = useState<Range>('All');
+  const { usdc } = useUsdcBalance(user?.wallet, { every: 30000 });
 
   // Value your calls on live prices now and every minute while Home is open.
   useEffect(() => {
@@ -64,6 +67,9 @@ export default function Home() {
   const days = RANGES.find((r) => r.key === range)!.days;
   const chart = days === Infinity ? history : history.slice(-Math.max(2, days));
   const up = chart[chart.length - 1] >= chart[0];
+  const [scrub, setScrub] = useState<number | null>(null);
+  const counted = useCountUp(totalValue);
+  const headline = scrub !== null ? chart[scrub] : counted;
 
   const fromFollowing = trending.filter((t) => following[t.authorHandle]);
 
@@ -83,8 +89,9 @@ export default function Home() {
     <View style={{ flex: 1 }}>
       <Screen tabBar>
         <View>
+          <Text style={s.kicker}>Practice balance</Text>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-            <Text style={[s.balance, { flex: 1 }]}>{usd(totalValue, { cents: true })}</Text>
+            <Text style={[s.balance, { flex: 1 }]}>{usd(headline, { cents: true })}</Text>
             <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" accessibilityLabel="Add money" hitSlop={8} style={({ pressed }) => [s.round, pressed && { opacity: 0.7 }]}>
               <Icon name="plus" size={18} color={colors.ink} />
             </Pressable>
@@ -92,10 +99,16 @@ export default function Home() {
           <Text style={[s.change, { color: invested === 0 ? colors.muted : change >= 0 ? colors.gain : colors.loss }]}>
             {invested === 0 ? `${usd(cash, { cents: true })} ready to invest` : `${change >= 0 ? '+' : '−'}${usd(Math.abs(change), { cents: true })} (${Math.abs(g).toFixed(1)}%) all time`}
           </Text>
+          {usdc ? (
+            <Pressable onPress={() => router.push('/add-money?method=usdc')} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [s.real, pressed && { opacity: 0.7 }]}>
+              <View style={s.realDot} />
+              <Text style={s.realText}>{usd(usdc, { cents: true })} real USDC on your account</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <View style={{ gap: space.sm, marginTop: -space.sm }}>
-          <LineChart data={chart} height={120} fill={false} color={invested === 0 ? colors.faint : up ? colors.gain : colors.loss} />
+          <LineChart data={chart} height={120} fill={false} color={invested === 0 ? colors.faint : up ? colors.gain : colors.loss} onScrub={setScrub} />
           <View style={{ flexDirection: 'row', gap: 22 }}>
             {RANGES.map((r) => {
               const on = r.key === range;
@@ -170,6 +183,10 @@ export default function Home() {
 }
 
 const s = StyleSheet.create({
+  kicker: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.muted, marginBottom: 2 },
+  real: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 6 },
+  realDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.gain },
+  realText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] },
   balance: { fontFamily: fonts.bodyBold, fontSize: 40, lineHeight: 46, letterSpacing: -1.4, color: colors.ink, fontVariant: ['tabular-nums'] },
   change: { fontFamily: fonts.bodySemi, fontSize: 14, marginTop: 2, fontVariant: ['tabular-nums'] },
   round: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#EBEBE4', alignItems: 'center', justifyContent: 'center', marginTop: 4 },

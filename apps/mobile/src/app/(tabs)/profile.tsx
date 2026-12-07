@@ -9,12 +9,14 @@ import { gainPct, usd } from '@/lib/format';
 import { MAKER_SHARE_PCT, takeEarnings } from '@/lib/rewards';
 import { colors, fonts, space, type } from '@/lib/theme';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
+import { useCountUp } from '@/lib/useCountUp';
 
 export default function Profile() {
   const { user, cash, takes, totalValue, signOut, setTakeAutopilot, quickCopyUsd, setQuickCopyUsd } = useStore();
   const auth = useAuth();
   const [copied, setCopied] = useState(false);
   const { usdc } = useUsdcBalance(user?.wallet, { every: 30000 });
+  const counted = useCountUp(totalValue);
   if (!user) return null;
 
   const called = takes.filter((t) => t.status === 'called').length;
@@ -50,7 +52,7 @@ export default function Profile() {
         <Pressable onPress={copyAccount} accessibilityRole="button" accessibilityLabel="Copy your account address" style={({ pressed }) => [s.account, pressed && { opacity: 0.7 }]}>
           <View style={{ flex: 1 }}>
             <Text style={s.rowLabel}>Your account</Text>
-            <Text style={s.address}>{user.wallet.slice(0, 6)}…{user.wallet.slice(-6)}{usdc !== null ? ` · ${usd(usdc, { cents: true })} USDC` : ''}</Text>
+            <Text style={s.address}>{user.wallet.slice(0, 6)}…{user.wallet.slice(-6)}</Text>
           </View>
           <Text style={[s.rowLabel, { color: colors.accent, fontFamily: fonts.bodySemi }]}>{copied ? 'Copied' : 'Copy'}</Text>
         </Pressable>
@@ -64,7 +66,8 @@ export default function Profile() {
       ) : null}
 
       <View style={{ gap: 2 }}>
-        <Text style={s.balance}>{usd(totalValue, { cents: true })}</Text>
+        <Text style={s.rowLabel}>Practice balance</Text>
+        <Text style={s.balance}>{usd(counted, { cents: true })}</Text>
         <Text style={[s.today, { color: invested > 0 ? (change >= 0 ? colors.gain : colors.loss) : colors.muted }]}>
           {invested > 0 ? `${change >= 0 ? '+' : '−'}${usd(Math.abs(change), { cents: true })} (${Math.abs(g).toFixed(1)}%) all time` : 'Nothing invested yet'}
         </Text>
@@ -74,6 +77,7 @@ export default function Profile() {
         <Row label="Cash to invest" value={usd(cash, { cents: true })} />
         <Row label="In takes" value={usd(worth, { cents: true })} divider />
         <Row label="Earned from backers" value={usd(earned, { cents: true })} divider />
+        {user.wallet ? <Row label="Real USDC on your account" value={usdc === null ? '—' : usd(usdc, { cents: true })} divider /> : null}
         <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.row, s.divider, pressed && { opacity: 0.6 }]}>
           <Text style={[s.rowLabel, { color: colors.accent, fontFamily: fonts.bodySemi }]}>Add money</Text>
           <Icon name="chevron-right" size={16} color={colors.accent} />

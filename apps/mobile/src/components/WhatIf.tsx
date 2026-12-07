@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Line, Path } from 'react-native-svg';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 import type { Holding } from '@called-it/shared';
 import { assetById } from '@called-it/shared';
 import { Chip, Gain } from './ui';
 import { fetchBacktest, type Backtest } from '@/lib/sync';
 import { colors, fonts, space, type } from '@/lib/theme';
+import { scrubProps } from '@/lib/scrub';
+import { shortDate } from '@/lib/format';
 
 const RANGES = [
   { label: '1M', days: 30 },
@@ -17,8 +19,13 @@ const RANGES = [
 const pct = (x: number) => (x - 1) * 100;
 
 /** Two lines on one scale: the basket (solid) and the S&P 500 (dashed). */
-function CompareChart({ a, b, height = 130 }: { a: number[]; b: number[]; height?: number }) {
+function CompareChart({ a, b, height = 130, onScrub }: { a: number[]; b: number[]; height?: number; onScrub: (i: number | null) => void }) {
   const [width, setWidth] = useState(0);
+  const [idx, setIdx] = useState<number | null>(null);
+  const set = (i: number | null) => {
+    setIdx(i);
+    onScrub(i);
+  };
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const all = [...a, ...b, 1];
   const min = Math.min(...all);
@@ -29,13 +36,21 @@ function CompareChart({ a, b, height = 130 }: { a: number[]; b: number[]; height
   const path = (d: number[]) =>
     d.map((v, i) => `${i ? 'L' : 'M'}${((i / Math.max(d.length - 1, 1)) * (width - pad * 2) + pad).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const up = a[a.length - 1] >= 1;
+  const cx = idx !== null ? (idx / Math.max(a.length - 1, 1)) * (width - pad * 2) + pad : null;
   return (
-    <View style={{ height }} onLayout={onLayout}>
+    <View style={{ height }} onLayout={onLayout} {...scrubProps(width, a.length, pad, set)}>
       {width > 0 && a.length > 1 && (
-        <Svg width={width} height={height}>
+        <Svg width={width} height={height} pointerEvents="none">
           <Line x1={0} x2={width} y1={y(1)} y2={y(1)} stroke={colors.line} strokeWidth={1} strokeDasharray="2 4" />
           <Path d={path(b)} stroke={colors.faint} strokeWidth={1.5} strokeDasharray="4 3" fill="none" strokeLinejoin="round" />
           <Path d={path(a)} stroke={up ? colors.gain : colors.loss} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+          {cx !== null && idx !== null && (
+            <>
+              <Line x1={cx} x2={cx} y1={0} y2={height} stroke={colors.faint} strokeWidth={1} />
+              <Circle cx={cx} cy={y(b[idx])} r={3.5} fill={colors.faint} stroke={colors.bg} strokeWidth={1.5} />
+              <Circle cx={cx} cy={y(a[idx])} r={4.5} fill={up ? colors.gain : colors.loss} stroke={colors.bg} strokeWidth={2} />
+            </>
+          )}
         </Svg>
       )}
     </View>
@@ -49,6 +64,7 @@ function CompareChart({ a, b, height = 130 }: { a: number[]; b: number[]; height
 export function WhatIf({ holdings }: { holdings: Holding[] }) {
   const [days, setDays] = useState<number>(365);
   const [data, setData] = useState<Record<number, Backtest | 'error'>>({});
+  const [scrub, setScrub] = useState<number | null>(null);
   const key = holdings.map((h) => `${h.assetId}:${h.weight}`).join(',');
 
   useEffect(() => {
@@ -67,8 +83,9 @@ export function WhatIf({ holdings }: { holdings: Holding[] }) {
   const bt = r && r !== 'error' ? r : null;
   const basket = bt?.points.map((p) => p.basket) ?? [];
   const market = bt?.points.map((p) => p.market) ?? [];
-  const g = basket.length ? pct(basket[basket.length - 1]) : 0;
-  const m = market.length ? pct(market[market.length - 1]) : 0;
+  const at = scrub !== null && scrub < basket.length ? scrub : basket.length - 1;
+  const g = basket.length ? pct(basket[at]) : 0;
+  const m = market.length ? pct(market[at]) : 0;
   const shortWindow = bt && bt.days < days - 3;
   const skippedNames = bt?.skipped.map((id) => assetById(id)?.name ?? id) ?? [];
 
@@ -86,7 +103,7 @@ export function WhatIf({ holdings }: { holdings: Holding[] }) {
         <>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md }}>
             <View style={{ gap: 2, flexShrink: 1 }}>
-              <Text style={type.small}>If you’d called it {bt.days} days ago</Text>
+              <Text style={type.small}>{scrub !== null && bt.points[at] ? `By ${shortDate(new Date(bt.points[at].t).toISOString())}` : `If you’d called it ${bt.days} days ago`}</Text>
               <Gain value={g} style={{ fontSize: 26, lineHeight: 30 }} />
             </View>
             <View style={{ alignItems: 'flex-end', gap: 2 }}>
@@ -94,7 +111,7 @@ export function WhatIf({ holdings }: { holdings: Holding[] }) {
               <Text style={[s.mkt, { color: m >= 0 ? colors.gain : colors.loss }]}>{m >= 0 ? '+' : '−'}{Math.abs(m).toFixed(1)}%</Text>
             </View>
           </View>
-          <CompareChart a={basket} b={market} />
+          <CompareChart a={basket} b={market} onScrub={setScrub} />
         </>
       )}
       <View style={{ flexDirection: 'row', gap: space.sm }}>
