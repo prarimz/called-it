@@ -235,8 +235,10 @@ export function PositionsList({ takes, onOpen }: { takes: Take[]; onOpen: (t: Ta
 const MOVER_IDS = ['sol', 'coin', 'ccj', 'btc', 'tsla', 'nvda', 'pm-fed-cut', 'gold', 'nvo'];
 
 /** Ranked list of today's biggest movers. Tap one to start a take. */
-export function MoversList({ onPick, limit = 5 }: { onPick: (a: Asset) => void; limit?: number }) {
-  const movers = MOVER_IDS.map((id) => ASSETS.find((a) => a.id === id)).filter((a): a is Asset => !!a).sort((a, b) => Math.abs(b.change24h) - Math.abs(a.change24h)).slice(0, limit);
+export function MoversList({ onPick, limit = 5, assets }: { onPick: (a: Asset) => void; limit?: number; assets?: Asset[] | null }) {
+  const live = assets?.filter((a) => typeof a.change24h === 'number' && Number.isFinite(a.change24h));
+  const pool = live?.length ? live : MOVER_IDS.map((id) => ASSETS.find((a) => a.id === id)).filter((a): a is Asset => !!a);
+  const movers = [...pool].sort((a, b) => Math.abs(b.change24h) - Math.abs(a.change24h)).slice(0, limit);
   return (
     <View style={s.flat}>
       {movers.map((a, i) => {

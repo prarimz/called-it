@@ -90,8 +90,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [remote, setRemote] = useState<Record<string, Take>>({});
   const [quickCopyUsd, setQuickCopyUsd] = useState(0);
-  const cacheTake = useCallback((t: Take) => setRemote((r) => ({ ...r, [t.id]: t })), []);
+  const cacheTake = useCallback((t: Take) => {
+    registerAssets(t.portfolio.assets);
+    setRemote((r) => ({ ...r, [t.id]: t }));
+  }, []);
   const loadTakes = useCallback((ts: Take[]) => {
+    for (const t of ts) registerAssets(t.portfolio.assets);
     setTakes((mine) => {
       // Keep anything made locally that the server doesn't have yet.
       const ids = new Set(ts.map((t) => t.id));

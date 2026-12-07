@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
+import { assetById } from '@called-it/shared';
 import Svg, { Path } from 'react-native-svg';
 import { BRAND_PATHS, type BrandKey } from '@/lib/brandPaths';
 import { colors, fonts } from '@/lib/theme';
@@ -45,6 +46,14 @@ export const LOOKS: Record<string, Look> = {
 };
 
 export function AssetLogo({ id, size = 32, ring }: { id: string; size?: number; ring?: string }) {
+  const logo = LOOKS[id] ? undefined : assetById(id)?.logo;
+  if (logo) {
+    return (
+      <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', borderWidth: ring ? 2 : 1, borderColor: ring ?? 'rgba(0,0,0,0.1)', backgroundColor: colors.card }}>
+        <Image source={{ uri: logo }} style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
+      </View>
+    );
+  }
   const look = LOOKS[id] ?? ({ kind: 'letters', text: id.slice(0, 1).toUpperCase(), bg: colors.ink } as Look);
   const light = look.bg === '#FFFFFF';
   const box = {

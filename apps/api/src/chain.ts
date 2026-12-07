@@ -7,6 +7,7 @@ import type { Env } from './limits.js';
 import { dailyHistory, type Series } from './market/history.js';
 import { depositBalances, isSolanaAddress } from './market/solana.js';
 import { kv } from './store.js';
+import { getXStocks } from './market/xstocks.js';
 
 const BENCHMARK = 'spy';
 const DAY = 86_400_000;
@@ -54,6 +55,7 @@ export function registerChainRoutes(app: Hono<{ Bindings: Env }>) {
     if (!parsed.success) return c.json({ error: 'Send holdings and days.' }, 400);
     const { holdings, days } = parsed.data;
     const store = kv(c.env);
+    await getXStocks(store);
 
     try {
       const ids = [...new Set([BENCHMARK, ...holdings.map((h) => h.assetId)])];

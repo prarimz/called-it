@@ -15,6 +15,8 @@ export interface Asset {
   change24h: number;
   /** Keywords used by asset search. */
   tags: string[];
+  /** Logo image URL, for assets outside the curated table (e.g. xStocks from Jupiter). */
+  logo?: string;
   /** Where live data and trading come from. Never shown to users. */
   source?: AssetSource;
 }

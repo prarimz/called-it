@@ -10,7 +10,7 @@ import {
   type Risk,
   type TakePortfolio,
 } from '../shared.js';
-import { getLivePrices } from '../market/prices.js';
+import { getAllLivePrices } from '../market/prices.js';
 import { searchPredictions } from '../market/polymarket.js';
 
 const MODEL = 'claude-opus-5-5';
@@ -65,7 +65,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'search_assets',
     description:
-      'Search the allowlist of assets users can invest in (stocks, crypto, commodities, currencies, prediction markets). Returns matching assets with id, name, class and tags. Only assets returned here can go in a portfolio. Use short keyword queries like "nuclear power" or "inflation gold".',
+      'Search the allowlist of assets users can invest in: about 100 US stocks and ETFs (tokenized), plus crypto, gold and currencies. Most stocks are tagged only by ticker and company name, so search by ticker or company ("OKLO", "Palantir", "uranium ETF") as well as by theme ("nuclear power", "inflation gold"). Returns id, name, class and tags. Only assets returned here can go in a portfolio.',
     strict: true,
     input_schema: {
       type: 'object',
@@ -139,6 +139,8 @@ export class TakeError extends Error {
 /** Per-request state: which assets the model has been shown. */
 interface Ctx {
   found: Map<string, Asset>;
+  /** Everything a basket may hold: curated table plus liquid xStocks. */
+  pool: Asset[];
 }
 
 async function runTool(ctx: Ctx, name: string, input: unknown): Promise<string> {
@@ -153,17 +155,17 @@ async function runTool(ctx: Ctx, name: string, input: unknown): Promise<string> 
   }
   if (name === 'search_assets') {
     const { query } = input as { query: string };
-    const hits = searchAssets(query, 10, TRADEABLE);
+    const hits = searchAssets(query, 10, ctx.pool);
     for (const a of hits) ctx.found.set(a.id, a);
     if (hits.length === 0) return JSON.stringify({ results: [], note: 'No matches. Try broader or different keywords.' });
     return JSON.stringify({ results: hits.map((a) => ({ id: a.id, name: a.name, class: a.class, tags: a.tags })) });
   }
   if (name === 'get_price') {
     const { assetId } = input as { assetId: string };
-    const a = ctx.found.get(assetId) ?? TRADEABLE.find((x) => x.id === assetId);
+    const a = ctx.found.get(assetId) ?? ctx.pool.find((x) => x.id === assetId);
     if (!a) throw new Error(`Unknown asset id "${assetId}". Use an id from search_assets.`);
     if (a.class === 'Prediction') return JSON.stringify({ id: a.id, oddsYes: a.price, change24hPct: round(a.change24h) });
-    const live = (await getLivePrices()).get(a.id);
+    const live = (await getAllLivePrices([a])).get(a.id);
     if (!live) return JSON.stringify({ id: a.id, price: a.price, note: 'Live price unavailable; this is the last known price.' });
     return JSON.stringify({ id: a.id, price: round(live.price, 4), change24hPct: live.change24h === null ? null : round(live.change24h), marketClosed: live.stale });
   }
@@ -172,7 +174,7 @@ async function runTool(ctx: Ctx, name: string, input: unknown): Promise<string> 
 
 const round = (n: number, dp = 2) => Math.round(n * 10 ** dp) / 10 ** dp;
 
-export async function generateTake(client: Anthropic, text: string, horizon: Horizon, risk: Risk, chat?: { question: string; answer: string }): Promise<TakePortfolio> {
+export async function generateTake(client: Anthropic, text: string, horizon: Horizon, risk: Risk, chat?: { question: string; answer: string }, pool: Asset[] = TRADEABLE): Promise<TakePortfolio> {
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     {
       role: 'user',
@@ -180,7 +182,7 @@ export async function generateTake(client: Anthropic, text: string, horizon: Hor
     },
   ];
 
-  const ctx: Ctx = { found: new Map() };
+  const ctx: Ctx = { found: new Map(), pool };
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const response = await client.beta.messages.create({
@@ -222,7 +224,7 @@ export async function generateTake(client: Anthropic, text: string, horizon: Hor
           continue;
         }
         // Allowlist = assets that can be bought today.
-        const check = validateBasket(parsed.data.holdings, TRADEABLE);
+        const check = validateBasket(parsed.data.holdings, pool);
         if (!check.ok) {
           results.push({
             type: 'tool_result',
@@ -242,6 +244,9 @@ export async function generateTake(client: Anthropic, text: string, horizon: Hor
           risk,
           holdings: [...parsed.data.holdings].sort((a, b) => b.weight - a.weight),
         };
+        // Ship details of holdings outside the curated table (xStocks) so the app can show them.
+        const extra = accepted.holdings.map((h) => pool.find((a) => a.id === h.assetId)).filter((a): a is Asset => Boolean(a) && !TRADEABLE.some((t) => t.id === a!.id));
+        if (extra.length) accepted.assets = extra.map(({ source, ...rest }) => ({ ...rest, source: source?.mint ? { mint: source.mint, decimals: source.decimals } : undefined }));
         results.push({ type: 'tool_result', tool_use_id: tu.id, content: 'Accepted.' });
         continue;
       }

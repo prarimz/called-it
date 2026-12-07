@@ -8,6 +8,7 @@ import { Icon } from '@/components/Icon';
 import { HeroMarket, MarketCard, MarketTabs, MoversList, PositionsList, ResolvedList, SectionHead, marketColors as mk } from '@/components/Markets';
 import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
+import { seedText, useMarkets } from '@/lib/markets';
 import { FOR_YOU, TOPICS, takeMatches } from '@/lib/topics';
 import { gainPct, usd } from '@/lib/format';
 import { colors, fonts, space } from '@/lib/theme';
@@ -52,6 +53,7 @@ export default function Explore() {
     router.push('/take/new');
   };
   const copy = useBelieve();
+  const markets = useMarkets();
   const doubt = (t: Take) => startTake(`I doubt it: ${t.text}`);
   const open = (t: Take) => router.push(`/take/${t.id}`);
 
@@ -115,8 +117,8 @@ export default function Explore() {
         )}
 
         <View style={{ gap: space.md }}>
-          <SectionHead title="Biggest movers today" />
-          <MoversList onPick={(a) => startTake(seedText(a))} />
+          <SectionHead title="Biggest movers today" action="All markets" onAction={() => router.push('/markets')} />
+          <MoversList assets={markets} onPick={(a) => startTake(seedText(a))} />
         </View>
 
         {resolved.length > 0 && (
@@ -133,13 +135,6 @@ export default function Explore() {
 }
 
 /** A starter sentence for a take, from tapping a mover. The user edits it. */
-function seedText(a: Asset): string {
-  switch (a.class) {
-    case 'Prediction': return `${a.name} will happen`;
-    case 'Currency': return `The ${a.name.replace(/ \(.*\)/, '')} gets stronger this year`;
-    default: return a.change24h >= 0 ? `${a.name} keeps climbing from here` : `${a.name} bounces back`;
-  }
-}
 
 const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.sm },

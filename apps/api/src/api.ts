@@ -9,7 +9,9 @@ import { registerChainRoutes } from './chain.js';
 import { clarifyTake } from './ai/clarify.js';
 import { checkTake } from './ai/checkTake.js';
 import { allowedOrigin, checkTakeLimits, clientIp, type Env } from './limits.js';
-import { getLivePrices } from './market/prices.js';
+import { getAllLivePrices } from './market/prices.js';
+import { getXStocks } from './market/xstocks.js';
+import { kv } from './store.js';
 import { quoteBasket } from './market/jupiter.js';
 import { searchPredictions } from './market/polymarket.js';
 import { TAKE_TEXT, TRADEABLE, assetById, validateBasket } from './shared.js';
@@ -81,7 +83,7 @@ app.post('/takes/check', async (c) => {
   const entry = body.data.entry?.prices;
   if (entry) {
     try {
-      const live = await getLivePrices();
+      const live = await getAllLivePrices(await getXStocks(kv(c.env)));
       for (const h of body.data.holdings) {
         const p0 = entry[h.assetId];
         const p1 = live.get(h.assetId)?.price;
@@ -117,7 +119,8 @@ app.post('/takes', async (c) => {
 
   const started = Date.now();
   try {
-    const portfolio = await generateTake(anthropic(), body.data.text, body.data.horizon, body.data.risk, body.data.chat);
+    const pool = [...TRADEABLE, ...(await getXStocks(kv(c.env)))];
+    const portfolio = await generateTake(anthropic(), body.data.text, body.data.horizon, body.data.risk, body.data.chat, pool);
     console.log(`POST /takes ok in ${Date.now() - started}ms (${portfolio.holdings.length} holdings)`);
     return c.json({ portfolio });
   } catch (e) {
@@ -139,15 +142,35 @@ app.post('/takes', async (c) => {
   }
 });
 
-// Live prices for every static asset (Pyth, or Jupiter without a Pyth key; cached 30s).
+// Live prices for every asset a call can hold: the curated table plus liquid xStocks (cached 30s).
 app.get('/prices', async (c) => {
   try {
-    const prices = await getLivePrices();
+    const prices = await getAllLivePrices(await getXStocks(kv(c.env)));
     c.header('Cache-Control', 'public, max-age=15');
     return c.json({ prices: Object.fromEntries(prices) });
   } catch (e) {
     console.error('prices', e);
     return c.json({ error: 'Prices are unavailable right now.' }, 502);
+  }
+});
+
+// Everything a call can hold, with live prices: curated table plus liquid xStocks.
+app.get('/markets', async (c) => {
+  try {
+    const xs = await getXStocks(kv(c.env));
+    const all = [...TRADEABLE.filter((a) => a.id !== 'usd'), ...xs];
+    const live = await getAllLivePrices(xs);
+    const markets = all
+      .map((a) => {
+        const p = live.get(a.id);
+        return { id: a.id, symbol: a.symbol, name: a.name, class: a.class, tags: a.tags, logo: a.logo, price: p?.price ?? a.price, change24h: p ? p.change24h : null, source: a.source?.mint ? { mint: a.source.mint, decimals: a.source.decimals } : undefined };
+      })
+      .filter((m) => m.price > 0);
+    c.header('Cache-Control', 'public, max-age=60');
+    return c.json({ markets });
+  } catch (e) {
+    console.error('markets', e);
+    return c.json({ error: 'Markets are unavailable right now.' }, 502);
   }
 });
 
@@ -169,9 +192,9 @@ const BasketRequest = z.object({
 });
 
 /** Check a basket and price every leg with Jupiter. Nothing is bought. */
-async function checkBasket(body: z.infer<typeof BasketRequest>) {
+async function checkBasket(body: z.infer<typeof BasketRequest>, pool: typeof TRADEABLE) {
   // Only assets Jupiter can buy today may be in a basket.
-  const rules = validateBasket(body.holdings, TRADEABLE);
+  const rules = validateBasket(body.holdings, pool);
   const legs = rules.ok ? await quoteBasket(body.holdings, body.amountUsd, assetById) : [];
   const blocked = legs.filter((l) => l.violations?.length || l.status === 'error');
   return { rules, legs, ok: rules.ok && blocked.length === 0 };
@@ -180,7 +203,7 @@ async function checkBasket(body: z.infer<typeof BasketRequest>) {
 app.post('/quote', async (c) => {
   const body = BasketRequest.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: 'Invalid basket' }, 400);
-  return c.json(await checkBasket(body.data));
+  return c.json(await checkBasket(body.data, [...TRADEABLE, ...(await getXStocks(kv(c.env)))]));
 });
 
 // Same checks as /quote. Execution needs the user's own account to sign
@@ -188,6 +211,6 @@ app.post('/quote', async (c) => {
 app.post('/invest', async (c) => {
   const body = BasketRequest.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: 'Invalid basket' }, 400);
-  const result = await checkBasket(body.data);
+  const result = await checkBasket(body.data, [...TRADEABLE, ...(await getXStocks(kv(c.env)))]);
   return c.json({ ...result, executed: false }, result.rules.ok ? 200 : 422);
 });
