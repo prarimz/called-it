@@ -32,7 +32,7 @@
 <body>
 <main>
   <h1>Foresia — build status</h1>
-  <p class="sub">Updated 2026-12-08 · branch <code>phase-2-core-flow</code> (on top of <code>phase-1-trust</code>) · phone first (390 px)</p>
+  <p class="sub">Updated 2026-12-08 · branch <code>phase-3-design</code> (on top of <code>phase-2-core-flow</code>) · phone only for now (390 px)</p>
 
   <h2>Check it now</h2>
   <div class="card">
@@ -50,8 +50,8 @@
       <tr><th>Phase</th><th>What</th><th>State</th></tr>
       <tr><td>1</td><td>Trust and first run: no invented content, $1,000 practice money, flat new charts, sign-in returns you to where you were</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
       <tr><td>2</td><td>Core flow: write → review → invest → share in one decision screen and one success screen</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
-      <tr><td>3</td><td>Design system</td><td><span class="pill todo">Later</span></td></tr>
-      <tr><td>4</td><td>Desktop web</td><td><span class="pill todo">Later (phone first)</span></td></tr>
+      <tr><td>3</td><td>New look: "Paper &amp; ink" (serif + Instrument Sans, logo green), Home as one story, word tab bar, no "practice" wording</td><td><span class="pill wait">First pass built, awaiting your review</span></td></tr>
+      <tr><td>4</td><td>Desktop web</td><td><span class="pill todo">Parked</span></td></tr>
       <tr><td>5</td><td>Accessibility and finish</td><td><span class="pill todo">Later</span></td></tr>
     </table>
   </div>
@@ -99,7 +99,8 @@
       <tr><td>Autopilot default</td><td>On; asks before moves over 10%</td></tr>
       <tr><td>Name</td><td>Foresia; "Called it" only when a call settles right</td></tr>
       <tr><td>Market data</td><td>"Moving today", per-holding % and the welcome slides stay as they are</td></tr>
-      <tr><td>Desktop</td><td>Later (Phase 4); phone first</td></tr>
+      <tr><td>Desktop</td><td>Parked; all focus on the phone view</td></tr>
+      <tr><td>Look</td><td>"Paper &amp; ink", made cleaner and more professional; no social-app tab bar; no "practice" wording (<code>docs/directions.html</code>)</td></tr>
     </table>
   </div>
 
@@ -114,6 +115,7 @@
   <h2>Change log</h2>
   <div class="card">
     <table class="log">
+      <tr><td>2026-12-08</td><td>Phase 3 first pass on <code>phase-3-design</code> (383649a): new fonts and palette, flat paper surfaces, word tab bar with one New call button, Home rebuilt as money → your calls → next call → moving today, Welcome on paper, "practice" removed from all copy.</td></tr>
       <tr><td>2026-12-08</td><td>Phase 2 built: P2-02 to P2-06 done. Checked end to end at 390 px: Portfolio → Invest → success → Done → Home, with nothing in between. The AI's per-holding reasons still need an API change.</td></tr>
       <tr><td>2026-12-08</td><td>Fixed the red "Do not call Hooks…" toast in dev mode. It came from Privy's styled-components and covered the bottom buttons; it's now a console warning. Dev server restarted with live updates on.</td></tr>
       <tr><td>2026-12-08</td><td>Phase 2 started on <code>phase-2-core-flow</code>. P2-01 building steps done. Decisions recorded.</td></tr>
