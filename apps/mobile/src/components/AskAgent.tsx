@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { ASSETS, DRIFT_PTS, adjustBasket, assetById, type Adjustment, type Holding, type Take } from '@called-it/shared';
 import { Button } from './ui';
@@ -188,24 +188,10 @@ function Changes({ before, after, name }: { before: Holding[]; after: Holding[];
   );
 }
 
-/** A soft breathing dot while the agent is on. Still when off or when motion is reduced. */
+/** A small status dot: teal while the agent is on, grey when off. No glow or animation. */
 export function Pulse({ on }: { on: boolean }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!on) return;
-    let loop: Animated.CompositeAnimation | null = null;
-    AccessibilityInfo.isReduceMotionEnabled?.()
-      .then((reduce) => {
-        if (reduce) return;
-        loop = Animated.loop(Animated.sequence([Animated.timing(v, { toValue: 1, duration: 1100, useNativeDriver: true }), Animated.timing(v, { toValue: 0, duration: 1100, useNativeDriver: true })]));
-        loop.start();
-      })
-      .catch(() => {});
-    return () => loop?.stop();
-  }, [on, v]);
   return (
     <View style={s.pulseWrap}>
-      {on && <Animated.View style={[s.pulseRing, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 2.2] }) }] }]} />}
       <View style={[s.pulseDot, { backgroundColor: on ? colors.brandBright : colors.faint }]} />
     </View>
   );
@@ -258,7 +244,6 @@ const s = StyleSheet.create({
   knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.white },
   knobOn: { alignSelf: 'flex-end' },
   pulseWrap: { width: 14, height: 14, alignItems: 'center', justifyContent: 'center' },
-  pulseRing: { position: 'absolute', width: 14, height: 14, borderRadius: 7, backgroundColor: colors.brandBright },
   pulseDot: { width: 8, height: 8, borderRadius: 4 },
   log: { gap: 6, borderLeftWidth: 2, borderLeftColor: colors.line, paddingLeft: space.md },
   logRow: { flexDirection: 'row', gap: space.sm },
