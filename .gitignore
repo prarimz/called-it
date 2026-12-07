@@ -1,0 +1,13 @@
+node_modules/
+.expo/
+dist/
+web-build/
+.env
+.env.*
+*.log
+.DS_Store
+ios/
+android/
+!.env.example
+.vercel
+.env*

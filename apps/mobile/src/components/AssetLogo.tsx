@@ -1,0 +1,96 @@
+import { Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { BRAND_PATHS, type BrandKey } from '@/lib/brandPaths';
+import { colors } from '@/lib/theme';
+import { Icon, type IconName } from './Icon';
+
+/**
+ * How each allowlisted asset is drawn: a real brand mark where Simple Icons
+ * has one, a brand-colored lettermark where it doesn't, and a Phosphor glyph
+ * for things with no logo (gold, currencies, prediction markets).
+ */
+type Look =
+  | { kind: 'brand'; brand: BrandKey; bg: string; fg?: string }
+  | { kind: 'letters'; text: string; bg: string }
+  | { kind: 'icon'; icon: IconName; bg: string };
+
+const LOOKS: Record<string, Look> = {
+  nvda: { kind: 'brand', brand: 'nvidia', bg: '#76B900' },
+  msft: { kind: 'letters', text: 'MS', bg: '#0078D4' },
+  googl: { kind: 'brand', brand: 'google', bg: '#FFFFFF', fg: '#4285F4' },
+  tsm: { kind: 'letters', text: 'TSM', bg: '#C4161C' },
+  tsla: { kind: 'brand', brand: 'tesla', bg: '#E82127' },
+  aapl: { kind: 'brand', brand: 'apple', bg: '#111111' },
+  ccj: { kind: 'letters', text: 'CCJ', bg: '#0072CE' },
+  vst: { kind: 'letters', text: 'VST', bg: '#00857C' },
+  lly: { kind: 'letters', text: 'Lilly', bg: '#D52B1E' },
+  nvo: { kind: 'letters', text: 'NVO', bg: '#001965' },
+  spy: { kind: 'icon', icon: 'chart-up', bg: '#1F3A93' },
+  coin: { kind: 'letters', text: 'C', bg: '#0052FF' },
+  btc: { kind: 'brand', brand: 'bitcoin', bg: '#FFFFFF', fg: '#F7931A' },
+  eth: { kind: 'brand', brand: 'ethereum', bg: '#627EEA' },
+  sol: { kind: 'brand', brand: 'solana', bg: '#111111' },
+  gold: { kind: 'icon', icon: 'bar', bg: '#C9971A' },
+  silver: { kind: 'icon', icon: 'bar', bg: '#8E9196' },
+  oil: { kind: 'icon', icon: 'drop', bg: '#2B2B2E' },
+  copper: { kind: 'icon', icon: 'cube', bg: '#B5651D' },
+  eur: { kind: 'icon', icon: 'eur', bg: '#003399' },
+  jpy: { kind: 'icon', icon: 'jpy', bg: '#BC002D' },
+  usd: { kind: 'icon', icon: 'usd', bg: '#2E7D32' },
+  'pm-fed-cut': { kind: 'icon', icon: 'bank-columns', bg: '#3B4A6B' },
+  'pm-recession': { kind: 'icon', icon: 'trend-down', bg: '#9A3412' },
+  'pm-agi-lab': { kind: 'icon', icon: 'robot', bg: '#5B5BD6' },
+  'pm-btc-150k': { kind: 'brand', brand: 'bitcoin', bg: '#FFFFFF', fg: '#F7931A' },
+  'pm-ev-share': { kind: 'icon', icon: 'car', bg: '#0E7490' },
+};
+
+export function AssetLogo({ id, size = 32, ring }: { id: string; size?: number; ring?: string }) {
+  const look = LOOKS[id] ?? ({ kind: 'letters', text: id.slice(0, 3).toUpperCase(), bg: colors.ink } as Look);
+  const light = look.bg === '#FFFFFF';
+  const box = {
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+    backgroundColor: look.bg,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    borderWidth: ring ? 2 : light ? 1 : 0,
+    borderColor: ring ?? colors.line,
+    overflow: 'hidden' as const,
+  };
+  if (look.kind === 'brand') {
+    // A full-bleed mark (Bitcoin's coin) fills the circle; the rest sit inset.
+    const full = look.brand === 'bitcoin';
+    const g = full ? size : size * 0.56;
+    return (
+      <View style={box}>
+        <Svg width={g} height={g} viewBox="0 0 24 24"><Path d={BRAND_PATHS[look.brand]} fill={look.fg ?? colors.white} /></Svg>
+      </View>
+    );
+  }
+  if (look.kind === 'icon') {
+    return <View style={box}><Icon name={look.icon} size={size * 0.56} color={colors.white} weight="bold" /></View>;
+  }
+  const len = look.text.length;
+  return (
+    <View style={box}>
+      <Text style={{ color: colors.white, fontWeight: '800', fontSize: size * (len <= 2 ? 0.38 : len === 3 ? 0.3 : 0.24), letterSpacing: -0.3 }} numberOfLines={1}>{look.text}</Text>
+    </View>
+  );
+}
+
+/** Overlapping logos for a basket, biggest holding first. */
+export function LogoStack({ ids, size = 24, max = 4, ring = colors.card }: { ids: string[]; size?: number; max?: number; ring?: string }) {
+  const shown = ids.slice(0, max);
+  const extra = ids.length - shown.length;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {shown.map((id, i) => (
+        <View key={id} style={{ marginLeft: i ? -size * 0.3 : 0, zIndex: max - i }}>
+          <AssetLogo id={id} size={size} ring={ring} />
+        </View>
+      ))}
+      {extra > 0 && <Text style={{ marginLeft: 6, fontSize: 12, fontWeight: '600', color: colors.muted }}>+{extra}</Text>}
+    </View>
+  );
+}

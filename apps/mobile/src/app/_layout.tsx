@@ -1,0 +1,40 @@
+import { Stack } from 'expo-router';
+import { useFonts } from 'expo-font';
+import { SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { StatusBar } from 'expo-status-bar';
+import { StoreProvider } from '@/state/store';
+import { PhoneFrame } from '@/components/PhoneFrame';
+import { colors } from '@/lib/theme';
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    SpaceGrotesk_500Medium,
+    SpaceGrotesk_600SemiBold,
+    SpaceGrotesk_700Bold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+  // Hold the first frame until fonts are ready so text doesn't jump.
+  // If loading fails, carry on with system fonts rather than a blank app.
+  if (!fontsLoaded && !fontError) return null;
+
+  return (
+    <StoreProvider>
+      <PhoneFrame>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+          <Stack.Screen name="add-money" />
+          <Stack.Screen name="take/new" />
+          <Stack.Screen name="take/portfolio" />
+          <Stack.Screen name="take/autopilot" />
+          <Stack.Screen name="take/[id]" />
+        </Stack>
+      </PhoneFrame>
+    </StoreProvider>
+  );
+}

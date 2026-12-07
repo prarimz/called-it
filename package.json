@@ -1,0 +1,13 @@
+{
+  "name": "called-it",
+  "private": true,
+  "scripts": {
+    "mobile": "pnpm --filter mobile start",
+    "web": "pnpm --filter mobile web",
+    "typecheck": "pnpm -r typecheck",
+    "build:web": "npm --prefix apps/mobile run build:web",
+    "deploy": "npm --prefix apps/api run deploy",
+    "api": "npm --prefix apps/api run dev"
+  },
+  "packageManager": "pnpm@9.15.0"
+}
