@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { glassStyle } from '@/components/Glass';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import type { Take } from '@called-it/shared';
 import { assetById, checkStops, RULES } from '@called-it/shared';
 import { Avatar, AvatarStack, Badge, Button, ChunkyButton, Gain, Screen, TopBar, Verdict } from '@/components/ui';
 import { Toast } from '@/components/Toast';
@@ -55,7 +56,8 @@ export default function TakeDetail() {
     };
   }, [id, take, cacheTake]);
   const mine = takes.some((t) => t.id === id);
-  const [confirmSell, setConfirmSell] = useState(false);
+  // Sell lives behind ⋯: a menu, then a confirm sheet with the amount.
+  const [sheet, setSheet] = useState<null | 'menu' | 'confirm'>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -100,7 +102,7 @@ export default function TakeDetail() {
     router.push('/take/new');
   };
   const sell = () => {
-    if (!confirmSell) return setConfirmSell(true);
+    setSheet(null);
     sellTake(take.id);
     router.dismissAll();
     router.replace('/home');
@@ -109,21 +111,8 @@ export default function TakeDetail() {
   const footer = !live ? (
     <Button label="Make a call like this" onPress={() => { resetDraft(); updateDraft({ text: take.text }); router.push('/take/new'); }} />
   ) : mine ? (
-    <View style={{ flexDirection: 'row', gap: space.sm }}>
-      <Pressable onPress={() => router.push(`/take/share?id=${take.id}`)} style={({ pressed }) => [s.sell, s.share, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Share">
-        <Icon name="share" size={18} color={colors.ink} />
-        <Text style={[type.h3, oneLine]} numberOfLines={1}>Share</Text>
-      </Pressable>
-      <Pressable
-        onPress={sell}
-        style={({ pressed }) => [s.sell, confirmSell && s.sellConfirm, pressed && s.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel={confirmSell ? `Confirm: sell for ${usd(take.valueUsd)}` : 'Sell'}
-        accessibilityHint={confirmSell ? undefined : 'Asks you to confirm'}
-      >
-        <Text style={[type.h3, oneLine, tabular, { color: confirmSell ? colors.white : colors.loss }]} numberOfLines={1}>{confirmSell ? `Sell for ${usd(take.valueUsd)}` : 'Sell'}</Text>
-      </Pressable>
-    </View>
+    // Your own live call: Share is the one action; Sell is in the ⋯ menu.
+    <Button label="Share" icon="share" onPress={() => router.push(`/take/share?id=${take.id}`)} />
   ) : (
     <View style={{ flexDirection: 'row', gap: space.sm }}>
       <ChunkyButton tone="believe" label="Believe" onPress={believe} style={s.action} />
@@ -243,7 +232,7 @@ export default function TakeDetail() {
             <View style={[s.exit, { backgroundColor: good ? colors.gainSoft : colors.lossSoft }]} accessibilityRole="alert">
               <Text style={[type.h3, { color: good ? colors.gain : colors.loss }]}>{good ? 'Your target is hit' : 'Your exit is hit'}</Text>
               <Text style={type.small}>{stop.message}. The agent won’t sell without you.</Text>
-              <Button label={`Sell for ${usd(take.valueUsd)}`} onPress={sell} style={{ height: 44, marginTop: space.sm }} />
+              <Button label={`Sell for ${usd(take.valueUsd)}`} onPress={() => setSheet('confirm')} style={{ height: 44, marginTop: space.sm }} />
             </View>
           );
         })()}
@@ -331,9 +320,15 @@ export default function TakeDetail() {
                   <Text style={[s.watchText, watched && { color: colors.accent }]}>{watched ? 'Watching' : 'Watch'}</Text>
                 </Pressable>
               )}
-              <Pressable onPress={() => router.push(`/take/share?id=${take.id}`)} hitSlop={10} style={({ pressed }) => [s.iconBtn, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Share">
-                <Icon name="share" size={18} />
-              </Pressable>
+              {mine && live ? (
+                <Pressable onPress={() => setSheet('menu')} hitSlop={10} style={({ pressed }) => [s.iconBtn, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="More options">
+                  <Icon name="more" size={20} />
+                </Pressable>
+              ) : (
+                <Pressable onPress={() => router.push(`/take/share?id=${take.id}`)} hitSlop={10} style={({ pressed }) => [s.iconBtn, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Share">
+                  <Icon name="share" size={18} />
+                </Pressable>
+              )}
             </View>
           }
         />
@@ -353,11 +348,43 @@ export default function TakeDetail() {
       </Screen>
 
       <Toast message={toast} />
+      {mine && live && <SellSheet step={sheet} take={take} onStep={setSheet} onSell={sell} />}
     </View>
   );
 }
 
+/** Sell, kept out of the way: ⋯ opens a one-item menu, then a sheet that says what you'll get back. */
+function SellSheet({ step, take, onStep, onSell }: { step: null | 'menu' | 'confirm'; take: Take; onStep: (s: null | 'menu' | 'confirm') => void; onSell: () => void }) {
+  const close = () => onStep(null);
+  const change = take.valueUsd - take.investedUsd;
+  return (
+    <Modal visible={step !== null} transparent animationType="fade" onRequestClose={close}>
+      <Pressable style={s.scrim} onPress={close} accessibilityRole="button" accessibilityLabel="Close" />
+      <View style={s.sheet} accessibilityViewIsModal>
+        {step === 'menu' ? (
+          <Pressable onPress={() => onStep('confirm')} accessibilityRole="button" style={({ pressed }) => [s.menuRow, pressed && s.pressed]}>
+            <Text style={[type.h3, { color: colors.loss }]}>Sell this call</Text>
+          </Pressable>
+        ) : (
+          <View style={{ gap: space.md }}>
+            <Text style={type.h2} accessibilityRole="header">Sell {takeTitle(take)}?</Text>
+            <Text style={[type.body, tabular]}>
+              You get {usd(take.valueUsd, { cents: true })} back as practice cash. You put in {usd(take.investedUsd, { cents: true })}
+              {Math.abs(change) >= 0.005 ? `, so that's ${change > 0 ? 'a gain' : 'a loss'} of ${usd(Math.abs(change), { cents: true })}.` : '.'} The call ends.
+            </Text>
+            <ChunkyButton tone="loss" label={`Sell for ${usd(take.valueUsd, { cents: true })}`} onPress={onSell} style={s.action} />
+          </View>
+        )}
+        <Button label="Cancel" variant="secondary" onPress={close} />
+      </View>
+    </Modal>
+  );
+}
+
 const s = StyleSheet.create({
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.32)' },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxWidth: 480, alignSelf: 'center', width: '100%', backgroundColor: colors.bg, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.xl, paddingBottom: space.xxl, gap: space.md },
+  menuRow: { minHeight: 52, justifyContent: 'center', paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   progress: { height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' },
   progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.ink },
   maker: { gap: space.sm, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
@@ -374,13 +401,9 @@ const s = StyleSheet.create({
   exit: { gap: space.xs, borderRadius: radius.lg, padding: space.lg },
   falsifier: { gap: 4, borderLeftWidth: 2, borderLeftColor: colors.loss, paddingLeft: space.md },
   autopilot: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
-  // Selling is the one destructive action here: red, soft until you tap, solid when it asks you to confirm.
-  sell: { flex: 1, height: 50, borderRadius: radius.md, flexDirection: 'row', gap: space.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lossSoft },
   // Believe/Doubt use the same size and corners as Share/Sell.
   action: { height: 50, borderRadius: radius.md },
   // Same flat shape as Sell, neutral fill, so the pair matches.
-  share: { backgroundColor: colors.fill },
-  sellConfirm: { backgroundColor: colors.loss, borderColor: colors.loss },
   pressed: { transform: [{ scale: 0.96 }] },
   watch: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 18, ...glassStyle('thin') },
   watching: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },

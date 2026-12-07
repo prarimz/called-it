@@ -42,9 +42,10 @@ import { TrendDown } from 'phosphor-react-native/src/icons/TrendDown';
 import { User } from 'phosphor-react-native/src/icons/User';
 import { Users } from 'phosphor-react-native/src/icons/Users';
 import { X } from 'phosphor-react-native/src/icons/X';
+import { DotsThree } from 'phosphor-react-native/src/icons/DotsThree';
 import { colors } from '@/lib/theme';
 
-export type IconName = 'home' | 'compass' | 'plus' | 'user' | 'mail' | 'card' | 'bank' | 'dollar' | 'arrow-left' | 'arrow-right' | 'share' | 'copy' | 'bolt' | 'check' | 'x' | 'shield' | 'bell' | 'sparkle' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'flag' | 'plus-circle' | 'chip' | 'zap' | 'bar' | 'percent' | 'pill' | 'car' | 'coin' | 'globe' | 'clock' | 'users' | 'bank-columns' | 'trend-down' | 'robot' | 'eur' | 'jpy' | 'usd' | 'drop' | 'flame' | 'cube' | 'chart-up' | 'search' | 'apple' | 'google';
+export type IconName = 'home' | 'compass' | 'plus' | 'user' | 'mail' | 'card' | 'bank' | 'dollar' | 'arrow-left' | 'arrow-right' | 'share' | 'copy' | 'bolt' | 'check' | 'x' | 'shield' | 'bell' | 'sparkle' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'flag' | 'plus-circle' | 'chip' | 'zap' | 'bar' | 'percent' | 'pill' | 'car' | 'coin' | 'globe' | 'clock' | 'users' | 'bank-columns' | 'trend-down' | 'robot' | 'eur' | 'jpy' | 'usd' | 'drop' | 'flame' | 'cube' | 'chart-up' | 'search' | 'apple' | 'google' | 'more';
 export type { IconWeight };
 
 // Phosphor icons (phosphor-react-native), imported one by one so the bundle
@@ -66,6 +67,7 @@ const MAP: Record<Exclude<IconName, 'apple' | 'google'>, React.FC<IconProps>> = 
   'bolt': Lightning,
   'check': Check,
   'x': X,
+  'more': DotsThree,
   'shield': ShieldCheck,
   'bell': Bell,
   'sparkle': Sparkle,
