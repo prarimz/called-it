@@ -6,10 +6,12 @@ import { StatusBar } from 'expo-status-bar';
 import { StoreProvider } from '@/state/store';
 import { AuthProvider } from '@/lib/auth';
 import '@/lib/webStyles';
+import { useThemeMode } from '@/lib/themeMode';
 import { PhoneFrame } from '@/components/PhoneFrame';
 import { colors } from '@/lib/theme';
 
 export default function RootLayout() {
+  const [, theme] = useThemeMode();
   const [fontsLoaded, fontError] = useFonts({
     SpaceGrotesk_700Bold,
     PlusJakartaSans_400Regular,
@@ -25,7 +27,7 @@ export default function RootLayout() {
     <StoreProvider>
       <AuthProvider>
       <PhoneFrame>
-        <StatusBar style="light" />
+        <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
         {/* Swipe back from anywhere on the screen (iOS), not just the edge. */}
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, gestureEnabled: true, fullScreenGestureEnabled: true }}>
           <Stack.Screen name="index" />

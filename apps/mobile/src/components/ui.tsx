@@ -351,7 +351,7 @@ const s = StyleSheet.create({
   segmentItem: { flex: 1, minHeight: 48, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill, paddingVertical: 8 },
   segmentOn: { backgroundColor: colors.accentSoft },
   empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: colors.edge, gap: space.md, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.03), 0 14px 30px -18px rgba(0,0,0,0.7)' },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: colors.edge, gap: space.md, boxShadow: colors.shadowCard },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 52 },
   toggleIcon: { width: 22, alignItems: 'center', justifyContent: 'center' },
   track: { width: 48, height: 28, borderRadius: 14, backgroundColor: colors.lineStrong, padding: 3 },

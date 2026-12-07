@@ -4,7 +4,8 @@ import { takeTitle } from '@/lib/themes';
 import { guardrailSummary } from '@/components/Guardrails';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Avatar, Screen, SectionLabel, Stat, TabHeader, TextTabs, Toggle } from '@/components/ui';
+import { Avatar, Screen, SectionLabel, Segmented, Stat, TabHeader, TextTabs, Toggle } from '@/components/ui';
+import { useThemeMode, type ThemeMode } from '@/lib/themeMode';
 import { Icon } from '@/components/Icon';
 import { Invite } from '@/components/Invite';
 import { useStore } from '@/state/store';
@@ -18,6 +19,7 @@ const SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
 function Profile() {
   const { user, cash, takes, signOut, setTakeAutopilot, quickCopyUsd, setQuickCopyUsd } = useStore();
+  const [themeMode, , setThemeMode] = useThemeMode();
   const auth = useAuth();
   const [copied, setCopied] = useState(false);
   const { usdc } = useUsdcBalance(user?.wallet, { every: 30000 });
@@ -94,6 +96,11 @@ function Profile() {
       </View>
 
       <View style={{ gap: space.sm }}>
+        <Text style={type.section}>Appearance</Text>
+        <Segmented options={APPEARANCE} value={LABEL[themeMode]} onChange={(v) => setThemeMode(MODE[v])} />
+      </View>
+
+      <View style={{ gap: space.sm }}>
         <Text style={type.section}>One-tap backing</Text>
         <Text style={type.small}>{quickCopyUsd ? `Believe puts $${quickCopyUsd} in right away.` : 'Believe opens the call first.'}</Text>
         <TextTabs size={15} options={[0, 25, 50, 100].map((a) => ({ key: a, label: a ? `$${a}` : 'Off' }))} value={quickCopyUsd} onChange={setQuickCopyUsd} />
@@ -137,6 +144,10 @@ function Row({ label, value, divider }: { label: string; value: string; divider?
     </View>
   );
 }
+
+const APPEARANCE = ['System', 'Light', 'Dark'] as const;
+const MODE: Record<(typeof APPEARANCE)[number], ThemeMode> = { System: 'system', Light: 'light', Dark: 'dark' };
+const LABEL: Record<ThemeMode, (typeof APPEARANCE)[number]> = { system: 'System', light: 'Light', dark: 'Dark' };
 
 const s = StyleSheet.create({
   account: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 12, minHeight: 56 },

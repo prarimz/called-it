@@ -34,10 +34,10 @@ const WEB = Platform.OS === 'web';
 export function glassStyle(kind: 'bar' | 'thin' = 'bar', solid = false): ViewStyle {
   if (kind === 'thin' || solid) return { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge };
   return {
-    backgroundColor: WEB ? 'rgba(20,30,26,0.78)' : 'rgba(20,30,26,0.96)',
+    backgroundColor: colors.glass,
     borderWidth: 1,
     borderColor: colors.edge,
-    boxShadow: '0 14px 34px rgba(0,0,0,0.45)',
+    boxShadow: colors.shadowFloat,
     ...(WEB ? ({ backdropFilter: 'blur(20px) saturate(140%)', WebkitBackdropFilter: 'blur(20px) saturate(140%)' } as ViewStyle) : null),
   } as ViewStyle;
 }
@@ -62,12 +62,12 @@ export function Backdrop() {
       <Svg width="100%" height={420} style={{ position: 'absolute', top: 0, left: 0 }}>
         <Defs>
           <RadialGradient id="aur1" cx="10%" cy="-10%" rx="110%" ry="85%" fx="10%" fy="-10%">
-            <Stop offset="0" stopColor="#206E5C" stopOpacity="0.55" />
-            <Stop offset="1" stopColor="#206E5C" stopOpacity="0" />
+            <Stop offset="0" stopColor={colors.aurora1} stopOpacity="0.55" />
+            <Stop offset="1" stopColor={colors.aurora1} stopOpacity="0" />
           </RadialGradient>
           <RadialGradient id="aur2" cx="100%" cy="0%" rx="80%" ry="70%" fx="100%" fy="0%">
-            <Stop offset="0" stopColor="#466E3C" stopOpacity="0.28" />
-            <Stop offset="1" stopColor="#466E3C" stopOpacity="0" />
+            <Stop offset="0" stopColor={colors.aurora2} stopOpacity="0.35" />
+            <Stop offset="1" stopColor={colors.aurora2} stopOpacity="0" />
           </RadialGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="420" fill="url(#aur1)" />

@@ -54,7 +54,7 @@ export function Toast({ message, tone = 'ok' }: { message: string | null; tone?:
 }
 
 const s = StyleSheet.create({
-  toast: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: '#1D2924', borderWidth: 1, borderColor: colors.edge, borderRadius: radius.lg, paddingVertical: space.md, paddingHorizontal: space.lg, minHeight: 48, boxShadow: '0 12px 30px rgba(0,0,0,0.5)' },
+  toast: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.toast, borderWidth: 1, borderColor: colors.edge, borderRadius: radius.lg, paddingVertical: space.md, paddingHorizontal: space.lg, minHeight: 48, boxShadow: colors.shadowFloat },
   err: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.loss, alignItems: 'center', justifyContent: 'center' },
   text: { color: colors.ink, fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 19, flex: 1, fontVariant: ['tabular-nums'] },
 });

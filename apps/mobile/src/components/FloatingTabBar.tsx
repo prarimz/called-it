@@ -45,5 +45,5 @@ const s = StyleSheet.create({
   tab: { width: 56, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   tabOn: { backgroundColor: colors.accentSoft },
   dot: { position: 'absolute', top: 9, right: 15, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent, borderWidth: 1.5, borderColor: colors.card },
-  new: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', boxShadow: '0 14px 30px rgba(0,0,0,0.45)' },
+  new: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', boxShadow: colors.shadowFloat },
 });
