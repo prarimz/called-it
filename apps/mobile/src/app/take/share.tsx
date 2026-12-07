@@ -103,17 +103,17 @@ function ShareTakeScreen() {
         <ShareCard take={take} style={style} />
 
         <View style={{ gap: space.sm }}>
-          <Pressable onPress={postOnX} accessibilityRole="button" style={({ pressed }) => [s.x, pressed && pressedScale]}>
-            <Text style={s.xText}>Post on X</Text>
+          {/* One primary: the phone's own share sheet (copies the link where there isn't one). */}
+          <Pressable onPress={shareMore} accessibilityRole="button" style={({ pressed }) => [s.x, pressed && pressedScale]}>
+            <Text style={s.xText}>{mine ? 'Share your call' : 'Share this call'}</Text>
           </Pressable>
           <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Pressable onPress={postOnX} accessibilityRole="button" accessibilityLabel="Post on X" style={({ pressed }) => [s.more, pressed && pressedScale]}>
+              <Text style={s.moreText}>Post on X</Text>
+            </Pressable>
             <Pressable onPress={copyLink} accessibilityRole="button" accessibilityLabel="Copy link" style={({ pressed }) => [s.more, pressed && pressedScale]}>
               <Icon name="copy" size={17} color={colors.ink} />
               <Text style={s.moreText}>Copy link</Text>
-            </Pressable>
-            <Pressable onPress={shareMore} accessibilityRole="button" accessibilityLabel="More ways to share" style={({ pressed }) => [s.more, pressed && pressedScale]}>
-              <Icon name="share" size={17} color={colors.ink} />
-              <Text style={s.moreText}>More</Text>
             </Pressable>
           </View>
           <Text style={[s.link, oneLine]} numberOfLines={1} ellipsizeMode="middle" selectable>{link.replace(/^https?:\/\//, '')}</Text>
