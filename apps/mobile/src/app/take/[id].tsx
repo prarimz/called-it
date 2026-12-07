@@ -125,8 +125,8 @@ export default function TakeDetail() {
     </View>
   ) : (
     <View style={{ flexDirection: 'row', gap: space.sm }}>
-      <ChunkyButton tone="believe" label="Believe" onPress={believe} />
-      <ChunkyButton tone="doubt" label="Doubt" onPress={doubt} />
+      <ChunkyButton tone="believe" label="Believe" onPress={believe} style={s.action} />
+      <ChunkyButton tone="doubt" label="Doubt" onPress={doubt} style={s.action} />
     </View>
   );
 
@@ -369,6 +369,8 @@ const s = StyleSheet.create({
   autopilot: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
   // Selling is the one destructive action here: red, soft until you tap, solid when it asks you to confirm.
   sell: { flex: 1, height: 50, borderRadius: radius.md, flexDirection: 'row', gap: space.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lossSoft },
+  // Believe/Doubt use the same size and corners as Share/Sell.
+  action: { height: 50, borderRadius: radius.md },
   // Same flat shape as Sell, neutral fill, so the pair matches.
   share: { backgroundColor: colors.fill },
   sellConfirm: { backgroundColor: colors.loss, borderColor: colors.loss },
