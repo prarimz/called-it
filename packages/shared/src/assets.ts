@@ -99,6 +99,9 @@ export function registerAssets(list: Asset[] | undefined): void {
 
 export const assetById = (id: string): Asset | undefined => ASSETS.find((a) => a.id === id) ?? registry.get(id);
 
+/** Prediction markets learned at runtime (so their live odds can be fetched). */
+export const registeredPredictionIds = (): string[] => [...registry.values()].filter((a) => a.class === 'Prediction').map((a) => a.id);
+
 /** The search_assets tool backs onto this. */
 export function searchAssets(query: string, limit = 8, pool: Asset[] = ASSETS): Asset[] {
   const words = query.toLowerCase().split(/[^a-z0-9-]+/).filter((w) => w.length > 1);

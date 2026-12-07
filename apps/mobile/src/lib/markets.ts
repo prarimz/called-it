@@ -43,6 +43,30 @@ export function useMarkets(): Asset[] | null {
   return list;
 }
 
+let predCache: { at: number; list: Asset[] } | null = null;
+
+/** Trending prediction markets (Polymarket via Jupiter), registered for names and odds. */
+export function usePredictions(enabled: boolean): Asset[] | null {
+  const [list, setList] = useState<Asset[] | null>(predCache?.list ?? null);
+  useEffect(() => {
+    if (!enabled || (predCache && Date.now() - predCache.at < 120_000)) return;
+    let live = true;
+    fetch(`${API_URL}/predictions`)
+      .then((r) => (r.ok ? r.json() : { predictions: [] }))
+      .then((d: { predictions?: Asset[] }) => {
+        const l = d.predictions ?? [];
+        registerAssets(l);
+        predCache = { at: Date.now(), list: l };
+        if (live) setList(l);
+      })
+      .catch(() => live && setList([]));
+    return () => {
+      live = false;
+    };
+  }, [enabled]);
+  return list;
+}
+
 /** A first line for a call about this asset, used when someone taps it. */
 export function seedText(a: Asset): string {
   switch (a.class) {

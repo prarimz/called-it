@@ -6,15 +6,16 @@ import { Screen, TextTabs, TopBar } from '@/components/ui';
 import { AssetLogo } from '@/components/AssetLogo';
 import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
-import { seedText, useMarkets } from '@/lib/markets';
+import { seedText, useMarkets, usePredictions } from '@/lib/markets';
 import { colors, fonts, space, type } from '@/lib/theme';
 
-type Filter = 'all' | 'stocks' | 'etfs' | 'crypto';
+type Filter = 'all' | 'stocks' | 'etfs' | 'crypto' | 'predictions';
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'stocks', label: 'Stocks' },
   { key: 'etfs', label: 'ETFs' },
   { key: 'crypto', label: 'Crypto & gold' },
+  { key: 'predictions', label: 'Predictions' },
 ];
 
 const isEtf = (a: Asset) => a.tags.includes('etf') || /\b(etf|trust|fund|index)\b/i.test(a.name) || a.id === 'spy';
@@ -36,14 +37,16 @@ export default function Markets() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [focused, setFocused] = useState(false);
+  const predictions = usePredictions(filter === 'predictions');
+  const source = filter === 'predictions' ? predictions : markets;
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (markets ?? [])
-      .filter((a) => matches(a, filter))
+    return (source ?? [])
+      .filter((a) => filter === 'predictions' || matches(a, filter))
       .filter((a) => !q || a.name.toLowerCase().includes(q) || a.symbol.toLowerCase().includes(q) || a.tags.some((t) => t.includes(q)))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [markets, filter, query]);
+      .sort((a, b) => (filter === 'predictions' ? 0 : a.name.localeCompare(b.name)));
+  }, [source, filter, query]);
 
   const start = (a: Asset) => {
     resetDraft();
@@ -74,17 +77,40 @@ export default function Markets() {
 
       <TextTabs options={FILTERS} value={filter} onChange={setFilter} />
 
-      {markets === null ? (
+      {source === null ? (
         <View style={{ gap: space.md }} accessible accessibilityRole="progressbar" accessibilityLabel="Loading markets">
           {[0, 1, 2, 3, 4, 5].map((i) => <View key={i} style={s.bone} />)}
         </View>
-      ) : markets.length === 0 ? (
-        <Text style={type.small}>Markets aren’t available right now. Check back in a minute.</Text>
+      ) : source.length === 0 ? (
+        <Text style={type.small}>{filter === 'predictions' ? 'Prediction markets aren’t available right now. Check back in a minute.' : 'Markets aren’t available right now. Check back in a minute.'}</Text>
       ) : list.length === 0 ? (
         <Text style={type.small}>Nothing matches “{query}”. Try a ticker like NVDA or a company name.</Text>
       ) : (
         <View>
           {list.map((a, i) => {
+            if (a.class === 'Prediction') {
+              const odds = Math.round(a.price * 100);
+              const closes = a.source?.jupPrediction?.closeTime;
+              return (
+                <Pressable
+                  key={a.id}
+                  onPress={() => start(a)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${a.name}, ${odds}% chance. Make a call`}
+                  style={({ pressed }) => [s.row, i > 0 && s.line, pressed && { opacity: 0.7 }]}
+                >
+                  <AssetLogo id={a.id} size={36} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={s.name} numberOfLines={2}>{a.name}</Text>
+                    {closes ? <Text style={s.meta}>Closes {new Date(closes).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Text> : null}
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                    <Text style={s.price}>{odds}%</Text>
+                    <Text style={s.meta}>chance</Text>
+                  </View>
+                </Pressable>
+              );
+            }
             const known = typeof a.change24h === 'number' && Number.isFinite(a.change24h);
             const up = known && a.change24h >= 0;
             return (
@@ -109,7 +135,7 @@ export default function Markets() {
           })}
         </View>
       )}
-      <Text style={[type.small, { fontSize: 12 }]}>Stocks and ETFs are tokenized versions that trade on Solana. Leveraged and inverse funds are left out.</Text>
+      <Text style={[type.small, { fontSize: 12 }]}>{filter === 'predictions' ? 'Yes/No markets from Polymarket, tradeable on Solana through Jupiter. A Yes pays $1 if it happens, $0 if not. A call can put up to 25% in them.' : 'Stocks and ETFs are tokenized versions that trade on Solana. Leveraged and inverse funds are left out.'}</Text>
     </Screen>
   );
 }

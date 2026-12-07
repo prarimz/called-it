@@ -33,6 +33,8 @@ export interface AssetSource {
   decimals?: number;
   /** Polymarket market behind a Prediction asset. */
   polymarket?: { marketId: string; slug: string; endDate: string };
+  /** Jupiter Prediction Market API market (Polymarket, buyable on Solana). */
+  jupPrediction?: { marketId: string; eventId: string; closeTime: string };
 }
 
 export interface Holding {

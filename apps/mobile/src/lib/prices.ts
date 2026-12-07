@@ -8,17 +8,21 @@ import { API_URL } from './api';
  */
 export const BENCHMARK = 'spy';
 
-let cache: { at: number; prices: Record<string, number> } | null = null;
+let cache: { at: number; key: string; prices: Record<string, number> } | null = null;
 
-export async function fetchPrices(): Promise<Record<string, number> | null> {
-  if (cache && Date.now() - cache.at < 15_000) return cache.prices;
+/** Live odds for prediction markets ("jp-...") the caller holds. */
+export const heldPredictionIds = (takes: Take[]) => [...new Set(takes.flatMap((t) => t.portfolio.holdings.map((h) => h.assetId)).filter((id) => id.startsWith('jp-')))].sort();
+
+export async function fetchPrices(predictionIds: string[] = []): Promise<Record<string, number> | null> {
+  const ids = predictionIds.slice(0, 10).join(',');
+  if (cache && cache.key === ids && Date.now() - cache.at < 15_000) return cache.prices;
   try {
-    const res = await fetch(`${API_URL}/prices`);
+    const res = await fetch(`${API_URL}/prices${ids ? `?ids=${encodeURIComponent(ids)}` : ''}`);
     if (!res.ok) return cache?.prices ?? null;
     const data = (await res.json()) as { prices?: Record<string, { price: number; stale?: boolean }> };
     const prices: Record<string, number> = {};
     for (const [id, p] of Object.entries(data.prices ?? {})) if (p && Number.isFinite(p.price) && p.price > 0) prices[id] = p.price;
-    cache = { at: Date.now(), prices };
+    cache = { at: Date.now(), key: ids, prices };
     return prices;
   } catch {
     return cache?.prices ?? null;

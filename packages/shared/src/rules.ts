@@ -13,6 +13,8 @@ export const RULES = {
   maxHoldingWeight: 35,
   minHoldings: 3,
   maxHoldings: 8,
+  /** Prediction markets settle at $1 or $0, so cap their share of a basket. */
+  maxPredictionWeight: 25,
   /** Max slippage allowed on any single swap, in basis points. */
   maxSlippageBps: 100,
   /** Changes bigger than this share of the basket need the user's OK. */
@@ -51,6 +53,7 @@ export type RuleCode =
   | 'duplicate_holding'
   | 'bad_weight'
   | 'over_holding_cap'
+  | 'over_prediction_cap'
   | 'weights_not_100'
   | 'slippage_too_high'
   | 'move_too_small'
@@ -97,6 +100,10 @@ export function validateBasket(holdings: Holding[], allowlist: Asset[]): RuleRes
     total += h.weight;
   }
   if (total !== RULES.totalWeight) v.push({ code: 'weights_not_100', message: `Weights add to ${total}, not ${RULES.totalWeight}` });
+
+  const byId = new Map(allowlist.map((a) => [a.id, a]));
+  const predicted = holdings.filter((h) => byId.get(h.assetId)?.class === 'Prediction').reduce((s, h) => s + h.weight, 0);
+  if (predicted > RULES.maxPredictionWeight) v.push({ code: 'over_prediction_cap', message: `Prediction markets are ${predicted}% of the basket, over the ${RULES.maxPredictionWeight}% cap` });
 
   return result(v);
 }

@@ -11,12 +11,12 @@ import {
   type TakePortfolio,
 } from '../shared.js';
 import { getAllLivePrices } from '../market/prices.js';
-import { searchPredictions } from '../market/polymarket.js';
+import { searchJupPredictions } from '../market/jupPredict.js';
 
 const MODEL = 'claude-opus-5-5';
 const MAX_TURNS = 10;
 
-const SYSTEM = `You build investment portfolios for "Called It", an app where everyday people invest in an idea, not an asset.
+const SYSTEM = `You build investment portfolios for "Foresia", an app where everyday people invest in an idea, not an asset.
 
 The user writes what they believe will happen. You turn it into a small basket of holdings that does well if they are right.
 Some users write a one-liner; others write a detailed thesis with their own reasoning, sectors or names. When they give detail, follow their reasoning and favor the specific plays they name (if they are in the allowlist) rather than replacing it with your own view.
@@ -24,7 +24,7 @@ Some users write a one-liner; others write a detailed thesis with their own reas
 How to work:
 1. Use search_assets with a few different keyword queries to find what moves if the take is right. It only returns assets users can buy today, so the best pure play may be missing; use the closest available ones (for example a big tech company that is signing power deals instead of a utility).
 2. You may ONLY pick assets returned by search_assets; nothing else can be bought.
-3. Optionally use search_predictions to see what live prediction markets say about the take (the odds of related Yes/No questions). These are context only and cannot go in the basket, but they can sharpen the thesis or the falsifier.
+3. Use search_predictions to find live prediction markets (Yes/No questions) about the take. A Yes position pays $1 if it happens and $0 if not, so it is the most direct bet on a specific event. You may include up to ${RULES.maxPredictionWeight}% in total across prediction markets, only ids returned by search_predictions, and only ones that close within or near the user's time frame. Use them when a clear Yes/No question matches the take; skip them when the take is broad. Their odds can also sharpen the thesis or the falsifier.
 4. Optionally use get_price to check live prices and how an asset moved in the last day.
 5. Call submit_portfolio exactly once with your final answer. If it comes back with rule violations, fix them and call submit_portfolio again.
 
@@ -77,7 +77,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'search_predictions',
     description:
-      'Look up live prediction markets (Yes/No questions about future events, e.g. "Fed rate cut", "US recession 2027") to see the current odds. Context only: these cannot be put in the basket.',
+      'Look up live prediction markets (Yes/No questions about future events, e.g. "Fed rate cut", "US recession 2027"). Returns ids, the question, the Yes odds and the closing date. These ids can go in the basket (Yes positions), within the prediction cap.',
     strict: true,
     input_schema: {
       type: 'object',
@@ -146,11 +146,11 @@ interface Ctx {
 async function runTool(ctx: Ctx, name: string, input: unknown): Promise<string> {
   if (name === 'search_predictions') {
     const { query } = input as { query: string };
-    const hits = await searchPredictions(query);
+    const hits = await searchJupPredictions(query);
     for (const a of hits) ctx.found.set(a.id, a);
     if (hits.length === 0) return JSON.stringify({ results: [], note: 'No open markets matched.' });
     return JSON.stringify({
-      results: hits.map((a) => ({ id: a.id, question: a.name, oddsYes: a.price, closes: a.source?.polymarket?.endDate.slice(0, 10) })),
+      results: hits.map((a) => ({ id: a.id, question: a.name, oddsYes: Math.round(a.price * 100) / 100, closes: a.source?.jupPrediction?.closeTime.slice(0, 10) })),
     });
   }
   if (name === 'search_assets') {
@@ -224,7 +224,8 @@ export async function generateTake(client: Anthropic, text: string, horizon: Hor
           continue;
         }
         // Allowlist = assets that can be bought today.
-        const check = validateBasket(parsed.data.holdings, pool);
+        const predictions = [...ctx.found.values()].filter((a) => a.class === 'Prediction');
+        const check = validateBasket(parsed.data.holdings, [...pool, ...predictions]);
         if (!check.ok) {
           results.push({
             type: 'tool_result',
@@ -245,8 +246,8 @@ export async function generateTake(client: Anthropic, text: string, horizon: Hor
           holdings: [...parsed.data.holdings].sort((a, b) => b.weight - a.weight),
         };
         // Ship details of holdings outside the curated table (xStocks) so the app can show them.
-        const extra = accepted.holdings.map((h) => pool.find((a) => a.id === h.assetId)).filter((a): a is Asset => Boolean(a) && !TRADEABLE.some((t) => t.id === a!.id));
-        if (extra.length) accepted.assets = extra.map(({ source, ...rest }) => ({ ...rest, source: source?.mint ? { mint: source.mint, decimals: source.decimals } : undefined }));
+        const extra = accepted.holdings.map((h) => ctx.found.get(h.assetId) ?? pool.find((a) => a.id === h.assetId)).filter((a): a is Asset => Boolean(a) && !TRADEABLE.some((t) => t.id === a!.id));
+        if (extra.length) accepted.assets = extra.map(({ source, ...rest }) => ({ ...rest, source: source?.mint ? { mint: source.mint, decimals: source.decimals } : source?.jupPrediction ? { jupPrediction: source.jupPrediction } : undefined }));
         results.push({ type: 'tool_result', tool_use_id: tu.id, content: 'Accepted.' });
         continue;
       }

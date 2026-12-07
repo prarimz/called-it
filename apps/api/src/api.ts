@@ -13,7 +13,7 @@ import { getAllLivePrices } from './market/prices.js';
 import { getXStocks } from './market/xstocks.js';
 import { kv } from './store.js';
 import { quoteBasket } from './market/jupiter.js';
-import { searchPredictions } from './market/polymarket.js';
+import { predictionPrices, searchJupPredictions, trendingPredictions } from './market/jupPredict.js';
 import { TAKE_TEXT, TRADEABLE, assetById, validateBasket } from './shared.js';
 
 const TakeRequest = z.object({
@@ -83,7 +83,8 @@ app.post('/takes/check', async (c) => {
   const entry = body.data.entry?.prices;
   if (entry) {
     try {
-      const live = await getAllLivePrices(await getXStocks(kv(c.env)));
+      const live: Map<string, { price: number }> = await getAllLivePrices(await getXStocks(kv(c.env)));
+      for (const [id, p] of await predictionPrices(body.data.holdings.map((h) => h.assetId))) live.set(id, p);
       for (const h of body.data.holdings) {
         const p0 = entry[h.assetId];
         const p1 = live.get(h.assetId)?.price;
@@ -143,9 +144,12 @@ app.post('/takes', async (c) => {
 });
 
 // Live prices for every asset a call can hold: the curated table plus liquid xStocks (cached 30s).
+// ?ids=jp-... adds live Yes odds for prediction markets the caller holds.
 app.get('/prices', async (c) => {
   try {
-    const prices = await getAllLivePrices(await getXStocks(kv(c.env)));
+    const prices: Map<string, unknown> = await getAllLivePrices(await getXStocks(kv(c.env)));
+    const ids = (c.req.query('ids') ?? '').split(',').map((s) => s.trim()).filter((s) => s.startsWith('jp-'));
+    if (ids.length) for (const [id, p] of await predictionPrices(ids)) prices.set(id, { assetId: id, price: p.price, change24h: null, settled: p.settled, source: 'jupiter-prediction' });
     c.header('Cache-Control', 'public, max-age=15');
     return c.json({ prices: Object.fromEntries(prices) });
   } catch (e) {
@@ -174,12 +178,16 @@ app.get('/markets', async (c) => {
   }
 });
 
-// Open prediction markets (Polymarket) that pass our guard rails.
+// Open prediction markets (Polymarket via Jupiter, buyable on Solana) that pass our guard rails.
+// No ?q= returns what's trending.
 app.get('/predictions', async (c) => {
   const q = c.req.query('q')?.trim();
-  if (!q) return c.json({ error: 'Add ?q=' }, 400);
   try {
-    return c.json({ predictions: await searchPredictions(q, 10) });
+    if (!q) {
+      c.header('Cache-Control', 'public, max-age=120');
+      return c.json({ predictions: await trendingPredictions(kv(c.env)) });
+    }
+    return c.json({ predictions: await searchJupPredictions(q, 10) });
   } catch (e) {
     console.error('predictions', e);
     return c.json({ error: 'Predictions are unavailable right now.' }, 502);

@@ -54,7 +54,7 @@ export function AssetLogo({ id, size = 32, ring }: { id: string; size?: number; 
       </View>
     );
   }
-  const look = LOOKS[id] ?? ({ kind: 'letters', text: id.slice(0, 1).toUpperCase(), bg: colors.ink } as Look);
+  const look = LOOKS[id] ?? (id.startsWith('jp-') ? ({ kind: 'icon', icon: 'percent', bg: '#3B4A6B' } as Look) : ({ kind: 'letters', text: id.slice(0, 1).toUpperCase(), bg: colors.ink } as Look));
   const light = look.bg === '#FFFFFF';
   const box = {
     width: size,
