@@ -2,6 +2,7 @@ import type { Take } from '@called-it/shared';
 import { SLIP_LOOK, slipFacts, type CardStyle } from '@/components/ShareCard';
 import { LOOKS, type Look } from '@/components/AssetLogo';
 import { BRAND_PATHS } from './brandPaths';
+import { BRAND_MARK_ASPECT, drawBrandMark } from '@/components/Brand';
 import { takeTitle } from './themes';
 
 /**
@@ -210,12 +211,13 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Pro
   ctx.fillText(`SLIP No. ${f.slipNo}`, PAD, stubY);
   ctx.restore();
   ctx.font = HEAD(44);
-  const dot = ctx.measureText('.').width;
-  const bw = ctx.measureText('called it').width;
+  const bw = ctx.measureText('Foresia').width;
+  const markH = 46;
+  const markW = markH * BRAND_MARK_ASPECT;
+  const gap = 18;
+  drawBrandMark(ctx, W - PAD - bw - gap - markW, stubY - 15, markH, l.mark);
   ctx.fillStyle = l.ink;
-  ctx.fillText('called it', W - PAD - bw - dot, stubY);
-  ctx.fillStyle = l.accent;
-  ctx.fillText('.', W - PAD - dot, stubY);
+  ctx.fillText('Foresia', W - PAD - bw, stubY);
 
   return canvas.toDataURL('image/png');
 }

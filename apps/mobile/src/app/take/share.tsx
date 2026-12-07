@@ -58,7 +58,7 @@ export default function ShareTake() {
   // Your own call, signed in: a /t/ link with a preview image. Samples open in the app directly.
   const canPublish = mine && isSignedInSync();
   const link = canPublish ? `${origin}/t/${take.id}` : `${origin}/take/${take.id}`;
-  const text = mine ? `I'm calling it: ${takeTitle(take)}. ${take.text}` : `${takeTitle(take)} by @${take.authorHandle} on Called It`;
+  const text = mine ? `I'm calling it: ${takeTitle(take)}. ${take.text}` : `${takeTitle(take)} by @${take.authorHandle} on Foresia`;
 
   const copyLink = async () => {
     const nav = (globalThis as { navigator?: Navigator }).navigator;

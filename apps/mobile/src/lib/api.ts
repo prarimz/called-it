@@ -18,7 +18,7 @@ export async function createTake(text: string, horizon: Horizon, risk: Risk, cha
       body: JSON.stringify({ text, horizon, risk, chat }),
     });
   } catch {
-    throw new ApiError('Can’t reach Called It right now. Check your connection and try again.');
+    throw new ApiError('Can’t reach Foresia right now. Check your connection and try again.');
   }
   const data = (await res.json().catch(() => null)) as { portfolio?: TakePortfolio; error?: string } | null;
   if (!res.ok || !data?.portfolio) throw new ApiError(data?.error ?? 'Something went wrong. Try again.');
@@ -57,7 +57,7 @@ export async function checkTakeNow(t: Take): Promise<NonNullable<Take['check']>>
       }),
     });
   } catch {
-    throw new ApiError('Can’t reach Called It right now. Check your connection and try again.');
+    throw new ApiError('Can’t reach Foresia right now. Check your connection and try again.');
   }
   const data = (await res.json().catch(() => null)) as { check?: Take['check']; error?: string } | null;
   if (!res.ok || !data?.check) throw new ApiError(data?.error ?? 'Couldn’t check right now. Try again.');

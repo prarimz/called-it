@@ -71,7 +71,7 @@ export function ResolvedRow({ take, onOpen }: { take: Take; onOpen?: () => void 
 
 export async function shareTake(take: Take, onFallback: (msg: string) => void) {
   const g = gainPct(take.investedUsd, take.valueUsd);
-  const message = `I'm calling it: "${take.text}" — ${g >= 0 ? 'up' : 'down'} ${Math.abs(g).toFixed(1)}% so far. Back my call on Called It.`;
+  const message = `I'm calling it: "${take.text}" — ${g >= 0 ? 'up' : 'down'} ${Math.abs(g).toFixed(1)}% so far. Back my call on Foresia.`;
   if (Platform.OS !== 'web') {
     try {
       await Share.share({ message });
