@@ -1,4 +1,4 @@
-import type { Take } from '@called-it/shared';
+import type { Take, TakeEvent } from '@called-it/shared';
 import { API_URL } from './api';
 import { DEFAULT_AUTOPILOT } from './mockData';
 
@@ -46,6 +46,7 @@ const toWire = (t: Take) => ({
   entry: t.entry,
   marketPct: t.marketPct,
   updates: t.updates,
+  autopilot: t.autopilot,
 });
 
 const fromWire = (t: Omit<Take, 'autopilot'> & { autopilot?: Take['autopilot'] }): Take => ({ ...t, autopilot: t.autopilot ?? DEFAULT_AUTOPILOT });
@@ -95,4 +96,16 @@ export interface Backtest {
 /** How a basket would have done over the last `days`, next to the market. */
 export async function fetchBacktest(holdings: { assetId: string; weight: number }[], days: number): Promise<Backtest | null> {
   return call('/backtest', { method: 'POST', body: JSON.stringify({ holdings, days }) });
+}
+
+// The agent (see apps/api/src/agentRuns.ts).
+
+/** What the agent did across your calls, newest first, and the asks still waiting for you. */
+export async function loadAgentEvents(): Promise<{ events: TakeEvent[]; pending: string[] } | null> {
+  return call<{ events: TakeEvent[]; pending: string[] }>('/my/events', {}, true);
+}
+
+/** Approve or turn down a change the agent asked about. */
+export async function answerAgent(takeId: string, proposalId: string, approve: boolean): Promise<boolean> {
+  return Boolean(await call(`/my/takes/${encodeURIComponent(takeId)}/proposals/${encodeURIComponent(proposalId)}`, { method: 'POST', body: JSON.stringify({ approve }) }, true));
 }

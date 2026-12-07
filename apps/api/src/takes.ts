@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { getCaller } from './auth.js';
 import type { Env } from './limits.js';
 import { addId, getTake, kv, listIds, publicTake, putTake, removeId, type SavedTake } from './store.js';
+import { dropFromAgent, syncAgentIndex } from './agentRuns.js';
 
 const TakeBody = z.object({
   id: z.string().min(3).max(80).regex(/^[A-Za-z0-9_-]+$/),
@@ -22,6 +23,7 @@ const TakeBody = z.object({
   practice: z.boolean().optional(),
   entry: z.object({ at: z.string().max(40), prices: z.record(z.string().max(40), z.number()) }).optional(),
   marketPct: z.number().min(-1000).max(100000).optional(),
+  autopilot: z.object({ enabled: z.boolean() }).passthrough().optional(),
   updates: z.array(z.object({ at: z.string().max(40), text: z.string().min(1).max(280) })).max(50).optional(),
 });
 
@@ -58,6 +60,7 @@ export function registerTakeRoutes(app: Hono<{ Bindings: Env }>) {
     };
     await putTake(store, saved);
     await addId(store, me.userId, saved.id);
+    await syncAgentIndex(store, saved);
     return c.json({ take: publicTake(saved) });
   });
 
@@ -66,6 +69,7 @@ export function registerTakeRoutes(app: Hono<{ Bindings: Env }>) {
     const me = await getCaller(c.req.header('Authorization'));
     if (!me) return c.json({ error: 'Not signed in.' }, 401);
     await removeId(kv(c.env), me.userId, c.req.param('id'));
+    await dropFromAgent(kv(c.env), c.req.param('id'));
     return c.json({ ok: true });
   });
 

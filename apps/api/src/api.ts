@@ -6,6 +6,7 @@ import { generateTake, TakeError } from './ai/generateTake.js';
 import { authConfigured, getCaller } from './auth.js';
 import { registerTakeRoutes } from './takes.js';
 import { registerChainRoutes } from './chain.js';
+import { registerAgentRoutes } from './agentRuns.js';
 import { clarifyTake } from './ai/clarify.js';
 import { allowedOrigin, checkTakeLimits, clientIp, type Env } from './limits.js';
 import { getAllLivePrices } from './market/prices.js';
@@ -33,6 +34,7 @@ app.use('*', cors({ origin: (o, c) => allowedOrigin(o, c.env), allowMethods: ['G
 
 registerTakeRoutes(app);
 registerChainRoutes(app);
+registerAgentRoutes(app);
 
 app.get('/health', (c) => c.json({ ok: true, ai: Boolean(process.env.ANTHROPIC_API_KEY) }));
 

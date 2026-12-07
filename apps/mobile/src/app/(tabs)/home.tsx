@@ -12,7 +12,8 @@ import { Icon } from '@/components/Icon';
 import { Wordmark } from '@/components/Brand';
 import { LineChart } from '@/components/LineChart';
 import { MarketCard } from '@/components/Markets';
-import { CallTicker, MoverStrip } from '@/components/ExploreFeed';
+import { CallTicker, HotNow, MoverStrip, todayMove } from '@/components/ExploreFeed';
+import { MoverList, TwoColumn } from '@/components/SidePanel';
 import { LogoStack } from '@/components/AssetLogo';
 import { Avatar } from '@/components/ui';
 import { IDEAS } from '@/lib/ideas';
@@ -44,7 +45,7 @@ function balanceHistory(takes: Take[], cash: number): number[] {
 
 export default function Home() {
   const desktop = useDesktop();
-  const { user, cash, takes, trending, totalValue, following, toggleFollow, copyTake, resetDraft, updateDraft, notice, clearNotice, refreshValues } = useStore();
+  const { user, cash, takes, trending, resolved, remote, watching, totalValue, following, toggleFollow, copyTake, resetDraft, updateDraft, notice, clearNotice, refreshValues } = useStore();
   const markets = useMarkets();
   const [toast, setToast] = useState<string | null>(null);
   const [range, setRange] = useState<Range>('All');
@@ -86,6 +87,13 @@ export default function Home() {
   // Until you follow anyone: the top three callers, so the section has something to do.
   const suggested = useMemo(() => rankMakers('earned', trending).slice(0, 3), [trending]);
   const hot = useMemo(() => [...trending].sort((a, b) => b.copies - a.copies).slice(0, 3), [trending]);
+  const watched = useMemo(() => {
+    const mine = new Set(takes.map((t) => t.id));
+    const all = new Map([...Object.values(remote), ...resolved, ...trending].map((t) => [t.id, t]));
+    return Object.keys(watching).filter((id) => !mine.has(id)).map((id) => all.get(id)).filter((t): t is Take => !!t);
+  }, [watching, takes, trending, resolved, remote]);
+  // HotNow renders nothing when the day is quiet; skip its header too.
+  const anyHot = useMemo(() => trending.some((t) => Math.abs(todayMove(t)) >= 0.5 || (t.updates?.length ?? 0) > 0), [trending]);
 
   const newCall = () => {
     resetDraft();
@@ -99,16 +107,8 @@ export default function Home() {
     router.push('/take/new');
   };
 
-  return (
-    <View style={{ flex: 1 }}>
-      <Screen tabBar>
-        {/* Desktop shows the wordmark in the sidebar. */}
-        {!desktop && (
-          <View style={s.nav}>
-            <Wordmark size={19} />
-          </View>
-        )}
-
+  const top = (
+    <>
         <View>
           <Text style={s.kicker}>Practice balance</Text>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
@@ -134,7 +134,10 @@ export default function Home() {
             <TextTabs options={RANGES.map((r) => ({ key: r.key, label: r.key }))} value={range} onChange={setRange} />
           </View>
         )}
-
+    </>
+  );
+  const yourCalls = (
+    <>
         <View>
           <View style={s.headRow}>
             <Text style={type.section} accessibilityRole="header">{takes.length ? 'Your calls' : 'Start a call'}</Text>
@@ -185,7 +188,20 @@ export default function Home() {
             </View>
           )}
         </View>
-
+    </>
+  );
+  const watchingSection = watched.length > 0 ? (
+    <>
+        <View>
+          <View style={s.headRow}>
+            <Text style={type.section} accessibilityRole="header">Watching</Text>
+          </View>
+          <CallTicker takes={watched} onOpen={open} showRank={false} />
+        </View>
+    </>
+  ) : null;
+  const fromPeople = (
+    <>
         <View>
           <View style={s.headRow}>
             <Text style={type.section} accessibilityRole="header">{fromFollowing.length === 0 ? 'Callers to follow' : 'From people you follow'}</Text>
@@ -216,6 +232,10 @@ export default function Home() {
             </View>
           )}
         </View>
+    </>
+  );
+  const trendingSection = (
+    <>
         <View>
           <View style={s.headRow}>
             <Text style={type.section} accessibilityRole="header">Trending now</Text>
@@ -225,11 +245,51 @@ export default function Home() {
           </View>
           <CallTicker takes={hot} onOpen={open} startRank={1} />
         </View>
+    </>
+  );
+  const pickMover = (a: Parameters<typeof seedText>[0]) => { resetDraft(); updateDraft({ text: seedText(a) }); router.push('/take/new'); };
 
-        <View style={{ gap: space.sm }}>
-          <Text style={type.section} accessibilityRole="header">Moving today</Text>
-          <MoverStrip assets={markets} onPick={(a) => { resetDraft(); updateDraft({ text: seedText(a) }); router.push('/take/new'); }} />
-        </View>
+  return (
+    <View style={{ flex: 1 }}>
+      <Screen tabBar wide={desktop}>
+        {/* Desktop shows the wordmark in the sidebar. */}
+        {!desktop && (
+          <View style={s.nav}>
+            <Wordmark size={19} />
+          </View>
+        )}
+
+        {desktop ? (
+          <TwoColumn
+            main={<>{top}{yourCalls}{watchingSection}{fromPeople}{trendingSection}</>}
+            rail={
+              <>
+                {anyHot && (
+                  <View>
+                    <Text style={[type.section, s.railHead]} accessibilityRole="header">Hot now</Text>
+                    <HotNow takes={trending} onOpen={open} />
+                  </View>
+                )}
+                <View>
+                  <Text style={[type.section, s.railHead]} accessibilityRole="header">Moving today</Text>
+                  <MoverList assets={markets} onPick={pickMover} />
+                </View>
+              </>
+            }
+          />
+        ) : (
+          <>
+            {top}
+            {yourCalls}
+            {watchingSection}
+            {fromPeople}
+            {trendingSection}
+            <View style={{ gap: space.sm }}>
+              <Text style={type.section} accessibilityRole="header">Moving today</Text>
+              <MoverStrip assets={markets} onPick={pickMover} />
+            </View>
+          </>
+        )}
       </Screen>
 
       <Toast message={toast} />
@@ -264,4 +324,5 @@ const s = StyleSheet.create({
   follow: { height: 32, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   followText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   num: { fontVariant: ['tabular-nums'] },
+  railHead: { marginBottom: space.xs },
 });

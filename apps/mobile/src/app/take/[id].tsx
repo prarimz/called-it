@@ -20,6 +20,8 @@ import { believePct, callProgress, daysLeft, timeLeft, topicOf } from '@/lib/top
 import { makerEarnings, makerRecord, recordLabel, takeEarnings } from '@/lib/rewards';
 import { gainPct, horizonLabel, shortDate, usd } from '@/lib/format';
 import { fetchTake } from '@/lib/sync';
+import { useDesktop } from '@/lib/layout';
+import { TwoColumn } from '@/components/SidePanel';
 import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
 
 const BACKERS = ['Maya', 'Devon', 'Priya', 'Sam', 'Leo', 'Ana', 'Kai', 'Noor'];
@@ -28,7 +30,8 @@ const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
 
 export default function TakeDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { takes, trending, resolved, remote, cacheTake, copyTake, resetDraft, updateDraft, sellTake, refreshValues, addTakeUpdate, setTakeHoldings } = useStore();
+  const { takes, trending, resolved, remote, cacheTake, copyTake, resetDraft, updateDraft, sellTake, refreshValues, addTakeUpdate, setTakeHoldings, watching, toggleWatch } = useStore();
+  const desktop = useDesktop();
   const take = useMemo(() => [...takes, ...trending, ...resolved].find((t) => t.id === id) ?? remote[id], [takes, trending, resolved, remote, id]);
   const [looking, setLooking] = useState(!take);
   const believeTake = useBelieve();
@@ -87,6 +90,7 @@ export default function TakeDetail() {
   const yes = believePct(take);
   const maker = makerRecord(take.authorHandle);
   const themes = groupThemes(take.portfolio.holdings);
+  const watched = Boolean(watching[take.id]);
 
   const believe = () => believeTake(take);
   const doubt = () => {
@@ -123,17 +127,45 @@ export default function TakeDetail() {
     </View>
   );
 
-  return (
-    <View style={{ flex: 1 }}>
-      <Screen footer={footer}>
-        <TopBar
-          right={
-            <Pressable onPress={() => router.push(`/take/share?id=${take.id}`)} hitSlop={10} style={({ pressed }) => [s.iconBtn, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Share">
-              <Icon name="share" size={18} />
-            </Pressable>
-          }
-        />
-
+  const holdsSection = (
+        <View style={{ gap: space.md }}>
+          <Text style={type.section}>What it holds</Text>
+          {themes.length > 1 && (
+            <>
+              <ThemeBar groups={themes} />
+              <ThemeList groups={themes} />
+            </>
+          )}
+          <View style={s.legs}>
+            {take.portfolio.holdings.map((h, i) => {
+              const a = assetById(h.assetId);
+              const name = a?.name ?? h.assetId;
+              return (
+                <View key={h.assetId} style={[s.leg, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
+                  <AssetLogo id={h.assetId} size={36} />
+                  <View style={{ flex: 1, gap: 6 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                      <Text style={[type.h3, oneLine, { flexShrink: 1 }]} numberOfLines={1}>{name}</Text>
+                      {a && <Text style={[type.small, oneLine, tabular, { fontSize: 12, lineHeight: 16, flexShrink: 0 }]} numberOfLines={1}>{a.class === 'Prediction' ? `${Math.round(a.price * 100)}% chance` : a.class}</Text>}
+                    </View>
+                    <View style={s.track}>
+                      <View style={[s.fill, { width: `${(h.weight / RULES.maxHoldingWeight) * 100}%` }]} />
+                    </View>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: 2, minWidth: 54 }}>
+                    <Text style={[type.h3, tabular, { fontFamily: fonts.bodyBold }]}>{h.weight}%</Text>
+                    {a && <Gain value={a.change24h} style={{ fontSize: 12 }} />}
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+          <Text style={[type.small, { fontSize: 12, lineHeight: 16 }]}>Change is today’s · max {RULES.maxHoldingWeight}% each</Text>
+        </View>
+  );
+  const askSection = mine && live && <AskAgent take={take} onApply={(h) => setTakeHoldings(take.id, h)} />;
+  const content = (
+    <>
         <View style={{ gap: space.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <CallLogo take={take} size={30} />
@@ -260,44 +292,11 @@ export default function TakeDetail() {
         {/* Only the maker posts updates, and only on their own live call (not a copy). */}
         <TakeUpdates take={take} canPost={Boolean(mine && live && !take.copiedFromId)} onPost={(text) => addTakeUpdate(take.id, text)} />
 
-        <View style={{ gap: space.md }}>
-          <Text style={type.section}>What it holds</Text>
-          {themes.length > 1 && (
-            <>
-              <ThemeBar groups={themes} />
-              <ThemeList groups={themes} />
-            </>
-          )}
-          <View style={s.legs}>
-            {take.portfolio.holdings.map((h, i) => {
-              const a = assetById(h.assetId);
-              const name = a?.name ?? h.assetId;
-              return (
-                <View key={h.assetId} style={[s.leg, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
-                  <AssetLogo id={h.assetId} size={36} />
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                      <Text style={[type.h3, oneLine, { flexShrink: 1 }]} numberOfLines={1}>{name}</Text>
-                      {a && <Text style={[type.small, oneLine, tabular, { fontSize: 12, lineHeight: 16, flexShrink: 0 }]} numberOfLines={1}>{a.class === 'Prediction' ? `${Math.round(a.price * 100)}% chance` : a.class}</Text>}
-                    </View>
-                    <View style={s.track}>
-                      <View style={[s.fill, { width: `${(h.weight / RULES.maxHoldingWeight) * 100}%` }]} />
-                    </View>
-                  </View>
-                  <View style={{ alignItems: 'flex-end', gap: 2, minWidth: 54 }}>
-                    <Text style={[type.h3, tabular, { fontFamily: fonts.bodyBold }]}>{h.weight}%</Text>
-                    {a && <Gain value={a.change24h} style={{ fontSize: 12 }} />}
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-          <Text style={[type.small, { fontSize: 12, lineHeight: 16 }]}>Change is today’s · max {RULES.maxHoldingWeight}% each</Text>
-        </View>
+        {!desktop && holdsSection}
 
         <WhatIf holdings={take.portfolio.holdings} />
 
-        {mine && live && <AskAgent take={take} onApply={(h) => setTakeHoldings(take.id, h)} />}
+        {!desktop && askSection}
 
         {mine && live && (
           <Pressable
@@ -314,6 +313,46 @@ export default function TakeDetail() {
             <Icon name="chevron-right" size={18} color={colors.faint} />
           </Pressable>
         )}
+    </>
+  );
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Screen footer={footer} wide={desktop}>
+        <TopBar
+          right={
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              {!mine && (
+                <Pressable
+                  onPress={() => toggleWatch(take.id)}
+                  hitSlop={6}
+                  style={({ pressed }) => [s.watch, watched && s.watching, pressed && s.pressed]}
+                  accessibilityRole="button"
+                  accessibilityLabel={watched ? 'Stop watching' : 'Watch this call'}
+                  accessibilityState={{ selected: watched }}
+                >
+                  <Icon name={watched ? 'check' : 'plus'} size={14} color={watched ? colors.accent : colors.ink} />
+                  <Text style={[s.watchText, watched && { color: colors.accent }]}>{watched ? 'Watching' : 'Watch'}</Text>
+                </Pressable>
+              )}
+              <Pressable onPress={() => router.push(`/take/share?id=${take.id}`)} hitSlop={10} style={({ pressed }) => [s.iconBtn, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="Share">
+                <Icon name="share" size={18} />
+              </Pressable>
+            </View>
+          }
+        />
+
+        {desktop ? (
+          <TwoColumn
+            main={content}
+            rail={
+              <>
+                {holdsSection}
+                {askSection}
+              </>
+            }
+          />
+        ) : content}
       </Screen>
 
       <Toast message={toast} />
@@ -341,4 +380,7 @@ const s = StyleSheet.create({
   sell: { flex: 1, height: 50, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.card },
   sellConfirm: { backgroundColor: colors.loss, borderColor: colors.loss },
   pressed: { transform: [{ scale: 0.96 }] },
+  watch: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 18, ...glassStyle('thin') },
+  watching: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
+  watchText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
 });

@@ -79,10 +79,32 @@ interface Store {
   /** Apply a basket change you approved (from Ask the agent). */
   setTakeHoldings: (id: string, holdings: Holding[]) => void;
   toggleFollow: (handle: string) => void;
+  /** Calls you follow without backing, by id. Kept on this device. */
+  watching: Record<string, true>;
+  toggleWatch: (id: string) => void;
   setAutoCopy: (handle: string, usd: number) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
+
+const WATCH_KEY = 'foresia.watching';
+// Web only for now: localStorage can be missing or throw (private mode, blocked storage).
+function loadWatching(): Record<string, true> {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(WATCH_KEY) : null;
+    const ids: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(ids) ? Object.fromEntries(ids.filter((x): x is string => typeof x === 'string').map((x) => [x, true as const])) : {};
+  } catch {
+    return {};
+  }
+}
+function saveWatching(w: Record<string, true>) {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(WATCH_KEY, JSON.stringify(Object.keys(w)));
+  } catch {
+    // Not persisted; still works for this session.
+  }
+}
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -115,6 +137,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const next = { ...f };
       if (next[handle]) delete next[handle];
       else next[handle] = { autoCopyUsd: 0 };
+      return next;
+    });
+  }, []);
+  const [watching, setWatching] = useState<Record<string, true>>(loadWatching);
+  const toggleWatch = useCallback((id: string) => {
+    setWatching((w) => {
+      const next = { ...w };
+      if (next[id]) delete next[id];
+      else next[id] = true;
+      saveWatching(next);
       return next;
     });
   }, []);
@@ -290,8 +322,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const totalValue = cash + takes.reduce((s, t) => s + t.valueUsd, 0);
 
   const value = useMemo<Store>(
-    () => ({ user, cash, takes, trending, resolved: RESOLVED, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings }),
-    [user, cash, takes, trending, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings],
+    () => ({ user, cash, takes, trending, resolved: RESOLVED, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings }),
+    [user, cash, takes, trending, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

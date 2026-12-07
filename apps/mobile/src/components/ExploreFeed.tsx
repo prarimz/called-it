@@ -18,7 +18,7 @@ const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%
 const tone = (n: number) => (n >= 0 ? colors.gain : colors.loss);
 
 /** Dense ticker rows: rank, logo, call, sparkline, return. Tap to open. */
-export function CallTicker({ takes, onOpen, startRank = 2 }: { takes: Take[]; onOpen: (t: Take) => void; startRank?: number }) {
+export function CallTicker({ takes, onOpen, startRank = 2, showRank = true }: { takes: Take[]; onOpen: (t: Take) => void; startRank?: number; showRank?: boolean }) {
   return (
     <View>
       {takes.map((t, i) => {
@@ -31,7 +31,7 @@ export function CallTicker({ takes, onOpen, startRank = 2 }: { takes: Take[]; on
             accessibilityLabel={`${takeTitle(t)} by @${t.authorHandle}, ${g >= 0 ? 'up' : 'down'} ${Math.abs(g).toFixed(1)}% since called`}
             style={({ pressed }) => [s.tick, i > 0 && s.tickLine, pressed && s.pressed]}
           >
-            <Text style={s.rank}>{startRank + i}</Text>
+            {showRank && <Text style={s.rank}>{startRank + i}</Text>}
             <CallLogo take={t} size={30} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[s.tickTitle, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>

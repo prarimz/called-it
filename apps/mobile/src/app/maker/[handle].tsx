@@ -10,11 +10,14 @@ import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
 import { makerEarnings, makerRecord } from '@/lib/rewards';
 import { usd } from '@/lib/format';
+import { useDesktop } from '@/lib/layout';
+import { TwoColumn } from '@/components/SidePanel';
 import { colors, fonts, space, type, oneLine } from '@/lib/theme';
 
 /** A maker's public page: track record, what they've earned, their takes. */
 export default function Maker() {
   const { handle } = useLocalSearchParams<{ handle: string }>();
+  const desktop = useDesktop();
   const { trending, resolved, following, toggleFollow, setAutoCopy, copyTake, resetDraft, updateDraft } = useStore();
   const follow = following[handle];
   const live = trending.filter((t) => t.authorHandle === handle);
@@ -38,80 +41,109 @@ export default function Maker() {
     router.push('/take/new');
   };
 
+  const header = (
+    <>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <Avatar name={handle} size={64} />
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text style={[type.h2, oneLine]} numberOfLines={1} accessibilityRole="header">{name}</Text>
+            <Text style={[type.small, s.nums, oneLine]} numberOfLines={1}>@{handle} · {followers} followers</Text>
+          </View>
+          <Pressable onPress={() => toggleFollow(handle)} accessibilityRole="button" accessibilityLabel={follow ? `Unfollow @${handle}` : `Follow @${handle}`} accessibilityState={{ selected: Boolean(follow) }} hitSlop={5} style={({ pressed }) => [s.follow, follow && s.following, pressed && s.pressed]}>
+            <Text style={[s.followText, follow && { color: colors.accent }]}>{follow ? 'Following' : 'Follow'}</Text>
+          </Pressable>
+        </View>
+    </>
+  );
+  const record = (
+    <>
+        <View style={s.stats}>
+          <Stat value={total ? `${Math.round((r.called / total) * 100)}%` : '—'} label="hit rate" />
+          <Stat value={usd(makerEarnings(handle, live), { cents: false })} label="earned" />
+          <Stat value={backers.toLocaleString()} label="backing" />
+        </View>
+
+        {/* The record itself, one mark per settled call, so "9 of 13" can be seen, not just read. */}
+        {total > 0 && (
+          <View style={{ gap: space.sm }} accessible accessibilityLabel={`Record: ${r.called} called, ${r.missed} missed`}>
+            <SectionHead title="Record" />
+            <View style={s.marks}>
+              {Array.from({ length: total }, (_, i) => (
+                <View key={i} style={[s.mark, i < r.called ? s.markHit : s.markMiss]} />
+              ))}
+            </View>
+            <Text style={[type.small, s.nums]}>{r.called} called · {r.missed} missed</Text>
+          </View>
+        )}
+    </>
+  );
+  const rest = (
+    <>
+        <View style={s.copy}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={type.h3}>Copy {first}’s new calls</Text>
+              <Text style={[type.small, s.nums]}>{follow?.autoCopyUsd ? `${usd(follow.autoCopyUsd, { cents: false })} into each new call` : 'A set amount into each new call'}</Text>
+            </View>
+            <Switch label={`Copy ${first}’s new calls`} value={Boolean(follow?.autoCopyUsd)} onChange={(on) => setAutoCopy(handle, on ? 20 : 0)} />
+          </View>
+          {follow?.autoCopyUsd ? (
+            <TextTabs size={15} options={[10, 20, 50].map((a) => ({ key: a, label: `$${a}` }))} value={follow.autoCopyUsd} onChange={(a) => setAutoCopy(handle, a)} />
+          ) : null}
+        </View>
+
+        {notes.length > 0 && (
+          <View style={{ gap: space.sm }}>
+            <SectionHead title="Updates" />
+            <View>
+              {notes.map((n, i) => (
+                <Pressable key={n.take.id + n.at} onPress={() => open(n.take)} accessibilityRole="button" accessibilityLabel={`Update on ${takeTitle(n.take)}: ${n.text}`} style={({ pressed }) => [s.note, i > 0 && s.noteLine, pressed && s.pressed]}>
+                  <Text style={[s.noteHead, oneLine]} numberOfLines={1}>{takeTitle(n.take)} · {ago(n.at)}</Text>
+                  <Text style={s.noteText}>{n.text}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {live.length > 0 && (
+          <View style={{ gap: space.md }}>
+            <SectionHead title="Live calls" />
+            {live.map((t) => (
+              <CallMarketCard key={t.id} take={t} onOpen={() => open(t)} onBelieve={() => copy(t)} onDoubt={() => doubt(t)} onShare={() => router.push(`/take/share?id=${t.id}`)} />
+            ))}
+          </View>
+        )}
+
+        {settled.length > 0 && (
+          <View style={{ gap: space.sm }}>
+            <SectionHead title="Settled" />
+            <SettledList takes={settled} onOpen={open} />
+          </View>
+        )}
+    </>
+  );
+
   return (
-    <Screen>
+    <Screen wide={desktop}>
       <TopBar />
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-        <Avatar name={handle} size={64} />
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text style={[type.h2, oneLine]} numberOfLines={1} accessibilityRole="header">{name}</Text>
-          <Text style={[type.small, s.nums, oneLine]} numberOfLines={1}>@{handle} · {followers} followers</Text>
-        </View>
-        <Pressable onPress={() => toggleFollow(handle)} accessibilityRole="button" accessibilityLabel={follow ? `Unfollow @${handle}` : `Follow @${handle}`} accessibilityState={{ selected: Boolean(follow) }} hitSlop={5} style={({ pressed }) => [s.follow, follow && s.following, pressed && s.pressed]}>
-          <Text style={[s.followText, follow && { color: colors.accent }]}>{follow ? 'Following' : 'Follow'}</Text>
-        </Pressable>
-      </View>
-
-      <View style={s.stats}>
-        <Stat value={total ? `${Math.round((r.called / total) * 100)}%` : '—'} label="hit rate" />
-        <Stat value={usd(makerEarnings(handle, live), { cents: false })} label="earned" />
-        <Stat value={backers.toLocaleString()} label="backing" />
-      </View>
-
-      {/* The record itself, one mark per settled call, so "9 of 13" can be seen, not just read. */}
-      {total > 0 && (
-        <View style={{ gap: space.sm }} accessible accessibilityLabel={`Record: ${r.called} called, ${r.missed} missed`}>
-          <SectionHead title="Record" />
-          <View style={s.marks}>
-            {Array.from({ length: total }, (_, i) => (
-              <View key={i} style={[s.mark, i < r.called ? s.markHit : s.markMiss]} />
-            ))}
-          </View>
-          <Text style={[type.small, s.nums]}>{r.called} called · {r.missed} missed</Text>
-        </View>
-      )}
-      <View style={s.copy}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={type.h3}>Copy {first}’s new calls</Text>
-            <Text style={[type.small, s.nums]}>{follow?.autoCopyUsd ? `${usd(follow.autoCopyUsd, { cents: false })} into each new call` : 'A set amount into each new call'}</Text>
-          </View>
-          <Switch label={`Copy ${first}’s new calls`} value={Boolean(follow?.autoCopyUsd)} onChange={(on) => setAutoCopy(handle, on ? 20 : 0)} />
-        </View>
-        {follow?.autoCopyUsd ? (
-          <TextTabs size={15} options={[10, 20, 50].map((a) => ({ key: a, label: `$${a}` }))} value={follow.autoCopyUsd} onChange={(a) => setAutoCopy(handle, a)} />
-        ) : null}
-      </View>
-
-      {notes.length > 0 && (
-        <View style={{ gap: space.sm }}>
-          <SectionHead title="Updates" />
-          <View>
-            {notes.map((n, i) => (
-              <Pressable key={n.take.id + n.at} onPress={() => open(n.take)} accessibilityRole="button" accessibilityLabel={`Update on ${takeTitle(n.take)}: ${n.text}`} style={({ pressed }) => [s.note, i > 0 && s.noteLine, pressed && s.pressed]}>
-                <Text style={[s.noteHead, oneLine]} numberOfLines={1}>{takeTitle(n.take)} · {ago(n.at)}</Text>
-                <Text style={s.noteText}>{n.text}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      )}
-
-      {live.length > 0 && (
-        <View style={{ gap: space.md }}>
-          <SectionHead title="Live calls" />
-          {live.map((t) => (
-            <CallMarketCard key={t.id} take={t} onOpen={() => open(t)} onBelieve={() => copy(t)} onDoubt={() => doubt(t)} onShare={() => router.push(`/take/share?id=${t.id}`)} />
-          ))}
-        </View>
-      )}
-
-      {settled.length > 0 && (
-        <View style={{ gap: space.sm }}>
-          <SectionHead title="Settled" />
-          <SettledList takes={settled} onOpen={open} />
-        </View>
+      {desktop ? (
+        <TwoColumn
+          main={
+            <>
+              {header}
+              {rest}
+            </>
+          }
+          rail={record}
+        />
+      ) : (
+        <>
+          {header}
+          {record}
+          {rest}
+        </>
       )}
     </Screen>
   );

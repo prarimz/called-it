@@ -3,6 +3,7 @@ import { LiquidTabBar, type TabItem } from '@/components/LiquidTabBar';
 import { useStore } from '@/state/store';
 import { colors } from '@/lib/theme';
 import { useDesktop } from '@/lib/layout';
+import { useAlerts } from '@/lib/alerts';
 
 const TABS: TabItem[] = [
   { name: 'home', label: 'Home', icon: 'home' },
@@ -14,6 +15,7 @@ const TABS: TabItem[] = [
 export default function TabsLayout() {
   const { user, resetDraft } = useStore();
   const desktop = useDesktop();
+  const { unread } = useAlerts();
   // Phones start at the welcome screen. Desktop lets guests browse; account screens ask them to sign in (NeedsAccount).
   if (!user && !desktop) return <Redirect href="/" />;
 
@@ -23,7 +25,7 @@ export default function TabsLayout() {
       // Desktop navigates from the sidebar (see SideNav).
       tabBar={({ state, navigateToTab }) => desktop ? null : (
         <LiquidTabBar
-          tabs={TABS}
+          tabs={TABS.map((t) => (t.name === 'activity' ? { ...t, badge: unread } : t))}
           active={state.routes[state.index].name}
           onPress={(name) => {
             const route = state.routes.find((r) => r.name === name);

@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { NeedsAccount } from '@/components/NeedsAccount';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RULES, assetById, describeEvent, type TakeEvent } from '@called-it/shared';
 import { takeTitle } from '@/lib/themes';
@@ -8,6 +8,8 @@ import { Button, Card, SectionLabel, Screen, TabHeader } from '@/components/ui';
 import { Icon, type IconName } from '@/components/Icon';
 import { useStore } from '@/state/store';
 import { mockActivity, proposalFor, timeAgo } from '@/lib/mockActivity';
+import { askForNotifications, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
+import { answerAgent } from '@/lib/sync';
 import { colors, radius, space, type, oneLine, row as rowH } from '@/lib/theme';
 
 const nameOf = (id: string) => assetById(id)?.name ?? id;
@@ -16,12 +18,44 @@ type Answer = 'approved' | 'declined';
 
 function Activity() {
   const { takes, resetDraft } = useStore();
-  const events = useMemo(() => mockActivity(takes), [takes]);
-  // Mock only: answers live here until /autopilot approvals exist (step 5).
+  const alerts = useAlerts();
+  // Signed in: the real agent's events from the API, plus when each call was made and funded.
+  // Demo/offline: a sample timeline built from your calls.
+  const events = useMemo<TakeEvent[]>(() => {
+    if (!alerts.real) return mockActivity(takes);
+    const own = alerts.events.filter((e) => takes.some((t) => t.id === e.takeId));
+    const made = takes.flatMap((t): TakeEvent[] => [
+      { id: `${t.id}-c`, takeId: t.id, at: t.createdAt, type: 'take.created', text: t.text, copiedFromId: t.copiedFromId },
+      { id: `${t.id}-i`, takeId: t.id, at: t.entry?.at ?? t.createdAt, type: 'take.invested', amountUsd: t.investedUsd, holdings: t.portfolio.holdings },
+    ]);
+    return [...own, ...made].sort((a, b) => b.at.localeCompare(a.at));
+  }, [alerts.real, alerts.events, takes]);
+  // Answers given on this screen (the API's next refresh confirms them).
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [perm, setPerm] = useState(notificationPermission);
 
-  const asks = events.filter((e): e is Extract<TakeEvent, { type: 'rebalance.approval_requested' }> => e.type === 'rebalance.approval_requested' && !answers[e.proposalId]);
-  const timeline = events.filter((e) => e.type !== 'rebalance.approval_requested' || answers[e.proposalId]);
+  useFocusEffect(
+    useCallback(() => {
+      void refreshAlerts();
+      markAlertsSeen();
+    }, []),
+  );
+
+  const waiting = (pid: string) => (alerts.real ? alerts.pending.has(pid) : true) && !answers[pid];
+  const asks = events.filter((e): e is Extract<TakeEvent, { type: 'rebalance.approval_requested' }> => e.type === 'rebalance.approval_requested' && waiting(e.proposalId));
+  const timeline = events.filter((e) => e.type !== 'rebalance.approval_requested' || !waiting(e.proposalId));
+
+  const answer = async (takeId: string, pid: string, approve: boolean) => {
+    if (alerts.real) {
+      setBusy(pid);
+      const ok = await answerAgent(takeId, pid, approve);
+      setBusy(null);
+      if (!ok) return;
+      void refreshAlerts();
+    }
+    setAnswers((a) => ({ ...a, [pid]: approve ? 'approved' : 'declined' }));
+  };
 
   return (
     <Screen tabBar>
@@ -40,9 +74,10 @@ function Activity() {
             <View style={{ gap: space.md }}>
               <SectionLabel>Needs you</SectionLabel>
               {asks.map((e) => {
-                const take = takes.find((t) => t.id === e.takeId)!;
-                const before = take.portfolio.holdings;
-                const after = proposalFor(take);
+                const take = takes.find((t) => t.id === e.takeId);
+                if (!take) return null;
+                const before = e.from ?? take.portfolio.holdings;
+                const after = e.to ?? proposalFor(take);
                 const changes = after
                   .map((h) => ({ id: h.assetId, from: before.find((b) => b.assetId === h.assetId)?.weight ?? 0, to: h.weight }))
                   .filter((c) => c.from !== c.to);
@@ -72,13 +107,25 @@ function Activity() {
                         : `Over your ${take.autopilot.maxMovePct ?? RULES.askAboveMovePct}% limit.`}
                     </Text>
                     <View style={{ flexDirection: 'row', gap: space.sm }}>
-                      <Button label="Not now" variant="secondary" style={{ flex: 1, height: 46 }} onPress={() => setAnswers((a) => ({ ...a, [e.proposalId]: 'declined' }))} />
-                      <Button label="Approve" style={{ flex: 1, height: 46 }} onPress={() => setAnswers((a) => ({ ...a, [e.proposalId]: 'approved' }))} />
+                      <Button label="Not now" variant="secondary" disabled={busy === e.proposalId} style={{ flex: 1, height: 46 }} onPress={() => answer(take.id, e.proposalId, false)} />
+                      <Button label={busy === e.proposalId ? 'Working…' : 'Approve'} disabled={busy === e.proposalId} style={{ flex: 1, height: 46 }} onPress={() => answer(take.id, e.proposalId, true)} />
                     </View>
                   </Card>
                 );
               })}
             </View>
+          )}
+
+          {alerts.real && perm === 'default' && (
+            <Pressable
+              onPress={async () => setPerm(await askForNotifications())}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.alertsRow, pressed && { opacity: 0.7 }]}
+            >
+              <Icon name="bell" size={18} color={colors.accent} />
+              <Text style={[type.body, { flex: 1, fontSize: 15 }]}>Get alerts in this browser</Text>
+              <Text style={[type.small, { color: colors.accent }]}>Turn on</Text>
+            </Pressable>
           )}
 
           <View style={{ gap: space.md }}>
@@ -122,11 +169,18 @@ const LOOK: Record<string, { icon: IconName; bg: string; fg: string }> = {
   'rebalance.executed': { icon: 'bolt', bg: colors.accentSoft, fg: colors.accent },
   'rebalance.approval_requested': { icon: 'check', bg: colors.gainSoft, fg: colors.gain },
   'take.challenged': { icon: 'flag', bg: colors.lossSoft, fg: colors.loss },
+  'rebalance.approved': { icon: 'check', bg: colors.accentSoft, fg: colors.accent },
+  'rebalance.declined': { icon: 'x', bg: colors.bg, fg: colors.muted },
+  'guard.take_profit': { icon: 'flag', bg: colors.gainSoft, fg: colors.gain },
+  'guard.gain_lock': { icon: 'shield', bg: colors.gainSoft, fg: colors.gain },
+  'guard.stop_loss': { icon: 'trend-down', bg: colors.lossSoft, fg: colors.loss },
+  'guard.hard_stop': { icon: 'trend-down', bg: colors.lossSoft, fg: colors.loss },
   default: { icon: 'bell', bg: colors.bg, fg: colors.muted },
 };
 
 const s = StyleSheet.create({
   emptyIcon: { alignItems: 'center', justifyContent: 'center' },
+  alertsRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: colors.accentSoft },
   changeRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, ...rowH.twoLine },
   // Same height as the first text line so the icon sits on it when the text wraps.

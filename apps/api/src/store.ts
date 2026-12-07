@@ -38,6 +38,8 @@ export interface SavedTake {
   marketPct?: number;
   updatedAt: string;
   hasImage?: boolean;
+  /** The owner's agent settings (AutopilotSettings). */
+  autopilot?: unknown;
 }
 
 export async function getTake(store: KV, id: string): Promise<SavedTake | null> {

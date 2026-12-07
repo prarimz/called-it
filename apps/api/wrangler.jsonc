@@ -13,6 +13,8 @@
     "run_worker_first": ["/api/*", "/t/*", "/mcp"]
   },
   "observability": { "enabled": true },
+  // The agent runs over every call with it on, every 30 minutes (src/agentRuns.ts).
+  "triggers": { "crons": ["*/30 * * * *"] },
   // Abuse protection for POST /api/takes (each take costs AI credits).
   // Per-visitor and global bursts use Cloudflare's rate limiter (periods
   // can only be 10 or 60s); daily caps are counted in KV.

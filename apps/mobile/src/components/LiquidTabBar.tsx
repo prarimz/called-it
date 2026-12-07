@@ -9,6 +9,8 @@ export interface TabItem {
   name: string;
   label: string;
   icon: IconName;
+  /** Unread count shown as a dot on the icon (Activity). */
+  badge?: number;
 }
 
 const PAD = 5;
@@ -98,10 +100,13 @@ export function LiquidTabBar({ tabs, active, onPress, action }: { tabs: TabItem[
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               aria-selected={on}
-              accessibilityLabel={t.label}
+              accessibilityLabel={t.badge ? `${t.label}, ${t.badge} new` : t.label}
               style={({ pressed }) => [s.item, pressed && s.pressed]}
             >
-              <Icon name={t.icon} size={22} color={on ? colors.ink : colors.muted} weight={on ? 'fill' : 'regular'} />
+              <View>
+                <Icon name={t.icon} size={22} color={on ? colors.ink : colors.muted} weight={on ? 'fill' : 'regular'} />
+                {t.badge ? <View style={s.badge} /> : null}
+              </View>
               <Text style={[s.label, oneLine, on && s.labelOn]} numberOfLines={1}>{t.label}</Text>
             </Pressable>
           );
@@ -127,4 +132,5 @@ const s = StyleSheet.create({
   // Same family on and off so labels never shift width; colour carries the state.
   label: { fontFamily: fonts.bodySemi, fontSize: 10.5, lineHeight: 13, fontWeight: '600', letterSpacing: 0.1, color: colors.muted },
   labelOn: { color: colors.ink },
+  badge: { position: 'absolute', top: -1, right: -3, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.brandBright, borderWidth: 1.5, borderColor: colors.white },
 });
