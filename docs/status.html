@@ -32,7 +32,7 @@
 <body>
 <main>
   <h1>Foresia — build status</h1>
-  <p class="sub">Updated 2026-12-08 · branch <code>phase-1-trust</code> · phone first (390 px)</p>
+  <p class="sub">Updated 2026-12-08 · branch <code>phase-2-core-flow</code> (on top of <code>phase-1-trust</code>) · phone first (390 px)</p>
 
   <h2>Check it now</h2>
   <div class="card">
@@ -41,7 +41,7 @@
       <tr><td>This Mac</td><td><a href="http://localhost:8081">http://localhost:8081</a></td></tr>
       <tr><td>Your phone (same Wi-Fi)</td><td><a href="http://192.168.18.140:8081">http://192.168.18.140:8081</a></td></tr>
     </table>
-    <p style="margin:12px 0 0;color:var(--muted);font-size:14px">Real-app content (no sample data), mock sign-in and mock AI, so it works without API keys. A reload signs you out. On a laptop, use a phone-sized window or the browser's device mode to see the phone layout.</p>
+    <p style="margin:12px 0 0;color:var(--muted);font-size:14px">Real-app content (no sample data), mock sign-in and mock AI, so it works without API keys. It picks up my changes as I make them; reload the page to see them. A reload signs you out. On a laptop, use a phone-sized window or the browser's device mode to see the phone layout.</p>
   </div>
 
   <h2>Roadmap</h2>
@@ -49,7 +49,7 @@
     <table>
       <tr><th>Phase</th><th>What</th><th>State</th></tr>
       <tr><td>1</td><td>Trust and first run: no invented content, $1,000 practice money, flat new charts, sign-in returns you to where you were</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
-      <tr><td>2</td><td>Core flow: write → review → invest → share in one decision screen and one success screen</td><td><span class="pill ask">Needs 4 decisions</span></td></tr>
+      <tr><td>2</td><td>Core flow: write → review → invest → share in one decision screen and one success screen</td><td><span class="pill wait">In progress: 1 of 6 tickets done</span></td></tr>
       <tr><td>3</td><td>Design system</td><td><span class="pill todo">Later</span></td></tr>
       <tr><td>4</td><td>Desktop web</td><td><span class="pill todo">Later (phone first)</span></td></tr>
       <tr><td>5</td><td>Accessibility and finish</td><td><span class="pill todo">Later</span></td></tr>
@@ -72,10 +72,34 @@
   <h2>Waiting on you</h2>
   <div class="card">
     <ul>
-      <li><span class="pill ask">Decide</span> Name and voice, Believe/Doubt, Autopilot default, desktop priority. These come before Phase 2.</li>
-      <li><span class="pill ask">Decide</span> Should "Moving today" prices, per-holding % on a call and the welcome slides' sample numbers be hidden in the real app?</li>
       <li><span class="pill wait">Review</span> Phase 1 on the dev server, then merge. <code>polish-real-money</code> and <code>main</code> share no history, so merging needs the other dev.</li>
     </ul>
+  </div>
+
+  <h2>Phase 2 — core flow</h2>
+  <div class="card">
+    <p style="margin:0 0 10px;font-size:14px">Done when write → review → invest → share works in one decision screen and one success screen. Plan: <code>docs/plans/phase-2-core-flow/plan.md</code>.</p>
+    <table>
+      <tr><th>#</th><th>Ticket</th><th>State</th></tr>
+      <tr><td>01</td><td>Building steps: Reading your call → Picking holdings → Checking rules</td><td><span class="pill done">Done · c8aa52f</span></td></tr>
+      <tr><td>02</td><td>One decision screen: amount and "You're wrong if" up top, Autopilot as one row, Invest straight to success</td><td><span class="pill todo">Next</span></td></tr>
+      <tr><td>03</td><td>Success screen: "Share your call" primary, Done secondary</td><td><span class="pill todo">To do</span></td></tr>
+      <tr><td>04</td><td>Call detail: Share primary, Sell in a menu with a confirm sheet</td><td><span class="pill todo">To do</span></td></tr>
+      <tr><td>05</td><td>One job per tab, one New button</td><td><span class="pill todo">To do</span></td></tr>
+      <tr><td>06</td><td>Copy pass</td><td><span class="pill todo">To do</span></td></tr>
+    </table>
+  </div>
+
+  <h2>Decisions</h2>
+  <div class="card">
+    <table>
+      <tr><th>Topic</th><th>Decided 2026-12-08</th></tr>
+      <tr><td>Doubt</td><td>Stays a counter-call ("I doubt it: …")</td></tr>
+      <tr><td>Autopilot default</td><td>On; asks before moves over 10%</td></tr>
+      <tr><td>Name</td><td>Foresia; "Called it" only when a call settles right</td></tr>
+      <tr><td>Market data</td><td>"Moving today", per-holding % and the welcome slides stay as they are</td></tr>
+      <tr><td>Desktop</td><td>Later (Phase 4); phone first</td></tr>
+    </table>
   </div>
 
   <h2>Waiting on the backend</h2>
@@ -89,9 +113,10 @@
   <h2>Change log</h2>
   <div class="card">
     <table class="log">
+      <tr><td>2026-12-08</td><td>Fixed the red "Do not call Hooks…" toast in dev mode. It came from Privy's styled-components and covered the bottom buttons; it's now a console warning. Dev server restarted with live updates on.</td></tr>
+      <tr><td>2026-12-08</td><td>Phase 2 started on <code>phase-2-core-flow</code>. P2-01 building steps done. Decisions recorded.</td></tr>
       <tr><td>2026-12-08</td><td>Status page started. Dev server running on :8081. Deleted the exported PDF and scratch files.</td></tr>
       <tr><td>2026-12-08</td><td>Phase 1 built on <code>phase-1-trust</code>, branched from the other dev's <code>polish-real-money</code> (73a1baf).</td></tr>
-      <tr><td>2026-12-08</td><td>Known: dev mode logs "Do not call Hooks inside useEffect". It doesn't block anything. Not fixed yet.</td></tr>
     </table>
   </div>
 </main>
