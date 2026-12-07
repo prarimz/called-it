@@ -5,7 +5,7 @@ import { colors } from '@/lib/theme';
 
 const TABS: TabItem[] = [
   { name: 'home', label: 'Home', icon: 'home' },
-  { name: 'discover', label: 'Discover', icon: 'compass' },
+  { name: 'discover', label: 'Explore', icon: 'compass' },
   { name: 'activity', label: 'Activity', icon: 'bell' },
   { name: 'profile', label: 'Profile', icon: 'user' },
 ];

@@ -52,7 +52,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, st
       accessibilityRole="button"
       style={({ pressed }) => [
         s.button,
-        { backgroundColor: disabled ? colors.line : bg, transform: [{ scale: pressed ? 0.98 : 1 }] },
+        { backgroundColor: disabled ? colors.line : bg, transform: [{ scale: pressed ? 0.96 : 1 }] },
         variant === 'secondary' && { borderWidth: 1, borderColor: colors.line },
         style,
       ]}
@@ -69,7 +69,7 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
       onPress={onPress}
       accessibilityRole="button"
       aria-pressed={!!selected}
-      style={({ pressed }) => [s.chip, selected && s.chipOn, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [s.chip, selected && s.chipOn, pressed && { transform: [{ scale: 0.96 }] }]}
     >
       {icon && <Icon name={icon} size={14} color={selected ? colors.white : colors.ink} />}
       <Text style={[s.chipText, selected && { color: colors.white }]}>{label}</Text>
@@ -203,7 +203,7 @@ export function ChunkyButton({ label, value, tone, onPress, style }: { label: st
       accessibilityRole="button"
       accessibilityLabel={value ? `${label} ${value}` : label}
       style={({ pressed }) => [
-        { flex: 1, height: 44, borderRadius: radius.sm, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, opacity: pressed ? 0.75 : 1 },
+        { flex: 1, height: 44, borderRadius: radius.sm, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }] },
         style,
       ]}
     >

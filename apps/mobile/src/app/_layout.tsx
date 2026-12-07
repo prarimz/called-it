@@ -4,6 +4,8 @@ import { SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold 
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { StatusBar } from 'expo-status-bar';
 import { StoreProvider } from '@/state/store';
+import { AuthProvider } from '@/lib/auth';
+import '@/lib/webStyles';
 import { PhoneFrame } from '@/components/PhoneFrame';
 import { colors } from '@/lib/theme';
 
@@ -23,6 +25,7 @@ export default function RootLayout() {
 
   return (
     <StoreProvider>
+      <AuthProvider>
       <PhoneFrame>
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
@@ -35,6 +38,7 @@ export default function RootLayout() {
           <Stack.Screen name="take/[id]" />
         </Stack>
       </PhoneFrame>
+      </AuthProvider>
     </StoreProvider>
   );
 }

@@ -7,6 +7,7 @@ import { horizonLabel } from './format';
  */
 
 interface Theme {
+  title: string;
   match: string[];
   thesis: (h: string) => string;
   falsifier: string;
@@ -14,20 +15,29 @@ interface Theme {
 }
 
 const THEMES: Theme[] = [
-  { match: ['ai', 'chips', 'gpu', 'data center', 'nvidia'], thesis: (h) => `AI spending keeps climbing for the next ${h}. The companies selling the picks and shovels (chips, cloud, power) win first.`, falsifier: 'Big tech cuts its data-center budgets for two quarters in a row.', picks: ['nvda', 'tsm', 'msft', 'vst', 'pm-agi-lab'] },
-  { match: ['nuclear', 'uranium', 'power', 'electricity', 'grid'], thesis: (h) => `Power is the new bottleneck. Over the next ${h}, demand from data centers and EVs pushes utilities back to nuclear.`, falsifier: 'Uranium prices fall below their 2024 lows, or new reactor approvals stall.', picks: ['ccj', 'vst', 'copper', 'nvda', 'spy'] },
-  { match: ['gold', 'dollar', 'debt', 'safe haven', 'war'], thesis: (h) => `The dollar keeps losing ground. Over the next ${h}, hard assets hold value better than cash.`, falsifier: 'The dollar index climbs more than 8% from here and stays there.', picks: ['gold', 'silver', 'btc', 'eur', 'usd'] },
-  { match: ['rate', 'rates', 'fed', 'cut', 'cuts', 'inflation'], thesis: (h) => `The Fed cuts sooner than people expect. Cheaper money lifts growth stocks and gold within ${h}.`, falsifier: 'Inflation prints above 3.5% two months running and the Fed holds.', picks: ['pm-fed-cut', 'spy', 'gold', 'msft', 'jpy'] },
-  { match: ['weight', 'glp', 'ozempic', 'obesity', 'health'], thesis: (h) => `Weight-loss drugs go mainstream. Over the next ${h}, sales growth outruns what the market has priced in.`, falsifier: 'A major safety warning, or insurers refuse to cover the drugs.', picks: ['lly', 'nvo', 'spy', 'usd'] },
-  { match: ['bitcoin', 'btc', 'crypto', 'halving', 'ethereum', 'solana'], thesis: (h) => `Bitcoin becomes a normal part of portfolios. Big money keeps flowing in over the next ${h}.`, falsifier: 'Bitcoin drops below $70k and stays there for a month.', picks: ['btc', 'pm-btc-150k', 'eth', 'coin', 'sol'] },
-  { match: ['ev', 'electric', 'tesla', 'cars', 'self-driving', 'robot'], thesis: (h) => `Electric cars cross the tipping point. Within ${h}, the winners are the makers and the metals they need.`, falsifier: 'Global EV sales growth drops under 10% a year.', picks: ['tsla', 'copper', 'pm-ev-share', 'silver', 'spy'] },
-  { match: ['recession', 'crash', 'slowdown', 'jobs', 'unemployment'], thesis: (h) => `The economy slows hard within ${h}. Safe assets and a bet on the downturn beat the broad market.`, falsifier: 'Unemployment stays under 4.2% and earnings keep growing.', picks: ['pm-recession', 'gold', 'usd', 'jpy', 'pm-fed-cut'] },
+  { title: 'The AI Build-Out', match: ['ai', 'chips', 'gpu', 'data center', 'nvidia'], thesis: (h) => `AI spending keeps climbing for the next ${h}. The companies selling the picks and shovels (chips, cloud, power) win first.`, falsifier: 'Big tech cuts its data-center budgets for two quarters in a row.', picks: ['nvda', 'tsm', 'msft', 'vst', 'pm-agi-lab'] },
+  { title: 'Nuclear Is Back', match: ['nuclear', 'uranium', 'power', 'electricity', 'grid'], thesis: (h) => `Power is the new bottleneck. Over the next ${h}, demand from data centers and EVs pushes utilities back to nuclear.`, falsifier: 'Uranium prices fall below their 2024 lows, or new reactor approvals stall.', picks: ['ccj', 'vst', 'copper', 'nvda', 'spy'] },
+  { title: 'Hard Money Hedge', match: ['gold', 'dollar', 'debt', 'safe haven', 'war'], thesis: (h) => `The dollar keeps losing ground. Over the next ${h}, hard assets hold value better than cash.`, falsifier: 'The dollar index climbs more than 8% from here and stays there.', picks: ['gold', 'silver', 'btc', 'eur', 'usd'] },
+  { title: 'Rate Cut Rally', match: ['rate', 'rates', 'fed', 'cut', 'cuts', 'inflation'], thesis: (h) => `The Fed cuts sooner than people expect. Cheaper money lifts growth stocks and gold within ${h}.`, falsifier: 'Inflation prints above 3.5% two months running and the Fed holds.', picks: ['pm-fed-cut', 'spy', 'gold', 'msft', 'jpy'] },
+  { title: 'Weight-Loss Goes Mainstream', match: ['weight', 'glp', 'ozempic', 'obesity', 'health'], thesis: (h) => `Weight-loss drugs go mainstream. Over the next ${h}, sales growth outruns what the market has priced in.`, falsifier: 'A major safety warning, or insurers refuse to cover the drugs.', picks: ['lly', 'nvo', 'spy', 'usd'] },
+  { title: 'Bitcoin Goes Normal', match: ['bitcoin', 'btc', 'crypto', 'halving', 'ethereum', 'solana'], thesis: (h) => `Bitcoin becomes a normal part of portfolios. Big money keeps flowing in over the next ${h}.`, falsifier: 'Bitcoin drops below $70k and stays there for a month.', picks: ['btc', 'pm-btc-150k', 'eth', 'coin', 'sol'] },
+  { title: 'EV Tipping Point', match: ['ev', 'electric', 'tesla', 'cars', 'self-driving', 'robot'], thesis: (h) => `Electric cars cross the tipping point. Within ${h}, the winners are the makers and the metals they need.`, falsifier: 'Global EV sales growth drops under 10% a year.', picks: ['tsla', 'copper', 'pm-ev-share', 'silver', 'spy'] },
+  { title: 'Recession Shelter', match: ['recession', 'crash', 'slowdown', 'jobs', 'unemployment'], thesis: (h) => `The economy slows hard within ${h}. Safe assets and a bet on the downturn beat the broad market.`, falsifier: 'Unemployment stays under 4.2% and earnings keep growing.', picks: ['pm-recession', 'gold', 'usd', 'jpy', 'pm-fed-cut'] },
 ];
 
 const SHAPE: Record<Risk, { count: number; decay: number; ballast: string[] }> = {
   Steady: { count: 5, decay: 0.9, ballast: ['spy', 'gold', 'usd'] },
   Balanced: { count: 4, decay: 0.78, ballast: ['spy', 'gold'] },
   Bold: { count: 4, decay: 0.62, ballast: [] },
+};
+
+/** Plain group names for the offline generator. The real AI names themes per take. */
+const GROUPS: Record<Asset['class'], string> = {
+  Stock: 'Direct plays',
+  Crypto: 'Crypto',
+  Commodity: 'Hard assets',
+  Currency: 'Currencies',
+  Prediction: 'Event bets',
 };
 
 const REASONS: Record<Asset['class'], (a: Asset) => string> = {
@@ -39,9 +49,10 @@ const REASONS: Record<Asset['class'], (a: Asset) => string> = {
 };
 
 export function mockGenerate(text: string, horizon: Horizon, risk: Risk): TakePortfolio {
-  const lower = ` ${text.toLowerCase().replace(/[^a-z0-9-]+/g, ' ')} `;
+  // Hyphens become spaces on both sides, so "weight-loss" matches "weight".
+  const lower = ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
   // Whole-word (or plural) hits per theme, so "ev" never matches "every".
-  const ranked = THEMES.map((t) => ({ t, hits: t.match.filter((m) => lower.includes(` ${m} `) || lower.includes(` ${m}s `)).length }))
+  const ranked = THEMES.map((t) => ({ t, hits: t.match.map((m) => m.replace(/-/g, ' ')).filter((m) => lower.includes(` ${m} `) || lower.includes(` ${m}s `)).length }))
     .filter((x) => x.hits > 0)
     .sort((a, b) => b.hits - a.hits);
   const theme = ranked[0] ?? { t: THEMES[0], hits: 0 };
@@ -59,13 +70,14 @@ export function mockGenerate(text: string, horizon: Horizon, risk: Risk): TakePo
   const weights = toCappedWeights(ids.map((_, i) => Math.pow(shape.decay, i)));
   const holdings = ids.map((assetId, i) => {
     const a = assetById(assetId)!;
-    return { assetId, weight: weights[i], reason: REASONS[a.class](a) };
+    return { assetId, weight: weights[i], reason: REASONS[a.class](a), theme: assetId === 'usd' ? 'Cash' : GROUPS[a.class] };
   }).sort((a, b) => b.weight - a.weight);
 
   const check = validateBasket(holdings, ASSETS);
   if (!check.ok) throw new Error(check.errors.join('; '));
 
   return {
+    title: theme.hits > 0 ? theme.t.title : headline(text),
     thesis: theme.hits > 0 ? theme.t.thesis(h) : `You believe "${text.trim().replace(/\.$/, '')}". This mix owns the companies and markets that move most if you are right within ${h}.`,
     horizon,
     risk,
@@ -81,4 +93,10 @@ function boldness(id: string): number {
 
 function unique<T>(xs: T[]): T[] {
   return [...new Set(xs)];
+}
+
+/** First few words of a take, in Title Case, as a fallback headline. */
+export function headline(text: string): string {
+  const words = text.trim().replace(/[.?!]+$/, '').split(/\s+/).slice(0, 5);
+  return words.map((w) => (w.length > 3 || words.indexOf(w) === 0 ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
 }

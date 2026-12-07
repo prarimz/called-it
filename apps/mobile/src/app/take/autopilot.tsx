@@ -13,9 +13,11 @@ export default function Autopilot() {
   const set = (patch: Partial<typeof a>) => updateDraft({ autopilot: { ...a, ...patch } });
 
   const start = () => {
-    invest();
+    const t = invest();
     router.dismissAll();
     router.replace('/home');
+    // Straight to the share card, like a receipt you want to show off.
+    router.push(`/take/share?id=${t.id}&fresh=1`);
   };
 
   return (

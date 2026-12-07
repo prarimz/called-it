@@ -32,6 +32,7 @@ Portfolio rules (enforced by code; breaking them gets your answer rejected):
 - ${RULES.minHoldings} to ${RULES.maxHoldings} holdings, each a different asset.
 - Weights are whole-number percents that add up to exactly ${RULES.totalWeight}.
 - No single holding above ${RULES.maxHoldingWeight}%.
+- Keep a cash reserve as a holding with assetId "usd" (US dollar cash; always available, no need to search for it): Steady 15-20%, Balanced about 10%, Bold 0-5% (leave it out at 0). Autopilot uses it to buy dips.
 
 Match the user's boldness:
 - Steady: favor broad stocks, gold and cash-like currencies; at most a small slice of crypto; spread weights evenly.
@@ -39,6 +40,9 @@ Match the user's boldness:
 - Bold: concentrate on the most direct plays; crypto is fine.
 
 Writing (users see all of this):
+- idea: 3-5 short sentences making the full case for the take in plain words: what is changing, who wins and why, and what has to go right. Written to the person who made the take ("you"), no hype, no promises of returns.
+- title: a 2-5 word headline for the take in Title Case, like a magazine headline ("Peptides End Obesity", "The Grid Is the Bottleneck"). No quotes, no ending period.
+- theme (per holding): a short plain group name (1-3 words, sentence case) for why it is in the basket, e.g. "Power producers", "Uranium", "Grid metals". Use 2-4 themes in total; several holdings can share a theme. The cash holding's theme is always "Cash".
 - thesis: 1-2 short sentences in plain English that restate the take as an investable idea and say why this basket fits. Mention the time horizon.
 - falsifier: one concrete, checkable thing that would show the take is wrong within the horizon.
 - reason (per holding): one short sentence on why it is in the basket.
@@ -47,10 +51,12 @@ Writing (users see all of this):
 - Never mention what is not available to buy or how the asset list works; just explain why each holding fits the take.`;
 
 const SubmitInput = z.object({
+  title: z.string().min(3).max(60),
+  idea: z.string().min(20).max(900),
   thesis: z.string().min(10).max(400),
   falsifier: z.string().min(10).max(300),
   holdings: z
-    .array(z.object({ assetId: z.string(), weight: z.number().int(), reason: z.string().min(3).max(200) }))
+    .array(z.object({ assetId: z.string(), weight: z.number().int(), reason: z.string().min(3).max(200), theme: z.string().min(1).max(40) }))
     .min(1)
     .max(12),
 });
@@ -99,6 +105,8 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
     input_schema: {
       type: 'object',
       properties: {
+        title: { type: 'string' },
+        idea: { type: 'string' },
         thesis: { type: 'string' },
         falsifier: { type: 'string' },
         holdings: {
@@ -109,13 +117,14 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
               assetId: { type: 'string' },
               weight: { type: 'integer' },
               reason: { type: 'string' },
+              theme: { type: 'string' },
             },
-            required: ['assetId', 'weight', 'reason'],
+            required: ['assetId', 'weight', 'reason', 'theme'],
             additionalProperties: false,
           },
         },
       },
-      required: ['thesis', 'falsifier', 'holdings'],
+      required: ['title', 'idea', 'thesis', 'falsifier', 'holdings'],
       additionalProperties: false,
     },
   },
@@ -163,11 +172,11 @@ async function runTool(ctx: Ctx, name: string, input: unknown): Promise<string> 
 
 const round = (n: number, dp = 2) => Math.round(n * 10 ** dp) / 10 ** dp;
 
-export async function generateTake(client: Anthropic, text: string, horizon: Horizon, risk: Risk): Promise<TakePortfolio> {
+export async function generateTake(client: Anthropic, text: string, horizon: Horizon, risk: Risk, chat?: { question: string; answer: string }): Promise<TakePortfolio> {
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     {
       role: 'user',
-      content: `My take: "${text}"\nBy when: ${horizon}\nHow bold: ${risk}\n\nBuild my portfolio.`,
+      content: `My take: "${text}"\nBy when: ${horizon}\nHow bold: ${risk}${chat ? `\nYou asked: ${chat.question}\nMy answer: ${chat.answer}` : ''}\n\nBuild my portfolio.`,
     },
   ];
 
@@ -224,6 +233,9 @@ export async function generateTake(client: Anthropic, text: string, horizon: Hor
           continue;
         }
         accepted = {
+          title: parsed.data.title.replace(/^["“]|["”.]$/g, '').trim(),
+          idea: parsed.data.idea,
+          ...(chat ? { chat } : {}),
           thesis: parsed.data.thesis,
           falsifier: parsed.data.falsifier,
           horizon,

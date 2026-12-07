@@ -1,0 +1,98 @@
+import type { Take } from '@called-it/shared';
+import { API_URL } from './api';
+import { DEFAULT_AUTOPILOT } from './mockData';
+
+/**
+ * Talks to the saved-takes API. Signed-in calls carry the Privy access token;
+ * the auth layer registers how to get it (web only for now). Every call is
+ * best-effort: the app keeps working offline or signed out.
+ */
+let tokenGetter: (() => Promise<string | null>) | null = null;
+export const setTokenGetter = (fn: (() => Promise<string | null>) | null) => {
+  tokenGetter = fn;
+};
+
+async function call<T>(path: string, init: RequestInit = {}, auth = false): Promise<T | null> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (auth) {
+    const token = await tokenGetter?.();
+    if (!token) return null;
+    headers.Authorization = `Bearer ${token}`;
+  }
+  try {
+    const res = await fetch(`${API_URL}${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string>) } });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+const toWire = (t: Take) => ({
+  id: t.id,
+  authorHandle: t.authorHandle,
+  authorName: t.authorName,
+  text: t.text,
+  portfolio: t.portfolio,
+  investedUsd: t.investedUsd,
+  valueUsd: t.valueUsd,
+  history: t.history.slice(-400),
+  createdAt: t.createdAt,
+  resolvesAt: t.resolvesAt,
+  status: t.status,
+  copies: t.copies,
+  copiedFromId: t.copiedFromId,
+  practice: t.practice,
+  entry: t.entry,
+  marketPct: t.marketPct,
+  check: t.check,
+});
+
+const fromWire = (t: Omit<Take, 'autopilot'> & { autopilot?: Take['autopilot'] }): Take => ({ ...t, autopilot: t.autopilot ?? DEFAULT_AUTOPILOT });
+
+export const isSignedInSync = () => Boolean(tokenGetter);
+
+export async function saveTake(t: Take): Promise<boolean> {
+  return Boolean(await call('/my/takes', { method: 'POST', body: JSON.stringify(toWire(t)) }, true));
+}
+
+export async function loadMyTakes(): Promise<Take[] | null> {
+  const r = await call<{ takes: Take[] }>('/my/takes', {}, true);
+  return r ? r.takes.map(fromWire) : null;
+}
+
+export async function removeTake(id: string): Promise<void> {
+  await call(`/my/takes/${encodeURIComponent(id)}`, { method: 'DELETE' }, true);
+}
+
+export async function fetchTake(id: string): Promise<Take | null> {
+  const r = await call<{ take: Take }>(`/takes/${encodeURIComponent(id)}`);
+  return r ? fromWire(r.take) : null;
+}
+
+export async function countCopy(id: string): Promise<number | null> {
+  const r = await call<{ copies: number }>(`/takes/${encodeURIComponent(id)}/copy`, { method: 'POST' });
+  return r?.copies ?? null;
+}
+
+export async function uploadCardImage(id: string, pngDataUrl: string): Promise<boolean> {
+  return Boolean(await call(`/takes/${encodeURIComponent(id)}/image`, { method: 'POST', body: JSON.stringify({ png: pngDataUrl }) }, true));
+}
+
+/** Real USDC on the signed-in user's Solana account, read from the chain. */
+export async function fetchBalance(address: string): Promise<{ usdc: number; sol: number } | null> {
+  return call(`/balance?address=${encodeURIComponent(address)}`, {}, true);
+}
+
+export interface Backtest {
+  from: number;
+  days: number;
+  points: { t: number; basket: number; market: number }[];
+  skipped: string[];
+  coveredPct: number;
+}
+
+/** How a basket would have done over the last `days`, next to the market. */
+export async function fetchBacktest(holdings: { assetId: string; weight: number }[], days: number): Promise<Backtest | null> {
+  return call('/backtest', { method: 'POST', body: JSON.stringify({ holdings, days }) });
+}

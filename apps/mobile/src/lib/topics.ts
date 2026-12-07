@@ -52,3 +52,21 @@ export function believePct(take: Take): number {
 export function daysLeft(iso: string): number {
   return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000));
 }
+
+/** "3 days left", "5 weeks left", or "Ends Oct 2028" for anything far off. */
+export function timeLeft(iso: string): string {
+  const d = daysLeft(iso);
+  if (d <= 1) return d === 1 ? '1 day left' : 'Ends today';
+  if (d <= 14) return `${d} days left`;
+  if (d <= 60) return `${Math.round(d / 7)} weeks left`;
+  return `Ends ${new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`;
+}
+
+/** "Day 62 of 365": how far a call is through its time frame. */
+export function callProgress(t: Take, now = Date.now()) {
+  const DAY = 86400000;
+  const start = new Date(t.createdAt).getTime();
+  const total = Math.max(1, Math.round((new Date(t.resolvesAt).getTime() - start) / DAY));
+  const day = Math.min(total, Math.max(1, Math.ceil((now - start) / DAY)));
+  return { day, total, label: `Day ${day} of ${total}` };
+}

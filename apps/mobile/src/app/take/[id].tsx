@@ -2,14 +2,21 @@ import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { assetById, RULES } from '@called-it/shared';
-import { AvatarStack, Badge, Button, Chip, ChunkyButton, Gain, Screen, TopBar } from '@/components/ui';
+import { Avatar, AvatarStack, Badge, Button, Chip, ChunkyButton, Gain, Screen, TopBar } from '@/components/ui';
+import { Toast } from '@/components/Toast';
 import { AssetLogo } from '@/components/AssetLogo';
+import { ThemeBar, ThemeList } from '@/components/Themes';
+import { CheckPanel } from '@/components/CheckPanel';
+import { WhatIf } from '@/components/WhatIf';
+import { groupThemes, takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
 import { LineChart } from '@/components/LineChart';
-import { shareTake } from '@/components/TakeCards';
 import { useStore } from '@/state/store';
-import { believePct, daysLeft, topicOf } from '@/lib/topics';
+import { useBelieve } from '@/lib/useBelieve';
+import { believePct, callProgress, daysLeft, timeLeft, topicOf } from '@/lib/topics';
+import { MAKER_SHARE_PCT, makerEarnings, makerRecord, recordLabel, takeEarnings } from '@/lib/rewards';
 import { gainPct, horizonLabel, shortDate, usd } from '@/lib/format';
+import { fetchTake } from '@/lib/sync';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 
 const RANGES = ['1W', '1M', 'All'] as const;
@@ -18,8 +25,28 @@ const BACKERS = ['Maya', 'Devon', 'Priya', 'Sam', 'Leo', 'Ana', 'Kai', 'Noor'];
 
 export default function TakeDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { takes, trending, resolved, copyTake, resetDraft, updateDraft, sellTake } = useStore();
-  const take = useMemo(() => [...takes, ...trending, ...resolved].find((t) => t.id === id), [takes, trending, resolved, id]);
+  const { takes, trending, resolved, remote, cacheTake, copyTake, resetDraft, updateDraft, sellTake, refreshValues } = useStore();
+  const take = useMemo(() => [...takes, ...trending, ...resolved].find((t) => t.id === id) ?? remote[id], [takes, trending, resolved, remote, id]);
+  const [looking, setLooking] = useState(!take);
+  const believeTake = useBelieve();
+  useEffect(() => {
+    void refreshValues();
+    const timer = setInterval(() => void refreshValues(), 60_000);
+    return () => clearInterval(timer);
+  }, [refreshValues]);
+  // Not one of ours or a sample: it's a shared link, so fetch it from the server.
+  useEffect(() => {
+    if (take) return setLooking(false);
+    let live = true;
+    fetchTake(id).then((t) => {
+      if (!live) return;
+      if (t) cacheTake(t);
+      setLooking(false);
+    });
+    return () => {
+      live = false;
+    };
+  }, [id, take, cacheTake]);
   const mine = takes.some((t) => t.id === id);
   const [range, setRange] = useState<Range>('All');
   const [confirmSell, setConfirmSell] = useState(false);
@@ -30,6 +57,15 @@ export default function TakeDetail() {
     const t = setTimeout(() => setToast(null), 2800);
     return () => clearTimeout(t);
   }, [toast]);
+
+  if (!take && looking) {
+    return (
+      <Screen>
+        <TopBar />
+        <Text style={type.small}>Loading this call…</Text>
+      </Screen>
+    );
+  }
 
   if (!take) {
     return (
@@ -47,14 +83,12 @@ export default function TakeDetail() {
   const live = take.status === 'live';
   const topic = topicOf(take);
   const yes = believePct(take);
+  const maker = makerRecord(take.authorHandle);
   const chart = range === '1W' ? take.history.slice(-7) : range === '1M' ? take.history.slice(-30) : take.history;
   // "All" is the whole take, so it matches the headline number exactly.
   const rangeGain = range === 'All' ? g : gainPct(chart[0], chart[chart.length - 1]);
 
-  const believe = () => {
-    copyTake(take);
-    router.push('/take/portfolio');
-  };
+  const believe = () => believeTake(take);
   const doubt = () => {
     resetDraft();
     updateDraft({ text: `${take.text}? I don't buy it` });
@@ -71,7 +105,7 @@ export default function TakeDetail() {
     <Button label="Make a take like this" onPress={() => { resetDraft(); updateDraft({ text: take.text }); router.push('/take/new'); }} />
   ) : mine ? (
     <View style={{ flexDirection: 'row', gap: space.sm }}>
-      <Button label="Share" variant="secondary" icon="share" style={{ flex: 1 }} onPress={() => shareTake(take, setToast)} />
+      <Button label="Share" variant="secondary" icon="share" style={{ flex: 1 }} onPress={() => router.push(`/take/share?id=${take.id}`)} />
       <Pressable onPress={sell} style={({ pressed }) => [s.sell, confirmSell && s.sellConfirm, pressed && { opacity: 0.85 }]} accessibilityRole="button">
         <Text style={[type.h3, { color: confirmSell ? colors.white : colors.ink }]}>{confirmSell ? `Sell for ${usd(take.valueUsd)}` : 'Sell'}</Text>
       </Pressable>
@@ -88,7 +122,7 @@ export default function TakeDetail() {
       <Screen footer={footer}>
         <TopBar
           right={
-            <Pressable onPress={() => shareTake(take, setToast)} hitSlop={10} style={s.iconBtn} accessibilityRole="button" accessibilityLabel="Share">
+            <Pressable onPress={() => router.push(`/take/share?id=${take.id}`)} hitSlop={10} style={s.iconBtn} accessibilityRole="button" accessibilityLabel="Share">
               <Icon name="share" size={18} />
             </Pressable>
           }
@@ -99,12 +133,13 @@ export default function TakeDetail() {
             <AssetLogo id={take.portfolio.holdings[0].assetId} size={30} />
             <Text style={type.small}>{topic?.label ?? 'Idea'} · {mine ? 'Your take' : `@${take.authorHandle}`} · {take.portfolio.risk}</Text>
           </View>
-          <Text style={s.title}>{take.text}</Text>
+          <Text style={s.title}>{takeTitle(take)}</Text>
+          <Text style={[type.body, { color: colors.muted }]}>{take.text}</Text>
           {live ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={s.liveDot} />
-              <Text style={[type.small, { color: colors.loss, fontFamily: fonts.bodySemi }]}>{daysLeft(take.resolvesAt)}d left</Text>
-              <Text style={type.small}>· resolves {shortDate(take.resolvesAt)}</Text>
+              <Text style={[type.small, { color: colors.loss, fontFamily: fonts.bodySemi }]}>{daysLeft(take.resolvesAt) <= 60 ? timeLeft(take.resolvesAt) : `Ends ${shortDate(take.resolvesAt)}`}</Text>
+              {take.practice && <Badge label="Practice" tone="ink" />}
               {take.autopilot.enabled && <Badge label="Autopilot" tone="accent" icon="bolt" />}
             </View>
           ) : (
@@ -123,7 +158,7 @@ export default function TakeDetail() {
                 <Text style={s.big}>{usd(take.investedUsd)}</Text>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[type.small, { color: up ? colors.gain : colors.loss }]}>Worth now {up ? '▲' : '▼'} {usd(Math.abs(take.valueUsd - take.investedUsd))}</Text>
+                <Text style={[type.small, { color: up ? colors.gain : colors.loss }]}>Worth now {up ? '+' : '−'}{usd(Math.abs(take.valueUsd - take.investedUsd))}</Text>
                 <Text style={[s.big, { color: up ? colors.gain : colors.loss }]}>{usd(take.valueUsd)}</Text>
               </View>
             </View>
@@ -144,7 +179,35 @@ export default function TakeDetail() {
             <View style={{ flex: 1 }} />
             <Gain value={rangeGain} style={{ fontSize: 13 }} />
           </View>
+          {take.marketPct !== undefined ? (() => {
+            const lead = g - take.marketPct;
+            const ahead = lead >= 0;
+            return (
+              <View style={s.market}>
+                <Text style={[s.marketPts, { color: ahead ? colors.gain : colors.loss }]}>{ahead ? '+' : '−'}{Math.abs(lead).toFixed(1)} pts</Text>
+                <Text style={type.small}>
+                  {ahead ? 'ahead of' : 'trailing'} the market (S&amp;P 500 {take.marketPct >= 0 ? '+' : '−'}{Math.abs(take.marketPct).toFixed(1)}% since called)
+                </Text>
+              </View>
+            );
+          })() : null}
         </View>
+
+        {mine && live && (() => {
+          const p = callProgress(take);
+          return (
+            <View style={{ gap: space.md }}>
+              <View style={{ gap: 6 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={[type.label, { color: colors.ink }]}>Day {p.day}</Text>
+                  <Text style={type.small}>{p.total} days</Text>
+                </View>
+                <View style={s.progress}><View style={[s.progressFill, { width: `${(p.day / p.total) * 100}%` }]} /></View>
+              </View>
+              <CheckPanel take={take} />
+            </View>
+          );
+        })()}
 
         <View style={{ gap: space.sm }}>
           <View style={s.split}>
@@ -158,8 +221,37 @@ export default function TakeDetail() {
           </View>
         </View>
 
+        {mine && !take.copiedFromId ? (
+          <View style={s.maker}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <Text style={type.h3}>Your earnings</Text>
+              <Text style={s.makerEarned}>{usd(takeEarnings(take), { cents: true })}</Text>
+            </View>
+            <Text style={type.small}>
+              {take.copies > 0 ? `${take.copies.toLocaleString()} people backing. ` : 'No backers yet. '}You earn {MAKER_SHARE_PCT}% a year of what they put in.
+            </Text>
+          </View>
+        ) : !mine ? (
+          <Pressable onPress={() => router.push(`/maker/${take.authorHandle}`)} accessibilityRole="button" style={({ pressed }) => [s.maker, pressed && { opacity: 0.7 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+              <Avatar name={take.authorName} size={36} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={type.h3}>@{take.authorHandle}</Text>
+                <Text style={type.small}>{recordLabel(maker)}</Text>
+              </View>
+              <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                <Text style={s.makerEarned}>{usd(makerEarnings(take.authorHandle, [take]), { cents: false })}</Text>
+                <Text style={type.small}>earned</Text>
+              </View>
+            </View>
+            <Text style={type.small}>Makers earn {MAKER_SHARE_PCT}% a year of what backers put in.</Text>
+          </Pressable>
+        ) : null}
+
         <View style={{ gap: space.md }}>
           <Text style={type.section}>What it holds</Text>
+          <ThemeBar groups={groupThemes(take.portfolio.holdings)} />
+          <ThemeList groups={groupThemes(take.portfolio.holdings)} />
           <View style={s.legs}>
             {take.portfolio.holdings.map((h, i) => {
               const a = assetById(h.assetId);
@@ -187,9 +279,12 @@ export default function TakeDetail() {
           <Text style={[type.small, { fontSize: 12 }]}>Today’s moves shown. No holding goes over {RULES.maxHoldingWeight}%.</Text>
         </View>
 
+        <WhatIf holdings={take.portfolio.holdings} />
+
         <View style={{ gap: space.md }}>
           <Text style={type.section}>The thinking</Text>
-          <Text style={[type.body, { color: colors.ink }]}>{take.portfolio.thesis}</Text>
+          <Text style={[type.body, { color: colors.ink }]}>{take.portfolio.idea ?? take.portfolio.thesis}</Text>
+          {take.portfolio.chat ? <Text style={type.small}>Built after asking: {take.portfolio.chat.question} · {take.portfolio.chat.answer}</Text> : null}
           <View style={s.falsifier}>
             <Text style={[type.label, { color: colors.loss }]}>Wrong if</Text>
             <Text style={type.body}>{take.portfolio.falsifier}</Text>
@@ -209,17 +304,20 @@ export default function TakeDetail() {
         )}
       </Screen>
 
-      {toast && (
-        <View style={s.toast} pointerEvents="none">
-          <Icon name="check" size={16} color={colors.white} />
-          <Text style={{ color: colors.white, fontWeight: '600', flex: 1 }}>{toast}</Text>
-        </View>
-      )}
+      <Toast message={toast} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
+  market: { flexDirection: 'row', alignItems: 'baseline', gap: 8, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10, flexWrap: 'wrap' },
+  marketPts: { fontFamily: fonts.bodyBold, fontSize: 15, fontVariant: ['tabular-nums'] },
+  progress: { height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' },
+  progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.ink },
+  signal: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: 11 },
+  signalMark: { width: 14, fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 21, textAlign: 'center' },
+  maker: { gap: space.sm, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
+  makerEarned: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
   iconBtn: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, letterSpacing: -0.6, color: colors.ink },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.loss },

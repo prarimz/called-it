@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { assetById, RULES } from '@called-it/shared';
-import { Avatar, Button, Chip, Screen, TopBar } from '@/components/ui';
+import { Avatar, Button, Chip, Screen, Toggle, TopBar } from '@/components/ui';
 import { AssetLogo } from '@/components/AssetLogo';
+import { ThemeBar, ThemeList } from '@/components/Themes';
+import { groupThemes, titleOf } from '@/lib/themes';
 import { useStore } from '@/state/store';
 import { horizonLabel, usd } from '@/lib/format';
 import { colors, fonts, space, type } from '@/lib/theme';
@@ -12,7 +14,7 @@ const LOADING_LINES = ['Reading your take…', 'Searching what moves if you are 
 
 export default function Portfolio() {
   const { generate: shouldGenerate } = useLocalSearchParams<{ generate?: string }>();
-  const { draft, cash, generate, updateDraft } = useStore();
+  const { draft, cash, generate, updateDraft, quickCopyUsd, setQuickCopyUsd } = useStore();
   const [loading, setLoading] = useState(shouldGenerate === '1');
   const [line, setLine] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -38,13 +40,16 @@ export default function Portfolio() {
 
   if (loading) {
     return (
-      <Screen scroll={false}>
+      <Screen>
         <TopBar />
-        <View style={s.loading}>
-          <ActivityIndicator color={colors.ink} style={{ marginBottom: space.md }} />
-          <Text style={[type.h2, { textAlign: 'center' }]}>{draft.text}</Text>
-          <Text style={[type.small, { textAlign: 'center', fontVariant: ['tabular-nums'] }]}>{LOADING_LINES[line]}</Text>
+        <View style={{ gap: space.sm }}>
+          <Text style={s.take}>{draft.text}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <ActivityIndicator size="small" color={colors.muted} />
+            <Text style={type.small}>{LOADING_LINES[line]}</Text>
+          </View>
         </View>
+        <Skeleton />
       </Screen>
     );
   }
@@ -61,6 +66,8 @@ export default function Portfolio() {
     );
   }
 
+  const groups = groupThemes(p.holdings);
+  const cashPct = groups.find((g) => g.cash)?.weight ?? 0;
   const enough = cash >= draft.amount && draft.amount > 0;
   const amountOptions = [50, 100, 250].filter((a) => a <= cash);
   if (cash > 0 && !amountOptions.includes(Math.floor(cash))) amountOptions.push(Math.floor(cash));
@@ -87,34 +94,48 @@ export default function Portfolio() {
       )}
 
       <View style={{ gap: space.sm }}>
-        <Text style={s.take}>{draft.text}</Text>
-        <Text style={type.small}>{horizonLabel(p.horizon)} · {p.risk}</Text>
+        <Text style={s.take}>{titleOf(p, draft.text)}</Text>
+        <Text style={type.small}>{draft.text}</Text>
+        <Text style={type.small}>{horizonLabel(p.horizon)} · {p.risk} · {p.holdings.filter((h) => h.assetId !== 'usd').length} holdings</Text>
         <Text style={[type.body, { marginTop: space.xs }]}>{p.thesis}</Text>
+        {p.chat ? (
+          <Text style={type.small}>
+            {p.chat.question} <Text style={{ fontFamily: fonts.bodySemi, color: colors.ink }}>You said: {p.chat.answer}</Text>
+          </Text>
+        ) : null}
+        {p.idea ? (
+          <View style={{ gap: 4, marginTop: space.sm }}>
+            <Text style={type.section}>The idea</Text>
+            <Text style={type.body}>{p.idea}</Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={{ gap: space.sm }}>
         <Text style={type.section}>What you’d own</Text>
-        <View style={s.flat}>
-          {p.holdings.map((h, i) => {
-            const a = assetById(h.assetId)!;
-            return (
-              <View key={h.assetId} style={[s.holding, i > 0 && s.divider]}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                  <AssetLogo id={a.id} size={32} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={type.h3} numberOfLines={1}>{a.name}</Text>
-                    <Text style={[type.small, { fontSize: 12 }]}>{a.class}</Text>
+        <ThemeBar groups={groups} />
+        <ThemeList groups={groups} />
+        {groups.filter((g) => !g.cash).map((g) => (
+          <View key={g.name} style={{ marginTop: space.sm }}>
+            <Text style={[type.label, { color: colors.ink, marginBottom: 2 }]}>{g.name} · {g.weight}%</Text>
+            <View style={s.flat}>
+              {g.holdings.map((h, i) => {
+                const a = assetById(h.assetId)!;
+                return (
+                  <View key={h.assetId} style={[s.holding, i > 0 && s.divider]}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                      <AssetLogo id={a.id} size={32} />
+                      <Text style={[type.h3, { flex: 1 }]} numberOfLines={1}>{a.name}</Text>
+                      <Text style={s.weight}>{h.weight}%</Text>
+                    </View>
+                    <Text style={type.small}>{h.reason}</Text>
                   </View>
-                  <Text style={s.weight}>{h.weight}%</Text>
-                </View>
-                <View style={s.barTrack}>
-                  <View style={[s.barFill, { width: `${(h.weight / RULES.maxHoldingWeight) * 100}%` }]} />
-                </View>
-                <Text style={type.small}>{h.reason}</Text>
-              </View>
-            );
-          })}
-        </View>
+                );
+              })}
+            </View>
+          </View>
+        ))}
+        {cashPct > 0 && <Text style={type.small}>{cashPct}% stays in cash so Autopilot can buy dips.</Text>}
         <Text style={[type.small, { fontSize: 12 }]}>Max {RULES.maxHoldingWeight}% in any one holding.</Text>
       </View>
 
@@ -131,13 +152,51 @@ export default function Portfolio() {
               <Chip key={a} label={a === Math.floor(cash) && a > 250 ? `All · $${a}` : `$${a}`} selected={draft.amount === a} onPress={() => updateDraft({ amount: a })} />
             ))}
           </View>
+          {draft.copiedFrom ? (
+            <Toggle
+              label={`Use ${usd(draft.amount, { cents: false })} for quick copy`}
+              hint="Next time, Believe backs a take in one tap"
+              value={quickCopyUsd > 0}
+              onChange={(on) => setQuickCopyUsd(on ? draft.amount : 0)}
+            />
+          ) : null}
         </View>
       )}
     </Screen>
   );
 }
 
+/** Grey placeholder rows in the shape of the holdings list, gently pulsing. */
+function Skeleton() {
+  const pulse = useRef(new Animated.Value(0.5)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(pulse, { toValue: 0.5, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  return (
+    <Animated.View style={[s.flat, { opacity: pulse }]} accessibilityLabel="Loading portfolio">
+      {[0.62, 0.48, 0.4, 0.3].map((w, i) => (
+        <View key={i} style={[s.skRow, i > 0 && s.divider]}>
+          <View style={s.skDot} />
+          <View style={{ flex: 1, gap: 6 }}>
+            <View style={[s.skBar, { width: `${w * 100}%` }]} />
+            <View style={[s.skBar, { width: '25%', height: 8 }]} />
+          </View>
+          <View style={[s.skBar, { width: 32 }]} />
+        </View>
+      ))}
+    </Animated.View>
+  );
+}
+
 const s = StyleSheet.create({
+  skRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14 },
+  skDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#E6E6DF' },
+  skBar: { height: 11, borderRadius: 4, backgroundColor: '#E6E6DF' },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingBottom: 80, paddingHorizontal: space.md },
   take: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: colors.ink },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },

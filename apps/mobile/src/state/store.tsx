@@ -3,6 +3,8 @@ import { registerAssets, type AutopilotSettings, type Horizon, type Risk, type T
 import { DEFAULT_AUTOPILOT, TRENDING, RESOLVED, walk } from '@/lib/mockData';
 import { mockGenerate } from '@/lib/mockAi';
 import { createTake } from '@/lib/api';
+import { countCopy, removeTake, saveTake } from '@/lib/sync';
+import { fetchPrices, pickPrices, valueOnPrices } from '@/lib/prices';
 import { resolveDate } from '@/lib/format';
 
 export type SignInMethod = 'apple' | 'google' | 'email';
@@ -12,7 +14,14 @@ interface User {
   name: string;
   handle: string;
   method: SignInMethod;
+  /** Set when signed in with a real account (Privy on web). */
+  email?: string;
+  /** The user's Solana account address, created at sign-in. */
+  wallet?: string;
+  privyId?: string;
 }
+
+export type Profile = Partial<Pick<User, 'name' | 'handle' | 'email' | 'wallet' | 'privyId'>>;
 
 export interface Draft {
   text: string;
@@ -20,6 +29,8 @@ export interface Draft {
   risk: Risk;
   portfolio?: TakePortfolio;
   copiedFrom?: Take;
+  /** The clarifying question asked before building, and the answer picked. */
+  chat?: { question: string; answer: string };
   amount: number;
   autopilot: AutopilotSettings;
 }
@@ -34,7 +45,7 @@ interface Store {
   resolved: Take[];
   draft: Draft;
   totalValue: number;
-  signIn: (m: SignInMethod) => void;
+  signIn: (m: SignInMethod, profile?: Profile) => void;
   signOut: () => void;
   addMoney: (amount: number, method: PayMethod) => void;
   updateDraft: (patch: Partial<Draft>) => void;
@@ -48,6 +59,24 @@ interface Store {
   /** One-shot message for Home to show, e.g. after investing. */
   notice: string | null;
   clearNotice: () => void;
+  /** Makers you follow, by handle. autoCopyUsd > 0 means new calls get copied with that amount. Mock until the backend. */
+  /** Quick copy: Believe backs a take instantly with this many dollars (0 = off). */
+  quickCopyUsd: number;
+  setQuickCopyUsd: (usd: number) => void;
+  /** Back someone's take right away with the quick-copy amount. Null if quick copy is off or cash is short. */
+  quickCopy: (t: Take) => Take | null;
+  following: Record<string, { autoCopyUsd: number }>;
+  /** Takes fetched from the server (other people's share links). */
+  remote: Record<string, Take>;
+  cacheTake: (t: Take) => void;
+  /** Replace your takes with the ones saved on your account (after sign-in). */
+  loadTakes: (ts: Take[]) => void;
+  /** Re-price takes made with real entry prices, and how the market did since. */
+  refreshValues: () => Promise<void>;
+  /** Store a take's latest check (and save it). */
+  setTakeCheck: (id: string, check: NonNullable<Take['check']>) => void;
+  toggleFollow: (handle: string) => void;
+  setAutoCopy: (handle: string, usd: number) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -59,10 +88,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [trending, setTrending] = useState<Take[]>(TRENDING);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [notice, setNotice] = useState<string | null>(null);
+  const [remote, setRemote] = useState<Record<string, Take>>({});
+  const [quickCopyUsd, setQuickCopyUsd] = useState(0);
+  const cacheTake = useCallback((t: Take) => setRemote((r) => ({ ...r, [t.id]: t })), []);
+  const loadTakes = useCallback((ts: Take[]) => {
+    setTakes((mine) => {
+      // Keep anything made locally that the server doesn't have yet.
+      const ids = new Set(ts.map((t) => t.id));
+      return [...ts, ...mine.filter((t) => !ids.has(t.id))];
+    });
+  }, []);
+  // Start following one sample maker so Explore isn't all "Follow" buttons.
+  const [following, setFollowing] = useState<Record<string, { autoCopyUsd: number }>>({ mayar_: { autoCopyUsd: 0 } });
+  const toggleFollow = useCallback((handle: string) => {
+    setFollowing((f) => {
+      const next = { ...f };
+      if (next[handle]) delete next[handle];
+      else next[handle] = { autoCopyUsd: 0 };
+      return next;
+    });
+  }, []);
+  const setAutoCopy = useCallback((handle: string, usd: number) => {
+    setFollowing((f) => ({ ...f, [handle]: { autoCopyUsd: usd } }));
+  }, []);
   const clearNotice = useCallback(() => setNotice(null), []);
 
-  const signIn = useCallback((method: SignInMethod) => {
-    setUser({ name: 'Alex', handle: 'alex', method });
+  const signIn = useCallback((method: SignInMethod, profile?: Profile) => {
+    setUser((u) => ({ name: 'Alex', handle: 'alex', ...u, method, ...profile }));
   }, []);
 
   const signOut = useCallback(() => {
@@ -85,15 +137,37 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // EXPO_PUBLIC_USE_MOCK_AI=1 skips the API (offline demos).
     const p = process.env.EXPO_PUBLIC_USE_MOCK_AI === '1'
       ? mockGenerate(draft.text, draft.horizon, draft.risk)
-      : await createTake(draft.text, draft.horizon, draft.risk);
+      : await createTake(draft.text, draft.horizon, draft.risk, draft.chat);
     // Live prediction markets aren't in the static asset table.
     registerAssets(p.assets);
     setDraft((d) => ({ ...d, portfolio: p, copiedFrom: undefined }));
     return p;
-  }, [draft.text, draft.horizon, draft.risk]);
+  }, [draft.text, draft.horizon, draft.risk, draft.chat]);
 
   const copyTake = useCallback((t: Take) => {
     setDraft({ ...EMPTY_DRAFT, text: t.text, horizon: t.portfolio.horizon, risk: t.portfolio.risk, portfolio: t.portfolio, copiedFrom: t });
+  }, []);
+
+  // Record real prices at the moment a take is made (best effort), then save it.
+  const stampEntry = useCallback(async (id: string) => {
+    const prices = await fetchPrices();
+    if (!prices) return;
+    setTakes((ts) => ts.map((t) => {
+      if (t.id !== id || t.entry) return t;
+      // From here on it's valued on real prices, starting at exactly what was put in.
+      const stamped = { ...t, entry: { at: new Date().toISOString(), prices: pickPrices(prices, t) }, marketPct: 0, valueUsd: t.investedUsd, history: [t.investedUsd, t.investedUsd] };
+      void saveTake(stamped);
+      return stamped;
+    }));
+  }, []);
+
+  const refreshValues = useCallback(async () => {
+    const prices = await fetchPrices();
+    if (!prices) return;
+    setTakes((ts) => ts.map((t) => {
+      const next = valueOnPrices(t, prices);
+      return next ?? t;
+    }));
   }, []);
 
   const invest = useCallback(() => {
@@ -117,19 +191,66 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       autopilot: draft.autopilot,
       copiedFromId: draft.copiedFrom?.id,
       copies: 0,
+      practice: true,
       history,
     };
     setTakes((ts) => [take, ...ts]);
     setCash((c) => c - draft.amount);
+    void stampEntry(take.id);
+    // Signed in: save it to your account so it survives reloads and share links work.
+    void saveTake(take);
     if (draft.copiedFrom) {
       const src = draft.copiedFrom.id;
       setTrending((ts) => ts.map((t) => (t.id === src ? { ...t, copies: t.copies + 1 } : t)));
+      void countCopy(src);
     }
     setDraft(EMPTY_DRAFT);
     const lead = draft.copiedFrom ? `You copied @${draft.copiedFrom.authorHandle}.` : 'You’re in.';
     setNotice(`${lead} ${draft.autopilot.enabled ? 'Autopilot is watching your take.' : 'Your take is live.'}`);
     return take;
-  }, [draft, user]);
+  }, [draft, user, stampEntry]);
+
+  const quickCopy = useCallback((src: Take): Take | null => {
+    const amount = quickCopyUsd;
+    if (amount <= 0 || cash < amount) return null;
+    const now = new Date();
+    const history = walk(now.getTime() % 991, 14, amount * 0.99, 0.03, 0.008);
+    history.push(amount);
+    const take: Take = {
+      id: `me-${now.getTime()}`,
+      authorHandle: user?.handle ?? 'you',
+      authorName: user?.name ?? 'You',
+      text: src.text,
+      portfolio: src.portfolio,
+      investedUsd: amount,
+      valueUsd: amount,
+      createdAt: now.toISOString(),
+      resolvesAt: resolveDate(now, src.portfolio.horizon).toISOString(),
+      status: 'live',
+      autopilot: DEFAULT_AUTOPILOT,
+      copiedFromId: src.id,
+      copies: 0,
+      practice: true,
+      history,
+    };
+    setTakes((ts) => [take, ...ts]);
+    setCash((c) => c - amount);
+    void stampEntry(take.id);
+    setTrending((ts) => ts.map((t) => (t.id === src.id ? { ...t, copies: t.copies + 1 } : t)));
+    void saveTake(take);
+    void countCopy(src.id);
+    setNotice(`Copied @${src.authorHandle} · $${amount}`);
+    return take;
+  }, [quickCopyUsd, cash, user, stampEntry]);
+
+  const setTakeCheck = useCallback((id: string, check: NonNullable<Take['check']>) => {
+    setTakes((ts) => ts.map((t) => {
+      if (t.id !== id) return t;
+      const next = { ...t, check };
+      void saveTake(next);
+      return next;
+    }));
+  }, []);
 
   const setTakeAutopilot = useCallback((id: string, a: AutopilotSettings) => {
     setTakes((ts) => ts.map((t) => (t.id === id ? { ...t, autopilot: a } : t)));
@@ -140,14 +261,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!t) return;
     setTakes((ts) => ts.filter((x) => x.id !== id));
     setCash((c) => c + t.valueUsd);
+    void removeTake(id);
     setNotice(`Sold. $${t.valueUsd.toFixed(2)} is back in your balance.`);
   }, [takes]);
 
   const totalValue = cash + takes.reduce((s, t) => s + t.valueUsd, 0);
 
   const value = useMemo<Store>(
-    () => ({ user, cash, takes, trending, resolved: RESOLVED, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice }),
-    [user, cash, takes, trending, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice],
+    () => ({ user, cash, takes, trending, resolved: RESOLVED, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, setTakeCheck }),
+    [user, cash, takes, trending, draft, totalValue, signIn, signOut, addMoney, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, setTakeCheck],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

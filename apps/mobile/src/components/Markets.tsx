@@ -1,10 +1,13 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { ASSETS, type Asset, type Take } from '@called-it/shared';
 import { Icon } from './Icon';
 import { AssetLogo, LogoStack } from './AssetLogo';
 import { LineChart } from './LineChart';
-import { FOR_YOU, TOPICS, believePct, daysLeft, topicOf } from '@/lib/topics';
+import { FOR_YOU, TOPICS, believePct, timeLeft } from '@/lib/topics';
+import { makerRecord, recordLabel } from '@/lib/rewards';
+import { takeTitle } from '@/lib/themes';
 import { compact, gainPct, usd } from '@/lib/format';
 import { colors, fonts, space } from '@/lib/theme';
 
@@ -34,11 +37,13 @@ export function Thumb({ take, size = 40 }: { take: Take; size?: number }) {
   return <AssetLogo id={take.portfolio.holdings[0].assetId} size={size} />;
 }
 
-/** Compact solid Believe / Doubt chip. */
-function YesNo({ tone, label, onPress }: { tone: 'yes' | 'no'; label: string; onPress: () => void }) {
+/** Believe / Doubt chip: quiet tint in lists, solid on the featured take. */
+function YesNo({ tone, label, onPress, solid }: { tone: 'yes' | 'no'; label: string; onPress: () => void; solid?: boolean }) {
+  const fg = tone === 'yes' ? mk.yes : mk.no;
+  const bg = solid ? fg : tone === 'yes' ? mk.yesBg : mk.noBg;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={4} style={({ pressed }) => [s.yn, { backgroundColor: tone === 'yes' ? mk.yes : mk.no }, pressed && { opacity: 0.8 }]}>
-      <Text style={s.ynText}>{label}</Text>
+    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={4} style={({ pressed }) => [s.yn, { backgroundColor: bg }, pressed && { transform: [{ scale: 0.96 }] }]}>
+      <Text style={[s.ynText, { color: solid ? '#FFFFFF' : fg }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -74,10 +79,20 @@ function SoftButton({ label, tone, onPress, value }: { label: string; tone: 'yes
   );
 }
 
-function Meta({ take }: { take: Take }) {
+function Meta({ take, handle }: { take: Take; handle?: boolean }) {
+  if (handle) {
+    return (
+      <View style={{ gap: 2 }}>
+        <Text style={s.metaText} numberOfLines={1}>{take.copies.toLocaleString()} backing · {timeLeft(take.resolvesAt)}</Text>
+        <Text style={s.metaText} numberOfLines={1}>
+          <Text style={{ color: mk.text, fontFamily: fonts.bodySemi }}>@{take.authorHandle}</Text> · {recordLabel(makerRecord(take.authorHandle))}
+        </Text>
+      </View>
+    );
+  }
   return (
     <Text style={s.metaText} numberOfLines={1}>
-      {take.copies.toLocaleString()} backing · {daysLeft(take.resolvesAt)}d left · @{take.authorHandle}
+      {take.copies.toLocaleString()} backing · {timeLeft(take.resolvesAt)}
     </Text>
   );
 }
@@ -85,20 +100,50 @@ function Meta({ take }: { take: Take }) {
 /** Text tabs across the top, "Trending" first. */
 export function MarketTabs({ value, onChange }: { value: string; onChange: (key: string) => void }) {
   const items = [{ key: FOR_YOU, label: 'Trending' }, ...TOPICS];
+  const [spots, setSpots] = useState<Record<string, { x: number; w: number }>>({});
+  const x = useRef(new Animated.Value(0)).current;
+  const w = useRef(new Animated.Value(0)).current;
+  const placed = useRef(false);
+
+  // Slide one underline to the active tab (under 200ms) instead of jumping.
+  useEffect(() => {
+    const spot = spots[value];
+    if (!spot) return;
+    if (!placed.current) {
+      x.setValue(spot.x);
+      w.setValue(spot.w);
+      placed.current = true;
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(x, { toValue: spot.x, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+      Animated.timing(w, { toValue: spot.w, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+    ]).start();
+  }, [value, spots, x, w]);
+
   return (
     <View style={s.tabsWrap}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.lg }}>
         {items.map((t) => {
           const on = t.key === value;
           return (
-            <Pressable key={t.key} onPress={() => onChange(t.key)} accessibilityRole="tab" aria-selected={on} style={s.tab} hitSlop={6}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Text style={[s.tabText, on && { color: mk.text, fontFamily: fonts.bodySemi }]}>{t.label}</Text>
-              </View>
-              <View style={[s.tabLine, on && { backgroundColor: mk.text }]} />
+            <Pressable
+              key={t.key}
+              onPress={() => onChange(t.key)}
+              onLayout={(e) => {
+                const { x: lx, width } = e.nativeEvent.layout;
+                setSpots((p) => (p[t.key]?.x === lx && p[t.key]?.w === width ? p : { ...p, [t.key]: { x: lx, w: width } }));
+              }}
+              accessibilityRole="tab"
+              aria-selected={on}
+              style={s.tab}
+              hitSlop={6}
+            >
+              <Text style={[s.tabText, on && { color: mk.text, fontFamily: fonts.bodySemi }]}>{t.label}</Text>
             </Pressable>
           );
         })}
+        <Animated.View pointerEvents="none" style={[s.tabLine, { left: x, width: w }]} />
       </ScrollView>
     </View>
   );
@@ -113,7 +158,10 @@ export function HeroMarket({ take, onOpen, onBelieve, onDoubt }: { take: Take; o
       <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open take: ${take.text}`} style={({ pressed }) => [{ gap: space.md }, pressed && { opacity: 0.8 }]}>
       <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
         <Thumb take={take} size={48} />
-        <Text style={s.heroTitle} numberOfLines={3}>{take.text}</Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={s.heroTitle} numberOfLines={2}>{takeTitle(take)}</Text>
+          <Text style={s.metaText} numberOfLines={2}>{take.text}</Text>
+        </View>
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
@@ -124,13 +172,13 @@ export function HeroMarket({ take, onOpen, onBelieve, onDoubt }: { take: Take; o
         <Text style={s.metaText}>since called</Text>
       </View>
 
-      <LineChart data={take.history} height={96} fill={false} baseline color={g >= 0 ? mk.yes : mk.no} />
+      <LineChart data={take.history} height={96} baseline color={g >= 0 ? mk.yes : mk.no} />
       </Pressable>
 
-      <Meta take={take} />
+      <Meta take={take} handle />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <YesNo tone="yes" label="Believe" onPress={onBelieve} />
-        <YesNo tone="no" label="Doubt" onPress={onDoubt} />
+        <YesNo solid tone="yes" label="Believe" onPress={onBelieve} />
+        <YesNo solid tone="no" label="Doubt" onPress={onDoubt} />
       </View>
     </View>
   );
@@ -144,7 +192,7 @@ export function MarketCard({ take, onOpen, onBelieve, onDoubt, first }: { take: 
       <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open take: ${take.text}`} style={({ pressed }) => [{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }, pressed && { opacity: 0.7 }]}>
         <Thumb take={take} size={34} />
         <View style={{ flex: 1, gap: 3 }}>
-          <Text style={s.title} numberOfLines={3}>{take.text}</Text>
+          <Text style={s.title} numberOfLines={2}>{takeTitle(take)}</Text>
           <Meta take={take} />
         </View>
         <View style={{ alignItems: 'flex-end', minWidth: 56 }}>
@@ -170,8 +218,8 @@ export function PositionsList({ takes, onOpen }: { takes: Take[]; onOpen: (t: Ta
           <Pressable key={t.id} onPress={() => onOpen(t)} accessibilityRole="button" style={({ pressed }) => [s.row, i > 0 && s.rowLine, pressed && { opacity: 0.7 }]}>
             <Thumb take={t} size={36} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={s.rowTitle} numberOfLines={1}>{t.text}</Text>
-              <Text style={s.metaText}>{daysLeft(t.resolvesAt)}d left{t.autopilot.enabled ? ' · Autopilot on' : ''}</Text>
+              <Text style={s.rowTitle} numberOfLines={1}>{takeTitle(t)}</Text>
+              <Text style={s.metaText}>{timeLeft(t.resolvesAt)}{t.autopilot.enabled ? ' · Autopilot on' : ''}</Text>
             </View>
             <View style={{ alignItems: 'flex-end', gap: 2 }}>
               <Text style={s.rowValue}>{usd(t.valueUsd, { cents: true })}</Text>
@@ -223,7 +271,7 @@ export function ResolvedList({ takes, onOpen }: { takes: Take[]; onOpen: (t: Tak
           <Pressable key={t.id} onPress={() => onOpen(t)} accessibilityRole="button" style={({ pressed }) => [s.row, i > 0 && s.rowLine, pressed && { opacity: 0.7 }]}>
             <Thumb take={t} size={36} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={s.rowTitle} numberOfLines={2}>{t.text}</Text>
+              <Text style={s.rowTitle} numberOfLines={2}>{takeTitle(t)}</Text>
               <Text style={s.metaText}>@{t.authorHandle}</Text>
             </View>
             <View style={{ alignItems: 'flex-end', gap: 4 }}>
@@ -261,34 +309,34 @@ const s = StyleSheet.create({
   mrow: { gap: 10, paddingVertical: 14 },
   rowPct: { fontFamily: fonts.bodyBold, fontSize: 20, lineHeight: 26, color: mk.text, fontVariant: ['tabular-nums'] },
   yn: { height: 30, paddingHorizontal: 14, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  ynText: { fontFamily: fonts.bodySemi, fontSize: 13.5, color: '#FFFFFF' },
+  ynText: { fontFamily: fonts.bodySemi, fontSize: 13, color: '#FFFFFF' },
   title: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20, fontWeight: '600', color: mk.text, letterSpacing: -0.1 },
-  heroTitle: { flex: 1, fontSize: 18, lineHeight: 23, fontWeight: '700', color: mk.text, letterSpacing: -0.3 },
+  heroTitle: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, color: mk.text, letterSpacing: -0.4 },
   heroPct: { fontFamily: fonts.bodyBold, color: mk.text, fontSize: 34, lineHeight: 38, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },
   heroPctLabel: { fontSize: 15, fontWeight: '600', color: mk.sub },
   change: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
   gaugePct: { fontSize: 15, lineHeight: 18, fontWeight: '700', color: mk.text, fontVariant: ['tabular-nums'] },
-  gaugeLabel: { fontSize: 10.5, lineHeight: 12, color: mk.sub, fontWeight: '500' },
+  gaugeLabel: { fontSize: 11, lineHeight: 12, color: mk.sub, fontWeight: '500' },
   soft: { flex: 1, height: 40, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   softText: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   metaText: { fontSize: 12, lineHeight: 16, color: mk.sub, fontWeight: '500', fontVariant: ['tabular-nums'] },
   metaDot: { fontSize: 12, color: mk.sub },
   tabsWrap: { marginHorizontal: -space.xl, borderBottomWidth: 1, borderBottomColor: mk.line },
-  tab: { alignItems: 'center', gap: 8, paddingTop: 2 },
-  tabText: { fontFamily: fonts.bodyMedium, fontSize: 14.5, color: mk.sub },
-  tabLine: { height: 2, alignSelf: 'stretch', backgroundColor: 'transparent', marginBottom: -1 },
+  tab: { alignItems: 'center', paddingTop: 2, paddingBottom: 10 },
+  tabText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: mk.sub },
+  tabLine: { position: 'absolute', bottom: 0, height: 2, borderRadius: 1, backgroundColor: mk.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 11 },
   rowLine: { borderTopWidth: 1, borderTopColor: mk.line },
-  rowTitle: { fontSize: 14.5, lineHeight: 19, fontWeight: '600', color: mk.text },
-  rowValue: { fontSize: 14.5, fontWeight: '700', color: mk.text, fontVariant: ['tabular-nums'] },
-  rowChange: { fontSize: 12.5, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  rowTitle: { fontSize: 15, lineHeight: 19, fontWeight: '600', color: mk.text },
+  rowValue: { fontSize: 15, fontWeight: '700', color: mk.text, fontVariant: ['tabular-nums'] },
+  rowChange: { fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
   rank: { width: 14, fontSize: 13, fontWeight: '700', color: mk.sub, textAlign: 'center', fontVariant: ['tabular-nums'] },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
-  pillText: { fontSize: 11.5, fontWeight: '700' },
+  pillText: { fontSize: 12, fontWeight: '700' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { fontSize: 18, fontWeight: '700', color: mk.text, letterSpacing: -0.3 },
-  sectionAction: { fontSize: 13.5, fontWeight: '600', color: mk.blue },
+  sectionAction: { fontSize: 13, fontWeight: '600', color: mk.blue },
 });
 
 export const marketColors = mk;

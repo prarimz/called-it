@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon';
 import { LogoStack } from '@/components/AssetLogo';
 import { LineChart } from '@/components/LineChart';
 import { useStore, type SignInMethod } from '@/state/store';
+import { useAuth } from '@/lib/auth';
 import { walk } from '@/lib/mockData';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 
@@ -22,9 +23,16 @@ const RECEIPT = {
 
 export default function Welcome() {
   const { user, signIn } = useStore();
+  const auth = useAuth();
   if (user) return <Redirect href="/home" />;
 
   const go = (m: SignInMethod) => {
+    // Web: real accounts through Privy. Native: the mock until Privy's Expo SDK is set up.
+    if (auth.real) {
+      if (m === 'email') router.push('/sign-in');
+      else auth.oauth(m).catch(() => {});
+      return;
+    }
     signIn(m);
     router.push('/add-money?next=take');
   };
@@ -33,11 +41,13 @@ export default function Welcome() {
     <Screen
       footer={
         <>
-          <Button variant="ink" label="Continue with Apple" icon="apple" onPress={() => go('apple')} />
-          <Button variant="secondary" label="Continue with Google" icon="google" onPress={() => go('google')} />
+          {/* Apple sign-in needs Apple developer credentials in Privy; web offers Google and email for now. */}
+          {!auth.real && <Button variant="ink" label="Continue with Apple" icon="apple" onPress={() => go('apple')} />}
+          <Button variant={auth.real ? 'ink' : 'secondary'} label="Continue with Google" icon="google" onPress={() => go('google')} />
           <Pressable onPress={() => go('email')} style={s.emailLink} accessibilityRole="button">
             <Text style={[type.body, { fontFamily: fonts.bodyMedium, color: colors.muted }]}>Use email instead</Text>
           </Pressable>
+          {auth.error ? <Text style={[type.small, { color: colors.loss, textAlign: 'center' }]}>{auth.error}</Text> : null}
         </>
       }
     >

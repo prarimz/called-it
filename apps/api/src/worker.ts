@@ -1,6 +1,6 @@
-// Cloudflare Worker entry. Requests to /api/* run this Hono app; every other
-// path is served from ./public (the Expo web build) by Workers static assets,
-// with unknown paths falling back to index.html (see wrangler.jsonc).
-import { app } from './api.js';
+// Cloudflare Worker entry. /api/* and /t/* run here (see site.ts); every
+// other path is served from ./public (the Expo web build) by Workers static
+// assets, with unknown paths falling back to index.html (see wrangler.jsonc).
+import { site } from './site.js';
 
-export default app;
+export default site;

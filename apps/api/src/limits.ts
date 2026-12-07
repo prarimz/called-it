@@ -6,7 +6,7 @@ import type { Context } from 'hono';
 interface RateLimit {
   limit(opts: { key: string }): Promise<{ success: boolean }>;
 }
-interface KV {
+export interface KV {
   get(key: string): Promise<string | null>;
   put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>;
 }
@@ -15,6 +15,7 @@ export interface Env {
   TAKES_PER_IP?: RateLimit;
   TAKES_GLOBAL?: RateLimit;
   TAKE_BUDGET?: KV;
+  TAKES?: KV;
   TAKES_PER_IP_PER_DAY?: string;
   TAKES_PER_DAY?: string;
   ALLOWED_ORIGINS?: string;

@@ -38,11 +38,19 @@ export interface Holding {
   /** Whole percent, all holdings add up to 100. */
   weight: number;
   reason: string;
+  /** Short group name this holding belongs to, e.g. "Console makers". Cash ('usd') is its own group. */
+  theme?: string;
 }
 
 /** What Claude returns for a take (POST /takes). */
 export interface TakePortfolio {
+  /** 2-5 word headline for the take, e.g. "Peptides End Obesity". */
+  title?: string;
   thesis: string;
+  /** "The idea": a fuller 3-5 sentence case for the take, in plain words. */
+  idea?: string;
+  /** The clarifying question the AI asked before building, and the answer picked. */
+  chat?: { question: string; answer: string };
   horizon: Horizon;
   risk: Risk;
   falsifier: string;
@@ -81,6 +89,14 @@ export interface Take {
   status: TakeStatus;
   autopilot: AutopilotSettings;
   copiedFromId?: string;
+  /** Practice (paper) money rather than real money. */
+  practice?: boolean;
+  /** Real prices when the take was made, so it can be valued on live prices. */
+  entry?: { at: string; prices: Record<string, number> };
+  /** How the S&P 500 (SPY) has moved since the take was made, in percent. */
+  marketPct?: number;
+  /** Latest "Check now": news + price moves, judged by the AI. */
+  check?: { at: string; status: 'on_track' | 'watching' | 'at_risk'; summary: string; signals: { good: boolean; text: string }[] };
   copies: number;
   /** Daily value points for the chart, oldest first. */
   history: number[];

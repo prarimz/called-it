@@ -10,7 +10,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/t/*"]
   },
   "observability": { "enabled": true },
   // Abuse protection for POST /api/takes (each take costs Claude credits).
@@ -20,12 +20,18 @@
     { "name": "TAKES_PER_IP", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
     { "name": "TAKES_GLOBAL", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
   ],
-  "kv_namespaces": [{ "binding": "TAKE_BUDGET", "id": "6bf6378d537247db8b5639fb2a6af3e7" }],
+  "kv_namespaces": [
+    { "binding": "TAKE_BUDGET", "id": "6bf6378d537247db8b5639fb2a6af3e7" },
+    // Saved takes, share images and per-user lists (see src/store.ts).
+    { "binding": "TAKES", "id": "c112c77cc8ac4ae78f8a13d45e5e954d" }
+  ],
   "vars": {
     // Max takes per visitor per day, and across everyone per day.
     "TAKES_PER_IP_PER_DAY": "15",
     "TAKES_PER_DAY": "300",
     // Browsers on these origins may call the API (comma separated).
-    "ALLOWED_ORIGINS": "https://called-it.starboydotsolutions.workers.dev,http://localhost:8081"
+    "ALLOWED_ORIGINS": "https://called-it.starboydotsolutions.workers.dev,http://localhost:8081",
+    // Privy app (public). PRIVY_APP_SECRET is a secret, never in this file.
+    "PRIVY_APP_ID": "cmxcy7zkt02m90glbkg781ka0"
   }
 }

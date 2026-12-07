@@ -70,7 +70,7 @@ export function LiquidTabBar({ tabs, active, onPress, action }: { tabs: TabItem[
                 onPress={action.onPress}
                 accessibilityRole="button"
                 accessibilityLabel={action.label}
-                style={({ pressed }) => [s.item, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}
+                style={({ pressed }) => [s.item, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
               >
                 <Icon name="plus-circle" size={22} color={colors.muted} strokeWidth={1.8} />
                 <Text style={[s.label, { color: colors.muted }]}>{action.label}</Text>
@@ -85,7 +85,7 @@ export function LiquidTabBar({ tabs, active, onPress, action }: { tabs: TabItem[
               accessibilityRole="tab"
               aria-selected={on}
               accessibilityLabel={t.label}
-              style={({ pressed }) => [s.item, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}
+              style={({ pressed }) => [s.item, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
             >
               <Icon name={t.icon} size={22} color={on ? colors.ink : colors.muted} weight={on ? 'fill' : 'regular'} />
               <Text style={[s.label, { color: on ? colors.ink : colors.muted }]}>{t.label}</Text>

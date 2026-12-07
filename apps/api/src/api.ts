@@ -3,6 +3,11 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { z } from 'zod';
 import { generateTake, TakeError } from './ai/generateTake.js';
+import { authConfigured, getCaller } from './auth.js';
+import { registerTakeRoutes } from './takes.js';
+import { registerChainRoutes } from './chain.js';
+import { clarifyTake } from './ai/clarify.js';
+import { checkTake } from './ai/checkTake.js';
 import { allowedOrigin, checkTakeLimits, clientIp, type Env } from './limits.js';
 import { getLivePrices } from './market/prices.js';
 import { quoteBasket } from './market/jupiter.js';
@@ -13,6 +18,7 @@ const TakeRequest = z.object({
   text: z.string().trim().min(TAKE_TEXT.minLength).max(TAKE_TEXT.maxLength),
   horizon: z.enum(['3mo', '6mo', '1yr', '2yr']),
   risk: z.enum(['Steady', 'Balanced', 'Bold']),
+  chat: z.object({ question: z.string().max(200), answer: z.string().max(120) }).optional(),
 });
 
 let client: Anthropic | null = null;
@@ -22,9 +28,77 @@ export const app = new Hono<{ Bindings: Env }>().basePath('/api');
 
 // Browsers on other sites can't call the API. (Same-origin requests from the
 // deployed web app don't need CORS.)
-app.use('*', cors({ origin: (o, c) => allowedOrigin(o, c.env), allowMethods: ['GET', 'POST'], allowHeaders: ['Content-Type'] }));
+app.use('*', cors({ origin: (o, c) => allowedOrigin(o, c.env), allowMethods: ['GET', 'POST', 'DELETE'], allowHeaders: ['Content-Type', 'Authorization'] }));
+
+registerTakeRoutes(app);
+registerChainRoutes(app);
 
 app.get('/health', (c) => c.json({ ok: true, ai: Boolean(process.env.ANTHROPIC_API_KEY) }));
+
+// Who is signed in, from the Privy access token. 401 if no valid token.
+app.get('/me', async (c) => {
+  if (!authConfigured()) return c.json({ error: 'Sign-in is not set up on this server.' }, 503);
+  const caller = await getCaller(c.req.header('Authorization'));
+  if (!caller) return c.json({ error: 'Not signed in.' }, 401);
+  return c.json({ userId: caller.userId });
+});
+
+// One quick question before building, when the take could go several ways.
+app.post('/takes/clarify', async (c) => {
+  const body = TakeRequest.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: 'Write a bit more about what you think will happen.' }, 400);
+  if (!process.env.ANTHROPIC_API_KEY) return c.json({ question: '', options: [] });
+  // Burst limit only; the daily budget is spent by the build itself.
+  const env = c.env ?? {};
+  if (env.TAKES_PER_IP && !(await env.TAKES_PER_IP.limit({ key: `clarify:${clientIp(c)}` })).success) {
+    return c.json({ question: '', options: [] });
+  }
+  try {
+    return c.json(await clarifyTake(anthropic(), body.data.text, body.data.horizon, body.data.risk));
+  } catch (e) {
+    console.warn('POST /takes/clarify failed', e);
+    return c.json({ question: '', options: [] });
+  }
+});
+
+const CheckRequest = z.object({
+  title: z.string().max(80).optional(),
+  text: z.string().trim().min(TAKE_TEXT.minLength).max(TAKE_TEXT.maxLength),
+  falsifier: z.string().max(400).optional(),
+  holdings: z.array(z.object({ assetId: z.string().max(40), weight: z.number(), theme: z.string().max(40).optional() })).min(1).max(20),
+  entry: z.object({ prices: z.record(z.string().max(40), z.number()) }).optional(),
+});
+
+// "Check now": recent news + price moves since the take was made.
+app.post('/takes/check', async (c) => {
+  const body = CheckRequest.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: 'That take looks malformed.' }, 400);
+  if (!process.env.ANTHROPIC_API_KEY) return c.json({ error: 'Our AI is offline right now.' }, 503);
+  const blocked = await checkTakeLimits(c);
+  if (blocked) return c.json({ error: blocked.error }, blocked.status);
+
+  const moves: Record<string, number> = {};
+  const entry = body.data.entry?.prices;
+  if (entry) {
+    try {
+      const live = await getLivePrices();
+      for (const h of body.data.holdings) {
+        const p0 = entry[h.assetId];
+        const p1 = live.get(h.assetId)?.price;
+        if (p0 && p1) moves[h.assetId] = ((p1 - p0) / p0) * 100;
+      }
+    } catch {
+      // News-only check if prices are down.
+    }
+  }
+  try {
+    const check = await checkTake(anthropic(), { ...body.data, moves });
+    return c.json({ check });
+  } catch (e) {
+    console.warn('POST /takes/check failed', e);
+    return c.json({ error: 'Couldn’t check right now. Try again in a minute.' }, 502);
+  }
+});
 
 app.post('/takes', async (c) => {
   const body = TakeRequest.safeParse(await c.req.json().catch(() => null));
@@ -43,7 +117,7 @@ app.post('/takes', async (c) => {
 
   const started = Date.now();
   try {
-    const portfolio = await generateTake(anthropic(), body.data.text, body.data.horizon, body.data.risk);
+    const portfolio = await generateTake(anthropic(), body.data.text, body.data.horizon, body.data.risk, body.data.chat);
     console.log(`POST /takes ok in ${Date.now() - started}ms (${portfolio.holdings.length} holdings)`);
     return c.json({ portfolio });
   } catch (e) {

@@ -15,6 +15,21 @@
       "cwd": "apps/api",
       "port": 3001,
       "autoPort": false
+    },
+    {
+      "name": "worker",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["wrangler", "dev", "--port", "8787"],
+      "cwd": "apps/api",
+      "port": 8787,
+      "autoPort": false
+    },
+    {
+      "name": "web-build",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8090", "--directory", "/private/tmp/claude-501/-Users-pragyan--claude-spares-spare-xFE9xy/1c4fc061-8caa-4f58-84e8-57ac7cdc5cc5/scratchpad/web-build"],
+      "port": 8090,
+      "autoPort": false
     }
   ]
 }

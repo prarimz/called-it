@@ -48,7 +48,7 @@ export default function Activity() {
                   <Card key={e.id} style={{ borderColor: colors.accent, borderWidth: 1.5 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                       <Icon name="bolt" size={16} color={colors.accent} />
-                      <Text style={[type.label, { color: colors.accent, fontSize: 12.5 }]}>Autopilot · {timeAgo(e.at)}</Text>
+                      <Text style={[type.label, { color: colors.accent, fontSize: 12 }]}>Autopilot · {timeAgo(e.at)}</Text>
                     </View>
                     <Text style={type.h3} numberOfLines={3}>Move {e.movePct.toFixed(0)}% of {take.text}?</Text>
                     <View style={{ gap: 6 }}>

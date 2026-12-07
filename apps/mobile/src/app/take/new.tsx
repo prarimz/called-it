@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { router, useCanGoBack } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { TAKE_TEXT, type Horizon, type Risk } from '@called-it/shared';
@@ -6,6 +7,7 @@ import { Icon } from '@/components/Icon';
 import { LogoStack } from '@/components/AssetLogo';
 import { useStore } from '@/state/store';
 import { resolveDate } from '@/lib/format';
+import { clarifyTake } from '@/lib/api';
 import { colors, fonts, space } from '@/lib/theme';
 
 const HORIZONS: { key: Horizon; label: string }[] = [
@@ -29,9 +31,35 @@ export default function NewTake() {
   const canGoBack = useCanGoBack();
   const ready = draft.text.trim().length >= TAKE_TEXT.minLength;
   const ends = resolveDate(new Date(), draft.horizon).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const [asking, setAsking] = useState(false);
+  const [q, setQ] = useState<{ question: string; options: string[] } | null>(null);
+
+  // Editing the take or its settings drops a question asked about the old version.
+  useEffect(() => setQ(null), [draft.text, draft.horizon, draft.risk]);
+
+  const go = (answer?: string) => {
+    updateDraft({ chat: answer && q ? { question: q.question, answer } : undefined });
+    router.push('/take/portfolio?generate=1');
+  };
+  // Ask first: one quick question when the take could go several ways.
+  const build = async () => {
+    setAsking(true);
+    const r = await clarifyTake(draft.text, draft.horizon, draft.risk);
+    setAsking(false);
+    if (r.question) setQ(r);
+    else go();
+  };
 
   return (
-    <Screen footer={<Button label="Build portfolio" disabled={!ready} onPress={() => router.push('/take/portfolio?generate=1')} />}>
+    <Screen
+      footer={
+        q ? (
+          <Button label="Build it now" variant="secondary" onPress={() => go()} />
+        ) : (
+          <Button label={asking ? 'Thinking…' : 'Build portfolio'} disabled={!ready || asking} onPress={build} />
+        )
+      }
+    >
       <View style={s.top}>
         {canGoBack ? (
           <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
@@ -73,6 +101,18 @@ export default function NewTake() {
         </View>
       </View>
 
+      {q && (
+        <View style={s.ask}>
+          <Text style={s.askQ}>{q.question}</Text>
+          {[...q.options, 'Spread it across all of them'].map((o) => (
+            <Pressable key={o} onPress={() => go(o)} accessibilityRole="button" style={({ pressed }) => [s.askOpt, pressed && { backgroundColor: '#EBEBE4' }]}>
+              <Text style={s.askOptText}>{o}</Text>
+              <Icon name="arrow-right" size={16} color={colors.muted} />
+            </Pressable>
+          ))}
+        </View>
+      )}
+
       {!ready && (
         <View>
           <Text style={s.listHead}>People are calling</Text>
@@ -107,6 +147,10 @@ function Seg<T extends string>({ options, value, onChange }: { options: { key: T
 }
 
 const s = StyleSheet.create({
+  ask: { gap: 8 },
+  askQ: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, color: colors.ink, marginBottom: 4 },
+  askOpt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  askOptText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.ink },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32 },
   topTitle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   input: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 33, letterSpacing: -0.6, color: colors.ink, minHeight: 140, padding: 0, textAlignVertical: 'top', outlineStyle: 'none' } as object,
@@ -115,10 +159,10 @@ const s = StyleSheet.create({
   setRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12 },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   setLabel: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
-  setHint: { fontFamily: fonts.body, fontSize: 12.5, color: colors.muted, fontVariant: ['tabular-nums'] },
+  setHint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   seg: { flexDirection: 'row', gap: 16 },
   segItem: { alignItems: 'center', gap: 4, paddingTop: 4 },
-  segText: { fontFamily: fonts.bodyMedium, fontSize: 14.5, color: colors.faint },
+  segText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.faint },
   segTextOn: { fontFamily: fonts.bodySemi, color: colors.ink },
   segLine: { height: 2, width: 14, borderRadius: 1, backgroundColor: 'transparent' },
   listHead: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.muted, marginBottom: 4 },

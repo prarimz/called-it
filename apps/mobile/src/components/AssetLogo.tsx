@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { BRAND_PATHS, type BrandKey } from '@/lib/brandPaths';
-import { colors } from '@/lib/theme';
+import { colors, fonts } from '@/lib/theme';
 import { Icon, type IconName } from './Icon';
 
 /**
@@ -46,16 +46,17 @@ const LOOKS: Record<string, Look> = {
 
 export function AssetLogo({ id, size = 32, ring }: { id: string; size?: number; ring?: string }) {
   const look = LOOKS[id] ?? ({ kind: 'letters', text: id.slice(0, 3).toUpperCase(), bg: colors.ink } as Look);
-  const light = look.bg === '#FFFFFF';
+  const plain = look.kind !== 'brand';
+  const light = plain || look.bg === '#FFFFFF';
   const box = {
     width: size,
     height: size,
     borderRadius: size / 2,
-    backgroundColor: look.bg,
+    backgroundColor: plain ? colors.card : look.bg,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     borderWidth: ring ? 2 : light ? 1 : 0,
-    borderColor: ring ?? colors.line,
+    borderColor: ring ?? 'rgba(0,0,0,0.1)',
     overflow: 'hidden' as const,
   };
   if (look.kind === 'brand') {
@@ -69,12 +70,12 @@ export function AssetLogo({ id, size = 32, ring }: { id: string; size?: number; 
     );
   }
   if (look.kind === 'icon') {
-    return <View style={box}><Icon name={look.icon} size={size * 0.56} color={colors.white} weight="bold" /></View>;
+    return <View style={box}><Icon name={look.icon} size={size * 0.5} color={colors.ink} /></View>;
   }
   const len = look.text.length;
   return (
     <View style={box}>
-      <Text style={{ color: colors.white, fontWeight: '800', fontSize: size * (len <= 2 ? 0.38 : len === 3 ? 0.3 : 0.24), letterSpacing: -0.3 }} numberOfLines={1}>{look.text}</Text>
+      <Text style={{ color: colors.ink, fontFamily: fonts.bodySemi, fontSize: size * (len <= 2 ? 0.36 : len === 3 ? 0.28 : 0.22), letterSpacing: -0.2 }} numberOfLines={1}>{look.text}</Text>
     </View>
   );
 }
