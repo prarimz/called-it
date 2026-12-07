@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foresia — three directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #E9ECEA; color: #141414; font: 15px/1.5 -apple-system, system-ui, sans-serif; }
+  header { max-width: 1260px; margin: 0 auto; padding: 32px 20px 8px; }
+  header h1 { font-size: 24px; letter-spacing: -0.3px; }
+  header p { color: #5d625f; max-width: 720px; margin-top: 6px; }
+  .row { max-width: 1260px; margin: 0 auto; padding: 20px; display: flex; gap: 28px; overflow-x: auto; }
+  .col { flex: 0 0 390px; }
+  .meta { padding: 0 4px 14px; }
+  .meta h2 { font-size: 18px; }
+  .meta p { color: #5d625f; font-size: 14px; margin-top: 2px; min-height: 63px; }
+  .spec { margin-top: 14px; padding: 0 4px; font-size: 13px; color: #4d524f; }
+  .sw { display: flex; gap: 6px; margin: 8px 0; }
+  .sw span { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(0,0,0,.08); }
+
+  /* ---------- phone ---------- */
+  .phone { width: 390px; height: 844px; border-radius: 44px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); font-family: var(--body); box-shadow: 0 30px 60px -30px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.06); }
+  .scroll { height: 100%; overflow-y: auto; padding: 54px 20px 120px; scrollbar-width: none; }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 8px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.3px; color: var(--wordmark); }
+  .brand svg { width: 22px; height: 26px; fill: var(--mark); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), var(--brand-2)); }
+  .hello { margin-top: 22px; font-size: 15px; color: var(--muted); font-weight: 500; }
+
+  .hero { margin-top: 10px; border-radius: 24px; padding: 20px; background: var(--hero-bg); color: var(--hero-ink); }
+  .hero .lab { font-size: 13px; font-weight: 600; color: var(--hero-muted); }
+  .money { font-family: var(--num); font-weight: var(--num-w); font-size: 42px; line-height: 1.05; letter-spacing: var(--num-track); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .money small { font-size: 0.55em; letter-spacing: 0; opacity: .7; }
+  .delta { font-size: 14px; font-weight: 600; color: var(--hero-gain); margin-top: 4px; }
+  .split { display: flex; gap: 18px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--hero-line); font-size: 13px; color: var(--hero-muted); }
+  .split b { display: block; color: var(--hero-ink); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .acts { display: flex; gap: 10px; margin-top: 18px; }
+  .btn { flex: 1; height: 48px; border-radius: var(--btn-r); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 15px; border: 0; font-family: var(--body); }
+  .btn.p { background: var(--cta-bg); color: var(--cta-ink); }
+  .btn.s { background: var(--cta2-bg); color: var(--cta2-ink); }
+  .btn svg { width: 18px; height: 18px; }
+
+  h3 { font-family: var(--head); font-weight: 700; font-size: 18px; letter-spacing: -0.2px; margin: 28px 0 10px; display: flex; justify-content: space-between; align-items: baseline; }
+  h3 a { font-family: var(--body); font-size: 14px; font-weight: 600; color: var(--link); text-decoration: none; }
+
+  .calls { background: var(--surface); border-radius: 20px; padding: 4px 16px; border: 1px solid var(--line); }
+  .call { display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+  .call + .call { border-top: 1px solid var(--line); }
+  .logos { display: flex; }
+  .logos i { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--surface); margin-left: -8px; }
+  .logos i:first-child { margin-left: 0; }
+  .call .t { flex: 1; min-width: 0; }
+  .call .t b { display: block; font-family: var(--head); font-weight: 700; font-size: 16px; }
+  .call .t span { font-size: 13px; color: var(--muted); }
+  .call .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .call .v b { display: block; font-weight: 700; font-size: 16px; }
+  .call .v span { font-size: 13px; font-weight: 600; color: var(--gain); }
+  .bar { height: 4px; border-radius: 2px; background: var(--line); margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 3%; background: var(--brand); border-radius: 2px; }
+
+  .compose { background: var(--surface); border-radius: 20px; padding: 18px; border: 1px solid var(--line); }
+  .compose .q { font-family: var(--quote); font-weight: var(--quote-w); font-size: var(--quote-size); line-height: 1.3; letter-spacing: -0.2px; }
+  .field { margin-top: 12px; height: 48px; border-radius: 14px; background: var(--fill); display: flex; align-items: center; padding: 0 14px; color: var(--faint); font-size: 15px; justify-content: space-between; }
+  .field .go { width: 32px; height: 32px; border-radius: 10px; background: var(--cta-bg); display: grid; place-items: center; }
+  .field .go svg { width: 16px; height: 16px; stroke: var(--cta-ink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip { padding: 8px 12px; border-radius: 99px; background: var(--chip-bg); color: var(--chip-ink); font-size: 13px; font-weight: 600; }
+
+  .movers { display: flex; gap: 8px; overflow: hidden; }
+  .mv { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); font-weight: 700; font-size: 14px; }
+  .mv i { width: 24px; height: 24px; border-radius: 50%; }
+  .mv span { color: var(--gain); }
+
+  .tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; padding: 8px 24px 26px; display: flex; justify-content: space-between; align-items: center; background: var(--tab-bg); border-top: 1px solid var(--line); backdrop-filter: blur(16px); }
+  .tabs svg { width: 24px; height: 24px; stroke: var(--faint); fill: none; stroke-width: 1.8; }
+  .tabs .on svg { stroke: var(--ink); }
+  .tabs .new { width: 52px; height: 40px; border-radius: 14px; background: var(--cta-bg); display: grid; place-items: center; }
+  .tabs .new svg { stroke: var(--cta-ink); stroke-width: 2.2; }
+
+  /* Direction C sets the balance on the page, not in a card */
+  .open .hero { background: transparent; padding: 6px 0 0; border-radius: 0; }
+  .open .split { border-top-color: var(--line); }
+  .open .calls, .open .compose { border-radius: 0; border-left: 0; border-right: 0; background: transparent; padding-left: 0; padding-right: 0; }
+  .open .compose { border-top: 1px solid var(--ink); border-bottom: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Foresia — three directions for the phone app</h1>
+  <p>The same Home screen, with your one call and $1,000 practice money, drawn three ways. Every palette is built from the logo's teal-green. The layout changes are shared by all three: the empty chart is gone until there's history to plot, New call sits next to the balance, and a "What do you think will happen?" box replaces the dead space. Pick one, or mix them (for example, A's colours with C's type).</p>
+</header>
+<div class="row" id="row"></div>
+
+<script>
+const MARK = '<svg viewBox="-10 -60 100 120"><polygon points="7.7,-18.5 23.7,-57.3 37.7,-49.2 12.2,-15.9"/><polygon points="15.9,-12.2 63.5,-48.7 73.9,-30.6 18.5,-7.7"/><polygon points="19.8,-2.6 89.2,-11.7 89.2,11.7 19.8,2.6"/><polygon points="18.5,7.7 73.9,30.6 63.5,48.7 15.9,12.2"/><polygon points="12.2,15.9 37.7,49.2 23.7,57.3 7.7,18.5"/><circle r="9.5"/></svg>';
+const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const T = {
+  home: '<path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/>',
+  explore: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/>',
+  user: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+};
+
+const DIRS = [
+  {
+    key: 'A', name: 'A · Mint', layout: 'card',
+    thesis: 'Bright, calm and friendly. Mint-tinted white, a deep green balance card, and teal buttons. Manrope is round and warm, so the app feels approachable for first-time investors.',
+    fonts: 'Manrope (everything) · Space Grotesk (logo only)',
+    v: {
+      '--bg': '#F1F6F4', '--surface': '#FFFFFF', '--fill': '#EEF3F1', '--ink': '#0C1F1B', '--muted': '#5A6B66', '--faint': '#8A9994', '--line': '#E0E9E5',
+      '--brand': '#0C7A6C', '--brand-2': '#5FD3B5', '--mark': '#0C7A6C', '--wordmark': '#0C1F1B', '--link': '#0C7A6C', '--gain': '#10805A',
+      '--hero-bg': 'linear-gradient(160deg, #0E4A41 0%, #0A3631 100%)', '--hero-ink': '#FFFFFF', '--hero-muted': 'rgba(255,255,255,.66)', '--hero-gain': '#7BE4C6', '--hero-line': 'rgba(255,255,255,.14)',
+      '--cta-bg': '#0C7A6C', '--cta-ink': '#FFFFFF', '--cta2-bg': '#DDF0EA', '--cta2-ink': '#0A4F45', '--btn-r': '14px',
+      '--chip-bg': '#E3F2ED', '--chip-ink': '#0A4F45', '--tab-bg': 'rgba(255,255,255,.88)',
+      '--body': "'Manrope', sans-serif", '--head': "'Manrope', sans-serif", '--num': "'Manrope', sans-serif", '--num-w': '800', '--num-track': '-1.4px',
+      '--quote': "'Manrope', sans-serif", '--quote-w': '700', '--quote-size': '20px',
+    },
+    heroBtns: { p: ['#FFFFFF', '#0A3631'], s: ['rgba(255,255,255,.12)', '#FFFFFF'] },
+    swatches: ['#0A3631', '#0C7A6C', '#5FD3B5', '#DDF0EA', '#F1F6F4'],
+  },
+  {
+    key: 'B', name: 'B · Forest night', layout: 'card',
+    thesis: 'Dark first, like a trading app at night. Deep forest background, the logo green turned up to a bright mint for money and buttons. Space Grotesk (already the logo font) for headings and numbers, DM Sans for text.',
+    fonts: 'Space Grotesk (headings, numbers) · DM Sans (text)',
+    v: {
+      '--bg': '#07130F', '--surface': '#0F1E19', '--fill': '#152822', '--ink': '#EAF4F0', '--muted': '#93A8A0', '--faint': '#61766E', '--line': '#1B2E27',
+      '--brand': '#2ED3AC', '--brand-2': '#0C7A6C', '--mark': '#2ED3AC', '--wordmark': '#EAF4F0', '--link': '#2ED3AC', '--gain': '#2ED3AC',
+      '--hero-bg': 'radial-gradient(120% 90% at 100% 0%, #12483D 0%, #0F1E19 60%)', '--hero-ink': '#EAF4F0', '--hero-muted': '#93A8A0', '--hero-gain': '#2ED3AC', '--hero-line': '#1F3A31',
+      '--cta-bg': '#2ED3AC', '--cta-ink': '#04130E', '--cta2-bg': '#183029', '--cta2-ink': '#EAF4F0', '--btn-r': '99px',
+      '--chip-bg': '#152822', '--chip-ink': '#C6DAD2', '--tab-bg': 'rgba(7,19,15,.9)',
+      '--body': "'DM Sans', sans-serif", '--head': "'Space Grotesk', sans-serif", '--num': "'Space Grotesk', sans-serif", '--num-w': '600', '--num-track': '-1.2px',
+      '--quote': "'Space Grotesk', sans-serif", '--quote-w': '600', '--quote-size': '21px',
+    },
+    swatches: ['#07130F', '#0F1E19', '#12483D', '#2ED3AC', '#EAF4F0'],
+  },
+  {
+    key: 'C', name: 'C · Paper & ink', layout: 'open',
+    thesis: 'Type-led and quiet, like a well-set newspaper. A serif for the balance and for calls, because a call is someone\'s own words. No cards: space and thin rules group things. Teal is the only colour.',
+    fonts: 'Newsreader (balance, call text) · Instrument Sans (text)',
+    v: {
+      '--bg': '#FAFAF6', '--surface': '#FFFFFF', '--fill': '#F0F1EC', '--ink': '#102420', '--muted': '#5E6965', '--faint': '#8C9591', '--line': '#E4E6E0',
+      '--brand': '#0C7A6C', '--brand-2': '#9ED9C9', '--mark': '#0C7A6C', '--wordmark': '#102420', '--link': '#0C7A6C', '--gain': '#0E7A52',
+      '--hero-bg': 'transparent', '--hero-ink': '#102420', '--hero-muted': '#5E6965', '--hero-gain': '#0E7A52', '--hero-line': '#E4E6E0',
+      '--cta-bg': '#0C3F38', '--cta-ink': '#FFFFFF', '--cta2-bg': '#E6F1EE', '--cta2-ink': '#0C3F38', '--btn-r': '12px',
+      '--chip-bg': 'transparent', '--chip-ink': '#0C7A6C', '--tab-bg': 'rgba(250,250,246,.92)',
+      '--body': "'Instrument Sans', sans-serif", '--head': "'Instrument Sans', sans-serif", '--num': "'Newsreader', serif", '--num-w': '500', '--num-track': '-1px',
+      '--quote': "'Newsreader', serif", '--quote-w': '500', '--quote-size': '24px',
+    },
+    chipBorder: true,
+    swatches: ['#102420', '#0C3F38', '#0C7A6C', '#E6F1EE', '#FAFAF6'],
+  },
+];
+
+function phone(d) {
+  const style = Object.entries(d.v).map(([k, v]) => `${k}:${v}`).join(';');
+  const hb = d.heroBtns;
+  const pBtn = hb ? `style="background:${hb.p[0]};color:${hb.p[1]}"` : '';
+  const sBtn = hb ? `style="background:${hb.s[0]};color:${hb.s[1]}"` : '';
+  const chip = d.chipBorder ? 'style="border:1px solid #CFE3DD"' : '';
+  const logos = ['#1C5FD6', '#E9EEF0', '#C47A2C', '#24408F'].map((c) => `<i style="background:${c}"></i>`).join('');
+  return `
+  <div class="phone ${d.layout === 'open' ? 'open' : ''}" style="${style}">
+    <div class="scroll">
+      <div class="top"><div class="brand">${MARK}Foresia</div><div class="avatar"></div></div>
+      <div class="hello">Good evening, Alex</div>
+      <div class="hero">
+        <div class="lab">Practice balance</div>
+        <div class="money">$1,000<small>.00</small></div>
+        <div class="delta">+$0.00 today</div>
+        <div class="split"><div>Cash to invest<b>$900.00</b></div><div>In 1 call<b>$100.00</b></div></div>
+        <div class="acts"><button class="btn p" ${pBtn}>${PLUS}New call</button><button class="btn s" ${sBtn}>Add money</button></div>
+      </div>
+
+      <h3>Your calls <a>See all</a></h3>
+      <div class="calls">
+        <div class="call">
+          <div class="t"><b>Nuclear Is Back</b><span>Day 1 of 365 · 4 holdings</span><div class="bar"><i></i></div></div>
+          <div class="v"><b>$100.00</b><span>+0.0%</span></div>
+        </div>
+      </div>
+
+      <h3>Make another call</h3>
+      <div class="compose">
+        <div class="q">What do you think will happen next?</div>
+        <div class="field">Gold beats the S&amp;P this year<span class="go">${ARROW}</span></div>
+        <div class="chips"><span class="chip" ${chip}>AI chips keep winning</span><span class="chip" ${chip}>Rates get cut by June</span><span class="chip" ${chip}>Bitcoin hits a new high</span></div>
+      </div>
+
+      <h3>Moving today <a>All markets</a></h3>
+      <div class="movers">
+        <div class="mv"><i style="background:#111"></i>SOL <span>+4.2%</span></div>
+        <div class="mv"><i style="background:#1652F0"></i>COIN <span>+3.6%</span></div>
+        <div class="mv"><i style="background:#1C5FD6"></i>CCJ <span>+2.9%</span></div>
+      </div>
+    </div>
+    <nav class="tabs">
+      <span class="on"><svg viewBox="0 0 24 24">${T.home}</svg></span>
+      <span><svg viewBox="0 0 24 24">${T.explore}</svg></span>
+      <span class="new"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14"/></svg></span>
+      <span><svg viewBox="0 0 24 24">${T.bell}</svg></span>
+      <span><svg viewBox="0 0 24 24">${T.user}</svg></span>
+    </nav>
+  </div>`;
+}
+
+document.getElementById('row').innerHTML = DIRS.map((d) => `
+  <div class="col">
+    <div class="meta"><h2>${d.name}</h2><p>${d.thesis}</p></div>
+    ${phone(d)}
+    <div class="spec"><div><b>Fonts:</b> ${d.fonts}</div><div class="sw">${d.swatches.map((c) => `<span style="background:${c}"></span>`).join('')}</div></div>
+  </div>`).join('');
+</script>
+</body>
+</html>
