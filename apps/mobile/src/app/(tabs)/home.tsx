@@ -6,7 +6,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { Screen, TextTabs } from '@/components/ui';
 import { Toast } from '@/components/Toast';
-import { WeeklyRecap } from '@/components/WeeklyRecap';
 import { useReferrals } from '@/lib/referrals';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useCountUp } from '@/lib/useCountUp';
@@ -265,7 +264,7 @@ export default function Home() {
 
         {desktop ? (
           <TwoColumn
-            main={<>{top}<WeeklyRecap takes={takes} />{yourCalls}{watchingSection}{fromPeople}{trendingSection}</>}
+            main={<>{top}{yourCalls}{watchingSection}{fromPeople}{trendingSection}</>}
             rail={
               <>
                 {anyHot && (
@@ -284,7 +283,6 @@ export default function Home() {
         ) : (
           <>
             {top}
-            <WeeklyRecap takes={takes} />
             {yourCalls}
             {watchingSection}
             {fromPeople}

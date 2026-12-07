@@ -10,6 +10,7 @@ import { useStore } from '@/state/store';
 import { mockActivity, proposalFor, timeAgo } from '@/lib/mockActivity';
 import { askForNotifications, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
 import { answerAgent } from '@/lib/sync';
+import { WeeklyRecap } from '@/components/WeeklyRecap';
 import { colors, radius, space, type, oneLine, row as rowH } from '@/lib/theme';
 
 const nameOf = (id: string) => assetById(id)?.name ?? id;
@@ -70,6 +71,8 @@ function Activity() {
         </Card>
       ) : (
         <>
+          <WeeklyRecap takes={takes} />
+
           {asks.length > 0 && (
             <View style={{ gap: space.md }}>
               <SectionLabel>Needs you</SectionLabel>
