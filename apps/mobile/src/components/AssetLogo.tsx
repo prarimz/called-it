@@ -9,12 +9,12 @@ import { Icon, type IconName } from './Icon';
  * has one, a white letter on the brand color where it doesn't, and a Phosphor glyph
  * for things with no logo (gold, currencies, prediction markets).
  */
-type Look =
+export type Look =
   | { kind: 'brand'; brand: BrandKey; bg: string; fg?: string }
   | { kind: 'letters'; text: string; bg: string }
   | { kind: 'icon'; icon: IconName; bg: string };
 
-const LOOKS: Record<string, Look> = {
+export const LOOKS: Record<string, Look> = {
   nvda: { kind: 'brand', brand: 'nvidia', bg: '#76B900' },
   msft: { kind: 'letters', text: 'M', bg: '#0078D4' },
   googl: { kind: 'brand', brand: 'google', bg: '#FFFFFF', fg: '#4285F4' },

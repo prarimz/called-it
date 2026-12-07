@@ -1,70 +1,116 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
-import { ThemeBar, ThemeList } from './Themes';
-import { groupThemes, takeTitle } from '@/lib/themes';
+import { LineChart } from './LineChart';
+import { LogoStack } from './AssetLogo';
 import { gainPct } from '@/lib/format';
 import { fonts } from '@/lib/theme';
 
 export const CARD_STYLES = ['paper', 'navy', 'ink'] as const;
 export type CardStyle = (typeof CARD_STYLES)[number];
 
-const LOOK: Record<CardStyle, { bg: string; ink: string; sub: string; accent: string; gain: string; rule: string; dark: boolean }> = {
-  paper: { bg: '#F1EFE8', ink: '#0E0E10', sub: '#5E5E62', accent: '#2D4BE0', gain: '#0F7B3F', rule: '#D6D4CB', dark: false },
-  navy: { bg: '#0F1E4D', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.7)', accent: '#A9BBFF', gain: '#7DE0A6', rule: 'rgba(255,255,255,0.18)', dark: true },
-  ink: { bg: '#0E0E10', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.65)', accent: '#8EA3F6', gain: '#5CD08B', rule: 'rgba(255,255,255,0.15)', dark: true },
+export interface SlipLook {
+  bg: string;
+  ink: string;
+  sub: string;
+  rule: string;
+  gain: string;
+  loss: string;
+  accent: string;
+  avatar: string;
+  border?: string;
+}
+
+/** Shared with the canvas renderer (lib/cardImage.web.ts) so both match. */
+export const SLIP_LOOK: Record<CardStyle, SlipLook> = {
+  paper: { bg: '#FFFFFF', ink: '#0E0E10', sub: '#6B6B70', rule: '#D9D7CE', gain: '#0F7B3F', loss: '#C0392B', accent: '#2D4BE0', avatar: '#2D4BE0', border: '#E6E4DC' },
+  navy: { bg: '#0F1E4D', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.66)', rule: 'rgba(255,255,255,0.22)', gain: '#7DE0A6', loss: '#FF8A7A', accent: '#A9BBFF', avatar: '#2D4BE0' },
+  ink: { bg: '#0E0E10', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.62)', rule: 'rgba(255,255,255,0.2)', gain: '#5CD08B', loss: '#FF8A7A', accent: '#8EA3F6', avatar: '#2D4BE0' },
 };
 
+/** What the slip says, worked out once for the card and the image. */
+export function slipFacts(take: Take) {
+  const g = gainPct(take.investedUsd, take.valueUsd);
+  const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const stamp = take.status === 'called' ? 'CALLED IT ✓' : take.status === 'missed' ? 'MISSED' : 'ON RECORD';
+  const stampTone: 'gain' | 'loss' | 'accent' = take.status === 'called' ? 'gain' : take.status === 'missed' ? 'loss' : 'accent';
+  const fresh = take.status === 'live' && Math.abs(g) < 0.5;
+  return {
+    g,
+    fresh,
+    result: fresh ? 'Day 1' : `${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}%`,
+    resultNote: fresh ? 'just called' : take.status === 'live' ? 'so far' : 'final',
+    called: day(take.createdAt),
+    ends: take.status === 'live' ? `Ends ${day(take.resolvesAt)}` : `Settled ${day(take.resolvesAt)}`,
+    stamp,
+    stampTone,
+    slipNo: take.id.replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase().padStart(4, '0'),
+    holdings: take.portfolio.holdings.filter((h) => h.assetId !== 'usd').map((h) => h.assetId),
+  };
+}
+
 /**
- * The image people post: headline, one-line idea, the theme mix, and either the
- * return so far or "Believer No. N" for a brand-new call.
+ * The image people post: a call slip. Who called it and when, the call in
+ * their own words, the line since, a stamp, then the tear-off with what it
+ * holds and how it's doing. Same receipt as the welcome screen.
  */
 export function ShareCard({ take, style = 'paper' }: { take: Take; style?: CardStyle }) {
-  const l = LOOK[style];
-  const groups = groupThemes(take.portfolio.holdings);
-  const g = gainPct(take.investedUsd, take.valueUsd);
-  const since = new Date(take.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const fresh = Math.abs(g) < 0.5;
+  const l = SLIP_LOOK[style];
+  const f = slipFacts(take);
+  const stampColor = l[f.stampTone];
+  const resultColor = f.fresh ? l.ink : f.g >= 0 ? l.gain : l.loss;
 
   return (
-    <View style={[s.card, { backgroundColor: l.bg }]}>
-      <Text style={[s.brand, { color: l.ink }]}>called it<Text style={{ color: l.accent }}>.</Text></Text>
-      <Text style={[s.title, { color: l.ink }]} numberOfLines={3}>{takeTitle(take)}</Text>
-      <Text style={[s.idea, { color: l.sub }]} numberOfLines={3}>{take.text}</Text>
-
-      <View style={{ gap: 12, marginTop: 18 }}>
-        <ThemeBar groups={groups} height={18} onDark={l.dark} />
-        <ThemeList groups={groups} onDark={l.dark} />
+    <View style={[s.card, { backgroundColor: l.bg, borderColor: l.border ?? l.bg }]}>
+      <View style={s.head}>
+        <View style={[s.avatar, { backgroundColor: l.avatar }]}>
+          <Text style={s.avatarText}>{take.authorName.slice(0, 1).toUpperCase()}</Text>
+        </View>
+        <Text style={[s.meta, { color: l.sub, flex: 1 }]} numberOfLines={1}>
+          <Text style={{ color: l.ink, fontFamily: fonts.bodySemi }}>@{take.authorHandle}</Text> · {f.called}
+        </Text>
+        <View style={[s.stamp, { borderColor: stampColor }]}>
+          <Text style={[s.stampText, { color: stampColor }]}>{f.stamp}</Text>
+        </View>
       </View>
 
-      <View style={{ marginTop: 22 }}>
-        {fresh ? (
-          <>
-            <Text style={[s.big, { color: l.ink }]}>Believer No. {take.copies + 1}</Text>
-            <Text style={[s.since, { color: l.sub }]}>{take.copies.toLocaleString()} backing · @{take.authorHandle}</Text>
-          </>
-        ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Text style={[s.big, { color: g >= 0 ? l.gain : '#E0675C' }]}>{g >= 0 ? '+' : '−'}{Math.abs(g).toFixed(1)}%</Text>
-            <Text style={[s.since, { color: l.sub }]}>since {since}</Text>
-          </View>
-        )}
+      <Text style={[s.quote, { color: l.ink }]} numberOfLines={4}>“{take.text}”</Text>
+
+      <LineChart data={take.history.length ? take.history : [take.investedUsd]} height={72} fill={false} baseline color={resultColor === l.ink ? l.sub : resultColor} />
+
+      <View style={[s.tear, { borderColor: l.rule }]} />
+
+      <View style={s.foot}>
+        <View style={{ flex: 1, gap: 6 }}>
+          <LogoStack ids={f.holdings} size={24} ring={l.bg} />
+          <Text style={[s.meta, { color: l.sub }]}>{f.ends}</Text>
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={[s.result, { color: resultColor }]}>{f.result}</Text>
+          <Text style={[s.meta, { color: l.sub }]}>{f.resultNote}</Text>
+        </View>
       </View>
 
-      <View style={[s.foot, { borderTopColor: l.rule }]}>
-        <Text style={[s.cta, { color: l.accent }]}>Back it or make your own</Text>
-        <Text style={[s.cta, { color: l.accent }]}>→</Text>
+      <View style={s.stub}>
+        <Text style={[s.slip, { color: l.sub }]}>SLIP No. {f.slipNo}</Text>
+        <Text style={[s.brand, { color: l.ink }]}>called it<Text style={{ color: l.accent }}>.</Text></Text>
       </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  card: { borderRadius: 18, padding: 22, overflow: 'hidden' },
-  brand: { alignSelf: 'flex-end', fontFamily: fonts.heading, fontSize: 15, letterSpacing: -0.4 },
-  title: { fontFamily: fonts.heading, fontSize: 32, lineHeight: 35, letterSpacing: -1, marginTop: 10 },
-  idea: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, marginTop: 8 },
-  big: { fontFamily: fonts.bodyBold, fontSize: 30, lineHeight: 36, letterSpacing: -1, fontVariant: ['tabular-nums'] },
-  since: { fontFamily: fonts.body, fontSize: 14 },
-  foot: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, marginTop: 16, paddingTop: 12 },
-  cta: { fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.3 },
+  card: { borderRadius: 16, borderWidth: 1, padding: 20, gap: 14, overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  avatar: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#FFFFFF', fontFamily: fonts.bodyBold, fontSize: 11 },
+  meta: { fontFamily: fonts.bodyMedium, fontSize: 13 },
+  stamp: { borderWidth: 2, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, transform: [{ rotate: '-6deg' }] },
+  stampText: { fontFamily: fonts.heading, fontSize: 11, letterSpacing: 1.3 },
+  quote: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 29, letterSpacing: -0.6 },
+  tear: { borderTopWidth: 1, borderStyle: 'dashed', marginHorizontal: -20 },
+  foot: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  result: { fontFamily: fonts.bodyBold, fontSize: 30, lineHeight: 34, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  stub: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 2 },
+  slip: { fontFamily: fonts.bodySemi, fontSize: 11, letterSpacing: 1.2 },
+  brand: { fontFamily: fonts.heading, fontSize: 15, letterSpacing: -0.4 },
 });
