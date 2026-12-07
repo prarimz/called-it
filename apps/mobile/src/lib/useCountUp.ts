@@ -5,6 +5,7 @@ let reduceMotion = false;
 AccessibilityInfo.isReduceMotionEnabled?.()
   .then((v) => (reduceMotion = v))
   .catch(() => {});
+AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v) => (reduceMotion = v));
 
 /**
  * Eases a number from its old value to the new one (ease-out, 450ms) so a

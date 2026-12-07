@@ -32,7 +32,7 @@ export default function TopCallers() {
       {(
         <View style={{ gap: space.md }}>
           <Text style={s.title}>Top callers</Text>
-          <View style={s.tabs}>
+          <View style={s.tabs} accessibilityRole="tablist">
             {SORTS.map((x) => {
               const on = x.key === sort;
               return (
@@ -105,7 +105,7 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12 },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
-  rank: { width: 14, fontFamily: fonts.bodySemi, fontSize: 13, color: colors.faint, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  rank: { width: 14, fontFamily: fonts.bodySemi, fontSize: 13, color: colors.muted, textAlign: 'center', fontVariant: ['tabular-nums'] },
   handle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   meta: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   follow: { height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },

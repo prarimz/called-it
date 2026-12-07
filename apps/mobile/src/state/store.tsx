@@ -205,7 +205,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       void countCopy(src);
     }
     setDraft(EMPTY_DRAFT);
-    const lead = draft.copiedFrom ? `You copied @${draft.copiedFrom.authorHandle}.` : 'You’re in.';
+    const lead = draft.copiedFrom ? `You’re backing @${draft.copiedFrom.authorHandle}.` : 'You’re in.';
     setNotice(`${lead} ${draft.autopilot.enabled ? 'Autopilot is watching your call.' : 'Your call is live.'}`);
     return take;
   }, [draft, user, stampEntry]);
@@ -239,7 +239,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setTrending((ts) => ts.map((t) => (t.id === src.id ? { ...t, copies: t.copies + 1 } : t)));
     void saveTake(take);
     void countCopy(src.id);
-    setNotice(`Copied @${src.authorHandle} · $${amount}`);
+    setNotice(`Backed @${src.authorHandle} with $${amount}`);
     return take;
   }, [quickCopyUsd, cash, user, stampEntry]);
 

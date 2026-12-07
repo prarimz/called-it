@@ -18,6 +18,7 @@ export default function Explore() {
   const [toast, setToast] = useState<string | null>(null);
   const [topic, setTopic] = useState(FOR_YOU);
   const [query, setQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
 
   useEffect(() => {
     if (!notice) return;
@@ -51,7 +52,7 @@ export default function Explore() {
     router.push('/take/new');
   };
   const copy = useBelieve();
-  const doubt = (t: Take) => startTake(`${t.text}? I don't buy it`);
+  const doubt = (t: Take) => startTake(`I doubt it: ${t.text}`);
   const open = (t: Take) => router.push(`/take/${t.id}`);
 
   return (
@@ -59,7 +60,7 @@ export default function Explore() {
       <Screen tabBar>
         <View style={{ gap: space.lg }}>
           <View style={s.header}>
-            <View style={s.search}>
+            <View style={[s.search, searchFocused && { boxShadow: `0 0 0 2px ${colors.ink}` }]}>
               <Icon name="search" size={17} color={colors.muted} />
               <TextInput
                 value={query}
@@ -68,6 +69,8 @@ export default function Explore() {
                 placeholderTextColor={colors.muted}
                 style={s.searchInput}
                 returnKeyType="search"
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
                 accessibilityLabel="Search calls"
               />
               {query ? (
@@ -95,7 +98,7 @@ export default function Explore() {
 
         {takes.length > 0 && (
           <View style={{ gap: space.md }}>
-            <SectionHead title="Your positions" action="Share" onAction={() => router.push(`/take/share?id=${takes[0].id}`)} />
+            <SectionHead title="Your calls" />
             <PositionsList takes={takes} onOpen={open} />
           </View>
         )}
@@ -118,7 +121,7 @@ export default function Explore() {
 
         {resolved.length > 0 && (
           <View style={{ gap: space.md }}>
-            <SectionHead title="Just resolved" />
+            <SectionHead title="Just settled" />
             <ResolvedList takes={resolved} onOpen={open} />
           </View>
         )}
@@ -140,9 +143,9 @@ function seedText(a: Asset): string {
 
 const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.sm },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 42, paddingHorizontal: 14, borderRadius: 21, backgroundColor: '#EBEBE4' },
+  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 42, paddingHorizontal: 14, borderRadius: 21, backgroundColor: colors.fill },
   searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,
-  me: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#EBEBE4', alignItems: 'center', justifyContent: 'center' },
+  me: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
   deposit: { height: 36, paddingHorizontal: 14, borderRadius: 8, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   depositText: { color: colors.white, fontFamily: fonts.bodySemi, fontSize: 14 },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },

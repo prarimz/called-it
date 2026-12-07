@@ -4,10 +4,11 @@ import { assetById, type Take } from '@called-it/shared';
 import { useStore } from '@/state/store';
 import { checkTakeNow } from '@/lib/api';
 import { colors, fonts, space, type } from '@/lib/theme';
+import { FadeIn } from './ui';
 
 const STATUS: Record<NonNullable<Take['check']>['status'], { label: string; fg: string; bg: string }> = {
   on_track: { label: 'On track', fg: colors.gain, bg: colors.gainSoft },
-  watching: { label: 'Watching closely', fg: '#8A5A00', bg: '#F7EDD9' },
+  watching: { label: 'Watching closely', fg: colors.warn, bg: colors.warnSoft },
   at_risk: { label: 'At risk', fg: colors.loss, bg: colors.lossSoft },
 };
 
@@ -50,18 +51,18 @@ export function CheckPanel({ take }: { take: Take }) {
       <View style={s.head}>
         <View style={[s.pill, { backgroundColor: st.bg }]}>
           <View style={[s.dot, { backgroundColor: st.fg }]} />
-          <Text style={[s.pillText, { color: st.fg }]}>{c ? st.label : 'Watching closely'}</Text>
+          <Text style={[s.pillText, { color: st.fg }]}>{c ? st.label : 'Not checked yet'}</Text>
         </View>
-        <Text style={[type.small, { flex: 1 }]}>{c ? `Checked ${ago(c.at)}` : 'Not checked yet'}</Text>
-        <Pressable onPress={run} disabled={busy} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [s.btn, pressed && { opacity: 0.7 }]}>
+        <Text style={[type.small, { flex: 1 }]}>{c ? `Checked ${ago(c.at)}` : null}</Text>
+        <Pressable onPress={run} disabled={busy} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [s.btn, pressed && { transform: [{ scale: 0.96 }] }]}>
           {busy ? <ActivityIndicator size="small" color={colors.ink} /> : <Text style={s.btnText}>Check now</Text>}
         </Pressable>
       </View>
       {busy ? <Text style={[type.small, { marginTop: 6 }]}>Reading the latest news and prices…</Text> : null}
-      {error ? <Text style={[type.small, { color: colors.loss, marginTop: 6 }]}>{error}</Text> : null}
+      {error ? <Text role="alert" style={[type.small, { color: colors.loss, marginTop: 6 }]}>{error}</Text> : null}
 
       {c ? (
-        <>
+        <FadeIn key={c.at}>
           <Text style={[type.body, { marginTop: space.sm }]}>{c.summary}</Text>
           {c.signals.map((sig, i) => (
             <View key={i} style={[s.signal, { borderTopWidth: 1, borderTopColor: colors.line }]}>
@@ -69,7 +70,7 @@ export function CheckPanel({ take }: { take: Take }) {
               <Text style={[type.body, { flex: 1 }]}>{sig.text}</Text>
             </View>
           ))}
-        </>
+        </FadeIn>
       ) : (
         fallback.map((a, i) => {
           const up = a.change24h >= 0;

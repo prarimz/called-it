@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import type { Holding } from '@called-it/shared';
 import { assetById } from '@called-it/shared';
-import { Gain, TextTabs } from './ui';
+import { FadeIn, Gain, TextTabs } from './ui';
 import { fetchBacktest, type Backtest } from '@/lib/sync';
 import { colors, fonts, space, type } from '@/lib/theme';
 import { scrubProps } from '@/lib/scrub';
@@ -93,14 +93,18 @@ export function WhatIf({ holdings }: { holdings: Holding[] }) {
     <View style={{ gap: space.md }}>
       <Text style={type.section}>What if</Text>
       {r === 'error' ? (
-        <Text style={type.small}>Price history isn’t available right now.</Text>
+        <Text style={type.small}>Price history isn’t available right now. Try another range or check back later.</Text>
       ) : !bt ? (
-        <View style={{ gap: space.sm }} accessibilityLabel="Loading price history">
-          <View style={[s.bone, { width: 180, height: 22 }]} />
+        <View style={{ gap: space.md }} accessible accessibilityRole="progressbar" accessibilityLabel="Loading price history">
+          <View style={{ gap: 8 }}>
+            <View style={[s.bone, { width: 120, height: 14 }]} />
+            <View style={[s.bone, { width: 96, height: 28 }]} />
+          </View>
           <View style={[s.bone, { height: 130 }]} />
+          <View style={[s.bone, { width: 150, height: 15 }]} />
         </View>
       ) : (
-        <>
+        <FadeIn style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md }}>
             <View style={{ gap: 2, flexShrink: 1 }}>
               <Text style={type.small}>{scrub !== null && bt.points[at] ? `By ${shortDate(new Date(bt.points[at].t).toISOString())}` : `If you’d called it ${bt.days} days ago`}</Text>
@@ -116,7 +120,7 @@ export function WhatIf({ holdings }: { holdings: Holding[] }) {
             <View style={s.key}><View style={[s.swatch, { backgroundColor: g >= 0 ? colors.gain : colors.loss }]} /><Text style={s.keyText}>This call</Text></View>
             <View style={s.key}><View style={[s.swatch, { backgroundColor: colors.faint }]} /><Text style={s.keyText}>S&amp;P 500</Text></View>
           </View>
-        </>
+        </FadeIn>
       )}
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <TextTabs options={RANGES.map((x) => ({ key: x.days, label: x.label }))} value={days} onChange={setDays} />

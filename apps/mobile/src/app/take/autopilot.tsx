@@ -21,7 +21,7 @@ export default function Autopilot() {
   };
 
   return (
-    <Screen footer={<Button label={`Confirm and invest ${usd(draft.amount, { cents: false })}`} onPress={start} />}>
+    <Screen footer={<Button label={`Invest ${usd(draft.amount, { cents: false })} practice money`} onPress={start} />}>
       <TopBar title="Autopilot" />
 
       <View style={{ gap: space.sm }}>
@@ -38,12 +38,12 @@ export default function Autopilot() {
         <View style={{ height: 1, backgroundColor: colors.line }} />
         <Toggle icon="check" label={`Cap any one holding at ${RULES.maxHoldingWeight}%`} hint="Keeps one bad pick from sinking the call" value={a.capHoldings} onChange={(capHoldings) => set({ capHoldings })} />
         <View style={{ height: 1, backgroundColor: colors.line }} />
-        <Toggle icon="bell" label="Alert me when my take is challenged" hint="News or prices that point the other way" value={a.alertOnChallenge} onChange={(alertOnChallenge) => set({ alertOnChallenge })} />
+        <Toggle icon="bell" label="Alert me when my call is challenged" hint="News or prices that point the other way" value={a.alertOnChallenge} onChange={(alertOnChallenge) => set({ alertOnChallenge })} />
       </Card>
 
       <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
         <Icon name="shield" size={16} color={colors.muted} />
-        <Text style={[type.small, { flex: 1 }]}>You can change these or sell anytime. Your money stays in your name.</Text>
+        <Text style={[type.small, { flex: 1 }]}>You can change these or sell anytime.</Text>
       </View>
     </Screen>
   );

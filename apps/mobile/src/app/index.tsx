@@ -47,7 +47,7 @@ export default function Welcome() {
           <Pressable onPress={() => go('email')} style={s.emailLink} accessibilityRole="button">
             <Text style={[type.body, { fontFamily: fonts.bodyMedium, color: colors.muted }]}>Use email instead</Text>
           </Pressable>
-          {auth.error ? <Text style={[type.small, { color: colors.loss, textAlign: 'center' }]}>{auth.error}</Text> : null}
+          {auth.error ? <Text role="alert" accessibilityLiveRegion="assertive" style={[type.small, { color: colors.loss, textAlign: 'center' }]}>{auth.error}</Text> : null}
         </>
       }
     >
@@ -87,7 +87,7 @@ export default function Welcome() {
 
       <View style={s.note}>
         <Icon name="shield" size={15} color={colors.muted} />
-        <Text style={[type.small, { flex: 1 }]}>Start with $50. Your money stays in your name, and you can sell anytime.</Text>
+        <Text style={[type.small, { flex: 1 }]}>Calls run on practice money for now, valued on live prices. Sell anytime.</Text>
       </View>
     </Screen>
   );

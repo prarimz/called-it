@@ -42,7 +42,7 @@ function YesNo({ tone, label, onPress, solid }: { tone: 'yes' | 'no'; label: str
   const fg = tone === 'yes' ? mk.yes : mk.no;
   const bg = solid ? fg : tone === 'yes' ? mk.yesBg : mk.noBg;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={4} style={({ pressed }) => [s.yn, { backgroundColor: bg }, pressed && { transform: [{ scale: 0.96 }] }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={{ top: 7, bottom: 7, left: 4, right: 4 }} style={({ pressed }) => [s.yn, { backgroundColor: bg }, pressed && { transform: [{ scale: 0.96 }] }]}>
       <Text style={[s.ynText, { color: solid ? '#FFFFFF' : fg }]}>{label}</Text>
     </Pressable>
   );
@@ -123,7 +123,7 @@ export function MarketTabs({ value, onChange }: { value: string; onChange: (key:
 
   return (
     <View style={s.tabsWrap}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.lg }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.lg }} accessibilityRole="tablist">
         {items.map((t) => {
           const on = t.key === value;
           return (
@@ -313,14 +313,14 @@ const s = StyleSheet.create({
   title: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20, fontWeight: '600', color: mk.text, letterSpacing: -0.1 },
   heroTitle: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, color: mk.text, letterSpacing: -0.4 },
   heroPct: { fontFamily: fonts.bodyBold, color: mk.text, fontSize: 34, lineHeight: 38, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },
-  heroPctLabel: { fontSize: 15, fontWeight: '600', color: mk.sub },
-  change: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  gaugePct: { fontSize: 15, lineHeight: 18, fontWeight: '700', color: mk.text, fontVariant: ['tabular-nums'] },
-  gaugeLabel: { fontSize: 11, lineHeight: 12, color: mk.sub, fontWeight: '500' },
+  heroPctLabel: { fontFamily: fonts.bodySemi, fontSize: 15, fontWeight: '600', color: mk.sub },
+  change: { fontFamily: fonts.bodyBold, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  gaugePct: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 18, fontWeight: '700', color: mk.text, fontVariant: ['tabular-nums'] },
+  gaugeLabel: { fontFamily: fonts.bodyMedium, fontSize: 11, lineHeight: 14, color: mk.sub, fontWeight: '500' },
   soft: { flex: 1, height: 40, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  softText: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  softText: { fontFamily: fonts.bodyBold, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { fontSize: 12, lineHeight: 16, color: mk.sub, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  metaText: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: mk.sub, fontWeight: '500', fontVariant: ['tabular-nums'] },
   metaDot: { fontSize: 12, color: mk.sub },
   tabsWrap: { marginHorizontal: -space.xl, borderBottomWidth: 1, borderBottomColor: mk.line },
   tab: { alignItems: 'center', paddingTop: 2, paddingBottom: 10 },
@@ -328,15 +328,15 @@ const s = StyleSheet.create({
   tabLine: { position: 'absolute', bottom: 0, height: 2, borderRadius: 1, backgroundColor: mk.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 11 },
   rowLine: { borderTopWidth: 1, borderTopColor: mk.line },
-  rowTitle: { fontSize: 15, lineHeight: 19, fontWeight: '600', color: mk.text },
-  rowValue: { fontSize: 15, fontWeight: '700', color: mk.text, fontVariant: ['tabular-nums'] },
-  rowChange: { fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  rank: { width: 14, fontSize: 13, fontWeight: '700', color: mk.sub, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  rowTitle: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 19, fontWeight: '600', color: mk.text },
+  rowValue: { fontFamily: fonts.bodyBold, fontSize: 15, fontWeight: '700', color: mk.text, fontVariant: ['tabular-nums'] },
+  rowChange: { fontFamily: fonts.bodyBold, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  rank: { width: 14, fontFamily: fonts.bodyBold, fontSize: 13, fontWeight: '700', color: mk.sub, textAlign: 'center', fontVariant: ['tabular-nums'] },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
-  pillText: { fontSize: 12, fontWeight: '700' },
+  pillText: { fontFamily: fonts.bodyBold, fontSize: 12, fontWeight: '700' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: mk.text, letterSpacing: -0.3 },
-  sectionAction: { fontSize: 13, fontWeight: '600', color: mk.blue },
+  sectionTitle: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, fontWeight: '700', color: mk.text, letterSpacing: -0.3 },
+  sectionAction: { fontFamily: fonts.bodySemi, fontSize: 13, fontWeight: '600', color: mk.blue },
 });
 
 export const marketColors = mk;

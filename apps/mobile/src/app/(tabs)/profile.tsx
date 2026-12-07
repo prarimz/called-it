@@ -51,7 +51,7 @@ export default function Profile() {
       {user.wallet ? (
         <Pressable onPress={copyAccount} accessibilityRole="button" accessibilityLabel="Copy your account address" style={({ pressed }) => [s.account, pressed && { opacity: 0.7 }]}>
           <View style={{ flex: 1 }}>
-            <Text style={s.rowLabel}>Your account</Text>
+            <Text style={s.rowLabel}>Your account{usdc !== null ? ` · ${usd(usdc, { cents: true })} real USDC` : ''}</Text>
             <Text style={s.address}>{user.wallet.slice(0, 6)}…{user.wallet.slice(-6)}</Text>
           </View>
           <Text style={[s.rowLabel, { color: colors.accent, fontFamily: fonts.bodySemi }]}>{copied ? 'Copied' : 'Copy'}</Text>
@@ -59,7 +59,7 @@ export default function Profile() {
       ) : null}
       {user.wallet ? (
         <Pressable onPress={() => router.push('/add-money?method=usdc')} accessibilityRole="button" hitSlop={6} style={{ alignSelf: 'flex-start', marginTop: -space.sm }}>
-          <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: colors.accent }}>Make it real: add USDC →</Text>
+          <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: colors.accent }}>Add USDC to your account</Text>
         </Pressable>
       ) : user.privyId ? (
         <Text style={type.small}>Setting up your account…</Text>
@@ -77,7 +77,6 @@ export default function Profile() {
         <Row label="Cash to invest" value={usd(cash, { cents: true })} />
         <Row label="In calls" value={usd(worth, { cents: true })} divider />
         <Row label="Earned from backers" value={usd(earned, { cents: true })} divider />
-        {user.wallet ? <Row label="Real USDC on your account" value={usdc === null ? '—' : usd(usdc, { cents: true })} divider /> : null}
         <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.row, s.divider, pressed && { opacity: 0.6 }]}>
           <Text style={[s.rowLabel, { color: colors.accent, fontFamily: fonts.bodySemi }]}>Add money</Text>
           <Icon name="chevron-right" size={16} color={colors.accent} />
@@ -110,7 +109,7 @@ export default function Profile() {
         </View>
       )}
 
-      <Pressable onPress={async () => { await auth.logout(); signOut(); router.replace('/'); }} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: 'flex-start' }, pressed && { opacity: 0.6 }]}>
+      <Pressable onPress={async () => { await auth.logout(); signOut(); router.replace('/'); }} accessibilityRole="button" hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} style={({ pressed }) => [{ alignSelf: 'flex-start' }, pressed && { opacity: 0.6 }]}>
         <Text style={[type.body, { color: colors.loss, fontFamily: fonts.bodySemi }]}>Sign out</Text>
       </Pressable>
     </Screen>

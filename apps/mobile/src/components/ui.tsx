@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import type { AssetClass } from '@called-it/shared';
@@ -8,6 +8,27 @@ import { Icon, type IconName } from './Icon';
 
 /** Room to leave under scrolling content so the floating tab bar never hides it. */
 export const TAB_BAR_SPACE = 96;
+
+const NATIVE_DRIVER = Platform.OS !== 'web';
+/** Strong ease-out for UI motion: fast start, soft landing. */
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+
+/** Fades its children in once on mount (200ms). Give it a `key` to replay on new content. */
+export function FadeIn({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const o = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(o, { toValue: 1, duration: 200, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER }).start();
+  }, [o]);
+  return <Animated.View style={[style, { opacity: o }]}>{children}</Animated.View>;
+}
+
+function Knob({ on }: { on: boolean }) {
+  const x = useRef(new Animated.Value(on ? 20 : 0)).current;
+  useEffect(() => {
+    Animated.timing(x, { toValue: on ? 20 : 0, duration: 180, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER }).start();
+  }, [on, x]);
+  return <Animated.View style={[s.knob, { transform: [{ translateX: x }] }]} />;
+}
 
 export function Screen({ children, footer, scroll = true, padTop = true, tabBar = false }: { children: ReactNode; footer?: ReactNode; scroll?: boolean; padTop?: boolean; tabBar?: boolean }) {
   const insets = useSafeAreaInsets();
@@ -28,12 +49,12 @@ export function TopBar({ title, step, onBack = () => router.back(), right }: { t
   return (
     <View style={s.topBar}>
       {onBack ? (
-        <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" style={s.iconBtn}>
+        <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" style={({ pressed }) => [s.iconBtn, pressed && { transform: [{ scale: 0.96 }] }]}>
           <Icon name="arrow-left" size={20} />
         </Pressable>
       ) : <View style={{ width: 40 }} />}
       <View style={{ flex: 1, alignItems: 'center' }}>
-        {title ? <Text style={type.h3}>{title}</Text> : null}
+        {title ? <Text style={type.h3} accessibilityRole="header">{title}</Text> : null}
         {step ? <Text style={type.small}>{step}</Text> : null}
       </View>
       {right ?? <View style={{ width: 40 }} />}
@@ -129,17 +150,17 @@ export function Toggle({ value, onChange, label, hint, icon, disabled }: { value
         {hint ? <Text style={type.small}>{hint}</Text> : null}
       </View>
       <View style={[s.track, value && { backgroundColor: colors.accent }]}>
-        <View style={[s.knob, value && { transform: [{ translateX: 20 }] }]} />
+        <Knob on={value} />
       </View>
     </Pressable>
   );
 }
 
 const CLASS_COLORS: Record<AssetClass, { bg: string; fg: string }> = {
-  Stock: { bg: '#E4E8FB', fg: '#2D4BE0' },
+  Stock: { bg: colors.accentSoft, fg: colors.accent },
   Crypto: { bg: '#F1E6FA', fg: '#7A2FB8' },
-  Commodity: { bg: '#F7EDD9', fg: '#8A5A00' },
-  Currency: { bg: '#DDEFE4', fg: '#0F7B3F' },
+  Commodity: { bg: colors.warnSoft, fg: colors.warn },
+  Currency: { bg: colors.gainSoft, fg: colors.gain },
   Prediction: { bg: '#FBE3DE', fg: '#B3401E' },
 };
 
@@ -177,10 +198,10 @@ export function Gain({ value, style }: { value: number; style?: StyleProp<TextSt
 
 export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
   const hue = [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
-  const bg = [colors.accent, colors.ink, colors.gain, '#8A5A00'][hue];
+  const bg = [colors.accent, colors.ink, colors.gain, colors.warn][hue];
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: colors.white, fontWeight: '700', fontSize: size * 0.42 }}>{name.slice(0, 1).toUpperCase()}</Text>
+      <Text style={{ color: colors.white, fontFamily: fonts.heading, fontSize: Math.round(size * 0.42), includeFontPadding: false }}>{name.slice(0, 1).toUpperCase()}</Text>
     </View>
   );
 }
@@ -195,14 +216,14 @@ export function SectionLabel({ children, right }: { children: string; right?: Re
 }
 
 const s = StyleSheet.create({
-  tab: { fontFamily: fonts.bodySemi, color: colors.faint, paddingBottom: 3, borderBottomWidth: 2, borderBottomColor: 'transparent', fontVariant: ['tabular-nums'] },
+  tab: { fontFamily: fonts.bodySemi, color: colors.muted, paddingBottom: 3, borderBottomWidth: 2, borderBottomColor: 'transparent', fontVariant: ['tabular-nums'] },
   tabOn: { color: colors.ink, borderBottomColor: colors.ink },
   topBar: { flexDirection: 'row', alignItems: 'center', minHeight: 40 },
   iconBtn: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   button: { height: 50, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: space.xl },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 34, borderRadius: radius.sm, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  chipText: { ...type.body, fontSize: 14, fontWeight: '600' },
+  chipText: { ...type.body, fontFamily: fonts.bodySemi, fontSize: 14, fontWeight: '600' },
   segment: { flexDirection: 'row', gap: space.sm },
   segmentItem: { flex: 1, minHeight: 48, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, paddingVertical: 8 },
   segmentOn: { backgroundColor: colors.ink, borderColor: colors.ink },
@@ -212,7 +233,7 @@ const s = StyleSheet.create({
   track: { width: 48, height: 28, borderRadius: 14, backgroundColor: colors.line, padding: 3 },
   knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
   tag: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  tagText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3 },
+  tagText: { fontFamily: fonts.bodyBold, fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0.3 },
 });
 
 /** Soft tinted button for quick yes/no actions (Believe / Doubt). */
@@ -228,8 +249,8 @@ export function ChunkyButton({ label, value, tone, onPress, style }: { label: st
         style,
       ]}
     >
-      <Text style={{ color: fg, fontSize: 15, fontWeight: '700' }}>{label}</Text>
-      {value ? <Text style={{ color: fg, fontSize: 15, fontWeight: '700', opacity: 0.8, fontVariant: ['tabular-nums'] }}>{value}</Text> : null}
+      <Text style={{ color: fg, fontFamily: fonts.bodyBold, fontSize: 15, fontWeight: '700' }}>{label}</Text>
+      {value ? <Text style={{ color: fg, fontFamily: fonts.bodyBold, fontSize: 15, fontWeight: '700', opacity: 0.8, fontVariant: ['tabular-nums'] }}>{value}</Text> : null}
     </Pressable>
   );
 }

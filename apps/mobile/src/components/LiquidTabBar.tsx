@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
 import { colors } from '@/lib/theme';
@@ -33,11 +33,17 @@ export function LiquidTabBar({ tabs, active, onPress, action }: { tabs: TabItem[
   const x = useRef(new Animated.Value(0)).current;
   const stretch = useRef(new Animated.Value(1)).current;
   const placed = useRef(false);
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled?.().then(setReduce).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setReduce);
+    return () => sub?.remove?.();
+  }, []);
 
   useEffect(() => {
     if (!slotW) return;
     const to = index * slotW;
-    if (!placed.current) {
+    if (!placed.current || reduce) {
       x.setValue(to);
       placed.current = true;
       return;
@@ -49,7 +55,7 @@ export function LiquidTabBar({ tabs, active, onPress, action }: { tabs: TabItem[
         Animated.spring(stretch, { toValue: 1, damping: 9, stiffness: 220, useNativeDriver: NATIVE_DRIVER }),
       ]),
     ]).start();
-  }, [index, slotW, x, stretch]);
+  }, [index, slotW, x, stretch, reduce]);
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 

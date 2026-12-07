@@ -81,7 +81,7 @@ export default function Home() {
   const copy = useBelieve();
   const doubt = (t: Take) => {
     resetDraft();
-    updateDraft({ text: `${t.text}? I don't buy it` });
+    updateDraft({ text: `I doubt it: ${t.text}` });
     router.push('/take/new');
   };
 
@@ -117,7 +117,7 @@ export default function Home() {
         <View>
           <View style={s.headRow}>
             <Text style={type.section}>Your calls</Text>
-            <Pressable onPress={newCall} accessibilityRole="button" style={({ pressed }) => [s.newCall, pressed && { opacity: 0.8 }]}>
+            <Pressable onPress={newCall} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [s.newCall, pressed && { transform: [{ scale: 0.96 }] }]}>
               <Icon name="plus" size={14} color={colors.white} />
               <Text style={s.newCallText}>New call</Text>
             </Pressable>
@@ -182,7 +182,7 @@ const s = StyleSheet.create({
   realText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] },
   balance: { fontFamily: fonts.bodyBold, fontSize: 40, lineHeight: 46, letterSpacing: -1.4, color: colors.ink, fontVariant: ['tabular-nums'] },
   change: { fontFamily: fonts.bodySemi, fontSize: 14, marginTop: 2, fontVariant: ['tabular-nums'] },
-  round: { height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: '#EBEBE4', alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  round: { height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   roundText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm },
   newCall: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.ink },
@@ -192,7 +192,7 @@ const s = StyleSheet.create({
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   call: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 13 },
   callTitle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
-  callDay: { fontFamily: fonts.body, fontSize: 12, color: colors.faint, fontVariant: ['tabular-nums'] },
+  callDay: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   callValue: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
   callPct: { fontFamily: fonts.bodySemi, fontSize: 12, fontVariant: ['tabular-nums'] },
   empty: { gap: 4, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 16 },

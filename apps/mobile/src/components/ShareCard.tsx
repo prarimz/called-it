@@ -22,7 +22,7 @@ export interface SlipLook {
 
 /** Shared with the canvas renderer (lib/cardImage.web.ts) so both match. */
 export const SLIP_LOOK: Record<CardStyle, SlipLook> = {
-  paper: { bg: '#FFFFFF', ink: '#0E0E10', sub: '#6B6B70', rule: '#D9D7CE', gain: '#0F7B3F', loss: '#C0392B', accent: '#2D4BE0', avatar: '#2D4BE0', border: '#E6E4DC' },
+  paper: { bg: '#FFFFFF', ink: '#0E0E10', sub: '#6B6B70', rule: '#D9D7CE', gain: '#0F7B3F', loss: '#B3261E', accent: '#2D4BE0', avatar: '#2D4BE0', border: '#E6E4DC' },
   navy: { bg: '#0F1E4D', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.66)', rule: 'rgba(255,255,255,0.22)', gain: '#7DE0A6', loss: '#FF8A7A', accent: '#A9BBFF', avatar: '#2D4BE0' },
   ink: { bg: '#0E0E10', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.62)', rule: 'rgba(255,255,255,0.2)', gain: '#5CD08B', loss: '#FF8A7A', accent: '#8EA3F6', avatar: '#2D4BE0' },
 };

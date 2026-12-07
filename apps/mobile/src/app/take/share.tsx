@@ -107,15 +107,15 @@ export default function ShareTake() {
         <ShareCard take={take} style={style} />
 
         <View style={{ gap: space.sm }}>
-          <Pressable onPress={postOnX} accessibilityRole="button" style={({ pressed }) => [s.x, pressed && { transform: [{ scale: 0.98 }] }]}>
+          <Pressable onPress={postOnX} accessibilityRole="button" style={({ pressed }) => [s.x, pressed && { transform: [{ scale: 0.96 }] }]}>
             <Text style={s.xText}>Post on X</Text>
           </Pressable>
           <View style={{ flexDirection: 'row', gap: space.sm }}>
-            <Pressable onPress={copyLink} accessibilityRole="button" style={({ pressed }) => [s.more, { flex: 1 }, pressed && { transform: [{ scale: 0.98 }] }]}>
+            <Pressable onPress={copyLink} accessibilityRole="button" style={({ pressed }) => [s.more, { flex: 1 }, pressed && { transform: [{ scale: 0.96 }] }]}>
               <Icon name="copy" size={17} color={colors.ink} />
               <Text style={s.moreText}>Copy link</Text>
             </Pressable>
-            <Pressable onPress={shareMore} accessibilityRole="button" accessibilityLabel="More ways to share" style={({ pressed }) => [s.more, { flex: 1 }, pressed && { transform: [{ scale: 0.98 }] }]}>
+            <Pressable onPress={shareMore} accessibilityRole="button" accessibilityLabel="More ways to share" style={({ pressed }) => [s.more, { flex: 1 }, pressed && { transform: [{ scale: 0.96 }] }]}>
               <Icon name="share" size={17} color={colors.ink} />
               <Text style={s.moreText}>More</Text>
             </Pressable>

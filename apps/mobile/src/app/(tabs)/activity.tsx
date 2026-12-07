@@ -45,7 +45,7 @@ export default function Activity() {
                   .map((h) => ({ id: h.assetId, from: before.find((b) => b.assetId === h.assetId)?.weight ?? 0, to: h.weight }))
                   .filter((c) => c.from !== c.to);
                 return (
-                  <Card key={e.id} style={{ borderColor: colors.accent, borderWidth: 1.5 }}>
+                  <Card key={e.id} style={{ borderColor: colors.accent, borderWidth: 1.5, borderRadius: 24 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                       <Icon name="bolt" size={16} color={colors.accent} />
                       <Text style={[type.label, { color: colors.accent, fontSize: 12 }]}>Autopilot · {timeAgo(e.at)}</Text>

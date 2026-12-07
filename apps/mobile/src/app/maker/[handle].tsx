@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
-import { Avatar, Screen, TopBar } from '@/components/ui';
+import { Avatar, Screen, TextTabs, TopBar } from '@/components/ui';
 import { MarketCard, ResolvedList, SectionHead } from '@/components/Markets';
 import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
@@ -25,7 +25,7 @@ export default function Maker() {
   const copy = useBelieve();
   const doubt = (t: Take) => {
     resetDraft();
-    updateDraft({ text: `${t.text}? I don't buy it` });
+    updateDraft({ text: `I doubt it: ${t.text}` });
     router.push('/take/new');
   };
 
@@ -39,7 +39,7 @@ export default function Maker() {
           <Text style={type.h2}>{name}</Text>
           <Text style={type.small}>@{handle} · {(r.followers + (follow ? 1 : 0)).toLocaleString()} followers</Text>
         </View>
-        <Pressable onPress={() => toggleFollow(handle)} accessibilityRole="button" style={({ pressed }) => [s.follow, follow && s.following, pressed && { opacity: 0.8 }]}>
+        <Pressable onPress={() => toggleFollow(handle)} accessibilityRole="button" hitSlop={5} style={({ pressed }) => [s.follow, follow && s.following, pressed && { opacity: 0.8 }]}>
           <Text style={[s.followText, follow && { color: colors.ink }]}>{follow ? 'Following' : 'Follow'}</Text>
         </Pressable>
       </View>
@@ -55,16 +55,10 @@ export default function Maker() {
             <Text style={type.h3}>Auto-copy {name.split(' ')[0]}’s calls</Text>
             <Text style={type.small}>{follow?.autoCopyUsd ? `${usd(follow.autoCopyUsd, { cents: false })} into each new call` : 'Back every new call they make'}</Text>
           </View>
-          <Switch value={Boolean(follow?.autoCopyUsd)} onChange={(on) => setAutoCopy(handle, on ? 20 : 0)} />
+          <Switch label={`Auto-copy ${name.split(' ')[0]}’s calls`} value={Boolean(follow?.autoCopyUsd)} onChange={(on) => setAutoCopy(handle, on ? 20 : 0)} />
         </View>
         {follow?.autoCopyUsd ? (
-          <View style={{ flexDirection: 'row', gap: space.sm }}>
-            {[10, 20, 50].map((a) => (
-              <Pressable key={a} onPress={() => setAutoCopy(handle, a)} accessibilityRole="button" aria-pressed={follow.autoCopyUsd === a} style={[s.amt, follow.autoCopyUsd === a && s.amtOn]}>
-                <Text style={[s.amtText, follow.autoCopyUsd === a && { color: colors.white }]}>${a}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <TextTabs size={15} options={[10, 20, 50].map((a) => ({ key: a, label: `$${a}` }))} value={follow.autoCopyUsd} onChange={(a) => setAutoCopy(handle, a)} />
         ) : null}
       </View>
       <Text style={type.small}>Makers earn {MAKER_SHARE_PCT}% a year of what backers put in. Auto-copy follows them too.</Text>
@@ -88,9 +82,9 @@ export default function Maker() {
   );
 }
 
-function Switch({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+function Switch({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" aria-checked={value} hitSlop={6} style={[s.track, value && { backgroundColor: colors.gain }]}>
+    <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" aria-checked={value} accessibilityLabel={label} hitSlop={6} style={[s.track, value && { backgroundColor: colors.accent }]}>
       <View style={[s.knob, value && { transform: [{ translateX: 20 }] }]} />
     </Pressable>
   );
@@ -111,10 +105,7 @@ const s = StyleSheet.create({
   followText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.white },
   copy: { gap: space.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 14 },
   track: { width: 48, height: 28, borderRadius: 14, backgroundColor: colors.line, padding: 3 },
-  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white },
-  amt: { flex: 1, height: 34, borderRadius: 8, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-  amtOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  amtText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
   stats: { flexDirection: 'row', gap: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
   statValue: { fontFamily: fonts.bodyBold, fontSize: 20, color: colors.ink, fontVariant: ['tabular-nums'] },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },

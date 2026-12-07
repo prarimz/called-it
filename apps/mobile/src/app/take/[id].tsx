@@ -92,7 +92,7 @@ export default function TakeDetail() {
   const believe = () => believeTake(take);
   const doubt = () => {
     resetDraft();
-    updateDraft({ text: `${take.text}? I don't buy it` });
+    updateDraft({ text: `I doubt it: ${take.text}` });
     router.push('/take/new');
   };
   const sell = () => {
@@ -107,7 +107,7 @@ export default function TakeDetail() {
   ) : mine ? (
     <View style={{ flexDirection: 'row', gap: space.sm }}>
       <Button label="Share" variant="secondary" icon="share" style={{ flex: 1 }} onPress={() => router.push(`/take/share?id=${take.id}`)} />
-      <Pressable onPress={sell} style={({ pressed }) => [s.sell, confirmSell && s.sellConfirm, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+      <Pressable onPress={sell} style={({ pressed }) => [s.sell, confirmSell && s.sellConfirm, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="button">
         <Text style={[type.h3, { color: confirmSell ? colors.white : colors.ink }]}>{confirmSell ? `Sell for ${usd(take.valueUsd)}` : 'Sell'}</Text>
       </Pressable>
     </View>
@@ -123,7 +123,7 @@ export default function TakeDetail() {
       <Screen footer={footer}>
         <TopBar
           right={
-            <Pressable onPress={() => router.push(`/take/share?id=${take.id}`)} hitSlop={10} style={s.iconBtn} accessibilityRole="button" accessibilityLabel="Share">
+            <Pressable onPress={() => router.push(`/take/share?id=${take.id}`)} hitSlop={10} style={({ pressed }) => [s.iconBtn, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="button" accessibilityLabel="Share">
               <Icon name="share" size={18} />
             </Pressable>
           }
@@ -146,7 +146,7 @@ export default function TakeDetail() {
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <Badge label={take.status === 'called' ? 'Called it ✓' : 'Missed ✗'} tone={take.status === 'called' ? 'gain' : 'loss'} />
-              <Text style={type.small}>Resolved {shortDate(take.resolvesAt)}</Text>
+              <Text style={type.small}>Settled {shortDate(take.resolvesAt)}</Text>
             </View>
           )}
         </View>
