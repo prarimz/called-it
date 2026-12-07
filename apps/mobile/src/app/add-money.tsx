@@ -16,8 +16,8 @@ const breakAll: TextStyle = Platform.OS === 'web' ? ({ wordBreak: 'break-all' } 
 // Card, bank and Apple Pay aren't offered until real trading ships, so they aren't shown.
 type Mode = 'practice' | 'usdc';
 const MODES: { key: Mode; label: string }[] = [
-  { key: 'practice', label: 'Practice money' },
-  { key: 'usdc', label: 'Real USDC' },
+  { key: 'practice', label: 'Add to balance' },
+  { key: 'usdc', label: 'Send USDC' },
 ];
 
 function AddMoney() {
@@ -54,7 +54,7 @@ function AddMoney() {
     method === 'usdc' ? (
       <Button variant="ink" label={!user?.wallet ? 'Back' : usdc ? 'Done' : 'I’ll send it later'} onPress={() => router.back()} />
     ) : (
-      <Button variant="primary" label={`Add ${usd(amount, { cents: false })} practice money`} onPress={done} />
+      <Button variant="primary" label={`Add ${usd(amount, { cents: false })}`} onPress={done} />
     );
 
   return (
@@ -111,7 +111,7 @@ function AddMoney() {
 const s = StyleSheet.create({
   practice: { gap: space.lg, paddingTop: space.lg },
   hero: { alignItems: 'center', gap: space.xs },
-  amount: { ...type.money, fontFamily: fonts.bodyBold, fontSize: 52, lineHeight: 58, letterSpacing: -1.6 },
+  amount: { ...type.money, fontSize: 56, lineHeight: 62, letterSpacing: -1.4 },
   balance: { ...type.small, fontVariant: ['tabular-nums'] },
   chips: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: space.sm },
   deposit: { gap: space.sm, marginTop: space.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg + space.xs, padding: space.lg },

@@ -91,7 +91,7 @@ export function TakeUpdates({ take, canPost, onPost }: { take: Take; canPost: bo
 }
 
 const s = StyleSheet.create({
-  composer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 24, paddingLeft: 10, paddingRight: 6, paddingVertical: 6 },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingLeft: 10, paddingRight: 6, paddingVertical: 6 },
   input: { flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.ink, padding: 0, outlineStyle: 'none', resize: 'none' } as object,
   post: { height: 36, paddingHorizontal: 16, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
   postOff: { backgroundColor: 'transparent' },

@@ -305,7 +305,6 @@ export function SectionHead({ title, action, onAction }: { title: string; action
       {action && onAction ? (
         <Pressable onPress={onAction} hitSlop={{ top: 13, bottom: 13, left: 8, right: 8 }} accessibilityRole="button" style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 2 }, pressed && { opacity: 0.6 }]}>
           <Text style={s.sectionAction}>{action}</Text>
-          <Icon name="chevron-right" size={14} color={mk.blue} />
         </Pressable>
       ) : null}
     </View>
@@ -318,7 +317,7 @@ const s = StyleSheet.create({
   stakeValue: { fontFamily: fonts.bodySemi, fontSize: 14, color: mk.text, fontVariant: ['tabular-nums'] },
   update: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: mk.text, marginTop: 6 },
   updateHead: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.accent },
-  card: { backgroundColor: mk.card, borderRadius: 12, borderWidth: 1, borderColor: mk.line, padding: 14, gap: 12, boxShadow: '0 1px 2px rgba(16,24,40,0.04)' },
+  card: { backgroundColor: mk.card, borderRadius: 10, borderWidth: 1, borderColor: mk.line, padding: space.lg, gap: 12 },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: mk.line },
   mrow: { gap: 10, paddingVertical: 14 },
   rowPct: { fontFamily: fonts.bodyBold, fontSize: 20, lineHeight: 26, color: mk.text, fontVariant: ['tabular-nums'] },
@@ -345,8 +344,8 @@ const s = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
   pillText: { fontFamily: fonts.bodyBold, fontSize: 12, fontWeight: '700' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { flexShrink: 1, fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, fontWeight: '700', color: mk.text, letterSpacing: -0.3 },
-  sectionAction: { fontFamily: fonts.bodySemi, fontSize: 13, fontWeight: '600', color: mk.blue },
+  sectionTitle: { flexShrink: 1, fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, fontWeight: '500', color: mk.text, letterSpacing: -0.3 },
+  sectionAction: { fontFamily: fonts.bodySemi, fontSize: 14, fontWeight: '600', color: mk.blue },
 });
 
 export const marketColors = mk;

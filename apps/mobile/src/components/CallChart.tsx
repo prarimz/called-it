@@ -212,7 +212,7 @@ export function CallChart({ take }: { take: Take }) {
       ) : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={[s.seg, glassStyle('thin')]} accessibilityRole="tablist">
+        <View style={s.seg} accessibilityRole="tablist">
           {RANGES.map((r) => {
             const on = r === range;
             return (
@@ -226,7 +226,7 @@ export function CallChart({ take }: { take: Take }) {
                 hitSlop={{ top: 8, bottom: 8 }}
                 style={({ pressed }) => [s.segItem, on ? s.segOn : pressed && s.segPressed]}
               >
-                <Text style={[s.segText, on && { color: colors.white }]}>{r}</Text>
+                <Text style={[s.segText, on && { color: colors.ink, fontFamily: fonts.bodySemi }]}>{r}</Text>
               </Pressable>
             );
           })}
@@ -241,11 +241,11 @@ const s = StyleSheet.create({
   // Holds one line even when empty, so the chart doesn't jump when a scrub starts.
   readout: { minHeight: 20, justifyContent: 'center' },
   readText: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] },
-  seg: { flexDirection: 'row', borderRadius: 17, padding: 3, gap: 2 },
-  segItem: { height: 28, minWidth: 44, paddingHorizontal: 10, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: colors.ink },
-  segPressed: { backgroundColor: colors.fill },
-  segText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] },
+  seg: { flexDirection: 'row', gap: 20 },
+  segItem: { height: 30, minWidth: 28, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  segOn: { borderBottomColor: colors.accent },
+  segPressed: { opacity: 0.6 },
+  segText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.muted, fontVariant: ['tabular-nums'] },
   hint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, flexShrink: 1, marginLeft: space.md },
   note: { borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: space.md, gap: 2 },
   noteHead: { fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 16, color: colors.accent },

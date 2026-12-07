@@ -12,7 +12,8 @@ import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
 import { seedText, useMarkets } from '@/lib/markets';
 import { FOR_YOU, TOPICS, takeMatches } from '@/lib/topics';
-import { space } from '@/lib/theme';
+import { colors, space } from '@/lib/theme';
+import { MoverList } from '@/components/SidePanel';
 
 /** Explore: the full feed of calls to browse, search and back. */
 export default function Explore() {
@@ -110,7 +111,7 @@ export default function Explore() {
 
         <View style={{ gap: space.md }}>
           <SectionHead title="Moving today" action="All markets" onAction={() => router.push('/markets')} />
-          <MoverStrip assets={markets} onPick={(a) => startTake(seedText(a))} />
+          <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line }}><MoverList assets={markets} onPick={(a) => startTake(seedText(a))} max={4} /></View>
         </View>
 
         {resolved.length > 0 && (

@@ -148,7 +148,7 @@ const s = StyleSheet.create({
   cycle: { flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 0 },
   cycleText: { minWidth: 36, textAlign: 'right', fontFamily: fonts.bodySemi, fontSize: 16, color: colors.accent, fontVariant: ['tabular-nums'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { height: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  chip: { height: 36, paddingHorizontal: 14, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink },
   fine: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },

@@ -131,7 +131,7 @@ export function useReferrals() {
       if (r.joined > before) {
         storage.set(CREDITED_KEY, JSON.stringify({ handle, count: r.joined }));
         const n = r.joined - before;
-        creditPractice(n * INVITE_BONUS, n === 1 ? `A friend joined. +$${INVITE_BONUS} practice money` : `${n} friends joined. +$${n * INVITE_BONUS} practice money`);
+        creditPractice(n * INVITE_BONUS, n === 1 ? `A friend joined. +$${INVITE_BONUS} added` : `${n} friends joined. +$${n * INVITE_BONUS} added`);
       }
       if (live) setJoined(r.joined);
     });

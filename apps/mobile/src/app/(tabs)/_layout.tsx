@@ -1,5 +1,6 @@
 import { Redirect, Tabs, router } from 'expo-router';
-import { LiquidTabBar, type TabItem } from '@/components/LiquidTabBar';
+import type { TabItem } from '@/components/LiquidTabBar';
+import { LedgerTabBar } from '@/components/LedgerTabBar';
 import { useStore } from '@/state/store';
 import { colors } from '@/lib/theme';
 import { useDesktop } from '@/lib/layout';
@@ -24,7 +25,7 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
       // Desktop navigates from the sidebar (see SideNav).
       tabBar={({ state, navigateToTab }) => desktop ? null : (
-        <LiquidTabBar
+        <LedgerTabBar
           tabs={TABS.map((t) => (t.name === 'activity' ? { ...t, badge: unread } : t))}
           active={state.routes[state.index].name}
           onPress={(name) => {
@@ -32,7 +33,7 @@ export default function TabsLayout() {
             if (route) navigateToTab(route.key);
           }}
           action={{
-            label: 'New',
+            label: 'New call',
             onPress: () => {
               resetDraft();
               router.push('/take/new');

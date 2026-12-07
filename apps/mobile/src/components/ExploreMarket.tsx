@@ -24,12 +24,12 @@ const tone = (n: number) => (n >= 0 ? colors.gain : colors.loss);
 export function TopicChips({ value, onChange }: { value: string; onChange: (key: string) => void }) {
   const items = [{ key: FOR_YOU, label: 'All' }, ...TOPICS.map((t) => ({ key: t.key, label: t.label }))];
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.xl, marginVertical: -10 }} contentContainerStyle={{ paddingHorizontal: space.xl, paddingVertical: 10, gap: space.sm }} accessibilityRole="tablist">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.xl, marginVertical: -10 }} contentContainerStyle={{ paddingHorizontal: space.xl, paddingVertical: 10, gap: 22 }} accessibilityRole="tablist">
       {items.map((t) => {
         const on = t.key === value;
         return (
-          <Pressable key={t.key} onPress={() => onChange(t.key)} hitSlop={{ top: 5, bottom: 5 }} accessibilityRole="tab" accessibilityState={{ selected: on }} aria-selected={on} style={({ pressed }) => [s.chip, on ? s.chipOn : glassStyle('thin'), pressed && s.pressed]}>
-            <Text style={[s.chipText, oneLine, on && { color: colors.white }]}>{t.label}</Text>
+          <Pressable key={t.key} onPress={() => onChange(t.key)} hitSlop={{ top: 5, bottom: 5 }} accessibilityRole="tab" accessibilityState={{ selected: on }} aria-selected={on} style={({ pressed }) => [s.chip, on && s.chipOn, pressed && !on && { opacity: 0.6 }]}>
+            <Text style={[s.chipText, oneLine, on && { color: colors.ink, fontFamily: fonts.bodySemi }]}>{t.label}</Text>
           </Pressable>
         );
       })}
@@ -138,9 +138,9 @@ export function CallMarketCard({ take, onOpen, onBelieve, onDoubt, onShare }: { 
 }
 
 const s = StyleSheet.create({
-  chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: colors.ink },
-  chipText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  chip: { height: 34, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  chipOn: { borderBottomColor: colors.accent },
+  chipText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.muted },
   card: { backgroundColor: colors.card, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: space.lg, gap: space.md, boxShadow: '0 1px 2px rgba(8,60,56,0.05), 0 6px 18px rgba(8,60,56,0.05)' },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   title: { flex: 1, fontFamily: fonts.headingSemi, fontSize: 16, lineHeight: 21, letterSpacing: -0.1, color: colors.ink },

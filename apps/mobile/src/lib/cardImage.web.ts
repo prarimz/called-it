@@ -14,10 +14,12 @@ const W = 1080;
 const H = 1350;
 const PAD = 84;
 
-const HEAD = (px: number) => `${px}px Inter_700Bold, Inter, system-ui, sans-serif`;
+/** Serif for the call and figures, as in the app. */
+const HEAD = (px: number) => `${px}px Newsreader_500Medium, Newsreader, Georgia, serif`;
 /** The Foresia wordmark keeps the logo's face. */
 const BRAND = (px: number) => `${px}px SpaceGrotesk_700Bold, "Space Grotesk", system-ui, sans-serif`;
-const BODY = (px: number, w: 'Inter_400Regular' | 'Inter_500Medium' | 'Inter_600SemiBold' | 'Inter_700Bold' = 'Inter_400Regular') => `${px}px ${w}, Inter, system-ui, sans-serif`;
+type BodyFace = 'InstrumentSans_400Regular' | 'InstrumentSans_500Medium' | 'InstrumentSans_600SemiBold' | 'InstrumentSans_700Bold';
+const BODY = (px: number, w: BodyFace = 'InstrumentSans_400Regular') => `${px}px ${w}, "Instrument Sans", system-ui, sans-serif`;
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxLines: number): string[] {
   const words = text.split(/\s+/);
@@ -141,11 +143,11 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Pro
     }
     ctx.restore();
   }
-  ctx.font = BODY(38, 'Inter_600SemiBold');
+  ctx.font = BODY(38, 'InstrumentSans_600SemiBold');
   ctx.fillStyle = l.ink;
   const handle = `@${take.authorHandle}`;
   ctx.fillText(handle, PAD + 90, headY);
-  ctx.font = BODY(38, 'Inter_500Medium');
+  ctx.font = BODY(38, 'InstrumentSans_500Medium');
   ctx.fillStyle = l.sub;
   ctx.fillText(` · ${f.called}`, PAD + 90 + ctx.measureText(handle).width + 2, headY);
 
@@ -226,22 +228,22 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Pro
   // What it holds, and how it's doing.
   const size = 72;
   f.holdings.slice(0, 4).forEach((id, i) => logo(ctx, id, PAD + size / 2 + i * size * 0.72, resultY - 92, size, l.bg));
-  ctx.font = BODY(36, 'Inter_500Medium');
+  ctx.font = BODY(36, 'InstrumentSans_500Medium');
   ctx.fillStyle = l.sub;
   ctx.fillText(f.ends, PAD, resultY + 4);
 
-  ctx.font = BODY(112, 'Inter_700Bold');
+  ctx.font = BODY(112, 'InstrumentSans_700Bold');
   ctx.fillStyle = resultColor;
   ctx.textAlign = 'right';
   ctx.fillText(f.result, W - PAD, resultY - 40);
-  ctx.font = BODY(36, 'Inter_500Medium');
+  ctx.font = BODY(36, 'InstrumentSans_500Medium');
   ctx.fillStyle = l.sub;
   ctx.fillText(f.resultNote, W - PAD, resultY + 4);
   ctx.textAlign = 'left';
 
   // The stub.
   ctx.save();
-  ctx.font = BODY(30, 'Inter_600SemiBold');
+  ctx.font = BODY(30, 'InstrumentSans_600SemiBold');
   (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '4px';
   ctx.fillStyle = l.sub;
   ctx.fillText(`SLIP No. ${f.slipNo}`, PAD, stubY);

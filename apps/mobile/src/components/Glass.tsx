@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { AccessibilityInfo, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors } from '@/lib/theme';
 
 /**
@@ -14,7 +13,6 @@ import { colors } from '@/lib/theme';
  * Reduce Transparency: solid surfaces, no see-through.
  */
 
-const WEB = Platform.OS === 'web';
 
 export function useReduceTransparency() {
   const [reduce, setReduce] = useState(false);
@@ -26,51 +24,25 @@ export function useReduceTransparency() {
   return reduce;
 }
 
-/** Glass surface style. `thin` is for small controls (buttons), `bar` for bars. */
-export function glassStyle(kind: 'bar' | 'thin' = 'bar', solid = false): ViewStyle {
-  if (solid) {
-    return { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line };
-  }
-  const blur = kind === 'bar' ? 'blur(24px) saturate(180%)' : 'blur(14px) saturate(170%)';
-  return {
-    backgroundColor: WEB ? (kind === 'bar' ? 'rgba(255,255,255,0.52)' : 'rgba(255,255,255,0.6)') : 'rgba(255,255,255,0.88)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.8)',
-    boxShadow:
-      kind === 'bar'
-        ? '0 12px 32px rgba(8,60,56,0.14), 0 1px 2px rgba(14,14,16,0.06), inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 1px rgba(8,60,56,0.05)'
-        : '0 4px 14px rgba(8,60,56,0.10), inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 1px rgba(8,60,56,0.05)',
-    ...(WEB ? ({ backdropFilter: blur, WebkitBackdropFilter: blur } as ViewStyle) : null),
-  } as ViewStyle;
+/**
+ * Surface style for controls and bars. Paper & ink: no glass. Bars are the
+ * page colour with a hairline edge; small controls are white with a hairline.
+ * Name and signature kept so existing callers restyle in one place.
+ */
+export function glassStyle(kind: 'bar' | 'thin' = 'bar', _solid = false): ViewStyle {
+  return kind === 'bar'
+    ? { backgroundColor: colors.bg, borderWidth: 0, borderTopWidth: 1, borderColor: colors.line }
+    : { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line };
 }
 
-/** A glass panel with the light-catching sheen across its top half. */
-export function Glass({ children, style, kind = 'bar', radius = 24 }: { children?: ReactNode; style?: StyleProp<ViewStyle>; kind?: 'bar' | 'thin'; radius?: number }) {
-  const solid = useReduceTransparency();
-  return (
-    <View style={[glassStyle(kind, solid), { borderRadius: radius, overflow: 'hidden' }, style]}>
-      {!solid && <Sheen />}
-      {children}
-    </View>
-  );
+/** A plain panel (was glass). */
+export function Glass({ children, style, kind = 'bar', radius = 10 }: { children?: ReactNode; style?: StyleProp<ViewStyle>; kind?: 'bar' | 'thin'; radius?: number }) {
+  return <View style={[glassStyle(kind), { borderRadius: radius, overflow: 'hidden' }, style]}>{children}</View>;
 }
 
-/** Top-down highlight that makes glass read as curved, not flat. */
+/** Was the glass highlight; flat surfaces have none. */
 export function Sheen() {
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width="100%" height="100%" preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.55" />
-            <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0.08" />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#sheen)" />
-      </Svg>
-    </View>
-  );
+  return null;
 }
 
 /**

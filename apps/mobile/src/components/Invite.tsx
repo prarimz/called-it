@@ -24,7 +24,7 @@ export function Invite() {
     }
   };
   const shareX = () => {
-    const text = 'I make calls on the world with practice money on Foresia. Join me';
+    const text = 'I make calls on the world on Foresia. Join me';
     Linking.openURL(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`).catch(() => {});
   };
   const shown = link.replace(/^https?:\/\//, '');
@@ -46,8 +46,8 @@ export function Invite() {
       </Pressable>
       <Text style={[type.small, s.num]}>
         {joined
-          ? `${joined} ${joined === 1 ? 'friend' : 'friends'} joined · ${usd(earned, { cents: false })} practice money earned`
-          : `$${INVITE_BONUS} practice money for each friend who joins`}
+          ? `${joined} ${joined === 1 ? 'friend' : 'friends'} joined · ${usd(earned, { cents: false })} earned`
+          : `$${INVITE_BONUS} for each friend who joins`}
       </Text>
     </View>
   );

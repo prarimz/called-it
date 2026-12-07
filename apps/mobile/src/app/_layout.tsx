@@ -1,7 +1,8 @@
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { InstrumentSans_400Regular, InstrumentSans_500Medium, InstrumentSans_600SemiBold, InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans';
+import { Newsreader_400Regular, Newsreader_500Medium } from '@expo-google-fonts/newsreader';
 import { StatusBar } from 'expo-status-bar';
 import { StoreProvider } from '@/state/store';
 import { AuthProvider } from '@/lib/auth';
@@ -12,10 +13,12 @@ import { colors } from '@/lib/theme';
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     SpaceGrotesk_700Bold,
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
+    InstrumentSans_400Regular,
+    InstrumentSans_500Medium,
+    InstrumentSans_600SemiBold,
+    InstrumentSans_700Bold,
+    Newsreader_400Regular,
+    Newsreader_500Medium,
   });
   // Hold the first frame until fonts are ready so text doesn't jump.
   // If loading fails, carry on with system fonts rather than a blank app.

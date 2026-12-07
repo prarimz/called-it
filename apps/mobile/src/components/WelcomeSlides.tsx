@@ -6,14 +6,14 @@ import { BrandMark } from './Brand';
 import { colors, fonts, space } from '@/lib/theme';
 
 /**
- * The welcome screen's swipeable intro, on the dark grain background.
+ * The welcome screen's swipeable intro, on paper.
  * Slide 1 is the brand; 2–5 show the product in one picture each (the agent one runs live).
  * The user swipes (or taps a dot); nothing auto-advances.
  */
-const INK = colors.white;
-const SUB = 'rgba(255,255,255,0.72)';
-const FAINT = 'rgba(255,255,255,0.56)';
-const UP = '#5CD08B';
+const INK = colors.ink;
+const SUB = colors.muted;
+const FAINT = colors.muted;
+const UP = colors.gain;
 // Web only: balanced lines for the slogan titles so a two-line title never leaves one word alone.
 const balance: TextStyle = Platform.OS === 'web' ? ({ textWrap: 'balance' } as TextStyle) : {};
 
@@ -22,30 +22,30 @@ const s = StyleSheet.create({
   // Visual sits in the background glow; title anchors just above the buttons.
   visual: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   text: { gap: 6, paddingBottom: space.sm, minHeight: 76, justifyContent: 'flex-end' },
-  title: { fontFamily: fonts.headingSemi, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: INK, textAlign: 'center' },
+  title: { fontFamily: fonts.heading, fontSize: 32, lineHeight: 38, letterSpacing: -0.6, color: INK, textAlign: 'center' },
   sub: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: SUB, textAlign: 'center' },
   name: { fontFamily: fonts.brand, fontSize: 24, letterSpacing: -0.8, color: INK },
   glass: {
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 18,
+    borderColor: colors.line,
+    borderRadius: 10,
     padding: space.lg,
   },
   chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999 },
   meta: { fontFamily: fonts.bodyMedium, fontSize: 13, color: FAINT, fontVariant: ['tabular-nums'] },
   prompt: { fontFamily: fonts.bodyMedium, fontSize: 14, color: FAINT },
-  typed: { fontFamily: fonts.headingSemi, fontSize: 26, lineHeight: 32, letterSpacing: -0.5, color: INK },
-  caret: { fontFamily: fonts.body, color: colors.brandBright, fontSize: 26 },
-  step: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
-  stepNext: { backgroundColor: colors.brandBright, borderColor: colors.brandBright },
+  typed: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 33, letterSpacing: -0.3, color: INK },
+  caret: { fontFamily: fonts.body, color: colors.accent, fontSize: 26 },
+  step: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.lineStrong },
+  stepNext: { backgroundColor: colors.accent, borderColor: colors.accent },
   stepText: { flexShrink: 1, fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20, color: SUB, fontVariant: ['tabular-nums'] },
-  workDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brandBright },
-  big: { fontFamily: fonts.headingSemi, fontSize: 52, lineHeight: 58, letterSpacing: -1.2, color: UP, fontVariant: ['tabular-nums'] },
+  workDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
+  big: { fontFamily: fonts.heading, fontSize: 56, lineHeight: 62, letterSpacing: -1.4, color: UP, fontVariant: ['tabular-nums'] },
   // Each dot's button is 44pt tall; the side padding sets the visible 8pt gap.
   dots: { flexDirection: 'row', justifyContent: 'center' },
   dotHit: { height: 44, paddingHorizontal: 4, justifyContent: 'center' },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.28)' },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.lineStrong },
   dotOn: { width: 18, backgroundColor: INK },
 });
 
@@ -82,7 +82,7 @@ function Step({ state, done, working, highlight }: { state: 'wait' | 'work' | 'd
         </View>
       ) : (
         <View style={[s.step, highlight && s.stepNext]}>
-          <Icon name={highlight ? 'bolt' : 'check'} size={13} color={highlight ? colors.ink : INK} />
+          <Icon name={highlight ? 'bolt' : 'check'} size={13} color={highlight ? colors.white : INK} />
         </View>
       )}
       <Text style={[s.stepText, (highlight && state === 'done') && { color: INK }]}>{state === 'done' ? done : working}</Text>
@@ -180,7 +180,7 @@ function BasketLive({ active }: { active: boolean }) {
         const p = clamp01((t - i * 180) / 420);
         return (
           <View key={b.id} style={{ alignItems: 'center', gap: 6, opacity: p, transform: [{ scale: 0.6 + 0.4 * easeOutBack(p) }] }}>
-            <AssetLogo id={b.id} size={44} ring="rgba(255,255,255,0.18)" />
+            <AssetLogo id={b.id} size={44} ring={colors.card} />
             <Text style={s.meta}>{Math.round(b.w * easeOut(clamp01((t - i * 180) / 900)))}%</Text>
           </View>
         );
@@ -214,37 +214,37 @@ const BASKET = [
 const SLIDES: Slide[] = [
   {
     key: 'brand',
-    label: 'Foresia. The World is Your Market',
-    title: 'The World is Your Market',
+    label: 'Foresia. The world is your market',
+    title: 'The world is your market',
     visual: (
       <View style={{ alignItems: 'center', gap: space.md }}>
-        <BrandMark size={76} color={INK} />
+        <BrandMark size={76} color={colors.brand} />
         <Text style={s.name}>Foresia</Text>
       </View>
     ),
   },
   {
     key: 'call',
-    label: 'Call What Comes Next. Write what you think will happen.',
-    title: 'Call What Comes Next',
+    label: 'Call what comes next. Write what you think will happen.',
+    title: 'Call what comes next',
     visual: (active) => <TypedCall active={active} />,
   },
   {
     key: 'basket',
-    label: 'Your View, Made Real. A basket of real stocks, crypto and gold, picked to match.',
-    title: 'Your View, Made Real',
+    label: 'Your view, made real. A portfolio of real stocks, crypto and gold, picked to match.',
+    title: 'Your view, made real',
     visual: (active) => <BasketLive active={active} />,
   },
   {
     key: 'agent',
-    label: 'Never Miss a Move. An agent reads the news, checks your call and suggests changes you approve.',
-    title: 'Never Miss a Move',
+    label: 'Never miss a move. An agent reads the news, checks your call and suggests changes you approve.',
+    title: 'Never miss a move',
     visual: (active) => <AgentLive active={active} />,
   },
   {
     key: 'backed',
-    label: 'Be Right. Get Followed. When others back your call, you earn a share.',
-    title: 'Be Right. Get Followed.',
+    label: 'Be right. Get followed. When others back your call, you earn a share.',
+    title: 'Be right. Get followed.',
     visual: (active) => <BackedLive active={active} />,
   },
 ];

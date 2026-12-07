@@ -95,7 +95,7 @@ function Portfolio() {
     <Screen
       footer={
         enough ? (
-          <Button label={`Invest ${usd(draft.amount, { cents: false })} practice money`} onPress={investNow} />
+          <Button label={`Invest ${usd(draft.amount, { cents: false })}`} onPress={investNow} />
         ) : (
           <Button label="Add money to invest" icon="plus" onPress={() => router.push('/add-money')} />
         )
@@ -114,7 +114,7 @@ function Portfolio() {
 
       <View style={{ gap: space.sm }}>
         <Text style={s.take} accessibilityRole="header">{title}</Text>
-        {draft.text.trim() !== title ? <Text style={type.small}>{draft.text}</Text> : null}
+        {draft.text.trim().toLowerCase() !== title.toLowerCase() ? <Text style={type.quote}>“{draft.text.trim()}”</Text> : null}
         <Text style={[type.label, s.num]}>{horizonLabel(p.horizon)} · {p.risk} · {count} {count === 1 ? 'holding' : 'holdings'}</Text>
         <Text style={[type.body, { marginTop: space.xs }]}>{p.thesis}</Text>
         {p.chat ? (
@@ -125,7 +125,7 @@ function Portfolio() {
       </View>
 
       <View style={s.falsifier}>
-        <Text style={[type.label, { color: colors.loss }]}>You’re wrong if</Text>
+        <Text style={[type.label, { color: colors.loss, fontFamily: fonts.bodySemi }]}>You’re wrong if</Text>
         <Text style={type.body}>{p.falsifier}</Text>
       </View>
 
@@ -153,7 +153,6 @@ function Portfolio() {
 
       {/* The agent's settings in one line; Edit opens them and comes back here. */}
       <Pressable onPress={() => router.push('/take/autopilot')} accessibilityRole="button" accessibilityLabel={`${autopilotLine(draft.autopilot)}. Edit`} style={({ pressed }) => [s.autoRow, pressed && { opacity: 0.7 }]}>
-        <Icon name="robot" size={18} color={colors.accent} />
         <Text style={[type.body, { flex: 1 }]} numberOfLines={2}>{autopilotLine(draft.autopilot)}</Text>
         <Text style={s.edit}>Edit</Text>
       </Pressable>
@@ -261,14 +260,14 @@ const s = StyleSheet.create({
   skRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14 },
   skDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.line },
   skBar: { height: 11, borderRadius: 4, backgroundColor: colors.line },
-  take: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: colors.ink },
+  take: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 35, letterSpacing: -0.5, color: colors.ink },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   holding: { gap: 8, paddingVertical: 12 },
-  weight: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
+  weight: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.ink, fontVariant: ['tabular-nums'] },
   num: { fontVariant: ['tabular-nums'] },
   amountHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.sm },
-  falsifier: { gap: 4, borderLeftWidth: 2, borderLeftColor: colors.loss, paddingLeft: space.md },
+  falsifier: { gap: 4, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.line },
 });
 
 export default function PortfolioScreen() {

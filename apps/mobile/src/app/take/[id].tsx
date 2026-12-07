@@ -165,13 +165,13 @@ export default function TakeDetail() {
             <Text style={[type.small, oneLine, { flexShrink: 1 }]} numberOfLines={1}>{topic?.label ?? 'Idea'} · {mine ? 'Your call' : `@${take.authorHandle}`}</Text>
           </View>
           <Text style={[s.title, balance]} accessibilityRole="header">{takeTitle(take)}</Text>
-          <Text style={[type.body, { color: colors.muted }]}>{take.text}</Text>
+          {take.text.trim().toLowerCase() !== takeTitle(take).toLowerCase() && <Text style={type.quote}>“{take.text.trim()}”</Text>}
           {live ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={s.liveDot} />
               <Text style={[type.small, tabular, { color: daysLeft(take.resolvesAt) <= 14 ? colors.loss : colors.ink, fontFamily: fonts.bodySemi }]}>{daysLeft(take.resolvesAt) <= 60 ? timeLeft(take.resolvesAt) : `Ends ${shortDate(take.resolvesAt)}`}</Text>
               {take.autopilot.enabled && <Text style={type.small}>· Agent on</Text>}
-              {take.practice && <Badge label="Practice" tone="ink" />}
+              
             </View>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -243,7 +243,7 @@ export default function TakeDetail() {
           <Text style={[type.body, { color: colors.ink }]}>{take.portfolio.idea ?? take.portfolio.thesis}</Text>
           {take.portfolio.chat ? <Text style={type.small}>Built after asking: {take.portfolio.chat.question} · {take.portfolio.chat.answer}</Text> : null}
           <View style={s.falsifier}>
-            <Text style={[type.label, { color: colors.loss }]}>Wrong if</Text>
+            <Text style={[type.label, { color: colors.loss, fontFamily: fonts.bodySemi }]}>You’re wrong if</Text>
             <Text style={type.body}>{take.portfolio.falsifier}</Text>
           </View>
           <Text style={type.small}>{horizonLabel(take.portfolio.horizon)} · {take.portfolio.risk} · called {shortDate(take.createdAt)}</Text>
@@ -369,10 +369,10 @@ function SellSheet({ step, take, onStep, onSell }: { step: null | 'menu' | 'conf
           <View style={{ gap: space.md }}>
             <Text style={type.h2} accessibilityRole="header">Sell {takeTitle(take)}?</Text>
             <Text style={[type.body, tabular]}>
-              You get {usd(take.valueUsd, { cents: true })} back as practice cash. You put in {usd(take.investedUsd, { cents: true })}
+              You get {usd(take.valueUsd, { cents: true })} back in your balance. You put in {usd(take.investedUsd, { cents: true })}
               {Math.abs(change) >= 0.005 ? `, so that's ${change > 0 ? 'a gain' : 'a loss'} of ${usd(Math.abs(change), { cents: true })}.` : '.'} The call ends.
             </Text>
-            <ChunkyButton tone="loss" label={`Sell for ${usd(take.valueUsd, { cents: true })}`} onPress={onSell} style={s.action} />
+            <ChunkyButton tone="loss" label={`Sell for ${usd(take.valueUsd, { cents: true })}`} onPress={onSell} style={[s.action, { flex: 0 }]} />
           </View>
         )}
         <Button label="Cancel" variant="secondary" onPress={close} />
@@ -389,23 +389,23 @@ const s = StyleSheet.create({
   progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.ink },
   maker: { gap: space.sm, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
   makerEarned: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', ...glassStyle('thin') },
+  iconBtn: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: colors.ink },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.gain },
-  big: { fontFamily: fonts.bodyBold, fontSize: 24, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] },
+  big: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 36, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] },
   split: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', gap: 2 },
   legs: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   leg: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
   track: { height: 5, borderRadius: 3, backgroundColor: colors.accentSoft, overflow: 'hidden' },
   fill: { height: 5, borderRadius: 3, backgroundColor: colors.accent },
   exit: { gap: space.xs, borderRadius: radius.lg, padding: space.lg },
-  falsifier: { gap: 4, borderLeftWidth: 2, borderLeftColor: colors.loss, paddingLeft: space.md },
+  falsifier: { gap: 4, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.line },
   autopilot: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
   // Believe/Doubt use the same size and corners as Share/Sell.
   action: { height: 50, borderRadius: radius.md },
   // Same flat shape as Sell, neutral fill, so the pair matches.
   pressed: { transform: [{ scale: 0.96 }] },
-  watch: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 18, ...glassStyle('thin') },
+  watch: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 8, ...glassStyle('thin') },
   watching: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
   watchText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
 });
