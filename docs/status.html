@@ -49,7 +49,7 @@
     <table>
       <tr><th>Phase</th><th>What</th><th>State</th></tr>
       <tr><td>1</td><td>Trust and first run: no invented content, $1,000 practice money, flat new charts, sign-in returns you to where you were</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
-      <tr><td>2</td><td>Core flow: write → review → invest → share in one decision screen and one success screen</td><td><span class="pill wait">In progress: 1 of 6 tickets done</span></td></tr>
+      <tr><td>2</td><td>Core flow: write → review → invest → share in one decision screen and one success screen</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
       <tr><td>3</td><td>Design system</td><td><span class="pill todo">Later</span></td></tr>
       <tr><td>4</td><td>Desktop web</td><td><span class="pill todo">Later (phone first)</span></td></tr>
       <tr><td>5</td><td>Accessibility and finish</td><td><span class="pill todo">Later</span></td></tr>
@@ -61,10 +61,10 @@
     <table>
       <tr><th>Ticket</th><th>Change</th><th>Commit</th></tr>
       <tr><td>01</td><td>Sample content only in demo builds; starters read "Try one" with no counts</td><td><code>d5237f1</code></td></tr>
-      <tr><td>02</td><td>One empty state everywhere; no section headings with nothing under them</td><td><code>7854833</code></td></tr>
-      <tr><td>03</td><td>A new call's chart starts flat at what you put in</td><td><code>efac5bf</code></td></tr>
-      <tr><td>04</td><td>$1,000 practice money at sign-in; new users land on New call, returning users on Home</td><td><code>fffcd6c</code></td></tr>
-      <tr><td>05</td><td>Signed-out visitors to private screens sign in, then return there</td><td><code>6fd0214</code></td></tr>
+      <tr><td>02</td><td>One decision screen: amount and "You're wrong if" up top, Autopilot as one row, Invest straight to success</td><td><span class="pill done">Done · a56c567</span></td></tr>
+      <tr><td>03</td><td>Success screen: "Share your call" primary, Done secondary</td><td><span class="pill done">Done · 64ef6a3</span></td></tr>
+      <tr><td>04</td><td>Call detail: Share primary, Sell in a ⋯ menu with a confirm sheet</td><td><span class="pill done">Done · 7292ada</span></td></tr>
+      <tr><td>05</td><td>One job per tab: no second balance on Profile, no "Your calls" on Explore, New only in the tab bar</td><td><span class="pill done">Done · cfa9dd5</span></td></tr>
     </table>
     <p style="margin:12px 0 0;font-size:14px">Checks 1–4 pass locally. Check 5 (real Google and email sign-in on the dev deploy) runs after you've reviewed. Details: <code>docs/plans/phase-1-trust/plan.notes.md</code>.</p>
   </div>
@@ -72,6 +72,7 @@
   <h2>Waiting on you</h2>
   <div class="card">
     <ul>
+      <li><span class="pill wait">Review</span> Phase 2 on the dev server: New call → Build portfolio → Invest → Share → Done. Then open your call (Share at the bottom, Sell under ⋯).</li>
       <li><span class="pill wait">Review</span> Phase 1 on the dev server, then merge. <code>polish-real-money</code> and <code>main</code> share no history, so merging needs the other dev.</li>
     </ul>
   </div>
@@ -86,7 +87,7 @@
       <tr><td>03</td><td>Success screen: "Share your call" primary, Done secondary</td><td><span class="pill todo">To do</span></td></tr>
       <tr><td>04</td><td>Call detail: Share primary, Sell in a menu with a confirm sheet</td><td><span class="pill todo">To do</span></td></tr>
       <tr><td>05</td><td>One job per tab, one New button</td><td><span class="pill todo">To do</span></td></tr>
-      <tr><td>06</td><td>Copy pass</td><td><span class="pill todo">To do</span></td></tr>
+      <tr><td>06</td><td>Copy pass: call, portfolio, back; "Called it" only when a call settles right</td><td><span class="pill done">Done · 3b5d0cd</span></td></tr>
     </table>
   </div>
 
@@ -113,6 +114,7 @@
   <h2>Change log</h2>
   <div class="card">
     <table class="log">
+      <tr><td>2026-12-08</td><td>Phase 2 built: P2-02 to P2-06 done. Checked end to end at 390 px: Portfolio → Invest → success → Done → Home, with nothing in between. The AI's per-holding reasons still need an API change.</td></tr>
       <tr><td>2026-12-08</td><td>Fixed the red "Do not call Hooks…" toast in dev mode. It came from Privy's styled-components and covered the bottom buttons; it's now a console warning. Dev server restarted with live updates on.</td></tr>
       <tr><td>2026-12-08</td><td>Phase 2 started on <code>phase-2-core-flow</code>. P2-01 building steps done. Decisions recorded.</td></tr>
       <tr><td>2026-12-08</td><td>Status page started. Dev server running on :8081. Deleted the exported PDF and scratch files.</td></tr>
