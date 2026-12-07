@@ -7,32 +7,36 @@ import { moveSize, type Holding, type Take, type TakeEvent } from '@called-it/sh
  */
 export function mockActivity(takes: Take[]): TakeEvent[] {
   const events: TakeEvent[] = [];
-  const ago = (iso: string, mins: number) => new Date(new Date(iso).getTime() + mins * 60000).toISOString();
+  const now = Date.now();
+  const at = (iso: string, mins: number) => new Date(new Date(iso).getTime() + mins * 60000).toISOString();
+  const ageMin = (iso: string) => (now - new Date(iso).getTime()) / 60000;
 
   takes.forEach((t, i) => {
     events.push({ id: `${t.id}-c`, takeId: t.id, at: t.createdAt, type: 'take.created', text: t.text, copiedFromId: t.copiedFromId });
-    events.push({ id: `${t.id}-i`, takeId: t.id, at: ago(t.createdAt, 1), type: 'take.invested', amountUsd: t.investedUsd, holdings: t.portfolio.holdings });
+    events.push({ id: `${t.id}-i`, takeId: t.id, at: at(t.createdAt, 1), type: 'take.invested', amountUsd: t.investedUsd, holdings: t.portfolio.holdings });
 
     if (t.status !== 'live') return;
+    const age = ageMin(t.createdAt);
 
-    // Newest take: Autopilot wants a big move and is waiting for the user.
+    // Only things that could have happened by now: news after ~a day, a change after the cooldown.
+    if (t.autopilot.alertOnChallenge && age > 20 * 60) {
+      events.push({ id: `${t.id}-ch`, takeId: t.id, at: at(t.createdAt, 20 * 60), type: 'take.challenged', headline: 'chip export limits hit the sector', source: 'Market news' });
+    }
+    if (t.autopilot.enabled && age > 26 * 60) {
+      events.push({ id: `${t.id}-rx`, takeId: t.id, at: at(t.createdAt, 26 * 60), type: 'rebalance.executed', proposalId: `${t.id}-p0`, from: t.portfolio.holdings, to: shift(t.portfolio.holdings, 4), slippageBps: 18 });
+    }
+    // Newest call: the agent's first suggestion, waiting for the user.
     if (i === 0 && t.autopilot.enabled) {
-      const to = shift(t.portfolio.holdings, 14);
+      const to = proposalFor(t);
       events.push({
         id: `${t.id}-ask`,
         takeId: t.id,
-        at: ago(t.createdAt, 4),
+        at: at(t.createdAt, Math.min(Math.max(2, age - 30), 3 * 24 * 60)),
         type: 'rebalance.approval_requested',
         proposalId: `${t.id}-p1`,
         movePct: moveSize(t.portfolio.holdings, to),
         reasons: [],
       });
-    }
-    if (t.autopilot.alertOnChallenge) {
-      events.push({ id: `${t.id}-ch`, takeId: t.id, at: ago(t.createdAt, 3), type: 'take.challenged', headline: 'new numbers today point the other way', source: 'Market news' });
-    }
-    if (t.autopilot.enabled) {
-      events.push({ id: `${t.id}-rx`, takeId: t.id, at: ago(t.createdAt, 2), type: 'rebalance.executed', proposalId: `${t.id}-p0`, to: shift(t.portfolio.holdings, 4), slippageBps: 18 });
     }
   });
 
@@ -44,12 +48,15 @@ export function proposalFor(take: Take): Holding[] {
   return shift(take.portfolio.holdings, 14);
 }
 
-/** Move `pts` points from the smallest holding to the largest one that has room under 35%. */
+/**
+ * Trim the biggest holding into the smallest non-prediction one (a typical "take some
+ * profit, add to the laggard" move), staying under the 35% cap.
+ */
 function shift(holdings: Holding[], pts: number): Holding[] {
   const sorted = [...holdings].sort((a, b) => b.weight - a.weight).map((h) => ({ ...h }));
-  const from = sorted[sorted.length - 1];
-  const to = sorted.find((h) => h !== from && h.weight + pts <= 35) ?? sorted[1];
-  const n = Math.min(pts, from.weight - 1, 35 - to.weight);
+  const from = sorted[0];
+  const to = [...sorted].reverse().find((h) => h !== from && !h.assetId.startsWith('pm-')) ?? sorted[sorted.length - 1];
+  const n = Math.max(0, Math.min(pts, from.weight - 10, 35 - to.weight));
   from.weight -= n;
   to.weight += n;
   return sorted;

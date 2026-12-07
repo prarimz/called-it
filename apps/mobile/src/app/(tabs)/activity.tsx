@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import { assetById, describeEvent, type TakeEvent } from '@called-it/shared';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { RULES, assetById, describeEvent, type TakeEvent } from '@called-it/shared';
+import { takeTitle } from '@/lib/themes';
 import { Button, Card, SectionLabel, Screen, TabHeader } from '@/components/ui';
 import { Icon, type IconName } from '@/components/Icon';
 import { useStore } from '@/state/store';
@@ -29,7 +30,7 @@ export default function Activity() {
         <Card style={{ alignItems: 'center', paddingVertical: space.xxl }}>
           <View style={s.emptyIcon}><Icon name="bell" size={24} color={colors.muted} /></View>
           <Text style={type.h3}>Nothing yet</Text>
-          <Text style={[type.small, { textAlign: 'center' }]}>Once you make a call, every move Autopilot makes shows up here.</Text>
+          <Text style={[type.small, { textAlign: 'center' }]}>Once you make a call, every move the agent makes shows up here.</Text>
           <Button label="Make a call" style={{ alignSelf: 'stretch', marginTop: space.sm }} onPress={() => { resetDraft(); router.push('/take/new'); }} />
         </Card>
       ) : (
@@ -48,20 +49,25 @@ export default function Activity() {
                   <Card key={e.id} style={{ borderColor: colors.accent, borderWidth: 1.5, borderRadius: 24 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                       <Icon name="bolt" size={16} color={colors.accent} />
-                      <Text style={[type.label, { color: colors.accent, fontSize: 12 }]}>Autopilot · {timeAgo(e.at)}</Text>
+                      <Text style={[type.label, { color: colors.accent, fontSize: 12 }]}>Agent · {timeAgo(e.at)}</Text>
                     </View>
-                    <Text style={type.h3} numberOfLines={3}>Move {e.movePct.toFixed(0)}% of {take.text}?</Text>
+                    <Text style={type.h3} numberOfLines={2}>Move {e.movePct.toFixed(0)}% of {takeTitle(take)}?</Text>
                     <View style={{ gap: 6 }}>
                       {changes.map((c) => (
                         <View key={c.id} style={s.changeRow}>
                           <Text style={[type.body, { flex: 1 }]}>{nameOf(c.id)}</Text>
                           <Text style={[type.small, { fontVariant: ['tabular-nums'] }]}>{c.from}%</Text>
                           <Icon name="arrow-right" size={14} color={colors.faint} />
-                          <Text style={[type.h3, { fontSize: 14, color: c.to > c.from ? colors.gain : colors.loss, fontVariant: ['tabular-nums'] }]}>{c.to}%</Text>
+                          <Text style={[type.h3, { fontSize: 14, fontVariant: ['tabular-nums'] }]}>{c.to}%</Text>
                         </View>
                       ))}
                     </View>
-                    <Text style={type.small}>Passed the safety rules. Over 10%, so it needs your OK.</Text>
+                    <Text style={type.small}>
+                      Passed the safety rules.{' '}
+                      {take.autopilot.askEveryChange
+                        ? 'You asked to approve every change.'
+                        : `It’s over your ${take.autopilot.maxMovePct ?? RULES.askAboveMovePct}% limit, so it needs your OK.`}
+                    </Text>
                     <View style={{ flexDirection: 'row', gap: space.sm }}>
                       <Button label="Not now" variant="secondary" style={{ flex: 1, height: 46 }} onPress={() => setAnswers((a) => ({ ...a, [e.proposalId]: 'declined' }))} />
                       <Button label="Approve" style={{ flex: 1, height: 46 }} onPress={() => setAnswers((a) => ({ ...a, [e.proposalId]: 'approved' }))} />
@@ -81,14 +87,21 @@ export default function Activity() {
                 const text = answered === 'approved' ? 'You approved the change. Rebalancing now.' : answered === 'declined' ? 'You said no to the change' : describeEvent(e, nameOf);
                 const look = LOOK[e.type] ?? LOOK.default;
                 return (
-                  <View key={e.id} style={[s.row, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
+                  <Pressable
+                    key={e.id}
+                    onPress={() => take && router.push(`/take/${take.id}`)}
+                    disabled={!take}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${text}${take ? `, ${takeTitle(take)}` : ''}, ${timeAgo(e.at)}`}
+                    style={({ pressed }) => [s.row, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { opacity: 0.6 }]}
+                  >
                     <View style={s.dot}><Icon name={look.icon} size={17} color={look.fg} /></View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text style={[type.body, { fontSize: 14 }]}>{text}</Text>
-                      {take && <Text style={type.small} numberOfLines={1}>{take.text}</Text>}
+                      {take && <Text style={type.small} numberOfLines={1}>{takeTitle(take)}</Text>}
                     </View>
                     <Text style={[type.small, { fontSize: 12, fontVariant: ['tabular-nums'] }]}>{timeAgo(e.at)}</Text>
-                  </View>
+                  </Pressable>
                 );
               })}
             </View>

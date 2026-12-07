@@ -22,7 +22,7 @@ export type TakeEvent = Base &
     | { type: 'rebalance.approval_requested'; proposalId: string; movePct: number; reasons: RuleCode[] }
     | { type: 'rebalance.approved'; proposalId: string }
     | { type: 'rebalance.declined'; proposalId: string }
-    | { type: 'rebalance.executed'; proposalId: string; to: Holding[]; slippageBps: number }
+    | { type: 'rebalance.executed'; proposalId: string; to: Holding[]; slippageBps: number; from?: Holding[] }
     | { type: 'rebalance.failed'; proposalId: string; error: string }
     | { type: 'autopilot.paused'; by: 'user' | 'guard'; reason?: RuleCode }
     | { type: 'autopilot.resumed' }
@@ -60,34 +60,44 @@ export const REASON_TEXT: Record<RuleCode, string> = {
   slippage_too_high: 'prices were moving too fast to trade well',
   move_too_small: 'the change was too small to be worth it',
   autopilot_off: 'Autopilot is off',
-  take_not_live: 'this take has already finished',
+  take_not_live: 'this call has already finished',
   rebalance_cooldown: 'it already made a change in the last day',
   weekly_rebalance_limit: 'it already made 3 changes this week',
   asset_cooldown: 'it just sold that at a loss',
-  drawdown_pause: 'your take dropped fast today',
+  drawdown_pause: 'your call dropped fast today',
   never_buy: 'you told it never to buy that kind of asset',
 };
 
 /** One line for the activity timeline. `name` maps an asset id to a display name. */
 export function describeEvent(e: TakeEvent, name: (assetId: string) => string = (id) => id): string {
   switch (e.type) {
-    case 'take.created': return e.copiedFromId ? 'You copied this take' : 'You made this take';
-    case 'take.invested': return `Invested $${e.amountUsd.toLocaleString('en-US')}`;
-    case 'take.copied': return `@${e.byUserHandle} copied your take`;
-    case 'rebalance.proposed': return `Autopilot suggested moving ${e.movePct.toFixed(0)}%: ${e.why}`;
-    case 'rebalance.blocked': return `Autopilot held back because ${REASON_TEXT[e.violations[0]?.code] ?? 'a safety rule said no'}`;
-    case 'rebalance.approval_requested': return `Autopilot wants to move ${e.movePct.toFixed(0)}% and needs your OK`;
+    case 'take.created': return e.copiedFromId ? 'You copied this call' : 'You made this call';
+    case 'take.invested': return `Put in $${e.amountUsd.toLocaleString('en-US')}`;
+    case 'take.copied': return `@${e.byUserHandle} copied your call`;
+    case 'rebalance.proposed': return `The agent suggested moving ${e.movePct.toFixed(0)}%: ${e.why}`;
+    case 'rebalance.blocked': return `The agent held back because ${REASON_TEXT[e.violations[0]?.code] ?? 'a safety rule said no'}`;
+    case 'rebalance.approval_requested': return `The agent wants to move ${e.movePct.toFixed(0)}% and needs your OK`;
     case 'rebalance.approved': return 'You approved the change';
     case 'rebalance.declined': return 'You said no to the change';
-    case 'rebalance.executed': return `Rebalanced: ${summarize(e.to, name)}`;
-    case 'rebalance.failed': return 'A change didn’t go through. Nothing was lost; Autopilot will try again later';
-    case 'autopilot.paused': return e.by === 'user' ? 'You paused Autopilot' : `Autopilot paused because ${e.reason ? REASON_TEXT[e.reason] : 'a safety rule tripped'}`;
-    case 'autopilot.resumed': return 'Autopilot is back on';
+    case 'rebalance.executed': return e.from ? moved(e.from, e.to, name) : `Rebalanced: ${summarize(e.to, name)}`;
+    case 'rebalance.failed': return 'A change didn’t go through. Nothing was lost; the agent will try again later';
+    case 'autopilot.paused': return e.by === 'user' ? 'You paused the agent' : `The agent paused because ${e.reason ? REASON_TEXT[e.reason] : 'a safety rule tripped'}`;
+    case 'autopilot.resumed': return 'The agent is back on';
     case 'guard.hard_stop': return `Down ${Math.abs(e.gainPct).toFixed(0)}% from what you put in. Want to exit?`;
     case 'guard.gain_lock': return `Your gain slipped below the ${e.floorPct}% you locked in`;
-    case 'take.challenged': return `Your take was challenged: ${e.headline}`;
+    case 'take.challenged': return `News went against your call: ${e.headline}`;
     case 'take.resolved': return e.status === 'called' ? `Called it ✓ ${e.gainPct >= 0 ? '+' : ''}${e.gainPct.toFixed(1)}%` : `Missed ✗ ${e.gainPct.toFixed(1)}%`;
   }
+}
+
+/** "Moved 14% from Bitcoin to Solana": the biggest shift, in one line. */
+function moved(from: Holding[], to: Holding[], name: (id: string) => string): string {
+  const ids = new Set([...from, ...to].map((h) => h.assetId));
+  const d = [...ids].map((id) => ({ id, delta: (to.find((h) => h.assetId === id)?.weight ?? 0) - (from.find((h) => h.assetId === id)?.weight ?? 0) }));
+  const up = d.reduce((a, b) => (b.delta > a.delta ? b : a), d[0]);
+  const down = d.reduce((a, b) => (b.delta < a.delta ? b : a), d[0]);
+  if (!up || up.delta <= 0) return 'Rebalanced';
+  return `Moved ${up.delta}% from ${name(down.id)} to ${name(up.id)}`;
 }
 
 function summarize(holdings: Holding[], name: (id: string) => string): string {
