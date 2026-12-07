@@ -1,71 +1,57 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RULES, type AssetClass, type AutopilotSettings } from '@called-it/shared';
-import { Card, TextTabs, Toggle } from './ui';
 import { Icon } from './Icon';
-import { glassStyle } from './Glass';
-import { colors, fonts, space, type } from '@/lib/theme';
+import { colors, fonts, space } from '@/lib/theme';
 
 /**
- * The agent's guardrails. What you set here goes to the rules engine
- * (decideRebalance), which enforces it in plain code: the AI proposes, the rules decide.
+ * The agent's guardrails as a short settings list. What you set goes to the rules
+ * engine (decideRebalance), which enforces it in code: the AI proposes, the rules decide.
  */
 
-const NEVER: { cls: AssetClass; label: string }[] = [
-  { cls: 'Crypto', label: 'Crypto' },
-  { cls: 'Prediction', label: 'Prediction markets' },
-  { cls: 'Commodity', label: 'Commodities' },
+const NEVER: { cls: AssetClass; word: string }[] = [
+  { cls: 'Crypto', word: 'Crypto' },
+  { cls: 'Prediction', word: 'Predictions' },
+  { cls: 'Commodity', word: 'Commodities' },
 ];
+const MOVES = [5, 10, 20];
+const DROPS = [5, 8, 15];
+const next = <T,>(list: T[], v: T) => list[(list.indexOf(v) + 1) % list.length];
 
-/** Settings the user picks. */
 export function GuardrailSettings({ value, onChange }: { value: AutopilotSettings; onChange: (patch: Partial<AutopilotSettings>) => void }) {
   const a = value;
-  const off = !a.enabled;
+  const move = a.maxMovePct ?? RULES.askAboveMovePct;
+  const drop = a.pauseOnDropPct ?? RULES.dailyDrawdownPausePct;
   const never = a.neverBuy ?? [];
   const toggleNever = (cls: AssetClass) => onChange({ neverBuy: never.includes(cls) ? never.filter((c) => c !== cls) : [...never, cls] });
 
   return (
     <View style={{ gap: space.lg }}>
-      <Card style={{ paddingVertical: space.sm }}>
-        <Toggle icon="bolt" label="Autopilot" hint="Watches your call and suggests or makes changes" value={a.enabled} onChange={(enabled) => onChange({ enabled })} />
-      </Card>
-
-      <View style={[{ gap: space.md }, off && { opacity: 0.4 }]} pointerEvents={off ? 'none' : 'auto'}>
-        <Text style={type.section}>How it acts</Text>
-        <View style={s.modes} accessibilityRole="radiogroup">
-          <Mode on={!!a.askEveryChange} title="Ask me first" body="Every change waits for your OK." onPress={() => onChange({ askEveryChange: true })} />
-          <Mode on={!a.askEveryChange} title="Within my limits" body="Small changes happen; bigger ones ask." onPress={() => onChange({ askEveryChange: false })} />
-        </View>
-
-        <Text style={[type.section, { marginTop: space.sm }]}>Your guardrails</Text>
-        <Card style={{ gap: space.lg }}>
-          <Row title="Biggest change without asking" hint="Share of the call it can move on its own" disabled={!!a.askEveryChange}>
-            <TextTabs size={15} options={[5, 10, 20].map((p) => ({ key: p, label: `${p}%` }))} value={a.maxMovePct ?? RULES.askAboveMovePct} onChange={(maxMovePct) => onChange({ maxMovePct })} />
-          </Row>
-          <View style={s.line} />
-          <Row title="Pause if it drops in a day" hint="Stops and asks you before doing anything">
-            <TextTabs size={15} options={[5, 8, 15].map((p) => ({ key: p, label: `${p}%` }))} value={a.pauseOnDropPct ?? RULES.dailyDrawdownPausePct} onChange={(pauseOnDropPct) => onChange({ pauseOnDropPct })} />
-          </Row>
-          <View style={s.line} />
-          <Row title="Never buy" hint="It can still sell these if you already hold them">
-            <View style={s.chips}>
-              {NEVER.map((n) => {
-                const on = never.includes(n.cls);
-                return (
-                  <Pressable key={n.cls} onPress={() => toggleNever(n.cls)} accessibilityRole="checkbox" aria-checked={on} style={({ pressed }) => [s.chip, on ? s.chipOn : glassStyle('thin'), pressed && { transform: [{ scale: 0.96 }] }]}>
-                    {on ? <Icon name="x" size={12} color={colors.white} /> : null}
-                    <Text style={[s.chipText, on && { color: colors.white }]}>{n.label}</Text>
-                  </Pressable>
-                );
-              })}
+      <View style={s.list}>
+        <Row label="Turn on"><Switch value={a.enabled} onChange={(enabled) => onChange({ enabled })} label="Autopilot" /></Row>
+        {a.enabled && (
+          <>
+            <Row label="Ask before every change"><Switch value={!!a.askEveryChange} onChange={(askEveryChange) => onChange({ askEveryChange })} label="Ask before every change" /></Row>
+            {!a.askEveryChange && (
+              <Row label="Changes on its own up to"><Cycle value={`${move}%`} onPress={() => onChange({ maxMovePct: next(MOVES, move) })} label={`Changes on its own up to ${move}%`} /></Row>
+            )}
+            <Row label="Pause if down in a day"><Cycle value={`${drop}%`} onPress={() => onChange({ pauseOnDropPct: next(DROPS, drop) })} label={`Pause if down ${drop}% in a day`} /></Row>
+            <Row label="Alert on bad news"><Switch value={a.alertOnChallenge} onChange={(alertOnChallenge) => onChange({ alertOnChallenge })} label="Alert on bad news" /></Row>
+            <View style={[s.row, s.rowLine, { flexDirection: 'column', alignItems: 'stretch', gap: space.sm }]}>
+              <Text style={s.label}>Never buy</Text>
+              <View style={s.chips}>
+                {NEVER.map((n) => {
+                  const on = never.includes(n.cls);
+                  return (
+                    <Pressable key={n.cls} onPress={() => toggleNever(n.cls)} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`Never buy ${n.word}`} style={[s.chip, on && s.chipOn]}>
+                      <Text style={[s.chipText, on && { color: colors.white }]}>{n.word}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
-          </Row>
-        </Card>
-
-        <Card style={{ paddingVertical: space.sm }}>
-          <Toggle icon="check" label={`Cap any one holding at ${RULES.maxHoldingWeight}%`} hint="Keeps one bad pick from sinking the call" value={a.capHoldings} onChange={(capHoldings) => onChange({ capHoldings })} />
-          <View style={s.line} />
-          <Toggle icon="bell" label="Tell me when my call is challenged" hint="News or prices that point the other way" value={a.alertOnChallenge} onChange={(alertOnChallenge) => onChange({ alertOnChallenge })} />
-        </Card>
+          </>
+        )}
       </View>
 
       <AlwaysOn />
@@ -73,72 +59,63 @@ export function GuardrailSettings({ value, onChange }: { value: AutopilotSetting
   );
 }
 
-/** Limits that are always on, whatever you pick. */
+/** The fixed limits, in one line. */
 export function AlwaysOn() {
-  const items = [
-    'Never moves money out of your account or withdraws anything',
-    `At most ${RULES.maxRebalancesPerWeek} changes a week, at least ${RULES.rebalanceCooldownHours}h apart`,
-    `Won’t buy back something it sold at a loss for ${RULES.assetCooldownHours / 24} days`,
-    `Never puts more than ${RULES.maxHoldingWeight}% in one holding or ${RULES.maxPredictionWeight}% in prediction markets`,
-    'Every change passes our safety rules first; the AI can’t override them',
-  ];
-  return (
-    <View style={{ gap: space.sm }}>
-      <Text style={type.section}>Always on</Text>
-      {items.map((t) => (
-        <View key={t} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
-          <Icon name="shield" size={15} color={colors.accent} />
-          <Text style={[type.small, { flex: 1, color: colors.ink }]}>{t}</Text>
-        </View>
-      ))}
-    </View>
-  );
+  return <Text style={s.fine}>It can never withdraw money, and makes at most {RULES.maxRebalancesPerWeek} changes a week.</Text>;
 }
 
 /** One-line summary of a call's guardrails, for the call page. */
 export function guardrailSummary(a: AutopilotSettings): string {
-  if (!a.enabled) return 'Off. Nothing changes unless you do it.';
+  if (!a.enabled) return 'Off';
   const parts = [
-    a.askEveryChange ? 'Asks before every change' : `Moves up to ${a.maxMovePct ?? RULES.askAboveMovePct}% on its own`,
-    `pauses on a ${a.pauseOnDropPct ?? RULES.dailyDrawdownPausePct}% drop`,
+    a.askEveryChange ? 'Asks first' : `Up to ${a.maxMovePct ?? RULES.askAboveMovePct}% on its own`,
+    `pauses at −${a.pauseOnDropPct ?? RULES.dailyDrawdownPausePct}%`,
   ];
-  if (a.neverBuy?.length) parts.push(`never buys ${a.neverBuy.map((c) => (c === 'Prediction' ? 'prediction markets' : c.toLowerCase())).join(' or ')}`);
+  const never = (a.neverBuy ?? []).map((c) => NEVER.find((n) => n.cls === c)?.word.toLowerCase() ?? c.toLowerCase());
+  if (never.length) parts.push(`no ${never.join(', ')}`);
   return parts.join(' · ');
 }
 
-function Mode({ on, title, body, onPress }: { on: boolean; title: string; body: string; onPress: () => void }) {
+function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="radio" aria-checked={on} style={({ pressed }) => [s.mode, on && s.modeOn, pressed && { transform: [{ scale: 0.98 }] }]}>
-      <View style={[s.radio, on && s.radioOn]}>{on ? <View style={s.radioDot} /> : null}</View>
-      <Text style={s.modeTitle}>{title}</Text>
-      <Text style={type.small}>{body}</Text>
-    </Pressable>
-  );
-}
-
-function Row({ title, hint, children, disabled }: { title: string; hint: string; children: React.ReactNode; disabled?: boolean }) {
-  return (
-    <View style={[{ gap: space.sm }, disabled && { opacity: 0.4 }]} pointerEvents={disabled ? 'none' : 'auto'}>
-      <View style={{ gap: 2 }}>
-        <Text style={type.h3}>{title}</Text>
-        <Text style={type.small}>{hint}</Text>
-      </View>
+    <View style={[s.row, s.rowLine]}>
+      <Text style={s.label}>{label}</Text>
       {children}
     </View>
   );
 }
 
+/** Tap to step through the options (5% → 10% → 20%). */
+function Cycle({ value, onPress, label }: { value: string; onPress: () => void; label: string }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}. Tap to change`} hitSlop={10} style={({ pressed }) => [s.cycle, pressed && { opacity: 0.6 }]}>
+      <Text style={s.cycleText}>{value}</Text>
+      <Icon name="chevron-right" size={14} color={colors.faint} />
+    </Pressable>
+  );
+}
+
+function Switch({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" aria-checked={value} accessibilityLabel={label} hitSlop={8} style={[s.track, value && s.trackOn]}>
+      <View style={[s.knob, value && { transform: [{ translateX: 20 }] }]} />
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
-  modes: { flexDirection: 'row', gap: space.sm },
-  mode: { flex: 1, gap: 4, padding: space.md, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
-  modeOn: { borderColor: colors.accent, borderWidth: 1.5, backgroundColor: colors.accentSoft },
-  modeTitle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
-  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  radioOn: { borderColor: colors.accent },
-  radioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
-  line: { height: 1, backgroundColor: colors.line },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 14, borderRadius: 17 },
-  chipOn: { backgroundColor: colors.ink },
-  chipText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  list: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, minHeight: 56, paddingVertical: 12 },
+  rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  label: { fontFamily: fonts.body, fontSize: 16, color: colors.ink },
+  cycle: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  cycleText: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.accent, fontVariant: ['tabular-nums'] },
+  chips: { flexDirection: 'row', gap: space.sm },
+  chip: { height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  chipText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink },
+  fine: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
+  track: { width: 48, height: 28, borderRadius: 14, padding: 3, backgroundColor: colors.line },
+  trackOn: { backgroundColor: colors.accent },
+  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white, boxShadow: '0 1px 3px rgba(0,0,0,0.2)' },
 });
