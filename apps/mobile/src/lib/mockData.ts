@@ -1,0 +1,63 @@
+import type { AutopilotSettings, Take } from '@called-it/shared';
+import { mockGenerate } from './mockAi';
+
+export const DEFAULT_AUTOPILOT: AutopilotSettings = {
+  enabled: true,
+  askBeforeBigMoves: true,
+  capHoldings: true,
+  alertOnChallenge: true,
+};
+
+export const IDEA_CHIPS = [
+  'AI keeps eating the world',
+  'Nuclear is back',
+  'Gold beats the dollar',
+  'Rate cuts are coming',
+  'Weight-loss drugs go mainstream',
+  'Bitcoin hits new highs',
+  'EVs cross the tipping point',
+];
+
+export const WELCOME_EXAMPLES = [
+  { text: 'AI needs way more power than people think', gain: 18.4 },
+  { text: 'Gold beats the dollar this year', gain: 9.2 },
+  { text: 'Weight-loss drugs go mainstream', gain: 12.7 },
+];
+
+/** Seeded random walk so charts look the same on every reload. */
+export function walk(seed: number, n: number, start: number, drift: number, vol = 0.018): number[] {
+  let x = seed;
+  const rand = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+  const out = [start];
+  for (let i = 1; i < n; i++) out.push(out[i - 1] * (1 + drift / n + (rand() - 0.5) * vol * 2));
+  return out;
+}
+
+function daysAgo(d: number): string {
+  return new Date(Date.now() - d * 86400000).toISOString();
+}
+function daysAhead(d: number): string {
+  return new Date(Date.now() + d * 86400000).toISOString();
+}
+
+function make(p: Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> & { horizon: Take['portfolio']['horizon']; risk: Take['portfolio']['risk']; drift: number; seed: number; days: number; lead: string }): Take {
+  const history = walk(p.seed, p.days, p.investedUsd, p.drift);
+  const { horizon, risk, drift: _d, seed: _s, days: _n, lead, ...rest } = p;
+  const portfolio = mockGenerate(p.text, horizon, risk);
+  // Put the most obvious play first, so its logo stands for the take.
+  const holdings = portfolio.holdings.filter((h) => h.assetId !== lead);
+  const top = portfolio.holdings.find((h) => h.assetId === lead) ?? { ...holdings.shift()!, assetId: lead };
+  return { ...rest, portfolio: { ...portfolio, holdings: [top, ...holdings] }, autopilot: DEFAULT_AUTOPILOT, history, valueUsd: history[history.length - 1] };
+}
+
+export const TRENDING: Take[] = [
+  make({ id: 't1', lead: 'ccj', authorHandle: 'mayar_', authorName: 'Maya R.', text: 'AI data centers will need a nuclear renaissance', investedUsd: 1000, createdAt: daysAgo(62), resolvesAt: daysAhead(303), status: 'live', copies: 1284, horizon: '1yr', risk: 'Balanced', drift: 0.21, seed: 7, days: 60 }),
+  make({ id: 't2', lead: 'pm-fed-cut', authorHandle: 'devonk', authorName: 'Devon K.', text: 'Fed cuts rates before March and gold rips', investedUsd: 500, createdAt: daysAgo(21), resolvesAt: daysAhead(69), status: 'live', copies: 642, horizon: '3mo', risk: 'Bold', drift: 0.09, seed: 21, days: 21 }),
+  make({ id: 't3', lead: 'nvo', authorHandle: '0xpriya', authorName: 'Priya S.', text: 'Weight-loss drugs are the next iPhone', investedUsd: 750, createdAt: daysAgo(95), resolvesAt: daysAhead(270), status: 'live', copies: 418, horizon: '1yr', risk: 'Steady', drift: 0.12, seed: 4, days: 90 }),
+  make({ id: 't4', lead: 'btc', authorHandle: 'samo', authorName: 'Sam O.', text: 'Bitcoin becomes a normal part of every portfolio', investedUsd: 2000, createdAt: daysAgo(40), resolvesAt: daysAhead(690), status: 'live', copies: 2210, horizon: '2yr', risk: 'Bold', drift: 0.27, seed: 13, days: 40 }),
+];
+
+export const RESOLVED: Take[] = [
+  make({ id: 'r1', lead: 'nvda', authorHandle: 'leo.m', authorName: 'Leo M.', text: 'Chip stocks outrun the market this half', investedUsd: 400, createdAt: daysAgo(190), resolvesAt: daysAgo(8), status: 'called', copies: 389, horizon: '6mo', risk: 'Bold', drift: 0.34, seed: 3, days: 60 }),
+  make({ id: 'r2', lead: 'oil', authorHandle: 'anapark', authorName: 'Ana P.', text: 'Oil spikes above $100 this winter', investedUsd: 300, createdAt: daysAgo(100), resolvesAt: daysAgo(10), status: 'missed', copies: 97, horizon: '3mo', risk: 'Bold', drift: -0.16, seed: 11, days: 60 }),
+];

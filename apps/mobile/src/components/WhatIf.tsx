@@ -1,0 +1,134 @@
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
+import type { Holding } from '@called-it/shared';
+import { assetById } from '@called-it/shared';
+import { Chip, Gain } from './ui';
+import { fetchBacktest, type Backtest } from '@/lib/sync';
+import { colors, fonts, space, type } from '@/lib/theme';
+import { scrubProps } from '@/lib/scrub';
+import { shortDate } from '@/lib/format';
+
+const RANGES = [
+  { label: '1M', days: 30 },
+  { label: '3M', days: 91 },
+  { label: '6M', days: 182 },
+  { label: '1Y', days: 365 },
+] as const;
+
+const pct = (x: number) => (x - 1) * 100;
+
+/** Two lines on one scale: the basket (solid) and the S&P 500 (dashed). */
+function CompareChart({ a, b, height = 130, onScrub }: { a: number[]; b: number[]; height?: number; onScrub: (i: number | null) => void }) {
+  const [width, setWidth] = useState(0);
+  const [idx, setIdx] = useState<number | null>(null);
+  const set = (i: number | null) => {
+    setIdx(i);
+    onScrub(i);
+  };
+  const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+  const all = [...a, ...b, 1];
+  const min = Math.min(...all);
+  const max = Math.max(...all);
+  const span = max - min || 1;
+  const pad = 6;
+  const y = (v: number) => pad + (1 - (v - min) / span) * (height - pad * 2);
+  const path = (d: number[]) =>
+    d.map((v, i) => `${i ? 'L' : 'M'}${((i / Math.max(d.length - 1, 1)) * (width - pad * 2) + pad).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const up = a[a.length - 1] >= 1;
+  const cx = idx !== null ? (idx / Math.max(a.length - 1, 1)) * (width - pad * 2) + pad : null;
+  return (
+    <View style={{ height }} onLayout={onLayout} {...scrubProps(width, a.length, pad, set)}>
+      {width > 0 && a.length > 1 && (
+        <Svg width={width} height={height} pointerEvents="none">
+          <Line x1={0} x2={width} y1={y(1)} y2={y(1)} stroke={colors.line} strokeWidth={1} strokeDasharray="2 4" />
+          <Path d={path(b)} stroke={colors.faint} strokeWidth={1.5} strokeDasharray="4 3" fill="none" strokeLinejoin="round" />
+          <Path d={path(a)} stroke={up ? colors.gain : colors.loss} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+          {cx !== null && idx !== null && (
+            <>
+              <Line x1={cx} x2={cx} y1={0} y2={height} stroke={colors.faint} strokeWidth={1} />
+              <Circle cx={cx} cy={y(b[idx])} r={3.5} fill={colors.faint} stroke={colors.bg} strokeWidth={1.5} />
+              <Circle cx={cx} cy={y(a[idx])} r={4.5} fill={up ? colors.gain : colors.loss} stroke={colors.bg} strokeWidth={2} />
+            </>
+          )}
+        </Svg>
+      )}
+    </View>
+  );
+}
+
+/**
+ * "What if you'd made this call earlier?" The same basket on real daily
+ * prices over a past window, next to the S&P 500. Cached per range.
+ */
+export function WhatIf({ holdings }: { holdings: Holding[] }) {
+  const [days, setDays] = useState<number>(365);
+  const [data, setData] = useState<Record<number, Backtest | 'error'>>({});
+  const [scrub, setScrub] = useState<number | null>(null);
+  const key = holdings.map((h) => `${h.assetId}:${h.weight}`).join(',');
+
+  useEffect(() => {
+    if (data[days]) return;
+    let live = true;
+    fetchBacktest(holdings.map((h) => ({ assetId: h.assetId, weight: h.weight })), days).then((r) => {
+      if (live) setData((d) => ({ ...d, [days]: r ?? 'error' }));
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [days, key]);
+
+  const r = data[days];
+  const bt = r && r !== 'error' ? r : null;
+  const basket = bt?.points.map((p) => p.basket) ?? [];
+  const market = bt?.points.map((p) => p.market) ?? [];
+  const at = scrub !== null && scrub < basket.length ? scrub : basket.length - 1;
+  const g = basket.length ? pct(basket[at]) : 0;
+  const m = market.length ? pct(market[at]) : 0;
+  const shortWindow = bt && bt.days < days - 3;
+  const skippedNames = bt?.skipped.map((id) => assetById(id)?.name ?? id) ?? [];
+
+  return (
+    <View style={{ gap: space.md }}>
+      <Text style={type.section}>What if</Text>
+      {r === 'error' ? (
+        <Text style={type.small}>Price history isn’t available right now.</Text>
+      ) : !bt ? (
+        <View style={{ gap: space.sm }} accessibilityLabel="Loading price history">
+          <View style={[s.bone, { width: 180, height: 22 }]} />
+          <View style={[s.bone, { height: 130 }]} />
+        </View>
+      ) : (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md }}>
+            <View style={{ gap: 2, flexShrink: 1 }}>
+              <Text style={type.small}>{scrub !== null && bt.points[at] ? `By ${shortDate(new Date(bt.points[at].t).toISOString())}` : `If you’d called it ${bt.days} days ago`}</Text>
+              <Gain value={g} style={{ fontSize: 26, lineHeight: 30 }} />
+            </View>
+            <View style={{ alignItems: 'flex-end', gap: 2 }}>
+              <Text style={type.small}>S&amp;P 500</Text>
+              <Text style={[s.mkt, { color: m >= 0 ? colors.gain : colors.loss }]}>{m >= 0 ? '+' : '−'}{Math.abs(m).toFixed(1)}%</Text>
+            </View>
+          </View>
+          <CompareChart a={basket} b={market} onScrub={setScrub} />
+        </>
+      )}
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        {RANGES.map((x) => <Chip key={x.label} label={x.label} selected={x.days === days} onPress={() => setDays(x.days)} />)}
+      </View>
+      {bt ? (
+        <Text style={[type.small, { fontSize: 12 }]}>
+          Real daily prices, same weights held the whole time. Past moves, not a promise.
+          {shortWindow ? ` Some holdings only have ${bt.days} days of history.` : ''}
+          {skippedNames.length ? ` Leaves out ${skippedNames.join(', ')} (no price history yet).` : ''}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  bone: { backgroundColor: colors.line, borderRadius: 8, opacity: 0.6 },
+  mkt: { fontFamily: fonts.bodySemi, fontSize: 15, fontVariant: ['tabular-nums'] },
+});

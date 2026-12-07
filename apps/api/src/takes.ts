@@ -1,0 +1,117 @@
+// Saved takes: your own (signed in) and public reads for share links.
+import type { Hono } from 'hono';
+import { z } from 'zod';
+import { getCaller } from './auth.js';
+import type { Env } from './limits.js';
+import { addId, getTake, kv, listIds, publicTake, putTake, removeId, type SavedTake } from './store.js';
+
+const TakeBody = z.object({
+  id: z.string().min(3).max(80).regex(/^[A-Za-z0-9_-]+$/),
+  authorHandle: z.string().min(1).max(40),
+  authorName: z.string().min(1).max(80),
+  text: z.string().min(1).max(2000),
+  portfolio: z.object({ holdings: z.array(z.object({ assetId: z.string(), weight: z.number() })).min(1).max(20) }).passthrough(),
+  investedUsd: z.number().min(0).max(10_000_000),
+  valueUsd: z.number().min(0).max(100_000_000),
+  history: z.array(z.number()).max(800),
+  createdAt: z.string().max(40),
+  resolvesAt: z.string().max(40),
+  status: z.enum(['live', 'called', 'missed']),
+  copies: z.number().int().min(0).optional(),
+  copiedFromId: z.string().max(80).optional(),
+  practice: z.boolean().optional(),
+  entry: z.object({ at: z.string().max(40), prices: z.record(z.string().max(40), z.number()) }).optional(),
+  marketPct: z.number().min(-1000).max(100000).optional(),
+  check: z
+    .object({
+      at: z.string().max(40),
+      status: z.enum(['on_track', 'watching', 'at_risk']),
+      summary: z.string().max(600),
+      signals: z.array(z.object({ good: z.boolean(), text: z.string().max(300) })).max(6),
+    })
+    .optional(),
+});
+
+const MAX_IMAGE_B64 = 900_000; // ~650 KB PNG
+
+export function registerTakeRoutes(app: Hono<{ Bindings: Env }>) {
+  // Your saved takes, newest first.
+  app.get('/my/takes', async (c) => {
+    const me = await getCaller(c.req.header('Authorization'));
+    if (!me) return c.json({ error: 'Not signed in.' }, 401);
+    const store = kv(c.env);
+    const ids = await listIds(store, me.userId);
+    const takes = (await Promise.all(ids.map((id) => getTake(store, id)))).filter((t): t is SavedTake => Boolean(t));
+    return c.json({ takes: takes.map(publicTake) });
+  });
+
+  // Save (create or update) one of your takes.
+  app.post('/my/takes', async (c) => {
+    const me = await getCaller(c.req.header('Authorization'));
+    if (!me) return c.json({ error: 'Not signed in.' }, 401);
+    const raw = await c.req.text();
+    if (raw.length > 120_000) return c.json({ error: 'Too large.' }, 413);
+    const body = TakeBody.safeParse(JSON.parse(raw || 'null'));
+    if (!body.success) return c.json({ error: 'That take looks malformed.' }, 400);
+    const store = kv(c.env);
+    const existing = await getTake(store, body.data.id);
+    if (existing && existing.ownerId !== me.userId) return c.json({ error: 'Not your take.' }, 403);
+    const saved: SavedTake = {
+      ...body.data,
+      ownerId: me.userId,
+      copies: existing?.copies ?? body.data.copies ?? 0,
+      hasImage: existing?.hasImage,
+      updatedAt: new Date().toISOString(),
+    };
+    await putTake(store, saved);
+    await addId(store, me.userId, saved.id);
+    return c.json({ take: publicTake(saved) });
+  });
+
+  // Sold or removed: drop it from your list (the public link keeps working).
+  app.delete('/my/takes/:id', async (c) => {
+    const me = await getCaller(c.req.header('Authorization'));
+    if (!me) return c.json({ error: 'Not signed in.' }, 401);
+    await removeId(kv(c.env), me.userId, c.req.param('id'));
+    return c.json({ ok: true });
+  });
+
+  // Anyone can read a take by id (share links).
+  app.get('/takes/:id', async (c) => {
+    const t = await getTake(kv(c.env), c.req.param('id'));
+    if (!t) return c.json({ error: 'Not found.' }, 404);
+    return c.json({ take: publicTake(t) });
+  });
+
+  // Someone backed it: count the copy.
+  app.post('/takes/:id/copy', async (c) => {
+    const store = kv(c.env);
+    const t = await getTake(store, c.req.param('id'));
+    if (!t) return c.json({ error: 'Not found.' }, 404);
+    t.copies += 1;
+    await putTake(store, t);
+    return c.json({ copies: t.copies });
+  });
+
+  // The owner uploads the rendered share card (PNG, base64) for link previews.
+  app.post('/takes/:id/image', async (c) => {
+    const me = await getCaller(c.req.header('Authorization'));
+    if (!me) return c.json({ error: 'Not signed in.' }, 401);
+    const store = kv(c.env);
+    const t = await getTake(store, c.req.param('id'));
+    if (!t || t.ownerId !== me.userId) return c.json({ error: 'Not your take.' }, 403);
+    const { png } = (await c.req.json().catch(() => ({}))) as { png?: string };
+    const b64 = png?.replace(/^data:image\/png;base64,/, '');
+    if (!b64 || b64.length > MAX_IMAGE_B64 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return c.json({ error: 'Bad image.' }, 400);
+    await store.put(`img:${t.id}`, b64);
+    if (!t.hasImage) await putTake(store, { ...t, hasImage: true });
+    return c.json({ ok: true });
+  });
+
+  app.get('/takes/:id/image.png', async (c) => {
+    const b64 = await kv(c.env).get(`img:${c.req.param('id')}`);
+    if (!b64) return c.notFound();
+    const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+    return new Response(bytes, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300' } });
+  });
+}
