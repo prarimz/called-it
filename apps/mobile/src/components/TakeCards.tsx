@@ -36,16 +36,16 @@ export function TrendingRow({ take, onCopy, onOpen }: { take: Take; onCopy: () =
         <Text style={[type.label, oneLine, { color: colors.ink, flexShrink: 0 }]} numberOfLines={1}>@{take.authorHandle}</Text>
         <Text style={[type.small, oneLine, { flexShrink: 1 }]} numberOfLines={1}>· {horizonLabel(take.portfolio.horizon)} · {take.portfolio.risk}</Text>
         <View style={{ flex: 1 }} />
-        <Text style={[type.small, s.num, oneLine, { flexShrink: 0 }]} numberOfLines={1}>{compact(take.copies)} copies</Text>
+        <Text style={[type.small, s.num, oneLine, { flexShrink: 0 }]} numberOfLines={1}>{compact(take.copies)} backing</Text>
       </View>
       <Text style={[type.h3, { fontSize: 17, lineHeight: 22 }]} numberOfLines={4}>{take.text}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <View style={{ width: 72 }}><LineChart data={take.history} height={28} fill={false} color={g >= 0 ? colors.gain : colors.loss} /></View>
         <Gain value={g} style={{ fontSize: 14 }} />
         <View style={{ flex: 1 }} />
-        <Pressable onPress={onCopy} hitSlop={5} style={({ pressed }) => [s.copyBtn, pressed && { opacity: 0.8, transform: [{ scale: 0.96 }] }]} accessibilityRole="button" accessibilityLabel={`Copy @${take.authorHandle}'s call`}>
+        <Pressable onPress={onCopy} hitSlop={5} style={({ pressed }) => [s.copyBtn, pressed && { opacity: 0.8, transform: [{ scale: 0.96 }] }]} accessibilityRole="button" accessibilityLabel={`Back @${take.authorHandle}'s call`}>
           <Icon name="copy" size={15} color={colors.white} />
-          <Text style={s.copyText}>Copy</Text>
+          <Text style={s.copyText}>Back</Text>
         </Pressable>
       </View>
     </Pressable>

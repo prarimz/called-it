@@ -83,10 +83,10 @@ function MakerScreen() {
         <View style={s.copy}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={type.h3}>Copy {first}’s new calls</Text>
+              <Text style={type.h3}>Back {first}’s new calls</Text>
               <Text style={[type.small, s.nums]}>{follow?.autoCopyUsd ? `${usd(follow.autoCopyUsd, { cents: false })} into each new call` : 'A set amount into each new call'}</Text>
             </View>
-            <Switch label={`Copy ${first}’s new calls`} value={Boolean(follow?.autoCopyUsd)} onChange={(on) => setAutoCopy(handle, on ? 20 : 0)} />
+            <Switch label={`Back ${first}’s new calls`} value={Boolean(follow?.autoCopyUsd)} onChange={(on) => setAutoCopy(handle, on ? 20 : 0)} />
           </View>
           {follow?.autoCopyUsd ? (
             <TextTabs size={15} options={[10, 20, 50].map((a) => ({ key: a, label: `$${a}` }))} value={follow.autoCopyUsd} onChange={(a) => setAutoCopy(handle, a)} />

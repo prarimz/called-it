@@ -2,13 +2,13 @@ import { useCallback, useMemo, useState } from 'react';
 import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useFocusEffect } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { RULES, assetById, describeEvent, type TakeEvent } from '@called-it/shared';
+import { RULES, assetById, type TakeEvent } from '@called-it/shared';
 import { takeTitle } from '@/lib/themes';
 import { Button, Card, EmptyState, SectionLabel, Screen, TabHeader } from '@/components/ui';
 import { Icon, type IconName } from '@/components/Icon';
 import { useStore } from '@/state/store';
 import { mockActivity, proposalFor, timeAgo } from '@/lib/mockActivity';
-import { askForNotifications, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
+import { askForNotifications, eventText, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
 import { answerAgent } from '@/lib/sync';
 import { WeeklyRecap } from '@/components/WeeklyRecap';
 import { colors, radius, space, type, oneLine, row as rowH } from '@/lib/theme';
@@ -132,7 +132,7 @@ function Activity() {
               {timeline.map((e, i) => {
                 const take = takes.find((t) => t.id === e.takeId);
                 const answered = e.type === 'rebalance.approval_requested' ? answers[e.proposalId] : undefined;
-                const text = answered === 'approved' ? 'You approved the change' : answered === 'declined' ? 'You declined the change' : describeEvent(e, nameOf);
+                const text = answered === 'approved' ? 'You approved the change' : answered === 'declined' ? 'You declined the change' : eventText(e, nameOf);
                 const look = LOOK[e.type] ?? LOOK.default;
                 return (
                   <Pressable

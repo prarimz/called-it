@@ -264,7 +264,7 @@ export async function saveCardImage(take: Take, style: CardStyle): Promise<boole
   if (!url) return false;
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${takeTitle(take).replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'called-it'}.png`;
+  a.download = `${takeTitle(take).replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'foresia-call'}.png`;
   document.body.appendChild(a);
   a.click();
   a.remove();

@@ -3,6 +3,13 @@ import { Platform } from 'react-native';
 import { NOTIFY_EVENTS, assetById, describeEvent, type TakeEvent } from '@called-it/shared';
 import { isSignedInSync, loadAgentEvents, loadAgentStatus, type AgentStatus } from './sync';
 
+/** describeEvent in the app's words: backing a call is "back", not "copy". The shared text also feeds the API, so it stays as is. */
+export function eventText(e: TakeEvent, name: (assetId: string) => string): string {
+  if (e.type === 'take.created' && e.copiedFromId) return 'You backed this call';
+  if (e.type === 'take.copied') return `@${e.byUserHandle} backed your call`;
+  return describeEvent(e, name);
+}
+
 /**
  * The agent's events for the signed-in user, shared by Activity, the tab bar and the
  * sidebar. Polls the API every minute while the app is open, counts what you haven't
@@ -115,7 +122,7 @@ function showNotification(e: TakeEvent) {
   const N = NotificationApi();
   if (!N || N.permission !== 'granted') return;
   try {
-    new N('Foresia', { body: describeEvent(e, (id) => assetById(id)?.name ?? id), tag: e.id });
+    new N('Foresia', { body: eventText(e, (id) => assetById(id)?.name ?? id), tag: e.id });
   } catch {
     // Some browsers only allow notifications from a service worker; skip quietly.
   }

@@ -189,7 +189,7 @@ function Portfolio() {
 
       {p.idea ? (
         <View style={{ gap: 4, marginTop: space.sm }}>
-          <Text style={type.section}>The idea</Text>
+          <Text style={type.section}>Why this portfolio</Text>
           <Text style={type.body}>{p.idea}</Text>
         </View>
       ) : null}
