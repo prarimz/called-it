@@ -245,6 +245,18 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
   return <View style={[s.card, style]}>{children}</View>;
 }
 
+/** One empty section: what's missing, one sentence, and the next step. Used wherever a list can be empty. */
+export function EmptyState({ icon, title, body, action, style }: { icon?: IconName; title: string; body?: string; action?: { label: string; onPress: () => void }; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[s.card, s.empty, style]}>
+      {icon && <Icon name={icon} size={24} color={colors.muted} />}
+      <Text style={[type.h3, { textAlign: 'center' }]}>{title}</Text>
+      {body ? <Text style={[type.small, { textAlign: 'center' }]}>{body}</Text> : null}
+      {action && <Button label={action.label} onPress={action.onPress} style={{ alignSelf: 'stretch', marginTop: space.sm }} />}
+    </View>
+  );
+}
+
 export function Toggle({ value, onChange, label, hint, icon, disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; hint?: string; icon?: IconName; disabled?: boolean }) {
   return (
     <Pressable onPress={() => onChange(!value)} disabled={disabled} accessibilityRole="switch" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ checked: value, disabled: !!disabled }} aria-checked={value} aria-disabled={!!disabled} style={[s.toggleRow, disabled && { opacity: 0.4 }]}>
@@ -352,6 +364,7 @@ const s = StyleSheet.create({
   segment: { flexDirection: 'row', gap: space.sm },
   segmentItem: { flex: 1, minHeight: 48, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, paddingVertical: 8 },
   segmentOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  empty: { alignItems: 'center', paddingVertical: space.xxl },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.line, gap: space.md, boxShadow: '0 1px 2px rgba(16,24,40,0.04)' },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 52 },
   toggleIcon: { width: 22, alignItems: 'center', justifyContent: 'center' },

@@ -125,12 +125,9 @@ export function todayMove(t: Take): number {
 
 type Hot = { take: Take; why: string; move: number; score: number };
 
-/**
- * What's happening right now across calls: the fastest movers today and calls whose
- * maker just posted an update. One reason per row, so it reads like a feed, not a table.
- */
-export function HotNow({ takes, onOpen, now = Date.now() }: { takes: Take[]; onOpen: (t: Take) => void; now?: number }) {
-  const hot: Hot[] = takes
+/** The calls worth a "Hot now" row: big moves today or a fresh update, top four. Empty on a quiet day. */
+export function hotCalls(takes: Take[], now = Date.now()): Hot[] {
+  return takes
     .map((t) => {
       const move = todayMove(t);
       const last = t.updates?.[t.updates.length - 1];
@@ -141,6 +138,14 @@ export function HotNow({ takes, onOpen, now = Date.now() }: { takes: Take[]; onO
     .filter((h) => h.score >= 0.5)
     .sort((a, b) => b.score - a.score)
     .slice(0, 4);
+}
+
+/**
+ * What's happening right now across calls: the fastest movers today and calls whose
+ * maker just posted an update. One reason per row, so it reads like a feed, not a table.
+ */
+export function HotNow({ takes, onOpen, now = Date.now() }: { takes: Take[]; onOpen: (t: Take) => void; now?: number }) {
+  const hot = hotCalls(takes, now);
   if (!hot.length) return null;
   return (
     <View>

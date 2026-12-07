@@ -4,7 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RULES, assetById, describeEvent, type TakeEvent } from '@called-it/shared';
 import { takeTitle } from '@/lib/themes';
-import { Button, Card, SectionLabel, Screen, TabHeader } from '@/components/ui';
+import { Button, Card, EmptyState, SectionLabel, Screen, TabHeader } from '@/components/ui';
 import { Icon, type IconName } from '@/components/Icon';
 import { useStore } from '@/state/store';
 import { mockActivity, proposalFor, timeAgo } from '@/lib/mockActivity';
@@ -63,12 +63,7 @@ function Activity() {
       <TabHeader title="Activity" />
 
       {takes.length === 0 ? (
-        <Card style={{ alignItems: 'center', paddingVertical: space.xxl }}>
-          <View style={s.emptyIcon}><Icon name="bell" size={24} color={colors.muted} /></View>
-          <Text style={type.h3}>Nothing yet</Text>
-          <Text style={[type.small, { textAlign: 'center' }]}>Every move the agent makes shows up here.</Text>
-          <Button label="Make a call" style={{ alignSelf: 'stretch', marginTop: space.sm }} onPress={() => { resetDraft(); router.push('/take/new'); }} />
-        </Card>
+        <EmptyState icon="bell" title="Nothing yet" body="Every move the agent makes shows up here." action={{ label: 'Make a call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
       ) : (
         <>
           <WeeklyRecap takes={takes} />
@@ -182,7 +177,6 @@ const LOOK: Record<string, { icon: IconName; bg: string; fg: string }> = {
 };
 
 const s = StyleSheet.create({
-  emptyIcon: { alignItems: 'center', justifyContent: 'center' },
   alertsRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: colors.accentSoft },
   changeRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, ...rowH.twoLine },

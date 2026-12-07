@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
-import { Avatar, Screen, Stat, TextTabs, TopBar } from '@/components/ui';
+import { Avatar, EmptyState, Screen, Stat, TextTabs, TopBar } from '@/components/ui';
 import { SectionHead, ago } from '@/components/Markets';
 import { CallMarketCard } from '@/components/ExploreMarket';
 import { SettledList } from '@/components/ExploreFeed';
@@ -114,6 +114,8 @@ export default function Maker() {
             ))}
           </View>
         )}
+
+        {live.length === 0 && settled.length === 0 && <EmptyState title={`@${handle} has no calls yet.`} />}
 
         {settled.length > 0 && (
           <View style={{ gap: space.sm }}>

@@ -4,7 +4,7 @@ import { glassStyle } from '@/components/Glass';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
-import { Screen, TextTabs } from '@/components/ui';
+import { EmptyState, Screen, TextTabs } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { useReferrals } from '@/lib/referrals';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
@@ -207,12 +207,16 @@ export default function Home() {
     <>
         <View>
           <View style={s.headRow}>
-            <Text style={type.section} accessibilityRole="header">{fromFollowing.length === 0 ? 'Callers to follow' : 'From people you follow'}</Text>
-            <Pressable onPress={() => router.push('/makers')} hitSlop={{ top: 13, bottom: 13, left: 8, right: 8 }} accessibilityRole="link" accessibilityLabel="See top callers">
-              <Text style={s.link}>Top callers</Text>
-            </Pressable>
+            <Text style={type.section} accessibilityRole="header">{fromFollowing.length === 0 && suggested.length > 0 ? 'Callers to follow' : 'From people you follow'}</Text>
+            {(fromFollowing.length > 0 || suggested.length > 0) && (
+              <Pressable onPress={() => router.push('/makers')} hitSlop={{ top: 13, bottom: 13, left: 8, right: 8 }} accessibilityRole="link" accessibilityLabel="See top callers">
+                <Text style={s.link}>Top callers</Text>
+              </Pressable>
+            )}
           </View>
-          {fromFollowing.length === 0 ? (
+          {fromFollowing.length === 0 && suggested.length === 0 ? (
+            <EmptyState title="No one followed yet" body="Follow top callers to see their new calls here." action={{ label: 'See top callers', onPress: () => router.push('/makers') }} />
+          ) : fromFollowing.length === 0 ? (
             <View>
               {suggested.map((m, i) => (
                 <View key={m.handle} style={[s.idea, i > 0 && s.divider]}>
@@ -237,7 +241,8 @@ export default function Home() {
         </View>
     </>
   );
-  const trendingSection = (
+  // Nothing trending (real builds before anyone else has called): no header with nothing under it.
+  const trendingSection = hot.length === 0 ? null : (
     <>
         <View>
           <View style={s.headRow}>

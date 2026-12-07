@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
-import { Screen, TextTabs, TopBar } from '@/components/ui';
+import { EmptyState, Screen, TextTabs, TopBar } from '@/components/ui';
 import { Leaderboard, MyRow } from '@/components/Leaderboard';
 import { useStore } from '@/state/store';
 import { useDesktop } from '@/lib/layout';
@@ -16,7 +16,7 @@ const SEASONS: { key: SeasonKey; label: string }[] = [
 
 /** Top callers: a monthly leaderboard of the people making calls. */
 export default function TopCallers() {
-  const { trending, following, toggleFollow, user, takes } = useStore();
+  const { trending, following, toggleFollow, user, takes, resetDraft } = useStore();
   const desktop = useDesktop();
   const [key, setKey] = useState<SeasonKey>('this');
 
@@ -38,7 +38,11 @@ export default function TopCallers() {
           <Text style={[type.small, { fontVariant: ['tabular-nums'] }]}>{caption}</Text>
         </View>
         <TextTabs options={SEASONS} value={key} onChange={setKey} size={14} />
-        <Leaderboard rows={board} desktop={desktop} following={following} onFollow={toggleFollow} onOpen={openMaker} />
+        {board.length > 0 ? (
+          <Leaderboard rows={board} desktop={desktop} following={following} onFollow={toggleFollow} onOpen={openMaker} />
+        ) : (
+          <EmptyState title="No callers to show yet." action={{ label: 'Make a call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
+        )}
       </View>
     </Screen>
   );
