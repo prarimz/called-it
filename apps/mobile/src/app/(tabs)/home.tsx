@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useDesktop } from '@/lib/layout';
 import { glassStyle } from '@/components/Glass';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -42,6 +43,7 @@ function balanceHistory(takes: Take[], cash: number): number[] {
 }
 
 export default function Home() {
+  const desktop = useDesktop();
   const { user, cash, takes, trending, totalValue, following, toggleFollow, copyTake, resetDraft, updateDraft, notice, clearNotice, refreshValues } = useStore();
   const markets = useMarkets();
   const [toast, setToast] = useState<string | null>(null);
@@ -100,9 +102,12 @@ export default function Home() {
   return (
     <View style={{ flex: 1 }}>
       <Screen tabBar>
-        <View style={s.nav}>
-          <Wordmark size={19} />
-        </View>
+        {/* Desktop shows the wordmark in the sidebar. */}
+        {!desktop && (
+          <View style={s.nav}>
+            <Wordmark size={19} />
+          </View>
+        )}
 
         <View>
           <Text style={s.kicker}>Practice balance</Text>

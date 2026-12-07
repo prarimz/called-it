@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { CONTENT_MAX, WIDE_MAX, useDesktop } from '@/lib/layout';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { auraFor } from '@/lib/aura';
 import { Backdrop, Sheen, glassStyle, useReduceTransparency } from './Glass';
@@ -35,12 +36,16 @@ function Knob({ on }: { on: boolean }) {
   return <Animated.View style={[s.knob, { transform: [{ translateX: x }] }]} />;
 }
 
-export function Screen({ children, footer, scroll = true, padTop = true, tabBar = false }: { children: ReactNode; footer?: ReactNode; scroll?: boolean; padTop?: boolean; tabBar?: boolean }) {
+export function Screen({ children, footer, scroll = true, padTop = true, tabBar = false, wide = false }: { children: ReactNode; footer?: ReactNode; scroll?: boolean; padTop?: boolean; tabBar?: boolean; /** Wider content column on desktop (Explore's grid). */ wide?: boolean }) {
   const insets = useSafeAreaInsets();
+  const desktop = useDesktop();
+  // On big screens the content sits in a centered column; the tab bar is a sidebar there.
+  const column = { width: '100%', maxWidth: wide ? WIDE_MAX : CONTENT_MAX, alignSelf: 'center' } as const;
+  if (desktop) tabBar = false;
   // The footer floats over the content (so it scrolls behind the glass); pad by its height.
   const [footerH, setFooterH] = useState(0);
   const body = (
-    <View style={{ paddingTop: padTop ? insets.top + space.md : 0, paddingHorizontal: space.xl, paddingBottom: space.xl + (tabBar ? TAB_BAR_SPACE + insets.bottom : 0) + (footer ? footerH : 0), gap: space.xl }}>
+    <View style={[column, { paddingTop: padTop ? insets.top + (desktop ? space.xxl : space.md) : 0, paddingHorizontal: space.xl, paddingBottom: space.xl + (tabBar ? TAB_BAR_SPACE + insets.bottom : 0) + (footer ? footerH : 0), gap: space.xl }]}>
       {children}
     </View>
   );
@@ -52,7 +57,7 @@ export function Screen({ children, footer, scroll = true, padTop = true, tabBar 
       {footer && (
         <View onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={[glassStyle('bar', solid), { position: 'absolute', left: 0, right: 0, bottom: 0, borderBottomWidth: 0, borderLeftWidth: 0, borderRightWidth: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden', paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: insets.bottom + space.lg, gap: space.sm }]}>
           {!solid && <Sheen />}
-          {footer}
+          <View style={[column, { gap: space.sm }]}>{footer}</View>
         </View>
       )}
     </View>

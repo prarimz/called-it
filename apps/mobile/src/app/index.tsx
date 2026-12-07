@@ -39,6 +39,7 @@ export default function Welcome() {
       <StatusBar style="light" />
 
       {/* Swipeable intro: the brand first, then the product in three pictures. */}
+      <View style={s.column}>
       <View style={{ flex: 1, paddingTop: insets.top }}>
         <WelcomeSlides />
       </View>
@@ -63,12 +64,15 @@ export default function Welcome() {
           <Text style={s.noteText}>Practice money · live prices</Text>
         </View>
       </View>
+      </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   bg: { flex: 1, backgroundColor: '#080C0B', overflow: 'hidden' },
+  // Phone-width column, centered on big screens over the full-bleed background.
+  column: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center' },
   bottom: { paddingHorizontal: space.xl, gap: space.sm },
   emailLink: { alignItems: 'center', justifyContent: 'center', height: 44 },
   email: { fontFamily: fonts.bodyMedium, fontSize: 15, color: ON_DARK.sub },

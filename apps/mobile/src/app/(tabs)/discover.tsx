@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useDesktop } from '@/lib/layout';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
@@ -15,6 +16,7 @@ import { colors, fonts, radius, space, oneLine } from '@/lib/theme';
 
 /** Explore: the full feed of calls to browse, search and back. */
 export default function Explore() {
+  const desktop = useDesktop();
   const { takes, trending, resolved, resetDraft, updateDraft, notice, clearNotice } = useStore();
   const [toast, setToast] = useState<string | null>(null);
   const [topic, setTopic] = useState(FOR_YOU);
@@ -53,7 +55,7 @@ export default function Explore() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen tabBar>
+      <Screen tabBar wide>
         <TabHeader title="Explore" />
 
         <SearchField value={query} onChangeText={setQuery} placeholder="Search calls" />
@@ -78,8 +80,9 @@ export default function Explore() {
           <SectionHead title={query ? `${feed.length} ${feed.length === 1 ? 'result' : 'results'}` : 'All calls'} />
           <TopicChips value={topic} onChange={setTopic} />
           {feed.length > 0 ? (
-            <View style={{ gap: space.md }}>
+            <View style={desktop ? s.grid : { gap: space.md }}>
               {feed.map((t) => (
+                <View key={t.id} style={desktop ? s.cell : undefined}>
                 <CallMarketCard
                   key={t.id}
                   take={t}
@@ -88,6 +91,7 @@ export default function Explore() {
                   onDoubt={() => doubt(t)}
                   onShare={() => router.push(`/take/share?id=${t.id}`)}
                 />
+                </View>
               ))}
             </View>
           ) : (
@@ -132,6 +136,9 @@ export default function Explore() {
 }
 
 const s = StyleSheet.create({
+  // Desktop: two cards a row.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  cell: { width: 'calc(50% - 6px)' } as object,
   empty: { backgroundColor: mk.card, borderRadius: radius.lg, borderWidth: 1, borderColor: mk.line, paddingVertical: space.xl, paddingHorizontal: space.lg, gap: space.md, alignItems: 'center' },
   emptyTitle: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20, color: mk.text, textAlign: 'center', maxWidth: '100%' },
   make: { height: 44, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },

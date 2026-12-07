@@ -2,6 +2,7 @@ import { Redirect, Tabs, router } from 'expo-router';
 import { LiquidTabBar, type TabItem } from '@/components/LiquidTabBar';
 import { useStore } from '@/state/store';
 import { colors } from '@/lib/theme';
+import { useDesktop } from '@/lib/layout';
 
 const TABS: TabItem[] = [
   { name: 'home', label: 'Home', icon: 'home' },
@@ -12,12 +13,14 @@ const TABS: TabItem[] = [
 
 export default function TabsLayout() {
   const { user, resetDraft } = useStore();
+  const desktop = useDesktop();
   if (!user) return <Redirect href="/" />;
 
   return (
     <Tabs
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
-      tabBar={({ state, navigateToTab }) => (
+      // Desktop navigates from the sidebar (see SideNav).
+      tabBar={({ state, navigateToTab }) => desktop ? null : (
         <LiquidTabBar
           tabs={TABS}
           active={state.routes[state.index].name}

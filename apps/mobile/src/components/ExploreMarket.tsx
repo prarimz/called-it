@@ -1,4 +1,5 @@
 import { useRef, useState, type ComponentRef } from 'react';
+import { useDesktop } from '@/lib/layout';
 import { Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { CallLogo } from './AssetLogo';
@@ -41,7 +42,9 @@ export function FeaturedCarousel({ takes, onOpen }: { takes: Take[]; onOpen: (t:
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
-  const cardW = Math.max(0, width - 28); // peek of the next card
+  // Desktop: all featured cards side by side, no swiping. Phone: one card with a peek of the next.
+  const desktop = useDesktop();
+  const cardW = desktop ? Math.max(0, (width - space.md * (takes.length - 1)) / Math.max(1, takes.length)) : Math.max(0, width - 28);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!cardW) return;
     const i = Math.round(e.nativeEvent.contentOffset.x / (cardW + space.md));
@@ -54,12 +57,13 @@ export function FeaturedCarousel({ takes, onOpen }: { takes: Take[]; onOpen: (t:
         ref={ref}
         horizontal
         showsHorizontalScrollIndicator={false}
-        snapToInterval={cardW + space.md}
+        snapToInterval={desktop ? undefined : cardW + space.md}
+        scrollEnabled={!desktop}
         decelerationRate="fast"
         onScroll={onScroll}
         scrollEventThrottle={16}
-        style={{ marginHorizontal: -space.xl }}
-        contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.md }}
+        style={desktop ? undefined : { marginHorizontal: -space.xl }}
+        contentContainerStyle={{ paddingHorizontal: desktop ? 0 : space.xl, gap: space.md }}
       >
         {cardW > 0 &&
           takes.map((t) => {
@@ -88,9 +92,9 @@ export function FeaturedCarousel({ takes, onOpen }: { takes: Take[]; onOpen: (t:
             );
           })}
       </ScrollView>
-      <View style={s.dots} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      {!desktop && <View style={s.dots} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {takes.map((t, i) => <View key={t.id} style={[s.dot, i === index && s.dotOn]} />)}
-      </View>
+      </View>}
     </View>
   );
 }

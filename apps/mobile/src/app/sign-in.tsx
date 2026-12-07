@@ -153,7 +153,7 @@ export default function SignIn() {
 
 const s = StyleSheet.create({
   bg: { flex: 1, backgroundColor: '#080C0B', overflow: 'hidden' },
-  body: { flex: 1, paddingHorizontal: space.xl, gap: space.lg },
+  body: { flex: 1, paddingHorizontal: space.xl, gap: space.lg, width: '100%', maxWidth: 480, alignSelf: 'center' },
   foot: { paddingHorizontal: space.xl },
   backBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.10)' },
   title: { fontFamily: fonts.headingSemi, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: D.ink },
