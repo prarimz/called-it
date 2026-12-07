@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
+import { glassStyle } from '@/components/Glass';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import type { Asset } from '@called-it/shared';
+import { ASSETS, type Asset } from '@called-it/shared';
 import { Screen, TextTabs, TopBar } from '@/components/ui';
 import { AssetLogo } from '@/components/AssetLogo';
 import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
-import { seedText, useMarkets, usePredictions } from '@/lib/markets';
+import { fetchMarkets, seedText, useMarkets, usePredictions } from '@/lib/markets';
 import { colors, fonts, space, type } from '@/lib/theme';
 
 type Filter = 'all' | 'stocks' | 'etfs' | 'crypto' | 'predictions';
@@ -31,8 +32,22 @@ const price = (p: number) =>
   p >= 1000 ? `$${p.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : p >= 1 ? `$${p.toFixed(2)}` : `$${p.toPrecision(3)}`;
 
 /** Every stock, ETF and coin a call can hold, with live prices. Tap one to make a call. */
+// When live markets can't load, the built-in list still shows what a call can hold.
+const OFFLINE = ASSETS.filter((a) => a.class !== 'Prediction');
+
 export default function Markets() {
-  const markets = useMarkets();
+  const loaded = useMarkets();
+  const [retried, setRetried] = useState<Asset[] | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const live = retried && retried.length ? retried : loaded;
+  const offline = live !== null && live.length === 0;
+  const markets = offline ? OFFLINE : live;
+  const retry = async () => {
+    setRetrying(true);
+    const l = await fetchMarkets();
+    setRetried(l ?? []);
+    setRetrying(false);
+  };
   const { resetDraft, updateDraft } = useStore();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -58,7 +73,7 @@ export default function Markets() {
     <Screen>
       <TopBar title="Markets" step={markets ? `${markets.length} you can hold` : undefined} />
 
-      <View style={[s.search, focused && { boxShadow: `0 0 0 2px ${colors.ink}` }]}>
+      <View style={[s.search, focused && { boxShadow: `0 0 0 2px ${colors.accent}` }]}>
         <Icon name="search" size={17} color={colors.muted} />
         <TextInput
           value={query}
@@ -77,12 +92,26 @@ export default function Markets() {
 
       <TextTabs options={FILTERS} value={filter} onChange={setFilter} />
 
+      {offline && filter !== 'predictions' ? (
+        <View style={s.offline}>
+          <Text style={[type.small, { flex: 1 }]}>Live prices are offline. Showing the core list.</Text>
+          <Pressable onPress={retry} disabled={retrying} accessibilityRole="button" hitSlop={6}>
+            <Text style={s.retry}>{retrying ? 'Trying…' : 'Try again'}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       {source === null ? (
         <View style={{ gap: space.md }} accessible accessibilityRole="progressbar" accessibilityLabel="Loading markets">
           {[0, 1, 2, 3, 4, 5].map((i) => <View key={i} style={s.bone} />)}
         </View>
       ) : source.length === 0 ? (
-        <Text style={type.small}>{filter === 'predictions' ? 'Prediction markets aren’t available right now. Check back in a minute.' : 'Markets aren’t available right now. Check back in a minute.'}</Text>
+        <View style={{ gap: space.sm, alignItems: 'flex-start' }}>
+          <Text style={type.small}>Prediction markets aren’t available right now.</Text>
+          <Pressable onPress={() => setFilter('all')} accessibilityRole="button" hitSlop={6}>
+            <Text style={s.retry}>Show stocks and crypto</Text>
+          </Pressable>
+        </View>
       ) : list.length === 0 ? (
         <Text style={type.small}>Nothing matches “{query}”. Try a ticker like NVDA or a company name.</Text>
       ) : (
@@ -141,7 +170,9 @@ export default function Markets() {
 }
 
 const s = StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 42, paddingHorizontal: 14, borderRadius: 21, backgroundColor: colors.fill },
+  offline: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.fill, borderRadius: 10, paddingHorizontal: space.md, paddingVertical: 10 },
+  retry: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.accent },
+  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 42, paddingHorizontal: 14, borderRadius: 21, ...glassStyle('thin') },
   input: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12 },
   line: { borderTopWidth: 1, borderTopColor: colors.line },

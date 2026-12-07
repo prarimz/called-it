@@ -1,30 +1,21 @@
 import { Redirect, router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Avatar, Button, Screen } from '@/components/ui';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { LogoStack } from '@/components/AssetLogo';
-import { Wordmark } from '@/components/Brand';
-import { LineChart } from '@/components/LineChart';
+import { WelcomeSlides } from '@/components/WelcomeSlides';
 import { useStore, type SignInMethod } from '@/state/store';
 import { useAuth } from '@/lib/auth';
-import { walk } from '@/lib/mockData';
-import { colors, fonts, radius, space, type } from '@/lib/theme';
+import { fonts, space } from '@/lib/theme';
 
-// One real-looking finished take, shown as a receipt: the product, not a pitch.
-const RECEIPT = {
-  handle: 'maya',
-  name: 'Maya',
-  text: 'Chip makers beat the market this half',
-  called: 'Jun 3',
-  resolved: 'Dec 1',
-  holdings: ['nvda', 'tsm', 'msft', 'gold'],
-  gain: 34.1,
-  history: walk(29, 40, 100, 0.36, 0.03),
-};
+// Text on the dark welcome background (see mockups/foresia/welcome_bg.py).
+const ON_DARK = { ink: '#FFFFFF', sub: 'rgba(255,255,255,0.72)', faint: 'rgba(255,255,255,0.56)', error: '#FF8A7A' } as const;
 
 export default function Welcome() {
   const { user, signIn } = useStore();
   const auth = useAuth();
+  const insets = useSafeAreaInsets();
   if (user) return <Redirect href="/home" />;
 
   const go = (m: SignInMethod) => {
@@ -39,88 +30,44 @@ export default function Welcome() {
   };
 
   return (
-    <Screen
-      footer={
-        <>
-          {/* Apple sign-in needs Apple developer credentials in Privy; web offers Google and email for now. */}
-          {!auth.real && <Button variant="ink" label="Continue with Apple" icon="apple" onPress={() => go('apple')} />}
-          <Button variant={auth.real ? 'ink' : 'secondary'} label="Continue with Google" icon="google" onPress={() => go('google')} />
-          <Pressable onPress={() => go('email')} style={s.emailLink} accessibilityRole="button">
-            <Text style={[type.body, { fontFamily: fonts.bodyMedium, color: colors.muted }]}>Use email instead</Text>
-          </Pressable>
-          {auth.error ? <Text role="alert" accessibilityLiveRegion="assertive" style={[type.small, { color: colors.loss, textAlign: 'center' }]}>{auth.error}</Text> : null}
-        </>
-      }
-    >
-      <Wordmark size={21} />
+    <View style={s.bg}>
+      {/* Background in its own clipped layer, not ImageBackground: on web the image's hidden
+          full-size <img> made the screen's box scrollable, so changing slides scrolled everything. */}
+      <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
+        <Image source={require('../../assets/welcome-bg.jpg')} resizeMode="cover" style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
+      </View>
+      <StatusBar style="light" />
 
-      <View style={s.receipt}>
-        <View style={s.stamp} accessibilityLabel="Called it">
-          <Text style={s.stampText}>CALLED IT ✓</Text>
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Avatar name={RECEIPT.name} size={22} />
-          <Text style={s.meta}>@{RECEIPT.handle} · {RECEIPT.called}</Text>
-        </View>
-
-        <Text style={s.quote}>{RECEIPT.text}</Text>
-
-        <LineChart data={RECEIPT.history} height={64} fill={false} baseline color={colors.gain} />
-
-        <View style={s.tear} />
-
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <LogoStack ids={RECEIPT.holdings} size={24} />
-          <Text style={[s.meta, { marginLeft: space.sm, flex: 1 }]}>Settled {RECEIPT.resolved}</Text>
-          <Text style={s.result}>+{RECEIPT.gain.toFixed(1)}%</Text>
-        </View>
+      {/* Swipeable intro: the brand first, then the product in three pictures. */}
+      <View style={{ flex: 1, paddingTop: insets.top }}>
+        <WelcomeSlides />
       </View>
 
-      <View style={{ gap: space.md }}>
-        <Text style={s.headline}>Invest in what you believe.</Text>
-        <Text style={s.sub}>
-          Write what you think happens next. We turn it into a portfolio of real stocks, crypto and gold, keep it on track, and tell you if you called it.
-        </Text>
-      </View>
+      <View style={[s.bottom, { paddingBottom: insets.bottom + space.lg }]}>
 
-      <View style={s.note}>
-        <Icon name="shield" size={15} color={colors.muted} />
-        <Text style={[type.small, { flex: 1 }]}>Calls run on practice money for now, valued on live prices. Sell anytime.</Text>
+        {/* Apple sign-in needs Apple developer credentials in Privy; web offers Google and email for now. */}
+        {!auth.real && <Button variant="light" label="Continue with Apple" icon="apple" onPress={() => go('apple')} />}
+        <Button variant={auth.real ? 'light' : 'glass'} label="Continue with Google" icon="google" onPress={() => go('google')} />
+        <Pressable onPress={() => go('email')} style={s.emailLink} accessibilityRole="button">
+          <Text style={s.email}>Use email instead</Text>
+        </Pressable>
+        {auth.error ? <Text role="alert" accessibilityLiveRegion="assertive" style={s.error}>{auth.error}</Text> : null}
+
+        <View style={s.note}>
+          <Icon name="shield" size={13} color={ON_DARK.faint} />
+          <Text style={s.noteText}>Practice money for now, valued on live prices.</Text>
+        </View>
       </View>
-    </Screen>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  receipt: {
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: space.lg,
-    gap: space.md,
-    marginTop: space.sm,
-  },
-  stamp: {
-    position: 'absolute',
-    top: 14,
-    right: 12,
-    borderWidth: 2,
-    borderColor: colors.gain,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    transform: [{ rotate: '-6deg' }],
-    zIndex: 1,
-  },
-  stampText: { fontFamily: fonts.heading, color: colors.gain, fontSize: 12, letterSpacing: 1.4 },
-  meta: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.muted },
-  quote: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.4, color: colors.ink, paddingRight: 72 },
-  tear: { borderTopWidth: 1, borderStyle: 'dashed', borderColor: colors.line, marginHorizontal: -space.lg },
-  result: { fontFamily: fonts.bodyBold, fontSize: 22, letterSpacing: -0.5, color: colors.gain, fontVariant: ['tabular-nums'] },
-  headline: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 42, letterSpacing: -1, color: colors.ink },
-  sub: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.muted },
-  note: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  bg: { flex: 1, backgroundColor: '#080C0B', overflow: 'hidden' },
+  bottom: { paddingHorizontal: space.xl, gap: space.sm },
   emailLink: { alignItems: 'center', justifyContent: 'center', height: 40 },
+  email: { fontFamily: fonts.bodyMedium, fontSize: 15, color: ON_DARK.sub },
+  error: { fontFamily: fonts.body, fontSize: 13, color: ON_DARK.error, textAlign: 'center' },
+  note: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: space.xs },
+  noteText: { fontFamily: fonts.body, fontSize: 12, color: ON_DARK.faint },
 });

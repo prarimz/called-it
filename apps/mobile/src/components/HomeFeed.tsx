@@ -60,8 +60,8 @@ export function FeaturedTake({ take, onOpen, onBelieve, onDoubt }: { take: Take;
       </View>
 
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <ChunkyButton tone="gain" label="Believe" value={`${yes}%`} onPress={onBelieve} />
-        <ChunkyButton tone="loss" label="Doubt" value={`${100 - yes}%`} onPress={onDoubt} />
+        <ChunkyButton tone="believe" label="Believe" onPress={onBelieve} />
+        <ChunkyButton tone="doubt" label="Doubt" onPress={onDoubt} />
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

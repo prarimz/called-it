@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
 import { colors } from '@/lib/theme';
+import { Sheen, glassStyle, useReduceTransparency } from './Glass';
 
 export interface TabItem {
   name: string;
@@ -58,10 +59,16 @@ export function LiquidTabBar({ tabs, active, onPress, action }: { tabs: TabItem[
   }, [index, slotW, x, stretch, reduce]);
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+  const solid = useReduceTransparency();
 
   return (
     <View pointerEvents="box-none" style={[s.wrap, { bottom: Math.max(insets.bottom, 14) }]}>
-      <View style={[s.pill, glass]} onLayout={onLayout} accessibilityRole="tablist">
+      <View style={[s.pill, glassStyle('bar', solid)]} onLayout={onLayout} accessibilityRole="tablist">
+        {!solid && (
+          <View pointerEvents="none" style={s.lensTrack}>
+            <Sheen />
+          </View>
+        )}
         {slotW > 0 && (
           // Only the lens is clipped, so its stretch stays inside the pill.
           <View pointerEvents="none" style={s.lensTrack}>
@@ -103,18 +110,10 @@ export function LiquidTabBar({ tabs, active, onPress, action }: { tabs: TabItem[
   );
 }
 
-// backdropFilter only exists on web; native ignores it.
-const glass = {
-  backgroundColor: Platform.OS === 'web' ? 'rgba(255,255,255,0.58)' : 'rgba(255,255,255,0.9)',
-  borderWidth: 1,
-  borderColor: 'rgba(255,255,255,0.75)',
-  boxShadow: '0 10px 30px rgba(14,14,16,0.14), 0 1px 2px rgba(14,14,16,0.06), inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 1px rgba(14,14,16,0.04)',
-  ...(Platform.OS === 'web' ? { backdropFilter: 'blur(22px) saturate(190%)', WebkitBackdropFilter: 'blur(22px) saturate(190%)' } : null),
-} as ViewStyle;
-
+// The lens: a drop of tinted glass sitting on the bar.
 const lensGlass = {
-  backgroundColor: 'rgba(14,14,16,0.07)',
-  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.7), inset 0 -1px 2px rgba(14,14,16,0.06)',
+  backgroundColor: 'rgba(11,115,102,0.12)',
+  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.85), inset 0 -1px 2px rgba(8,60,56,0.08), 0 1px 3px rgba(8,60,56,0.08)',
 } as ViewStyle;
 
 

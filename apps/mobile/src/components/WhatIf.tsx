@@ -89,11 +89,14 @@ export function WhatIf({ holdings }: { holdings: Holding[] }) {
   const shortWindow = bt && bt.days < days - 3;
   const skippedNames = bt?.skipped.map((id) => assetById(id)?.name ?? id) ?? [];
 
+  const anyLoaded = Object.values(data).some((v) => v !== 'error');
+  if (r === 'error' && !anyLoaded) return null;
+
   return (
     <View style={{ gap: space.md }}>
       <Text style={type.section}>What if</Text>
       {r === 'error' ? (
-        <Text style={type.small}>Price history isn’t available right now. Try another range or check back later.</Text>
+        <Text style={type.small}>Price history for this range isn’t available right now. Try another range.</Text>
       ) : !bt ? (
         <View style={{ gap: space.md }} accessible accessibilityRole="progressbar" accessibilityLabel="Loading price history">
           <View style={{ gap: 8 }}>

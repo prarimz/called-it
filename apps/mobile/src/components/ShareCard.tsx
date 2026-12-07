@@ -26,7 +26,8 @@ export interface SlipLook {
 /** Shared with the canvas renderer (lib/cardImage.web.ts) so both match. */
 export const SLIP_LOOK: Record<CardStyle, SlipLook> = {
   paper: { bg: '#FFFFFF', ink: '#0E0E10', sub: '#6B6B70', rule: '#D9D7CE', gain: '#0F7B3F', loss: '#B3261E', accent: '#0B7366', avatar: '#0B7366', mark: '#0C7A6C', border: '#E6E4DC' },
-  navy: { bg: '#0F1E4D', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.66)', rule: 'rgba(255,255,255,0.22)', gain: '#7DE0A6', loss: '#FF8A7A', accent: '#7FD0C3', avatar: '#0B7366', mark: '#1AAA96' },
+  // Brand teal (was navy blue before the Foresia rebrand; key kept so saved choices still work).
+  navy: { bg: '#083C38', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.66)', rule: 'rgba(255,255,255,0.22)', gain: '#7DE0A6', loss: '#FF8A7A', accent: '#7FD0C3', avatar: '#0B7366', mark: '#FFFFFF' },
   ink: { bg: '#0E0E10', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.62)', rule: 'rgba(255,255,255,0.2)', gain: '#5CD08B', loss: '#FF8A7A', accent: '#7FD0C3', avatar: '#0B7366', mark: '#1AAA96' },
 };
 

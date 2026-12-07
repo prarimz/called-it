@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { assetById, describeEvent, type TakeEvent } from '@called-it/shared';
-import { Button, Card, SectionLabel, Screen } from '@/components/ui';
+import { Button, Card, SectionLabel, Screen, TabHeader } from '@/components/ui';
 import { Icon, type IconName } from '@/components/Icon';
 import { useStore } from '@/state/store';
 import { mockActivity, proposalFor, timeAgo } from '@/lib/mockActivity';
@@ -23,7 +23,7 @@ export default function Activity() {
 
   return (
     <Screen tabBar>
-      <Text style={type.h1}>Activity</Text>
+      <TabHeader title="Activity" />
 
       {takes.length === 0 ? (
         <Card style={{ alignItems: 'center', paddingVertical: space.xxl }}>

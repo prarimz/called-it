@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { assetById } from '@called-it/shared';
 import Svg, { Path } from 'react-native-svg';
@@ -45,12 +46,28 @@ export const LOOKS: Record<string, Look> = {
   'pm-ev-share': { kind: 'icon', icon: 'car', bg: '#0E7490' },
 };
 
+/**
+ * Where a real logo image comes from when there's no built-in brand mark:
+ * the live market data's own logo first, then a public logo by stock ticker.
+ * A letter on the brand colour is only the last resort (if the image fails).
+ */
+function imageFor(id: string): string | undefined {
+  const look = LOOKS[id];
+  if (look && look.kind !== 'letters') return undefined; // drawn brand mark or glyph wins
+  const a = assetById(id);
+  if (a?.logo) return a.logo;
+  if (a?.class === 'Stock' && /^[A-Z.]{1,6}$/.test(a.symbol)) return `https://financialmodelingprep.com/image-stock/${a.symbol}.png`;
+  return undefined;
+}
+
 export function AssetLogo({ id, size = 32, ring }: { id: string; size?: number; ring?: string }) {
-  const logo = LOOKS[id] ? undefined : assetById(id)?.logo;
+  const [failed, setFailed] = useState<string | null>(null);
+  const src = imageFor(id);
+  const logo = src && failed !== src ? src : undefined;
   if (logo) {
     return (
       <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', borderWidth: ring ? 2 : 1, borderColor: ring ?? 'rgba(0,0,0,0.1)', backgroundColor: colors.card }}>
-        <Image source={{ uri: logo }} style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
+        <Image source={{ uri: logo }} onError={() => setFailed(logo)} resizeMode="contain" style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
       </View>
     );
   }

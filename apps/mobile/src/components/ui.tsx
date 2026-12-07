@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Backdrop, Sheen, glassStyle, useReduceTransparency } from './Glass';
 import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -32,15 +33,24 @@ function Knob({ on }: { on: boolean }) {
 
 export function Screen({ children, footer, scroll = true, padTop = true, tabBar = false }: { children: ReactNode; footer?: ReactNode; scroll?: boolean; padTop?: boolean; tabBar?: boolean }) {
   const insets = useSafeAreaInsets();
+  // The footer floats over the content (so it scrolls behind the glass); pad by its height.
+  const [footerH, setFooterH] = useState(0);
   const body = (
-    <View style={{ paddingTop: padTop ? insets.top + space.md : 0, paddingHorizontal: space.xl, paddingBottom: space.xl + (tabBar ? TAB_BAR_SPACE + insets.bottom : 0), gap: space.xl }}>
+    <View style={{ paddingTop: padTop ? insets.top + space.md : 0, paddingHorizontal: space.xl, paddingBottom: space.xl + (tabBar ? TAB_BAR_SPACE + insets.bottom : 0) + (footer ? footerH : 0), gap: space.xl }}>
       {children}
     </View>
   );
+  const solid = useReduceTransparency();
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Backdrop />
       {scroll ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">{body}</ScrollView> : <View style={{ flex: 1 }}>{body}</View>}
-      {footer && <View style={{ paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: insets.bottom + space.lg, gap: space.sm, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line }}>{footer}</View>}
+      {footer && (
+        <View onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={[glassStyle('bar', solid), { position: 'absolute', left: 0, right: 0, bottom: 0, borderBottomWidth: 0, borderLeftWidth: 0, borderRightWidth: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden', paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: insets.bottom + space.lg, gap: space.sm }]}>
+          {!solid && <Sheen />}
+          {footer}
+        </View>
+      )}
     </View>
   );
 }
@@ -62,10 +72,11 @@ export function TopBar({ title, step, onBack = () => router.back(), right }: { t
   );
 }
 
-type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'ghost';
+/** `light` and `glass` are for dark screens (welcome): solid white, and see-through white. */
+type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'ghost' | 'light' | 'glass';
 export function Button({ label, onPress, variant = 'primary', icon, disabled, style }: { label: string; onPress?: () => void; variant?: ButtonVariant; icon?: IconName | ReactNode; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
-  const bg = { primary: colors.ink, ink: colors.ink, secondary: colors.card, ghost: 'transparent' }[variant];
-  const fg = disabled ? colors.muted : variant === 'primary' || variant === 'ink' ? colors.white : colors.ink;
+  const bg = { primary: colors.ink, ink: colors.ink, secondary: undefined, ghost: 'transparent', light: colors.white, glass: 'rgba(255,255,255,0.10)' }[variant];
+  const fg = disabled ? colors.muted : variant === 'primary' || variant === 'ink' || variant === 'glass' ? colors.white : colors.ink;
   return (
     <Pressable
       onPress={onPress}
@@ -73,8 +84,10 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, st
       accessibilityRole="button"
       style={({ pressed }) => [
         s.button,
-        { backgroundColor: disabled ? colors.line : bg, transform: [{ scale: pressed ? 0.96 : 1 }] },
-        variant === 'secondary' && { borderWidth: 1, borderColor: colors.line },
+        variant === 'secondary' ? glassStyle('thin') : null,
+        { transform: [{ scale: pressed ? 0.96 : 1 }] },
+        bg !== undefined || disabled ? { backgroundColor: disabled ? colors.line : bg } : null,
+        variant === 'glass' && { borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
         style,
       ]}
     >
@@ -219,9 +232,9 @@ const s = StyleSheet.create({
   tab: { fontFamily: fonts.bodySemi, color: colors.muted, paddingBottom: 3, borderBottomWidth: 2, borderBottomColor: 'transparent', fontVariant: ['tabular-nums'] },
   tabOn: { color: colors.ink, borderBottomColor: colors.ink },
   topBar: { flexDirection: 'row', alignItems: 'center', minHeight: 40 },
-  iconBtn: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', ...glassStyle('thin') },
   button: { height: 50, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: space.xl },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 34, borderRadius: radius.sm, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 34, borderRadius: 17, ...glassStyle('thin') },
   chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipText: { ...type.body, fontFamily: fonts.bodySemi, fontSize: 14, fontWeight: '600' },
   segment: { flexDirection: 'row', gap: space.sm },
@@ -236,9 +249,20 @@ const s = StyleSheet.create({
   tagText: { fontFamily: fonts.bodyBold, fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0.3 },
 });
 
+/** The top row of a tab screen: same height and place as Home's logo row, so tabs line up. */
+export function TabHeader({ title, right }: { title: string; right?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 32, marginBottom: -space.sm }}>
+      <Text style={{ fontFamily: fonts.headingSemi, fontSize: 22, letterSpacing: -0.4, color: colors.ink }} accessibilityRole="header">{title}</Text>
+      {right}
+    </View>
+  );
+}
+
 /** Soft tinted button for quick yes/no actions (Believe / Doubt). */
-export function ChunkyButton({ label, value, tone, onPress, style }: { label: string; value?: string; tone: 'gain' | 'loss' | 'accent'; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
-  const [bg, fg] = { gain: [colors.gainSoft, colors.gain], loss: [colors.lossSoft, colors.loss], accent: [colors.accentSoft, colors.accent] }[tone];
+// believe/doubt are opinions, not gains/losses, so they never use green/red.
+export function ChunkyButton({ label, value, tone, onPress, style }: { label: string; value?: string; tone: 'gain' | 'loss' | 'accent' | 'believe' | 'doubt'; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
+  const [bg, fg] = { gain: [colors.gainSoft, colors.gain], loss: [colors.lossSoft, colors.loss], accent: [colors.accentSoft, colors.accent], believe: [colors.accentSoft, colors.accent], doubt: [colors.fill, colors.ink] }[tone];
   return (
     <Pressable
       onPress={onPress}

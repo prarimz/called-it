@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { assetById, RULES } from '@called-it/shared';
@@ -20,9 +20,10 @@ export default function Portfolio() {
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
 
-  useEffect(() => {
-    if (shouldGenerate !== '1' || started.current) return;
-    started.current = true;
+  const run = useCallback(() => {
+    setError(null);
+    setLoading(true);
+    setLine(0);
     const tick = setInterval(() => setLine((l) => Math.min(l + 1, LOADING_LINES.length - 1)), 3500);
     generate()
       .catch((e: Error) => setError(e.message))
@@ -31,7 +32,13 @@ export default function Portfolio() {
         setLoading(false);
       });
     return () => clearInterval(tick);
-  }, [shouldGenerate, generate]);
+  }, [generate]);
+
+  useEffect(() => {
+    if (shouldGenerate !== '1' || started.current) return;
+    started.current = true;
+    return run();
+  }, [shouldGenerate, run]);
 
   // Keep the invest amount inside what the user has.
   useEffect(() => {
@@ -60,6 +67,7 @@ export default function Portfolio() {
         <TopBar />
         <Text style={type.h2}>Couldn’t build a portfolio for this call</Text>
         <Text style={type.small}>{error ?? 'Add a bit more detail to your call and try again.'}</Text>
+        {error ? <Button label="Try again" onPress={run} /> : null}
         <Button label="Edit call" variant="secondary" onPress={() => router.back()} />
       </Screen>
     );

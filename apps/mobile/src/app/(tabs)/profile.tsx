@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Avatar, Screen, TextTabs, Toggle } from '@/components/ui';
+import { Avatar, Screen, TabHeader, TextTabs, Toggle } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
 import { useAuth } from '@/lib/auth';
@@ -40,6 +40,8 @@ export default function Profile() {
 
   return (
     <Screen tabBar>
+      <TabHeader title="Profile" />
+
       <View style={s.who}>
         <Avatar name={user.name} size={32} />
         <View style={{ flex: 1 }}>
@@ -73,28 +75,38 @@ export default function Profile() {
         </Text>
       </View>
 
+      {/* Your record sits right under the money: it's the point of the app. */}
+      <View style={{ gap: space.xs }}>
+        <Text style={type.section}>Your record</Text>
+        <View style={s.record}>
+          <Stat value={live} label="live" />
+          <Stat value={called} label="called" color={colors.gain} />
+          <Stat value={missed} label="missed" color={colors.loss} />
+        </View>
+        <Text style={type.small}>When people back a call you made, you earn {MAKER_SHARE_PCT}% a year of what they put in.</Text>
+      </View>
+
       <View style={s.flat}>
-        <Row label="Cash to invest" value={usd(cash, { cents: true })} />
-        <Row label="In calls" value={usd(worth, { cents: true })} divider />
-        <Row label="Earned from backers" value={usd(earned, { cents: true })} divider />
-        <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.row, s.divider, pressed && { opacity: 0.6 }]}>
+        {/* The breakdown only once there's something to break down; before that it was four $0.00s. */}
+        {invested > 0 || earned > 0 ? (
+          <>
+            <Row label="Cash to invest" value={usd(cash, { cents: true })} />
+            <Row label="In calls" value={usd(worth, { cents: true })} divider />
+            <Row label="Earned from backers" value={usd(earned, { cents: true })} divider />
+          </>
+        ) : null}
+        <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.row, (invested > 0 || earned > 0) && s.divider, pressed && { opacity: 0.6 }]}>
           <Text style={[s.rowLabel, { color: colors.accent, fontFamily: fonts.bodySemi }]}>Add money</Text>
           <Icon name="chevron-right" size={16} color={colors.accent} />
         </Pressable>
       </View>
 
       <View style={{ gap: space.sm }}>
-        <Text style={type.section}>Quick copy</Text>
-        <Text style={type.small}>{quickCopyUsd ? `Believe backs a call instantly with $${quickCopyUsd}.` : 'Off. Believe opens the call so you can review it first.'}</Text>
+        <Text style={type.section}>One-tap backing</Text>
+        <Text style={type.small}>{quickCopyUsd ? `Tapping Believe puts $${quickCopyUsd} into the call right away.` : 'Off. Tapping Believe opens the call so you can look before you put money in.'}</Text>
         <TextTabs size={15} options={[0, 25, 50, 100].map((a) => ({ key: a, label: a ? `$${a}` : 'Off' }))} value={quickCopyUsd} onChange={setQuickCopyUsd} />
       </View>
 
-      <View style={s.record}>
-        <Stat value={live} label="live" />
-        <Stat value={called} label="called" color={colors.gain} />
-        <Stat value={missed} label="missed" color={colors.loss} />
-      </View>
-      <Text style={[type.small, { marginTop: -space.md }]}>When people back a call you made, you earn {MAKER_SHARE_PCT}% a year of what they put in.</Text>
 
       {takes.length > 0 && (
         <View>
@@ -110,7 +122,7 @@ export default function Profile() {
       )}
 
       <Pressable onPress={async () => { await auth.logout(); signOut(); router.replace('/'); }} accessibilityRole="button" hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} style={({ pressed }) => [{ alignSelf: 'flex-start' }, pressed && { opacity: 0.6 }]}>
-        <Text style={[type.body, { color: colors.loss, fontFamily: fonts.bodySemi }]}>Sign out</Text>
+        <Text style={[type.body, { color: colors.muted, fontFamily: fonts.bodySemi }]}>Sign out</Text>
       </Pressable>
     </Screen>
   );

@@ -30,6 +30,7 @@ const TakeBody = z.object({
       signals: z.array(z.object({ good: z.boolean(), text: z.string().max(300) })).max(6),
     })
     .optional(),
+  updates: z.array(z.object({ at: z.string().max(40), text: z.string().min(1).max(280) })).max(50).optional(),
 });
 
 const MAX_IMAGE_B64 = 900_000; // ~650 KB PNG

@@ -80,6 +80,14 @@ export interface AutopilotSettings {
 
 export type TakeStatus = 'live' | 'called' | 'missed';
 
+/** A short note the maker posts on their own call as it plays out. */
+export interface TakeUpdate {
+  at: string;
+  text: string;
+}
+
+export const TAKE_UPDATE_MAX = 280;
+
 export interface Take {
   id: string;
   authorHandle: string;
@@ -104,4 +112,6 @@ export interface Take {
   copies: number;
   /** Daily value points for the chart, oldest first. */
   history: number[];
+  /** The maker's own updates, oldest first. */
+  updates?: TakeUpdate[];
 }

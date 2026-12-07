@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { glassStyle } from '@/components/Glass';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
@@ -102,7 +103,7 @@ export default function Home() {
             </Pressable>
           </View>
           <Text style={[s.change, { color: invested === 0 ? colors.muted : change >= 0 ? colors.gain : colors.loss }]}>
-            {invested === 0 ? `${usd(cash, { cents: true })} ready to invest` : `${change >= 0 ? '+' : '−'}${usd(Math.abs(change), { cents: true })} (${Math.abs(g).toFixed(1)}%) all time`}
+            {invested === 0 ? 'Nothing invested yet' : `${change >= 0 ? '+' : '−'}${usd(Math.abs(change), { cents: true })} (${Math.abs(g).toFixed(1)}%) all time`}
           </Text>
           {usdc ? (
             <Pressable onPress={() => router.push('/add-money?method=usdc')} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [s.real, pressed && { opacity: 0.7 }]}>
@@ -189,7 +190,7 @@ const s = StyleSheet.create({
   realText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] },
   balance: { fontFamily: fonts.bodyBold, fontSize: 40, lineHeight: 46, letterSpacing: -1.4, color: colors.ink, fontVariant: ['tabular-nums'] },
   change: { fontFamily: fonts.bodySemi, fontSize: 14, marginTop: 2, fontVariant: ['tabular-nums'] },
-  round: { height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  round: { height: 34, paddingHorizontal: 14, borderRadius: 17, ...glassStyle('thin'), alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   roundText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm },
   newCall: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.ink },

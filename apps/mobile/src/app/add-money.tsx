@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button, Chip, Screen, TopBar } from '@/components/ui';
-import { Icon, type IconName } from '@/components/Icon';
+import { Button, Chip, Screen, TextTabs, TopBar } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useStore, type PayMethod } from '@/state/store';
@@ -10,18 +9,20 @@ import { usd } from '@/lib/format';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 
 const AMOUNTS = [50, 100, 250, 500];
-const METHODS: { id: PayMethod; label: string; hint: string; icon: IconName }[] = [
-  { id: 'applepay', label: 'Apple Pay', hint: 'Instant', icon: 'apple' },
-  { id: 'card', label: 'Debit or credit card', hint: 'Instant', icon: 'card' },
-  { id: 'bank', label: 'Bank transfer', hint: '1–2 days', icon: 'bank' },
-  { id: 'usdc', label: 'USDC', hint: 'Real money · send from any Solana app', icon: 'dollar' },
+// Two honest choices: practice money (free, no payment) or real USDC sent on-chain.
+// Card, bank and Apple Pay aren't offered until real trading ships, so they aren't shown.
+type Mode = 'practice' | 'usdc';
+const MODES: { key: Mode; label: string }[] = [
+  { key: 'practice', label: 'Practice money' },
+  { key: 'usdc', label: 'Real USDC' },
 ];
 
 export default function AddMoney() {
   const { next, method: wanted } = useLocalSearchParams<{ next?: 'take' | 'portfolio'; method?: PayMethod }>();
   const { cash, addMoney, user } = useStore();
   const [amount, setAmount] = useState(100);
-  const [method, setMethod] = useState<PayMethod>(wanted === 'usdc' ? 'usdc' : 'applepay');
+  const [mode, setMode] = useState<Mode>(wanted === 'usdc' ? 'usdc' : 'practice');
+  const method: PayMethod = mode === 'usdc' ? 'usdc' : 'card';
   const [copied, setCopied] = useState(false);
   // Only watch the chain while the USDC option is open.
   const { usdc, arrived, clearArrived } = useUsdcBalance(method === 'usdc' ? user?.wallet : undefined);
@@ -46,8 +47,7 @@ export default function AddMoney() {
     else router.back();
   };
 
-  // Only USDC is real money today. Everything else tops up practice money,
-  // and the button says so rather than looking like a charge.
+  // Practice money is free; the button says so rather than looking like a charge.
   const footer =
     method === 'usdc' ? (
       <Button variant="ink" label={usdc ? 'Done' : 'I’ll send it later'} onPress={() => router.back()} />
@@ -58,6 +58,8 @@ export default function AddMoney() {
   return (
     <Screen footer={footer}>
       <TopBar title="Add money" />
+
+      <TextTabs options={MODES} value={mode} onChange={setMode} size={15} />
 
       {method !== 'usdc' && (<>
       <View style={{ alignItems: 'center', gap: space.xs, paddingVertical: space.lg }}>
@@ -71,28 +73,8 @@ export default function AddMoney() {
         ))}
       </View>
 
-      <View style={s.practice}>
-        <Text style={s.practiceTitle}>Practice money</Text>
-        <Text style={type.small}>Calls run on practice money for now, valued on real prices. Real trading is coming next.</Text>
-      </View>
+      <Text style={[type.small, { textAlign: 'center' }]}>Free to use. No card needed. Calls are valued on live prices.</Text>
       </>)}
-
-      <View accessibilityRole="radiogroup" accessibilityLabel="Pay with">
-        <Text style={[type.section, { marginBottom: space.sm }]}>Pay with</Text>
-        {METHODS.map((m) => {
-          const on = m.id === method;
-          return (
-            <Pressable key={m.id} onPress={() => setMethod(m.id)} accessibilityRole="radio" aria-checked={on} style={[s.method, m.id !== METHODS[0].id && s.divider]}>
-              <View style={s.methodIcon}><Icon name={m.icon} size={22} /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={type.h3}>{m.label}</Text>
-                <Text style={type.small}>{m.hint}</Text>
-              </View>
-              <View style={[s.radio, on && s.radioOn]}>{on && <View style={s.radioDot} />}</View>
-            </Pressable>
-          );
-        })}
-      </View>
 
       {method === 'usdc' ? (
         user?.wallet ? (
@@ -120,10 +102,6 @@ export default function AddMoney() {
 
 const s = StyleSheet.create({
   chips: { flexDirection: 'row', justifyContent: 'center', gap: space.sm },
-  method: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14 },
-  divider: { borderTopWidth: 1, borderTopColor: colors.line },
-  practice: { gap: 2, borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: space.md },
-  practiceTitle: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
   deposit: { gap: space.sm, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 14 },
   address: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] },
   copy: { alignSelf: 'flex-start', minWidth: 124, height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
@@ -131,8 +109,4 @@ const s = StyleSheet.create({
   watch: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.sm },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gain },
   held: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] },
-  methodIcon: { width: 26, alignItems: 'center' },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: colors.accent },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
 });

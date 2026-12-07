@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
+import { glassStyle } from '@/components/Glass';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { Asset, Take } from '@called-it/shared';
-import { Screen } from '@/components/ui';
+import { Screen, TabHeader } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { Icon } from '@/components/Icon';
-import { HeroMarket, MarketCard, MarketTabs, MoversList, PositionsList, ResolvedList, SectionHead, marketColors as mk } from '@/components/Markets';
+import { MarketTabs, PositionsList, SectionHead, marketColors as mk } from '@/components/Markets';
+import { CallTicker, LeadCall, MoverStrip, SettledList } from '@/components/ExploreFeed';
 import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
 import { seedText, useMarkets } from '@/lib/markets';
@@ -60,9 +62,11 @@ export default function Explore() {
   return (
     <View style={{ flex: 1 }}>
       <Screen tabBar>
+        <TabHeader title="Explore" />
+
         <View style={{ gap: space.lg }}>
           <View style={s.header}>
-            <View style={[s.search, searchFocused && { boxShadow: `0 0 0 2px ${colors.ink}` }]}>
+            <View style={[s.search, searchFocused && { boxShadow: `0 0 0 2px ${colors.accent}` }]}>
               <Icon name="search" size={17} color={colors.muted} />
               <TextInput
                 value={query}
@@ -87,7 +91,7 @@ export default function Explore() {
         </View>
 
         {hero ? (
-          <HeroMarket take={hero} onOpen={() => open(hero)} onBelieve={() => copy(hero)} onDoubt={() => doubt(hero)} />
+          <LeadCall take={hero} onOpen={() => open(hero)} onBelieve={() => copy(hero)} onDoubt={() => doubt(hero)} />
         ) : (
           <View style={s.empty}>
             <Text style={s.emptyTitle}>{query ? `No calls match “${query}”` : `No live calls on ${topicInfo?.label} yet`}</Text>
@@ -107,24 +111,20 @@ export default function Explore() {
 
         {rest.length > 0 && (
           <View style={{ gap: space.md }}>
-            <SectionHead title={topic === FOR_YOU ? 'Trending calls' : `${topicInfo?.label} calls`} />
-            <View style={s.flat}>
-              {rest.map((t, i) => (
-                <MarketCard key={t.id} first={i === 0} take={t} onOpen={() => open(t)} onBelieve={() => copy(t)} onDoubt={() => doubt(t)} />
-              ))}
-            </View>
+            <SectionHead title={topic === FOR_YOU ? 'More calls' : `More ${topicInfo?.label} calls`} />
+            <CallTicker takes={rest} onOpen={open} />
           </View>
         )}
 
         <View style={{ gap: space.md }}>
-          <SectionHead title="Biggest movers today" action="All markets" onAction={() => router.push('/markets')} />
-          <MoversList assets={markets} onPick={(a) => startTake(seedText(a))} />
+          <SectionHead title="Moving today" action="All markets" onAction={() => router.push('/markets')} />
+          <MoverStrip assets={markets} onPick={(a) => startTake(seedText(a))} />
         </View>
 
         {resolved.length > 0 && (
           <View style={{ gap: space.md }}>
             <SectionHead title="Just settled" />
-            <ResolvedList takes={resolved} onOpen={open} />
+            <SettledList takes={resolved} onOpen={open} />
           </View>
         )}
       </Screen>
@@ -138,7 +138,7 @@ export default function Explore() {
 
 const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.sm },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 42, paddingHorizontal: 14, borderRadius: 21, backgroundColor: colors.fill },
+  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 42, paddingHorizontal: 14, borderRadius: 21, ...glassStyle('thin') },
   searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,
   me: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
   deposit: { height: 36, paddingHorizontal: 14, borderRadius: 8, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },

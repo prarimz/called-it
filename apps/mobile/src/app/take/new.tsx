@@ -120,7 +120,7 @@ export default function NewTake() {
             <Pressable key={idea.text} onPress={() => updateDraft({ text: idea.text })} accessibilityRole="button" style={({ pressed }) => [s.idea, i > 0 && s.divider, pressed && { opacity: 0.6 }]}>
               <View style={{ width: 52 }}><LogoStack ids={idea.ids} size={22} max={3} ring={colors.bg} /></View>
               <Text style={s.ideaText} numberOfLines={1}>{idea.text}</Text>
-              <Text style={s.ideaCount}>{idea.backing.toLocaleString()}</Text>
+              <Text style={s.ideaCount}>{idea.backing.toLocaleString()} backing</Text>
             </Pressable>
           ))}
         </View>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { glassStyle } from '@/components/Glass';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { assetById, RULES } from '@called-it/shared';
@@ -8,6 +9,7 @@ import { AssetLogo } from '@/components/AssetLogo';
 import { ThemeBar, ThemeList } from '@/components/Themes';
 import { CheckPanel } from '@/components/CheckPanel';
 import { WhatIf } from '@/components/WhatIf';
+import { TakeUpdates } from '@/components/TakeUpdates';
 import { groupThemes, takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
 import { LineChart } from '@/components/LineChart';
@@ -25,7 +27,7 @@ const BACKERS = ['Maya', 'Devon', 'Priya', 'Sam', 'Leo', 'Ana', 'Kai', 'Noor'];
 
 export default function TakeDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { takes, trending, resolved, remote, cacheTake, copyTake, resetDraft, updateDraft, sellTake, refreshValues } = useStore();
+  const { takes, trending, resolved, remote, cacheTake, copyTake, resetDraft, updateDraft, sellTake, refreshValues, addTakeUpdate } = useStore();
   const take = useMemo(() => [...takes, ...trending, ...resolved].find((t) => t.id === id) ?? remote[id], [takes, trending, resolved, remote, id]);
   const [looking, setLooking] = useState(!take);
   const believeTake = useBelieve();
@@ -113,8 +115,8 @@ export default function TakeDetail() {
     </View>
   ) : (
     <View style={{ flexDirection: 'row', gap: space.sm }}>
-      <ChunkyButton tone="gain" label="Believe" value={`${yes}%`} onPress={believe} />
-      <ChunkyButton tone="loss" label="Doubt" value={`${100 - yes}%`} onPress={doubt} />
+      <ChunkyButton tone="believe" label="Believe" onPress={believe} />
+      <ChunkyButton tone="doubt" label="Doubt" onPress={doubt} />
     </View>
   );
 
@@ -178,7 +180,9 @@ export default function TakeDetail() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <TextTabs options={RANGES.map((r) => ({ key: r, label: r }))} value={range} onChange={setRange} />
             <View style={{ flex: 1 }} />
-            <Gain value={scrub !== null ? gainPct(chart[0], chart[scrub]) : rangeGain} style={{ fontSize: 13 }} />
+            {scrub !== null || range !== 'All' ? (
+              <Gain value={scrub !== null ? gainPct(chart[0], chart[scrub]) : rangeGain} style={{ fontSize: 13 }} />
+            ) : null}
           </View>
           {take.marketPct !== undefined ? (() => {
             const lead = g - take.marketPct;
@@ -212,12 +216,12 @@ export default function TakeDetail() {
 
         <View style={{ gap: space.sm }}>
           <View style={s.split}>
-            <View style={{ flex: yes, backgroundColor: colors.gain }} />
-            <View style={{ flex: 100 - yes, backgroundColor: colors.loss }} />
+            <View style={{ flex: yes, backgroundColor: colors.accent }} />
+            <View style={{ flex: 100 - yes, backgroundColor: colors.line }} />
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={[type.small, { color: colors.gain, fontFamily: fonts.bodySemi, fontVariant: ['tabular-nums'] }]}>{yes}% believe</Text>
-            <Text style={[type.small, { color: colors.loss, fontFamily: fonts.bodySemi, fontVariant: ['tabular-nums'] }]}>{100 - yes}% doubt</Text>
+            <Text style={[type.small, { color: colors.accent, fontFamily: fonts.bodySemi, fontVariant: ['tabular-nums'] }]}>{yes}% believe</Text>
+            <Text style={[type.small, { color: colors.muted, fontFamily: fonts.bodySemi, fontVariant: ['tabular-nums'] }]}>{100 - yes}% doubt</Text>
           </View>
           <AvatarStack names={take.copies > 0 ? BACKERS.slice(take.copies % 4) : []} label={take.copies > 0 ? `${take.copies.toLocaleString()} backing this call` : 'No one backing it yet'} />
         </View>
@@ -248,6 +252,9 @@ export default function TakeDetail() {
             <Text style={type.small}>Makers earn {MAKER_SHARE_PCT}% a year of what backers put in.</Text>
           </Pressable>
         ) : null}
+
+        {/* Only the maker posts updates, and only on their own live call (not a copy). */}
+        <TakeUpdates take={take} canPost={Boolean(mine && live && !take.copiedFromId)} onPost={(text) => addTakeUpdate(take.id, text)} />
 
         <View style={{ gap: space.md }}>
           <Text style={type.section}>What it holds</Text>
@@ -319,7 +326,7 @@ const s = StyleSheet.create({
   signalMark: { width: 14, fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   maker: { gap: space.sm, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
   makerEarned: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
-  iconBtn: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', ...glassStyle('thin') },
   title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, letterSpacing: -0.6, color: colors.ink },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.gain },
   panel: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space.lg, gap: space.md },

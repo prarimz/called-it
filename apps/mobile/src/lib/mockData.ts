@@ -36,6 +36,10 @@ export function walk(seed: number, n: number, start: number, drift: number, vol 
 function daysAgo(d: number): string {
   return new Date(Date.now() - d * 86400000).toISOString();
 }
+
+function hoursAgo(h: number): string {
+  return new Date(Date.now() - h * 3600000).toISOString();
+}
 function daysAhead(d: number): string {
   return new Date(Date.now() + d * 86400000).toISOString();
 }
@@ -51,10 +55,17 @@ function make(p: Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> 
 }
 
 export const TRENDING: Take[] = [
-  make({ id: 't1', lead: 'ccj', authorHandle: 'mayar_', authorName: 'Maya R.', text: 'AI data centers will need a nuclear renaissance', investedUsd: 1000, createdAt: daysAgo(62), resolvesAt: daysAhead(303), status: 'live', copies: 1284, horizon: '1yr', risk: 'Balanced', drift: 0.21, seed: 7, days: 60 }),
-  make({ id: 't2', lead: 'pm-fed-cut', authorHandle: 'devonk', authorName: 'Devon K.', text: 'Fed cuts rates before March and gold rips', investedUsd: 500, createdAt: daysAgo(21), resolvesAt: daysAhead(69), status: 'live', copies: 642, horizon: '3mo', risk: 'Bold', drift: 0.09, seed: 21, days: 21 }),
+  make({ id: 't1', lead: 'ccj', authorHandle: 'mayar_', authorName: 'Maya R.', text: 'AI data centers will need a nuclear renaissance', investedUsd: 1000, createdAt: daysAgo(62), resolvesAt: daysAhead(303), status: 'live', copies: 1284, horizon: '1yr', risk: 'Balanced', drift: 0.21, seed: 7, days: 60, updates: [
+    { at: daysAgo(30), text: 'Two more hyperscalers signed nuclear power deals this month. Staying in.' },
+    { at: hoursAgo(5), text: 'Cameco dipped on the uranium price, but long-term contracts are still rising. Not selling.' },
+  ] }),
+  make({ id: 't2', lead: 'pm-fed-cut', authorHandle: 'devonk', authorName: 'Devon K.', text: 'Fed cuts rates before March and gold rips', investedUsd: 500, createdAt: daysAgo(21), resolvesAt: daysAhead(69), status: 'live', copies: 642, horizon: '3mo', risk: 'Bold', drift: 0.09, seed: 21, days: 21, updates: [
+    { at: hoursAgo(20), text: 'Inflation came in soft. Odds of a cut before March went up.' },
+  ] }),
   make({ id: 't3', lead: 'nvo', authorHandle: '0xpriya', authorName: 'Priya S.', text: 'Weight-loss drugs are the next iPhone', investedUsd: 750, createdAt: daysAgo(95), resolvesAt: daysAhead(270), status: 'live', copies: 418, horizon: '1yr', risk: 'Steady', drift: 0.12, seed: 4, days: 90 }),
-  make({ id: 't4', lead: 'btc', authorHandle: 'samo', authorName: 'Sam O.', text: 'Bitcoin becomes a normal part of every portfolio', investedUsd: 2000, createdAt: daysAgo(40), resolvesAt: daysAhead(690), status: 'live', copies: 2210, horizon: '2yr', risk: 'Bold', drift: 0.27, seed: 13, days: 40 }),
+  make({ id: 't4', lead: 'btc', authorHandle: 'samo', authorName: 'Sam O.', text: 'Bitcoin becomes a normal part of every portfolio', investedUsd: 2000, createdAt: daysAgo(40), resolvesAt: daysAhead(690), status: 'live', copies: 2210, horizon: '2yr', risk: 'Bold', drift: 0.27, seed: 13, days: 40, updates: [
+    { at: daysAgo(2), text: 'Another pension fund added a Bitcoin ETF. This is the slow part of the call, and it’s working.' },
+  ] }),
 ];
 
 export const RESOLVED: Take[] = [

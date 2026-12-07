@@ -46,6 +46,7 @@ const toWire = (t: Take) => ({
   entry: t.entry,
   marketPct: t.marketPct,
   check: t.check,
+  updates: t.updates,
 });
 
 const fromWire = (t: Omit<Take, 'autopilot'> & { autopilot?: Take['autopilot'] }): Take => ({ ...t, autopilot: t.autopilot ?? DEFAULT_AUTOPILOT });

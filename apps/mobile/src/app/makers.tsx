@@ -19,10 +19,15 @@ export default function TopCallers() {
   const [sort, setSort] = useState<MakerSort>('earned');
 
   const makers = useMemo(() => rankMakers(sort, trending), [sort, trending]);
-  const best = useMemo(() => rankMakers('hitRate', trending)[0], [trending]);
-  const [top, ...rest] = makers;
-  const second = best && best.handle !== top?.handle ? best : rest[0];
-  const list = rest.filter((m) => m.handle !== second?.handle).slice(0, 5);
+  // #1 and #2 of the chosen ranking, then the rest numbered from 3: one ranking, no gaps.
+  const [top, second, ...rest] = makers;
+  const list = rest.slice(0, 5);
+  const sortLabel = SORTS.find((x) => x.key === sort)!.label.toLowerCase();
+  // The big number is whatever this tab ranks by.
+  const headline = (m: (typeof makers)[number]) =>
+    sort === 'hitRate'
+      ? { num: `${Math.round(m.hitRate * 100)}%`, sub: `${m.called} of ${m.called + m.missed} called` }
+      : { num: usd(m.earnedUsd, { cents: false }), sub: `earned · ${m.called} of ${m.called + m.missed} called` };
 
 
   const openMaker = (handle: string) => router.push(`/maker/${handle}`);
@@ -46,17 +51,17 @@ export default function TopCallers() {
           {top && (
             <View style={{ flexDirection: 'row', gap: space.sm + 2 }}>
               <Pressable onPress={() => openMaker(top.handle)} accessibilityRole="button" style={({ pressed }) => [s.hero, { backgroundColor: colors.ink }, pressed && { opacity: 0.85 }]}>
-                <Text style={[s.heroLabel, { color: 'rgba(255,255,255,0.65)' }]}>#1 · {SORTS.find((x) => x.key === sort)!.label.toLowerCase()}</Text>
+                <Text style={[s.heroLabel, { color: 'rgba(255,255,255,0.65)' }]}>#1 · {sortLabel}</Text>
                 <Text style={[s.heroHandle, { color: colors.white }]}>@{top.handle}</Text>
-                <Text style={[s.heroNum, { color: colors.white }]}>{top.called}/{top.called + top.missed}</Text>
-                <Text style={[s.heroSub, { color: 'rgba(255,255,255,0.65)' }]}>called · {usd(top.earnedUsd, { cents: false })} earned</Text>
+                <Text style={[s.heroNum, { color: colors.white }]}>{headline(top).num}</Text>
+                <Text style={[s.heroSub, { color: 'rgba(255,255,255,0.65)' }]}>{headline(top).sub}</Text>
               </Pressable>
               {second && (
                 <Pressable onPress={() => openMaker(second.handle)} accessibilityRole="button" style={({ pressed }) => [s.hero, s.heroLight, pressed && { opacity: 0.85 }]}>
-                  <Text style={s.heroLabel}>{second === best && sort !== 'hitRate' ? 'Best hit rate' : 'Runner-up'}</Text>
+                  <Text style={s.heroLabel}>#2 · {sortLabel}</Text>
                   <Text style={s.heroHandle}>@{second.handle}</Text>
-                  <Text style={s.heroNum}>{Math.round(second.hitRate * 100)}%</Text>
-                  <Text style={s.heroSub}>{second.called} of {second.called + second.missed} called</Text>
+                  <Text style={s.heroNum}>{headline(second).num}</Text>
+                  <Text style={s.heroSub}>{headline(second).sub}</Text>
                 </Pressable>
               )}
             </View>
@@ -78,7 +83,7 @@ export default function TopCallers() {
                   </View>
                   </Pressable>
                   <Pressable onPress={() => toggleFollow(m.handle)} accessibilityRole="button" accessibilityLabel={on ? `Unfollow @${m.handle}` : `Follow @${m.handle}`} hitSlop={6} style={({ pressed }) => [s.follow, on && s.following, pressed && { opacity: 0.8 }]}>
-                    <Text style={[s.followText, on && { color: colors.ink }]}>{on ? 'Following' : 'Follow'}</Text>
+                    <Text style={[s.followText, on && { color: colors.accent }]}>{on ? 'Following' : 'Follow'}</Text>
                   </Pressable>
                 </View>
               );
@@ -108,8 +113,9 @@ const s = StyleSheet.create({
   rank: { width: 14, fontFamily: fonts.bodySemi, fontSize: 13, color: colors.muted, textAlign: 'center', fontVariant: ['tabular-nums'] },
   handle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   meta: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
-  follow: { height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  following: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
-  followText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.white },
+  // Outline, not solid black: a list of Follow buttons shouldn't outweigh the people.
+  follow: { height: 32, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  following: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
+  followText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
 });

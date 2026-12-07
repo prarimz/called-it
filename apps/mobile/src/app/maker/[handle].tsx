@@ -40,7 +40,7 @@ export default function Maker() {
           <Text style={type.small}>@{handle} · {(r.followers + (follow ? 1 : 0)).toLocaleString()} followers</Text>
         </View>
         <Pressable onPress={() => toggleFollow(handle)} accessibilityRole="button" hitSlop={5} style={({ pressed }) => [s.follow, follow && s.following, pressed && { opacity: 0.8 }]}>
-          <Text style={[s.followText, follow && { color: colors.ink }]}>{follow ? 'Following' : 'Follow'}</Text>
+          <Text style={[s.followText, follow && { color: colors.accent }]}>{follow ? 'Following' : 'Follow'}</Text>
         </Pressable>
       </View>
 
@@ -49,19 +49,32 @@ export default function Maker() {
         <Stat value={usd(makerEarnings(handle, live), { cents: false })} label="earned from backers" />
         <Stat value={backers.toLocaleString()} label="backing now" />
       </View>
+
+      {/* The record itself, one mark per settled call, so "9 of 13" can be seen, not just read. */}
+      {total > 0 && (
+        <View style={{ gap: space.sm }} accessible accessibilityLabel={`Record: ${r.called} called, ${r.missed} missed`}>
+          <Text style={type.h3}>Record</Text>
+          <View style={s.marks}>
+            {Array.from({ length: total }, (_, i) => (
+              <View key={i} style={[s.mark, i < r.called ? s.markHit : s.markMiss]} />
+            ))}
+          </View>
+          <Text style={type.small}>{r.called} called · {r.missed} missed</Text>
+        </View>
+      )}
       <View style={s.copy}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={type.h3}>Auto-copy {name.split(' ')[0]}’s calls</Text>
-            <Text style={type.small}>{follow?.autoCopyUsd ? `${usd(follow.autoCopyUsd, { cents: false })} into each new call` : 'Back every new call they make'}</Text>
+            <Text style={type.h3}>Copy {name.split(' ')[0]}’s new calls</Text>
+            <Text style={type.small}>{follow?.autoCopyUsd ? `${usd(follow.autoCopyUsd, { cents: false })} goes into each new call they make. Turn off anytime.` : 'Put a set amount into every new call they make.'}</Text>
           </View>
-          <Switch label={`Auto-copy ${name.split(' ')[0]}’s calls`} value={Boolean(follow?.autoCopyUsd)} onChange={(on) => setAutoCopy(handle, on ? 20 : 0)} />
+          <Switch label={`Copy ${name.split(' ')[0]}’s new calls`} value={Boolean(follow?.autoCopyUsd)} onChange={(on) => setAutoCopy(handle, on ? 20 : 0)} />
         </View>
         {follow?.autoCopyUsd ? (
           <TextTabs size={15} options={[10, 20, 50].map((a) => ({ key: a, label: `$${a}` }))} value={follow.autoCopyUsd} onChange={(a) => setAutoCopy(handle, a)} />
         ) : null}
       </View>
-      <Text style={type.small}>Makers earn {MAKER_SHARE_PCT}% a year of what backers put in. Auto-copy follows them too.</Text>
+      <Text style={type.small}>{name.split(' ')[0]} earns {MAKER_SHARE_PCT}% a year of what backers put in.</Text>
 
       {live.length > 0 && (
         <View style={{ gap: space.sm }}>
@@ -100,9 +113,13 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 const s = StyleSheet.create({
-  follow: { height: 34, paddingHorizontal: 16, borderRadius: 17, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  following: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
-  followText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.white },
+  follow: { height: 34, paddingHorizontal: 16, borderRadius: 17, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  following: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
+  followText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  marks: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  mark: { width: 14, height: 14, borderRadius: 3 },
+  markHit: { backgroundColor: colors.gain },
+  markMiss: { backgroundColor: colors.lossSoft, borderWidth: 1, borderColor: colors.loss },
   copy: { gap: space.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 14 },
   track: { width: 48, height: 28, borderRadius: 14, backgroundColor: colors.line, padding: 3 },
   knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { ASSETS, type Asset, type Take } from '@called-it/shared';
 import { Icon } from './Icon';
@@ -26,10 +26,15 @@ const mk = {
   yesBg: colors.gainSoft,
   yes: colors.gain,
   noBg: colors.lossSoft,
+  // Votes are opinions, not money: teal for believe, neutral for doubt.
+  believe: colors.accent,
+  believeBg: colors.accentSoft,
+  doubt: colors.ink,
+  doubtBg: colors.fill,
   no: colors.loss,
 };
 
-const pctColor = (p: number) => (p >= 50 ? mk.yes : mk.no);
+const pctColor = (_p: number) => mk.believe;
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`;
 
 /** The take's lead holding, as its real logo. */
@@ -39,8 +44,8 @@ export function Thumb({ take, size = 40 }: { take: Take; size?: number }) {
 
 /** Believe / Doubt chip: quiet tint in lists, solid on the featured take. */
 function YesNo({ tone, label, onPress, solid }: { tone: 'yes' | 'no'; label: string; onPress: () => void; solid?: boolean }) {
-  const fg = tone === 'yes' ? mk.yes : mk.no;
-  const bg = solid ? fg : tone === 'yes' ? mk.yesBg : mk.noBg;
+  const fg = tone === 'yes' ? mk.believe : mk.doubt;
+  const bg = solid ? fg : tone === 'yes' ? mk.believeBg : mk.doubtBg;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" hitSlop={{ top: 7, bottom: 7, left: 4, right: 4 }} style={({ pressed }) => [s.yn, { backgroundColor: bg }, pressed && { transform: [{ scale: 0.96 }] }]}>
       <Text style={[s.ynText, { color: solid ? '#FFFFFF' : fg }]}>{label}</Text>
@@ -69,14 +74,63 @@ export function Gauge({ pct, size = 56 }: { pct: number; size?: number }) {
 }
 
 function SoftButton({ label, tone, onPress, value }: { label: string; tone: 'yes' | 'no'; onPress: () => void; value?: string }) {
-  const bg = tone === 'yes' ? mk.yesBg : mk.noBg;
-  const fg = tone === 'yes' ? mk.yes : mk.no;
+  const bg = tone === 'yes' ? mk.believeBg : mk.doubtBg;
+  const fg = tone === 'yes' ? mk.believe : mk.doubt;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={value ? `${label} ${value}` : label} style={({ pressed }) => [s.soft, { backgroundColor: bg }, pressed && { opacity: 0.75 }]}>
       <Text style={[s.softText, { color: fg }]}>{label}</Text>
       {value ? <Text style={[s.softText, { color: fg, opacity: 0.8 }]}>{value}</Text> : null}
     </Pressable>
   );
+}
+
+const money = (n: number) => usd(n, { cents: false });
+
+/**
+ * Skin in the game: what the maker put in and what it's worth now. Shown on every
+ * call so you can see they mean it (their own money, not just an opinion).
+ */
+export function Stake({ take }: { take: Take }) {
+  const diff = take.valueUsd - take.investedUsd;
+  const up = diff >= 0;
+  return (
+    <View style={s.stake} accessible accessibilityLabel={`@${take.authorHandle} put in ${money(take.investedUsd)}, now ${money(take.valueUsd)}, ${up ? 'up' : 'down'} ${money(Math.abs(diff))}`}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.stakeLabel}>@{take.authorHandle} put in</Text>
+        <Text style={s.stakeValue}>{money(take.investedUsd)}</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.stakeLabel}>Now</Text>
+        <Text style={s.stakeValue}>{money(take.valueUsd)}</Text>
+      </View>
+      <View style={{ alignItems: 'flex-end' }}>
+        <Text style={s.stakeLabel}>{up ? 'Up' : 'Down'}</Text>
+        <Text style={[s.stakeValue, { color: up ? mk.yes : mk.no }]}>{up ? '+' : '−'}{money(Math.abs(diff))}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** The maker's newest update, as a one-line teaser in the feed. */
+function LatestUpdate({ take }: { take: Take }) {
+  const u = take.updates?.[take.updates.length - 1];
+  if (!u) return null;
+  const n = take.updates!.length;
+  return (
+    <Text style={s.update} numberOfLines={2}>
+      <Text style={s.updateHead}>Update{n > 1 ? ` · ${n}` : ''} · {ago(u.at)}  </Text>
+      {u.text}
+    </Text>
+  );
+}
+
+/** "3h", "2d": short age for updates. */
+export function ago(iso: string): string {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 60) return `${Math.max(1, m)}m`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h}h`;
+  return `${Math.round(h / 24)}d`;
 }
 
 function Meta({ take, handle }: { take: Take; handle?: boolean }) {
@@ -96,6 +150,12 @@ function Meta({ take, handle }: { take: Take; handle?: boolean }) {
     </Text>
   );
 }
+
+// Fade the tabs themselves out at the right edge (web), so a cut-off tab reads as "scroll for more"
+// on any background. A colour overlay showed as a pale box over the teal backdrop.
+const tabMask = (Platform.OS === 'web'
+  ? { maskImage: 'linear-gradient(to right, #000 82%, transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 82%, transparent)' }
+  : {}) as ViewStyle;
 
 /** Text tabs across the top, "Trending" first. */
 export function MarketTabs({ value, onChange }: { value: string; onChange: (key: string) => void }) {
@@ -123,7 +183,7 @@ export function MarketTabs({ value, onChange }: { value: string; onChange: (key:
 
   return (
     <View style={s.tabsWrap}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.lg }} accessibilityRole="tablist">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={tabMask} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.lg }} accessibilityRole="tablist">
         {items.map((t) => {
           const on = t.key === value;
           return (
@@ -164,21 +224,24 @@ export function HeroMarket({ take, onOpen, onBelieve, onDoubt }: { take: Take; o
         </View>
       </View>
 
+      {/* The return is the headline; the vote is context. Two big percentages side by side read as one. */}
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
-        <Text style={s.heroPct}>{yes}%</Text>
-        <Text style={s.heroPctLabel}>believe</Text>
-        <View style={{ flex: 1 }} />
-        <Text style={[s.change, { color: g >= 0 ? mk.yes : mk.no }]}>{signed(g)}</Text>
-        <Text style={s.metaText}>since called</Text>
+        <Text style={[s.heroPct, { color: g >= 0 ? mk.yes : mk.no }]}>{signed(g)}</Text>
+        <Text style={[s.heroPctLabel, { flexShrink: 0 }]} numberOfLines={1}>since called</Text>
       </View>
 
       <LineChart data={take.history} height={96} baseline color={g >= 0 ? mk.yes : mk.no} />
       </Pressable>
 
+      <Stake take={take} />
+      <LatestUpdate take={take} />
       <Meta take={take} handle />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <YesNo tone="yes" label="Believe" onPress={onBelieve} />
         <YesNo tone="no" label="Doubt" onPress={onDoubt} />
+        <View style={{ flex: 1 }} />
+        {/* The vote sits with the vote buttons, not next to the return. */}
+        <Text style={[s.change, { color: mk.believe, alignSelf: 'center' }]}>{yes}% <Text style={s.metaText}>believe</Text></Text>
       </View>
     </View>
   );
@@ -194,6 +257,8 @@ export function MarketCard({ take, onOpen, onBelieve, onDoubt, first }: { take: 
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={s.title} numberOfLines={2}>{takeTitle(take)}</Text>
           <Meta take={take} />
+          <Stake take={take} />
+          <LatestUpdate take={take} />
         </View>
         <View style={{ alignItems: 'flex-end', minWidth: 56 }}>
           <Text style={s.rowPct}>{yes}%</Text>
@@ -306,6 +371,11 @@ export function SectionHead({ title, action, onAction }: { title: string; action
 }
 
 const s = StyleSheet.create({
+  stake: { flexDirection: 'row', gap: space.md, backgroundColor: mk.hover, borderRadius: 10, paddingHorizontal: space.md, paddingVertical: 8, marginTop: 6 },
+  stakeLabel: { fontFamily: fonts.body, fontSize: 11, color: mk.sub },
+  stakeValue: { fontFamily: fonts.bodySemi, fontSize: 14, color: mk.text, fontVariant: ['tabular-nums'] },
+  update: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: mk.text, marginTop: 6 },
+  updateHead: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.accent },
   card: { backgroundColor: mk.card, borderRadius: 12, borderWidth: 1, borderColor: mk.line, padding: 14, gap: 12, boxShadow: '0 1px 2px rgba(16,24,40,0.04)' },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: mk.line },
   mrow: { gap: 10, paddingVertical: 14 },
