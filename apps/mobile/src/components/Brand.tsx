@@ -4,7 +4,7 @@ import { colors, fonts } from '@/lib/theme';
 
 /**
  * The Foresia mark: rays fanning forward from a dot. Same geometry as
- * mockups/foresia/final.py (five rays; three below `small` px so it stays legible).
+ * mockups/foresia/final.py (five rays; three below 16px so it stays legible).
  */
 const MAIN = { spread: 60, half: 7.5, r0: 0.2, lengths: [0.62, 0.8, 0.9, 0.8, 0.62], dot: 0.095 };
 const SMALL = { spread: 48, half: 13, r0: 0.25, lengths: [0.7, 0.88, 0.7], dot: 0.14 };
@@ -58,7 +58,7 @@ export function drawBrandMark(ctx: CanvasRenderingContext2D, x: number, cy: numb
 }
 
 export function BrandMark({ size = 24, color = colors.brand, small }: { size?: number; color?: string; small?: boolean }) {
-  const useSmall = small ?? size < 20;
+  const useSmall = small ?? size < 16;
   const spec = useSmall ? SMALL : MAIN;
   const g = useSmall ? GEO.small : GEO.main;
   const k = 100; // svg units per mark unit

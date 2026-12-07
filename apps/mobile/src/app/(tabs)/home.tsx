@@ -7,6 +7,7 @@ import { Toast } from '@/components/Toast';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useCountUp } from '@/lib/useCountUp';
 import { Icon } from '@/components/Icon';
+import { Wordmark } from '@/components/Brand';
 import { LineChart } from '@/components/LineChart';
 import { MarketCard } from '@/components/Markets';
 import { useStore } from '@/state/store';
@@ -88,6 +89,10 @@ export default function Home() {
   return (
     <View style={{ flex: 1 }}>
       <Screen tabBar>
+        <View style={s.nav}>
+          <Wordmark size={19} />
+        </View>
+
         <View>
           <Text style={s.kicker}>Practice balance</Text>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
@@ -176,6 +181,8 @@ export default function Home() {
 }
 
 const s = StyleSheet.create({
+  // Pulls the balance up a little so the nav reads as a bar, not a section.
+  nav: { flexDirection: 'row', alignItems: 'center', height: 32, marginBottom: -space.sm },
   kicker: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.muted, marginBottom: 2 },
   real: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 6 },
   realDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.gain },
