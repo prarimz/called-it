@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { assetById, RULES } from '@called-it/shared';
@@ -12,7 +13,7 @@ import { colors, fonts, space, type, oneLine } from '@/lib/theme';
 
 const LOADING_LINES = ['Reading your call…', 'Searching what moves if you are right…', 'Checking prices…', 'Weighing how bold to go…', 'Balancing the mix…', 'Running our safety checks…', 'Almost there…'];
 
-export default function Portfolio() {
+function Portfolio() {
   const { generate: shouldGenerate } = useLocalSearchParams<{ generate?: string }>();
   const { draft, cash, generate, updateDraft, quickCopyUsd, setQuickCopyUsd } = useStore();
   const [loading, setLoading] = useState(shouldGenerate === '1');
@@ -218,3 +219,11 @@ const s = StyleSheet.create({
   amountHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.sm },
   falsifier: { gap: 4, borderLeftWidth: 2, borderLeftColor: colors.loss, paddingLeft: space.md },
 });
+
+export default function PortfolioScreen() {
+  return (
+    <NeedsAccount>
+      <Portfolio />
+    </NeedsAccount>
+  );
+}

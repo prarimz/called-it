@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { NeedsAccount } from '@/components/NeedsAccount';
 import { takeTitle } from '@/lib/themes';
 import { guardrailSummary } from '@/components/Guardrails';
 import { router } from 'expo-router';
@@ -15,7 +16,7 @@ import { useCountUp } from '@/lib/useCountUp';
 
 const SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
-export default function Profile() {
+function Profile() {
   const { user, cash, takes, totalValue, signOut, setTakeAutopilot, quickCopyUsd, setQuickCopyUsd } = useStore();
   const auth = useAuth();
   const [copied, setCopied] = useState(false);
@@ -165,3 +166,11 @@ const s = StyleSheet.create({
   link: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.accent },
   pressed: { opacity: 0.6 },
 });
+
+export default function ProfileScreen() {
+  return (
+    <NeedsAccount>
+      <Profile />
+    </NeedsAccount>
+  );
+}

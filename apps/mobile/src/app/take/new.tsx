@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useCanGoBack } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { TAKE_TEXT, type Horizon, type Risk } from '@called-it/shared';
@@ -19,7 +20,7 @@ const HORIZONS: { key: Horizon; label: string }[] = [
 ];
 const RISKS: Risk[] = ['Steady', 'Balanced', 'Bold'];
 
-export default function NewTake() {
+function NewTake() {
   const { draft, updateDraft } = useStore();
   const canGoBack = useCanGoBack();
   const ready = draft.text.trim().length >= TAKE_TEXT.minLength;
@@ -153,3 +154,11 @@ const s = StyleSheet.create({
   ideaText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.ink },
   ideaCount: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] },
 });
+
+export default function NewTakeScreen() {
+  return (
+    <NeedsAccount>
+      <NewTake />
+    </NeedsAccount>
+  );
+}

@@ -1,10 +1,12 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, usePathname } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { WelcomeSlides } from '@/components/WelcomeSlides';
+import { Wordmark } from '@/components/Brand';
+import { useDesktop } from '@/lib/layout';
 import { useStore, type SignInMethod } from '@/state/store';
 import { useAuth } from '@/lib/auth';
 import { colors, fonts, space } from '@/lib/theme';
@@ -16,7 +18,11 @@ export default function Welcome() {
   const { user, signIn } = useStore();
   const auth = useAuth();
   const insets = useSafeAreaInsets();
+  const desktop = useDesktop();
+  const path = usePathname();
   if (user) return <Redirect href="/home" />;
+  // Desktop opens straight into the app; signing in happens at /join when it's needed.
+  if (desktop && path !== '/join') return <Redirect href="/discover" />;
 
   const go = (m: SignInMethod) => {
     // Web: real accounts through Privy. Native: the mock until Privy's Expo SDK is set up.
@@ -28,6 +34,45 @@ export default function Welcome() {
     signIn(m);
     router.push('/add-money?next=take');
   };
+
+  const buttons = (
+    <>
+      {/* Apple sign-in needs Apple developer credentials in Privy; web offers Google and email for now. */}
+      {!auth.real && <Button variant="light" label="Continue with Apple" icon="apple" onPress={() => go('apple')} />}
+      <Button variant={auth.real ? 'light' : 'glass'} label="Continue with Google" icon="google" onPress={() => go('google')} />
+      <Pressable onPress={() => go('email')} style={({ pressed }) => [s.emailLink, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Continue with email">
+        <Text style={s.email}>Use email instead</Text>
+      </Pressable>
+      {auth.error ? <Text role="alert" accessibilityLiveRegion="assertive" style={s.error}>{auth.error}</Text> : null}
+    </>
+  );
+
+  if (desktop) {
+    return (
+      <View style={s.bg}>
+        <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
+          <Image source={require('../../assets/welcome-bg.jpg')} resizeMode="cover" style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
+        </View>
+        <StatusBar style="light" />
+        {/* Desktop skips the welcome slides: just sign in. */}
+        <View style={d.wrap}>
+          <View style={{ alignSelf: 'center' }}>
+            <Wordmark size={24} color={ON_DARK.ink} markColor={colors.brandBright} />
+          </View>
+          <View style={d.card}>
+            {buttons}
+          </View>
+          <View style={s.note}>
+            <Icon name="shield" size={13} color={ON_DARK.faint} />
+            <Text style={s.noteText}>Practice money · live prices</Text>
+          </View>
+          <Pressable onPress={() => router.replace('/discover')} accessibilityRole="link" style={({ pressed }) => [s.emailLink, pressed && { opacity: 0.6 }]}>
+            <Text style={s.email}>Keep browsing</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={s.bg}>
@@ -46,18 +91,7 @@ export default function Welcome() {
 
       <View style={[s.bottom, { paddingBottom: insets.bottom + space.lg }]}>
 
-        {/* Apple sign-in needs Apple developer credentials in Privy; web offers Google and email for now. */}
-        {!auth.real && <Button variant="light" label="Continue with Apple" icon="apple" onPress={() => go('apple')} />}
-        <Button variant={auth.real ? 'light' : 'glass'} label="Continue with Google" icon="google" onPress={() => go('google')} />
-        <Pressable
-          onPress={() => go('email')}
-          style={({ pressed }) => [s.emailLink, pressed && { opacity: 0.6 }]}
-          accessibilityRole="button"
-          accessibilityLabel="Continue with email"
-        >
-          <Text style={s.email}>Use email instead</Text>
-        </Pressable>
-        {auth.error ? <Text role="alert" accessibilityLiveRegion="assertive" style={s.error}>{auth.error}</Text> : null}
+        {buttons}
 
         <View style={s.note}>
           <Icon name="shield" size={13} color={ON_DARK.faint} />
@@ -79,4 +113,21 @@ const s = StyleSheet.create({
   error: { fontFamily: fonts.body, fontSize: 13, color: ON_DARK.error, textAlign: 'center' },
   note: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: space.xs },
   noteText: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: ON_DARK.faint },
+});
+
+// Desktop: a centered sign-in card, matching the sign-in page.
+const d = StyleSheet.create({
+  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xl, padding: space.xl },
+  card: {
+    width: '100%',
+    maxWidth: 400,
+    gap: space.sm,
+    padding: space.xl,
+    paddingBottom: space.md,
+    borderRadius: 28,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    backdropFilter: 'blur(24px)',
+  } as object,
 });

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { NeedsAccount } from '@/components/NeedsAccount';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RULES, assetById, describeEvent, type TakeEvent } from '@called-it/shared';
@@ -13,7 +14,7 @@ const nameOf = (id: string) => assetById(id)?.name ?? id;
 
 type Answer = 'approved' | 'declined';
 
-export default function Activity() {
+function Activity() {
   const { takes, resetDraft } = useStore();
   const events = useMemo(() => mockActivity(takes), [takes]);
   // Mock only: answers live here until /autopilot approvals exist (step 5).
@@ -133,3 +134,11 @@ const s = StyleSheet.create({
   meta: { fontSize: 12, lineHeight: 20, fontVariant: ['tabular-nums'] },
   pct: { minWidth: 36, textAlign: 'right', fontVariant: ['tabular-nums'] },
 });
+
+export default function ActivityScreen() {
+  return (
+    <NeedsAccount>
+      <Activity />
+    </NeedsAccount>
+  );
+}

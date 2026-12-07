@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { NeedsAccount } from '@/components/NeedsAccount';
 import { Text } from 'react-native';
 import { Button, Screen, TopBar } from '@/components/ui';
 import { GuardrailSettings } from '@/components/Guardrails';
@@ -7,7 +8,7 @@ import { usd } from '@/lib/format';
 import { type } from '@/lib/theme';
 
 /** Last step before investing: how the agent may act on this call, and its limits. */
-export default function Autopilot() {
+function Autopilot() {
   const { draft, updateDraft, invest } = useStore();
   const a = draft.autopilot;
 
@@ -27,5 +28,13 @@ export default function Autopilot() {
 
       <GuardrailSettings value={a} onChange={(patch) => updateDraft({ autopilot: { ...a, ...patch } })} />
     </Screen>
+  );
+}
+
+export default function AutopilotScreen() {
+  return (
+    <NeedsAccount>
+      <Autopilot />
+    </NeedsAccount>
   );
 }

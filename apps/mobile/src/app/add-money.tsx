@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { Button, Chip, Screen, TextTabs, TopBar, goBack } from '@/components/ui';
@@ -19,7 +20,7 @@ const MODES: { key: Mode; label: string }[] = [
   { key: 'usdc', label: 'Real USDC' },
 ];
 
-export default function AddMoney() {
+function AddMoney() {
   const { next, method: wanted } = useLocalSearchParams<{ next?: 'take' | 'portfolio'; method?: PayMethod }>();
   const { cash, addMoney, user } = useStore();
   const [amount, setAmount] = useState(100);
@@ -122,3 +123,11 @@ const s = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gain },
   held: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] },
 });
+
+export default function AddMoneyScreen() {
+  return (
+    <NeedsAccount>
+      <AddMoney />
+    </NeedsAccount>
+  );
+}

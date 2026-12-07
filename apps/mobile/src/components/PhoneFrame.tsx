@@ -2,12 +2,11 @@ import type { ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { usePathname } from 'expo-router';
 import { SideNav } from './SideNav';
-import { useStore } from '@/state/store';
 import { useDesktop } from '@/lib/layout';
 import { colors } from '@/lib/theme';
 
 // Welcome and sign-in are full-screen on every size; everything else gets the sidebar on desktop.
-const NO_NAV = new Set(['/', '/sign-in']);
+const NO_NAV = new Set(['/', '/sign-in', '/join']);
 
 /**
  * The app's outer frame on web. Phones and tablets get the app edge to edge; desktop
@@ -17,9 +16,8 @@ const NO_NAV = new Set(['/', '/sign-in']);
 export function PhoneFrame({ children }: { children: ReactNode }) {
   const desktop = useDesktop();
   const path = usePathname();
-  const { user } = useStore();
   if (Platform.OS !== 'web') return <>{children}</>;
-  const nav = desktop && user && !NO_NAV.has(path);
+  const nav = desktop && !NO_NAV.has(path);
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.bg }}>
       {nav && <SideNav />}

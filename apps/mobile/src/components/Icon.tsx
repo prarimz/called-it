@@ -6,6 +6,8 @@ import { Bank } from 'phosphor-react-native/src/icons/Bank';
 import { Bell } from 'phosphor-react-native/src/icons/Bell';
 import { Car } from 'phosphor-react-native/src/icons/Car';
 import { CaretRight } from 'phosphor-react-native/src/icons/CaretRight';
+import { CaretDoubleLeft } from 'phosphor-react-native/src/icons/CaretDoubleLeft';
+import { CaretDoubleRight } from 'phosphor-react-native/src/icons/CaretDoubleRight';
 import { ChartLineUp } from 'phosphor-react-native/src/icons/ChartLineUp';
 import { Check } from 'phosphor-react-native/src/icons/Check';
 import { Clock } from 'phosphor-react-native/src/icons/Clock';
@@ -42,7 +44,7 @@ import { Users } from 'phosphor-react-native/src/icons/Users';
 import { X } from 'phosphor-react-native/src/icons/X';
 import { colors } from '@/lib/theme';
 
-export type IconName = 'home' | 'compass' | 'plus' | 'user' | 'mail' | 'card' | 'bank' | 'dollar' | 'arrow-left' | 'arrow-right' | 'share' | 'copy' | 'bolt' | 'check' | 'x' | 'shield' | 'bell' | 'sparkle' | 'chevron-right' | 'flag' | 'plus-circle' | 'chip' | 'zap' | 'bar' | 'percent' | 'pill' | 'car' | 'coin' | 'globe' | 'clock' | 'users' | 'bank-columns' | 'trend-down' | 'robot' | 'eur' | 'jpy' | 'usd' | 'drop' | 'flame' | 'cube' | 'chart-up' | 'search' | 'apple' | 'google';
+export type IconName = 'home' | 'compass' | 'plus' | 'user' | 'mail' | 'card' | 'bank' | 'dollar' | 'arrow-left' | 'arrow-right' | 'share' | 'copy' | 'bolt' | 'check' | 'x' | 'shield' | 'bell' | 'sparkle' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'flag' | 'plus-circle' | 'chip' | 'zap' | 'bar' | 'percent' | 'pill' | 'car' | 'coin' | 'globe' | 'clock' | 'users' | 'bank-columns' | 'trend-down' | 'robot' | 'eur' | 'jpy' | 'usd' | 'drop' | 'flame' | 'cube' | 'chart-up' | 'search' | 'apple' | 'google';
 export type { IconWeight };
 
 // Phosphor icons (phosphor-react-native), imported one by one so the bundle
@@ -68,6 +70,8 @@ const MAP: Record<Exclude<IconName, 'apple' | 'google'>, React.FC<IconProps>> = 
   'bell': Bell,
   'sparkle': Sparkle,
   'chevron-right': CaretRight,
+  'chevrons-left': CaretDoubleLeft,
+  'chevrons-right': CaretDoubleRight,
   'flag': Flag,
   'plus-circle': PlusCircle,
   'chip': Cpu,

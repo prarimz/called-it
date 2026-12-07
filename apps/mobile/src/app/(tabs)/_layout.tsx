@@ -14,7 +14,8 @@ const TABS: TabItem[] = [
 export default function TabsLayout() {
   const { user, resetDraft } = useStore();
   const desktop = useDesktop();
-  if (!user) return <Redirect href="/" />;
+  // Phones start at the welcome screen. Desktop lets guests browse; account screens ask them to sign in (NeedsAccount).
+  if (!user && !desktop) return <Redirect href="/" />;
 
   return (
     <Tabs

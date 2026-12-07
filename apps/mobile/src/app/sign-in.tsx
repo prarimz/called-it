@@ -8,6 +8,8 @@ import { Icon } from '@/components/Icon';
 import { useAuth } from '@/lib/auth';
 import { useStore } from '@/state/store';
 import { colors, fonts, radius, space } from '@/lib/theme';
+import { useDesktop } from '@/lib/layout';
+import { Wordmark } from '@/components/Brand';
 
 // Same dark look as the welcome screen, so signing up is one continuous flow.
 // Headings balance their lines on web; native ignores it.
@@ -24,6 +26,7 @@ export default function SignIn() {
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [busy, setBusy] = useState(false);
   const insets = useSafeAreaInsets();
+  const desktop = useDesktop();
   const [focused, setFocused] = useState(false);
 
   // Once Privy signs them in and the store has the user, carry on to funding.
@@ -69,7 +72,11 @@ export default function SignIn() {
       </View>
       <StatusBar style="light" />
 
-      <View style={[s.body, { paddingTop: insets.top + space.md }]}>
+      {/* Desktop: a centered glass card with the wordmark above it. Phone: full screen. */}
+      <View style={desktop ? s.deskWrap : { flex: 1 }}>
+      {desktop && <View style={{ alignItems: 'center' }}><Wordmark size={24} color={D.ink} markColor={colors.brandBright} /></View>}
+      <View style={desktop ? s.card : { flex: 1 }}>
+      <View style={[s.body, desktop ? s.bodyDesk : { paddingTop: insets.top + space.md }]}>
         <Pressable onPress={back} hitSlop={8} accessibilityRole="button" accessibilityLabel={step === 'code' ? 'Change email' : 'Back'} style={({ pressed }) => [s.backBtn, pressed && { opacity: 0.7 }]}>
           <Icon name="arrow-left" size={20} color={D.ink} />
         </Pressable>
@@ -140,12 +147,14 @@ export default function SignIn() {
         {auth.error ? <Text role="alert" accessibilityLiveRegion="assertive" style={s.error}>{auth.error}</Text> : null}
       </View>
 
-      <View style={[s.foot, { paddingBottom: insets.bottom + space.lg }]}>
+      <View style={[s.foot, desktop ? s.footDesk : { paddingBottom: insets.bottom + space.lg }]}>
         {step === 'email' ? (
           <Button variant="light" label={busy ? 'Sending…' : 'Send code'} disabled={!validEmail || busy || !auth.ready} onPress={send} />
         ) : (
           <Button variant="light" label={busy ? 'Checking…' : 'Sign in'} disabled={code.trim().length < 6 || busy} onPress={verify} />
         )}
+      </View>
+      </View>
       </View>
     </View>
   );
@@ -155,6 +164,19 @@ const s = StyleSheet.create({
   bg: { flex: 1, backgroundColor: '#080C0B', overflow: 'hidden' },
   body: { flex: 1, paddingHorizontal: space.xl, gap: space.lg, width: '100%', maxWidth: 480, alignSelf: 'center' },
   foot: { paddingHorizontal: space.xl },
+  deskWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xl, padding: space.xl },
+  card: {
+    width: '100%',
+    maxWidth: 440,
+    borderRadius: 28,
+    paddingVertical: space.xl,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    backdropFilter: 'blur(24px)',
+  } as object,
+  bodyDesk: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', maxWidth: undefined, paddingBottom: space.xl },
+  footDesk: { paddingBottom: 0 },
   backBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.10)' },
   title: { fontFamily: fonts.headingSemi, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: D.ink },
   sub: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: D.sub },
