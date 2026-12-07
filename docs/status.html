@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foresia — build status</title>
+<style>
+  :root { --bg: #F5F5F0; --ink: #141414; --muted: #6b6b66; --line: #e2e2da; --card: #fff; --teal: #0B7366; --amber: #9a6400; --red: #b3261e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+  tr:last-child td { border-bottom: 0; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: #eeeee7; padding: 1px 5px; border-radius: 5px; }
+  a { color: var(--teal); }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+  .done { background: #dcefe9; color: var(--teal); }
+  .wait { background: #f6ead3; color: var(--amber); }
+  .ask { background: #f8dedb; color: var(--red); }
+  .todo { background: #ececE5; color: var(--muted); }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  .log td:first-child { white-space: nowrap; color: var(--muted); width: 130px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Foresia — build status</h1>
+  <p class="sub">Updated 2026-12-08 · branch <code>phase-1-trust</code> · phone first (390 px)</p>
+
+  <h2>Check it now</h2>
+  <div class="card">
+    <table>
+      <tr><th>Where</th><th>Link</th></tr>
+      <tr><td>This Mac</td><td><a href="http://localhost:8081">http://localhost:8081</a></td></tr>
+      <tr><td>Your phone (same Wi-Fi)</td><td><a href="http://192.168.18.140:8081">http://192.168.18.140:8081</a></td></tr>
+    </table>
+    <p style="margin:12px 0 0;color:var(--muted);font-size:14px">Real-app content (no sample data), mock sign-in and mock AI, so it works without API keys. A reload signs you out. On a laptop, use a phone-sized window or the browser's device mode to see the phone layout.</p>
+  </div>
+
+  <h2>Roadmap</h2>
+  <div class="card">
+    <table>
+      <tr><th>Phase</th><th>What</th><th>State</th></tr>
+      <tr><td>1</td><td>Trust and first run: no invented content, $1,000 practice money, flat new charts, sign-in returns you to where you were</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
+      <tr><td>2</td><td>Core flow: write → review → invest → share in one decision screen and one success screen</td><td><span class="pill ask">Needs 4 decisions</span></td></tr>
+      <tr><td>3</td><td>Design system</td><td><span class="pill todo">Later</span></td></tr>
+      <tr><td>4</td><td>Desktop web</td><td><span class="pill todo">Later (phone first)</span></td></tr>
+      <tr><td>5</td><td>Accessibility and finish</td><td><span class="pill todo">Later</span></td></tr>
+    </table>
+  </div>
+
+  <h2>Phase 1 — what changed</h2>
+  <div class="card">
+    <table>
+      <tr><th>Ticket</th><th>Change</th><th>Commit</th></tr>
+      <tr><td>01</td><td>Sample content only in demo builds; starters read "Try one" with no counts</td><td><code>d5237f1</code></td></tr>
+      <tr><td>02</td><td>One empty state everywhere; no section headings with nothing under them</td><td><code>7854833</code></td></tr>
+      <tr><td>03</td><td>A new call's chart starts flat at what you put in</td><td><code>efac5bf</code></td></tr>
+      <tr><td>04</td><td>$1,000 practice money at sign-in; new users land on New call, returning users on Home</td><td><code>fffcd6c</code></td></tr>
+      <tr><td>05</td><td>Signed-out visitors to private screens sign in, then return there</td><td><code>6fd0214</code></td></tr>
+    </table>
+    <p style="margin:12px 0 0;font-size:14px">Checks 1–4 pass locally. Check 5 (real Google and email sign-in on the dev deploy) runs after you've reviewed. Details: <code>docs/plans/phase-1-trust/plan.notes.md</code>.</p>
+  </div>
+
+  <h2>Waiting on you</h2>
+  <div class="card">
+    <ul>
+      <li><span class="pill ask">Decide</span> Name and voice, Believe/Doubt, Autopilot default, desktop priority. These come before Phase 2.</li>
+      <li><span class="pill ask">Decide</span> Should "Moving today" prices, per-holding % on a call and the welcome slides' sample numbers be hidden in the real app?</li>
+      <li><span class="pill wait">Review</span> Phase 1 on the dev server, then merge. <code>polish-real-money</code> and <code>main</code> share no history, so merging needs the other dev.</li>
+    </ul>
+  </div>
+
+  <h2>Waiting on the backend</h2>
+  <div class="card">
+    <ul>
+      <li>Practice balance ledger (top-ups, invite bonuses and sell gains are lost on reload)</li>
+      <li>Real believe/doubt votes, maker track records, settled calls, backer identities</li>
+    </ul>
+  </div>
+
+  <h2>Change log</h2>
+  <div class="card">
+    <table class="log">
+      <tr><td>2026-12-08</td><td>Status page started. Dev server running on :8081. Deleted the exported PDF and scratch files.</td></tr>
+      <tr><td>2026-12-08</td><td>Phase 1 built on <code>phase-1-trust</code>, branched from the other dev's <code>polish-real-money</code> (73a1baf).</td></tr>
+      <tr><td>2026-12-08</td><td>Known: dev mode logs "Do not call Hooks inside useEffect". It doesn't block anything. Not fixed yet.</td></tr>
+    </table>
+  </div>
+</main>
+</body>
+</html>
