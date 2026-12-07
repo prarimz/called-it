@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar, Screen, SectionLabel, Stat, TabHeader, TextTabs, Toggle } from '@/components/ui';
 import { Icon } from '@/components/Icon';
+import { Invite } from '@/components/Invite';
 import { useStore } from '@/state/store';
 import { useAuth } from '@/lib/auth';
 import { gainPct, usd } from '@/lib/format';
@@ -111,6 +112,8 @@ function Profile() {
         <Text style={type.small}>{quickCopyUsd ? `Believe puts $${quickCopyUsd} in right away.` : 'Believe opens the call first.'}</Text>
         <TextTabs size={15} options={[0, 25, 50, 100].map((a) => ({ key: a, label: a ? `$${a}` : 'Off' }))} value={quickCopyUsd} onChange={setQuickCopyUsd} />
       </View>
+
+      <Invite />
 
       {takes.length > 0 && (
         <View style={{ gap: space.xs }}>

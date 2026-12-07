@@ -8,6 +8,8 @@
 //   agent:<takeId>   JSON AgentState
 //   ev:<takeId>      JSON TakeEvent[] (newest last, capped)
 import type { Hono } from 'hono';
+import Anthropic from '@anthropic-ai/sdk';
+import { checkTake } from './ai/newsCheck.js';
 import { getCaller } from './auth.js';
 import type { Env, KV } from './limits.js';
 import { getAllLivePrices } from './market/prices.js';
@@ -22,6 +24,13 @@ const SERVER_DEFAULT: AutopilotSettings = { enabled: false, askBeforeBigMoves: t
 const INDEX = 'agent:index';
 const MAX_EVENTS = 100;
 const MAX_PER_RUN = 300;
+// Daily news check: each call at most once a day, a few per run, and a hard cap per day
+// across everyone, because each one is an AI call with web search (see newsCheck.ts).
+const NEWS_EVERY_MS = 24 * 3_600_000;
+const NEWS_PER_RUN = 8;
+const NEWS_PER_DAY_DEFAULT = 150;
+let ai: Anthropic | null = null;
+
 /** Matches the cron in wrangler.jsonc. */
 const RUN_EVERY_MS = 30 * 60_000;
 
@@ -82,7 +91,7 @@ async function pricesFor(env: Env | undefined, ids: string[]) {
 }
 
 /** Run the agent once for one call. Returns what happened, for logs and the Run now button. */
-export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(), cached?: { prices: Record<string, number>; pool: Asset[] }) {
+export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(), cached?: { prices: Record<string, number>; pool: Asset[] }, news?: { allow(): boolean; spend(): Promise<void> }) {
   const store = kv(env);
   const holdings = holdingsOf(t);
   const { prices, pool } = cached ?? (await pricesFor(env, holdings.map((h) => h.assetId)));
@@ -102,9 +111,65 @@ export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(
     state: await readState(store, t.id),
     name: (id) => allowlist.find((a) => a.id === id)?.name ?? id,
   });
-  await store.put(`agent:${t.id}`, JSON.stringify(r.state));
-  await appendEvents(store, t.id, r.events);
-  return { note: r.note, events: r.events.length };
+  let state = r.state;
+  const events = [...r.events];
+  let read = false;
+  if (news?.allow() && dueForNews(t, state, now)) {
+    const n = await readNews(t, holdings, prices, allowlist, now);
+    await news.spend();
+    if (n) {
+      read = true;
+      state = { ...state, news: n.news, log: [...(state.log ?? []), { at: n.news.at, text: n.line }].slice(-12) };
+      if (n.event) events.push({ ...n.event, id: `${t.id}-a${++state.seq}` });
+    }
+  }
+  await store.put(`agent:${t.id}`, JSON.stringify(state));
+  await appendEvents(store, t.id, events);
+  return { note: r.note, events: events.length, read };
+}
+
+function dueForNews(t: SavedTake, s: AgentState, now: Date) {
+  const a = autopilotOf(t);
+  if (t.status !== 'live' || !a.enabled || a.alertOnChallenge === false || !process.env.ANTHROPIC_API_KEY) return false;
+  return !s.news || now.getTime() - new Date(s.news.at).getTime() >= NEWS_EVERY_MS;
+}
+
+/** One AI news read for a call. Never throws: a failed read just tries again next run. */
+async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string, number>, allowlist: Asset[], now: Date) {
+  try {
+    const p = t.portfolio as { title?: string; falsifier?: string };
+    const moves: Record<string, number> = {};
+    for (const h of holdings) {
+      const p0 = t.entry?.prices[h.assetId];
+      const p1 = prices[h.assetId];
+      if (p0 && p1) moves[h.assetId] = ((p1 - p0) / p0) * 100;
+    }
+    const check = await checkTake((ai ??= new Anthropic()), { title: p.title, text: t.text, falsifier: p.falsifier, holdings, moves });
+    const word = check.status === 'on_track' ? 'on track' : check.status === 'at_risk' ? 'at risk' : 'mixed';
+    const news = { at: now.toISOString(), status: check.status, summary: check.summary, signals: check.signals };
+    const event = check.status === 'at_risk' ? ({ takeId: t.id, at: news.at, type: 'take.challenged' as const, headline: check.summary }) : undefined;
+    return { news, line: `Read the news: ${word}. ${check.summary}`, event };
+  } catch (e) {
+    console.warn(`news check ${t.id} failed`, e);
+    return null;
+  }
+}
+
+/** How many news checks this run may still do: a per-run cap and a per-day cap in KV. */
+async function newsBudget(env: Env | undefined) {
+  const store = kv(env);
+  const day = `news:${new Date().toISOString().slice(0, 10)}`;
+  const max = Number((env as { NEWS_PER_DAY?: string } | undefined)?.NEWS_PER_DAY ?? NEWS_PER_DAY_DEFAULT);
+  let used = Number((await store.get(day)) ?? '0');
+  let thisRun = 0;
+  return {
+    allow: () => thisRun < NEWS_PER_RUN && used < max,
+    async spend() {
+      thisRun += 1;
+      used += 1;
+      await store.put(day, String(used), { expirationTtl: 2 * 86_400 });
+    },
+  };
 }
 
 /** The scheduled run over every call with the agent on. */
@@ -113,6 +178,7 @@ export async function runAgents(env: Env | undefined, now = new Date()) {
   const ids = (await readJson<string[]>(store, INDEX, [])).slice(0, MAX_PER_RUN);
   if (!ids.length) return { ran: 0 };
   const cached = await pricesFor(env, []);
+  const news = await newsBudget(env);
   let ran = 0;
   for (const id of ids) {
     const t = await getTake(store, id);
@@ -121,7 +187,7 @@ export async function runAgents(env: Env | undefined, now = new Date()) {
       continue;
     }
     try {
-      const r = await runOne(env, t, now, cached);
+      const r = await runOne(env, t, now, cached, news);
       ran += 1;
       if (r.events) console.log(`agent ${id}: ${r.note} (${r.events} events)`);
     } catch (e) {

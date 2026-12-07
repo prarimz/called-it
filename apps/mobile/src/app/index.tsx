@@ -1,4 +1,5 @@
-import { Redirect, router, usePathname } from 'expo-router';
+import { useEffect } from 'react';
+import { Redirect, router, useLocalSearchParams, usePathname } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +10,7 @@ import { Wordmark } from '@/components/Brand';
 import { useDesktop } from '@/lib/layout';
 import { useStore, type SignInMethod } from '@/state/store';
 import { useAuth } from '@/lib/auth';
+import { captureRef } from '@/lib/referrals';
 import { colors, fonts, space } from '@/lib/theme';
 
 // Text on the dark welcome background (see mockups/foresia/welcome_bg.py).
@@ -20,6 +22,9 @@ export default function Welcome() {
   const insets = useSafeAreaInsets();
   const desktop = useDesktop();
   const path = usePathname();
+  // Invite links land here as /?ref=<handle>; keep it until after sign-in.
+  const { ref } = useLocalSearchParams<{ ref?: string }>();
+  useEffect(() => captureRef(ref), [ref]);
   if (user) return <Redirect href="/home" />;
   // Desktop opens straight into the app; signing in happens at /join when it's needed.
   if (desktop && path !== '/join') return <Redirect href="/discover" />;

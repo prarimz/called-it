@@ -53,6 +53,9 @@ const fromWire = (t: Omit<Take, 'autopilot'> & { autopilot?: Take['autopilot'] }
 
 export const isSignedInSync = () => Boolean(tokenGetter);
 
+/** The signed-in user's access token (for other API helpers), or null. */
+export const getAuthToken = async (): Promise<string | null> => (tokenGetter ? tokenGetter() : null);
+
 export async function saveTake(t: Take): Promise<boolean> {
   return Boolean(await call('/my/takes', { method: 'POST', body: JSON.stringify(toWire(t)) }, true));
 }

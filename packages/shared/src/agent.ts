@@ -47,6 +47,8 @@ export interface AgentState {
   seq: number;
   /** What each run looked at, in plain words, newest last (for the agent panel). */
   log?: { at: string; text: string }[];
+  /** Last daily news check (AI with web search), see apps/api/src/ai/newsCheck.ts. */
+  news?: { at: string; status: 'on_track' | 'watching' | 'at_risk'; summary: string; signals: { good: boolean; text: string }[] };
 }
 
 export const emptyAgentState = (): AgentState => ({ rebalanceTimes: [], values: [], seq: 0 });
