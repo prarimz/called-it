@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { ASSETS, type Asset, type Take } from '@called-it/shared';
 import { Icon } from './Icon';
 import { AssetLogo, LogoStack } from './AssetLogo';
 import { LineChart } from './LineChart';
-import { FOR_YOU, TOPICS, believePct, timeLeft } from '@/lib/topics';
+import { believePct, timeLeft } from '@/lib/topics';
 import { makerRecord, recordLabel } from '@/lib/rewards';
 import { takeTitle } from '@/lib/themes';
 import { compact, gainPct, usd } from '@/lib/format';
@@ -148,64 +147,6 @@ function Meta({ take, handle }: { take: Take; handle?: boolean }) {
     <Text style={s.metaText} numberOfLines={1}>
       {take.copies.toLocaleString()} backing · {timeLeft(take.resolvesAt)}
     </Text>
-  );
-}
-
-// Fade the tabs themselves out at the right edge (web), so a cut-off tab reads as "scroll for more"
-// on any background. A colour overlay showed as a pale box over the teal backdrop.
-const tabMask = (Platform.OS === 'web'
-  ? { maskImage: 'linear-gradient(to right, #000 82%, transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 82%, transparent)' }
-  : {}) as ViewStyle;
-
-/** Text tabs across the top, "Trending" first. */
-export function MarketTabs({ value, onChange }: { value: string; onChange: (key: string) => void }) {
-  const items = [{ key: FOR_YOU, label: 'Trending' }, ...TOPICS];
-  const [spots, setSpots] = useState<Record<string, { x: number; w: number }>>({});
-  const x = useRef(new Animated.Value(0)).current;
-  const w = useRef(new Animated.Value(0)).current;
-  const placed = useRef(false);
-
-  // Slide one underline to the active tab (under 200ms) instead of jumping.
-  useEffect(() => {
-    const spot = spots[value];
-    if (!spot) return;
-    if (!placed.current) {
-      x.setValue(spot.x);
-      w.setValue(spot.w);
-      placed.current = true;
-      return;
-    }
-    Animated.parallel([
-      Animated.timing(x, { toValue: spot.x, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
-      Animated.timing(w, { toValue: spot.w, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
-    ]).start();
-  }, [value, spots, x, w]);
-
-  return (
-    <View style={s.tabsWrap}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={tabMask} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.lg }} accessibilityRole="tablist">
-        {items.map((t) => {
-          const on = t.key === value;
-          return (
-            <Pressable
-              key={t.key}
-              onPress={() => onChange(t.key)}
-              onLayout={(e) => {
-                const { x: lx, width } = e.nativeEvent.layout;
-                setSpots((p) => (p[t.key]?.x === lx && p[t.key]?.w === width ? p : { ...p, [t.key]: { x: lx, w: width } }));
-              }}
-              accessibilityRole="tab"
-              aria-selected={on}
-              style={s.tab}
-              hitSlop={6}
-            >
-              <Text style={[s.tabText, on && { color: mk.text, fontFamily: fonts.bodySemi }]}>{t.label}</Text>
-            </Pressable>
-          );
-        })}
-        <Animated.View pointerEvents="none" style={[s.tabLine, { left: x, width: w }]} />
-      </ScrollView>
-    </View>
   );
 }
 
@@ -394,10 +335,6 @@ const s = StyleSheet.create({
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   metaText: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: mk.sub, fontWeight: '500', fontVariant: ['tabular-nums'] },
   metaDot: { fontSize: 12, color: mk.sub },
-  tabsWrap: { marginHorizontal: -space.xl, borderBottomWidth: 1, borderBottomColor: mk.line },
-  tab: { alignItems: 'center', paddingTop: 2, paddingBottom: 10 },
-  tabText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: mk.sub },
-  tabLine: { position: 'absolute', bottom: 0, height: 2, borderRadius: 1, backgroundColor: mk.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 11 },
   rowLine: { borderTopWidth: 1, borderTopColor: mk.line },
   rowTitle: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 19, fontWeight: '600', color: mk.text },

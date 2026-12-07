@@ -2,13 +2,9 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle
 import { ASSETS, type Asset, type Take } from '@called-it/shared';
 import { AssetLogo } from './AssetLogo';
 import { LineChart } from './LineChart';
-import { ChunkyButton } from './ui';
-import { ago } from './Markets';
 import { glassStyle } from './Glass';
 import { takeTitle } from '@/lib/themes';
-import { believePct, timeLeft } from '@/lib/topics';
-import { makerRecord, recordLabel } from '@/lib/rewards';
-import { compact, gainPct, usd } from '@/lib/format';
+import { compact, gainPct } from '@/lib/format';
 import { colors, fonts, space } from '@/lib/theme';
 
 /**
@@ -22,46 +18,6 @@ const oneLine: TextStyle = Platform.OS === 'web' ? ({ whiteSpace: 'nowrap' } as 
 
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`;
 const tone = (n: number) => (n >= 0 ? colors.gain : colors.loss);
-const first = (name: string) => name.split(' ')[0];
-
-/** The most-backed call, set like a story: headline, byline, chart, one sentence of numbers. */
-export function LeadCall({ take, onOpen, onBelieve, onDoubt }: { take: Take; onOpen: () => void; onBelieve: () => void; onDoubt: () => void }) {
-  const g = gainPct(take.investedUsd, take.valueUsd);
-  const r = makerRecord(take.authorHandle);
-  const yes = believePct(take);
-  const latest = take.updates?.[take.updates.length - 1];
-  return (
-    <View style={{ gap: space.md }}>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open call: ${take.text}`} style={({ pressed }) => [{ gap: space.sm }, pressed && { opacity: 0.85 }]}>
-        <Text style={s.kicker}>Most backed today</Text>
-        <Text style={s.leadTitle}>{takeTitle(take)}</Text>
-        <Text style={s.byline}>
-          by <Text style={s.bylineName}>@{take.authorHandle}</Text> · {recordLabel(r)} · {timeLeft(take.resolvesAt)}
-        </Text>
-        <View style={{ marginHorizontal: -space.sm, marginTop: space.xs }}>
-          <LineChart data={take.history} height={110} baseline color={tone(g)} />
-        </View>
-        <Text style={s.leadNumbers}>
-          <Text style={[s.leadReturn, { color: tone(g) }]}>{signed(g)}</Text>
-          {`  since ${first(take.authorName)} called it, with ${usd(take.investedUsd, { cents: false })} of their own money.`}
-        </Text>
-      </Pressable>
-
-      {latest ? (
-        <View style={s.quote}>
-          <Text style={s.quoteHead}>{first(take.authorName)}’s update · {ago(latest.at)}</Text>
-          <Text style={s.quoteText}>{latest.text}</Text>
-        </View>
-      ) : null}
-
-      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
-        <ChunkyButton tone="believe" label="Believe" onPress={onBelieve} />
-        <ChunkyButton tone="doubt" label="Doubt" onPress={onDoubt} />
-      </View>
-      <Text style={s.small}>{compact(take.copies)} backing · {yes}% believe</Text>
-    </View>
-  );
-}
 
 /** Dense ticker rows: rank, logo, call, sparkline, return. Tap to open. */
 export function CallTicker({ takes, onOpen, startRank = 2 }: { takes: Take[]; onOpen: (t: Take) => void; startRank?: number }) {

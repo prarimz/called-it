@@ -6,8 +6,9 @@ import type { Asset, Take } from '@called-it/shared';
 import { Screen, TabHeader } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { Icon } from '@/components/Icon';
-import { MarketTabs, PositionsList, SectionHead, marketColors as mk } from '@/components/Markets';
-import { CallTicker, LeadCall, MoverStrip, SettledList } from '@/components/ExploreFeed';
+import { PositionsList, SectionHead, marketColors as mk } from '@/components/Markets';
+import { MoverStrip, SettledList } from '@/components/ExploreFeed';
+import { CallMarketCard, FeaturedCarousel, TopicChips } from '@/components/ExploreMarket';
 import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
 import { seedText, useMarkets } from '@/lib/markets';
@@ -46,7 +47,6 @@ export default function Explore() {
       .filter((t) => !q || t.text.toLowerCase().includes(q) || t.authorHandle.toLowerCase().includes(q))
       .sort((a, b) => b.copies - a.copies);
   }, [trending, topic, query]);
-  const [hero, ...rest] = feed;
   const topicInfo = TOPICS.find((t) => t.key === topic);
 
   const startTake = (text?: string) => {
@@ -87,32 +87,47 @@ export default function Explore() {
             </View>
           </View>
 
-          <MarketTabs value={topic} onChange={setTopic} />
         </View>
 
-        {hero ? (
-          <LeadCall take={hero} onOpen={() => open(hero)} onBelieve={() => copy(hero)} onDoubt={() => doubt(hero)} />
-        ) : (
-          <View style={s.empty}>
-            <Text style={s.emptyTitle}>{query ? `No calls match “${query}”` : `No live calls on ${topicInfo?.label} yet`}</Text>
-            <Text style={s.emptySub}>Be the first. If you’re right, everyone sees you called it.</Text>
-            <Pressable onPress={() => startTake(topicInfo?.starter)} accessibilityRole="button" style={({ pressed }) => [s.deposit, { alignSelf: 'center', marginTop: space.sm }, pressed && { opacity: 0.85 }]}>
-              <Text style={s.depositText}>Make a {topicInfo?.label} call</Text>
-            </Pressable>
+        {/* Featured: the three most-backed calls, swipeable, when you're not searching. */}
+        {!query && topic === FOR_YOU && feed.length > 0 && (
+          <View style={{ gap: space.md }}>
+            <SectionHead title="Featured" />
+            <FeaturedCarousel takes={feed.slice(0, 3)} onOpen={open} />
           </View>
         )}
+
+        <View style={{ gap: space.md }}>
+          <SectionHead title={query ? `Results for “${query}”` : 'All calls'} />
+          <TopicChips value={topic} onChange={setTopic} />
+          {feed.length > 0 ? (
+            <View style={{ gap: space.md }}>
+              {feed.map((t) => (
+                <CallMarketCard
+                  key={t.id}
+                  take={t}
+                  onOpen={() => open(t)}
+                  onBelieve={() => copy(t)}
+                  onDoubt={() => doubt(t)}
+                  onShare={() => router.push(`/take/share?id=${t.id}`)}
+                />
+              ))}
+            </View>
+          ) : (
+            <View style={s.empty}>
+              <Text style={s.emptyTitle}>{query ? `No calls match “${query}”` : `No live calls on ${topicInfo?.label} yet`}</Text>
+              <Text style={s.emptySub}>Be the first. If you’re right, everyone sees you called it.</Text>
+              <Pressable onPress={() => startTake(topicInfo?.starter)} accessibilityRole="button" style={({ pressed }) => [s.deposit, { alignSelf: 'center', marginTop: space.sm }, pressed && { opacity: 0.85 }]}>
+                <Text style={s.depositText}>Make a {topicInfo?.label ?? 'new'} call</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
 
         {takes.length > 0 && (
           <View style={{ gap: space.md }}>
             <SectionHead title="Your calls" />
             <PositionsList takes={takes} onOpen={open} />
-          </View>
-        )}
-
-        {rest.length > 0 && (
-          <View style={{ gap: space.md }}>
-            <SectionHead title={topic === FOR_YOU ? 'More calls' : `More ${topicInfo?.label} calls`} />
-            <CallTicker takes={rest} onOpen={open} />
           </View>
         )}
 
