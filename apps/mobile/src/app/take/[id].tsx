@@ -265,6 +265,8 @@ export default function TakeDetail() {
           );
         })()}
 
+        {desktop && askSection}
+
         {/* The reasoning comes first: it's what makes a call more than a bet. */}
         <View style={{ gap: space.md }}>
           <Text style={type.section}>The thinking</Text>
@@ -358,7 +360,6 @@ export default function TakeDetail() {
               <>
                 {footer}
                 {holdsSection}
-                {askSection}
               </>
             }
           />
