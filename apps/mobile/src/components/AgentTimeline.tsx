@@ -5,7 +5,7 @@ import { assetById, type Take } from '@called-it/shared';
 import { Icon } from './Icon';
 import { AssetLogo } from './AssetLogo';
 import { BrandMark } from './Brand';
-import { colors, fonts, isDark, space, oneLine } from '@/lib/theme';
+import { colors, fonts, space, oneLine } from '@/lib/theme';
 
 /**
  * The agent's work as a run timeline: a strip from when you called it to now, then a
@@ -17,7 +17,7 @@ export interface LogLine {
   text: string;
 }
 
-const GREEN = colors.brandBright;
+const GREEN = colors.accent;
 const day = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 /** Top strip: called → (the agent's last move) → now. */
@@ -28,6 +28,7 @@ export function TimelineStrip({ take, log }: { take: Take; log: LogLine[] }) {
   const markAt = move ? new Date(move.at).getTime() : null;
   const frac = markAt ? Math.min(0.85, Math.max(0.15, (markAt - start) / Math.max(1, now - start))) : null;
   const markLabel = move ? (/Moved/.test(move.text) ? 'Rebalanced' : 'Asked you') : null;
+  if (frac === null) return null;
   return (
     <View style={s.card} accessible accessibilityLabel={`Called ${day(new Date(start))}${markLabel ? `, ${markLabel.toLowerCase()}` : ''}, watching now`}>
       <View style={s.strip}>
@@ -109,8 +110,8 @@ export function StepRail({ take, log, current }: { take: Take; log: LogLine[]; c
         <Svg width={RAIL_W} height="100%" preserveAspectRatio="none">
           <Defs>
             <LinearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={isDark ? '#FFFFFF' : '#0E0E10'} stopOpacity={0.02} />
-              <Stop offset="0.55" stopColor={isDark ? '#FFFFFF' : '#0E0E10'} stopOpacity={isDark ? 0.12 : 0.1} />
+              <Stop offset="0" stopColor={colors.ink} stopOpacity={0.02} />
+              <Stop offset="0.55" stopColor={colors.ink} stopOpacity={0.11} />
               <Stop offset="1" stopColor={current.live ? GREEN : colors.lineStrong} stopOpacity={1} />
             </LinearGradient>
           </Defs>
@@ -120,11 +121,10 @@ export function StepRail({ take, log, current }: { take: Take; log: LogLine[]; c
 
       {past.map((l, i) => {
         const st = toStep(l.text, take);
-        const opacity = 0.35 + (0.65 * (i + 1)) / (past.length + 1);
         return (
-          <View key={l.at + i} style={[s.step, { opacity }]} accessible accessibilityLabel={`${st.source}: ${st.detail}`}>
+          <View key={l.at + i} style={s.step} accessible accessibilityLabel={`${st.source}: ${st.detail}`}>
             {st.mark}
-            <Text style={[s.stepText, oneLine]} numberOfLines={1}>
+            <Text style={s.stepText}>
               <Text style={s.stepSource}>{st.source}</Text>
               {'  ·  '}
               {st.detail}
@@ -146,13 +146,16 @@ export function StepRail({ take, log, current }: { take: Take; log: LogLine[]; c
   );
 }
 
+/** The one card look for the agent area (strip, Agent card, Ask card). */
+export const agentCard = { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.lg } as const;
+
 const RAIL_W = 6;
 const RAIL_X = 4;
 const GUTTER = 30; // space left of the steps for the rail
 const HERO_H = 68;
 
 const s = StyleSheet.create({
-  card: { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.lg, gap: space.md },
+  card: { ...agentCard, gap: space.md },
   strip: { height: 18, justifyContent: 'center' },
   stripLine: { height: 2, borderRadius: 1, backgroundColor: GREEN, marginRight: 9 },
   stripMark: { position: 'absolute', top: -10, bottom: -10, width: 0, borderLeftWidth: 1, borderStyle: 'dashed', borderColor: colors.lineStrong },
@@ -162,13 +165,13 @@ const s = StyleSheet.create({
   stripMid: { position: 'absolute', left: 0, right: 0, textAlign: 'center' },
 
   clock: { fontFamily: fonts.bodySemi, fontSize: 26, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] },
-  clockSec: { color: colors.lineStrong },
+  clockSec: { color: colors.faint },
 
   rail: { position: 'relative', paddingLeft: GUTTER, gap: 6 },
   track: { position: 'absolute', left: RAIL_X, top: 0, bottom: HERO_H / 2, width: RAIL_W, borderRadius: RAIL_W / 2, overflow: 'hidden' },
-  step: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingVertical: 6 },
   chip: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill },
-  stepText: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.muted },
+  stepText: { flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.muted },
   stepSource: { fontFamily: fonts.bodyMedium, color: colors.ink },
 
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: HERO_H, marginTop: space.sm, marginLeft: -10, paddingHorizontal: space.lg, borderRadius: 18, backgroundColor: colors.fill },

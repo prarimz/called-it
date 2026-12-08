@@ -181,7 +181,7 @@ export default function TakeDetail() {
               );
             })}
           </View>
-          <Text style={[type.small, { fontSize: 12, lineHeight: 16 }]}>Tap a holding to see why it’s in · change is today’s · max {RULES.maxHoldingWeight}% each</Text>
+          <Text style={type.small}>Select a holding to see why it’s in · change is today’s · max {RULES.maxHoldingWeight}% each</Text>
         </View>
   );
   const askSection = mine && live && <AskAgent take={take} onApply={(h) => setTakeHoldings(take.id, h)} />;
@@ -389,7 +389,6 @@ const s = StyleSheet.create({
   fill: { height: 5, borderRadius: 3, backgroundColor: colors.accent },
   exit: { gap: space.xs, borderRadius: radius.lg, padding: space.lg },
   falsifier: { gap: 4, borderLeftWidth: 2, borderLeftColor: colors.loss, paddingLeft: space.md },
-  autopilot: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
   // Selling is the one destructive action here: red, soft until you tap, solid when it asks you to confirm.
   sell: { flex: 1, height: 50, borderRadius: radius.md, flexDirection: 'row', gap: space.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lossSoft },
   // Believe/Doubt use the same size and corners as Share/Sell.

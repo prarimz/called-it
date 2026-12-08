@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { ASSETS, DRIFT_PTS, adjustBasket, assetById, type Adjustment, type Holding, type Take } from '@called-it/shared';
 import { Button } from './ui';
 import { Icon } from './Icon';
 import { guardrailSummary } from './Guardrails';
-import { LiveClock, StepRail, TimelineStrip } from './AgentTimeline';
+import { LiveClock, StepRail, TimelineStrip, agentCard } from './AgentTimeline';
 import { useMarkets } from '@/lib/markets';
 import { useAlerts } from '@/lib/alerts';
 import type { AgentNews, AgentStatus } from '@/lib/sync';
@@ -42,7 +42,7 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
 
       <View style={s.activity}>
         <View style={s.head}>
-          <Text style={s.bigTitle} accessibilityRole="header">Agent</Text>
+          <Text style={[type.section, { flex: 1 }]} accessibilityRole="header">Agent</Text>
           {on ? <LiveClock /> : null}
         </View>
 
@@ -52,24 +52,26 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
 
         {on && status.waiting && (
           <Pressable onPress={() => router.navigate('/activity')} accessibilityRole="button" style={({ pressed }) => [s.waiting, pressed && { opacity: 0.8 }]}>
-            <Text style={[type.body, { flex: 1, fontSize: 14, color: colors.accent }]}>Review the change</Text>
+            <Text style={[type.body, { flex: 1, color: colors.accent }]}>Review the change</Text>
             <Icon name="chevron-right" size={16} color={colors.accent} />
           </Pressable>
         )}
 
         {/* Quiet footer: what it's allowed to do, and on/off. */}
         <View style={s.foot}>
-          <Pressable onPress={() => router.push('/agent')} accessibilityRole="link" hitSlop={6} style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[type.small, oneLine, { fontSize: 12 }]} numberOfLines={1}>{on ? guardrailSummary(take.autopilot) : 'Off'}</Text>
-          </Pressable>
-          <Pressable onPress={toggle} accessibilityRole="switch" accessibilityLabel="Agent" accessibilityState={{ checked: on }} aria-checked={on} hitSlop={10}>
+          <Link href="/agent" asChild>
+            <Pressable hitSlop={6} style={({ pressed }) => [{ flex: 1, minWidth: 0 }, pressed && { opacity: 0.6 }]}>
+              <Text style={[type.small, oneLine, s.footSummary]} numberOfLines={1}>{on ? guardrailSummary(take.autopilot) : 'Off'}</Text>
+            </Pressable>
+          </Link>
+          <Pressable onPress={toggle} accessibilityRole="button" hitSlop={10} style={({ pressed }) => pressed && { opacity: 0.6 }}>
             <Text style={[s.footLink, !on && { color: colors.accent }]}>{on ? 'Pause' : 'Turn on'}</Text>
           </Pressable>
         </View>
       </View>
 
       <View style={s.panel}>
-        <Text style={s.title} accessibilityRole="header">Ask the agent</Text>
+        <Text style={type.h3} accessibilityRole="header">Ask the agent</Text>
         <Chat take={take} onApply={onApply} />
       </View>
     </View>
@@ -86,6 +88,7 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
   const [text, setText] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [typing, setTyping] = useState(false);
+  const [focused, setFocused] = useState(false);
   const seq = useRef(0);
 
   const ask = (q = text) => {
@@ -107,13 +110,15 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
 
   return (
     <View style={{ gap: space.sm }}>
+      {/* One region that's always there, so screen readers announce each new reply. */}
+      <View style={{ gap: space.sm }} accessibilityLiveRegion="polite">
       {msgs.slice(-4).map((m) =>
         m.from === 'you' ? (
           <View key={m.id} style={s.you}>
             <Text style={s.youText}>{m.text}</Text>
           </View>
         ) : (
-          <View key={m.id} style={s.agent} accessibilityLiveRegion="polite">
+          <View key={m.id} style={s.agent}>
             <Text style={type.body}>{m.text}</Text>
             {m.result?.changed && <Changes before={take.portfolio.holdings} after={m.result.holdings} name={name} />}
             {m.result?.changed && !m.done && (
@@ -138,11 +143,14 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
           <Text style={[type.small, { letterSpacing: 2 }]}>• • •</Text>
         </View>
       )}
+      </View>
 
-      <View style={s.box}>
+      <View style={[s.box, focused && s.boxFocused]}>
         <TextInput
           value={text}
           onChangeText={setText}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onSubmitEditing={() => ask()}
           placeholder="Less crypto, add gold…"
           placeholderTextColor={colors.muted}
@@ -210,9 +218,9 @@ function NewsRead({ news, record }: { news: AgentNews; record?: AgentStatus['rec
     <View style={s.news}>
       <View style={s.newsHead}>
         <Text style={[s.verdict, { color: v.color }]}>{v.label}</Text>
-        <Text style={[type.small, { fontSize: 12 }]}>· news read {ago(news.at)}</Text>
+        <Text style={type.small}>· news read {ago(news.at)}</Text>
       </View>
-      <Text style={[type.body, { fontSize: 14, lineHeight: 20 }]}>{news.summary}</Text>
+      <Text style={type.body}>{news.summary}</Text>
       {news.changed && (
         <View style={s.changed}>
           <Text style={s.changedLabel}>Since last read</Text>
@@ -224,7 +232,7 @@ function NewsRead({ news, record }: { news: AgentNews; record?: AgentStatus['rec
           const from = g.url ? site(g.url) : null;
           return (
             <View key={i} style={s.signal} accessible accessibilityLabel={`${g.good ? 'For' : 'Against'} the call: ${g.text}${from ? `, from ${from}` : ''}`}>
-              <View style={[s.signalDot, { backgroundColor: g.good ? colors.gain : colors.loss }]} />
+              <View style={s.signalMark}><Icon name={g.good ? 'chart-up' : 'trend-down'} size={12} color={g.good ? colors.gain : colors.loss} /></View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={s.signalText}>{g.text}</Text>
                 {from && (
@@ -238,19 +246,10 @@ function NewsRead({ news, record }: { news: AgentNews; record?: AgentStatus['rec
         })}
       </View>
       {record && record.scored > 0 && (
-        <Text style={[type.small, { fontSize: 12 }]}>
+        <Text style={type.small}>
           Its ideas so far: {record.helped} of {record.scored} beat keeping the old mix
         </Text>
       )}
-    </View>
-  );
-}
-
-/** A small status dot: teal while the agent is on, grey when off. No glow or animation. */
-export function Pulse({ on }: { on: boolean }) {
-  return (
-    <View style={s.pulseWrap}>
-      <View style={[s.pulseDot, { backgroundColor: on ? colors.brandBright : colors.faint }]} />
     </View>
   );
 }
@@ -288,29 +287,14 @@ function ago(iso: string, short = false): string {
   const d = Math.round(h / 24);
   return short ? `${d}d` : `${d}d ago`;
 }
-function until(iso: string): string {
-  const m = Math.max(1, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
-  return `${m} min`;
-}
 
 const s = StyleSheet.create({
-  activity: { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.lg, gap: space.lg },
-  bigTitle: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 24, letterSpacing: -0.6, color: colors.ink },
+  activity: { ...agentCard, gap: space.lg },
   foot: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  footLink: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.muted },
-  panel: { gap: space.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space.lg },
+  footLink: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
+  footSummary: { textDecorationLine: 'underline', textDecorationColor: colors.lineStrong },
+  panel: { ...agentCard, gap: space.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  title: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 22, color: colors.ink },
-  switch: { width: 44, height: 26, borderRadius: 13, padding: 3, backgroundColor: colors.lineStrong, justifyContent: 'center' },
-  switchOn: { backgroundColor: colors.accent },
-  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.white },
-  knobOn: { alignSelf: 'flex-end' },
-  pulseWrap: { width: 14, height: 14, alignItems: 'center', justifyContent: 'center' },
-  pulseDot: { width: 8, height: 8, borderRadius: 4 },
-  log: { gap: 6, borderLeftWidth: 2, borderLeftColor: colors.line, paddingLeft: space.md },
-  logRow: { flexDirection: 'row', gap: space.sm },
-  logTime: { width: 30, fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 18, color: colors.faint, fontVariant: ['tabular-nums'] },
-  logText: { flex: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },
   news: { gap: space.sm, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   newsHead: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   verdict: { fontFamily: fonts.bodySemi, fontSize: 13 },
@@ -318,7 +302,7 @@ const s = StyleSheet.create({
   changedLabel: { fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 16, color: colors.muted },
   changedText: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.ink },
   signal: { flexDirection: 'row', gap: space.sm },
-  signalDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7 },
+  signalMark: { marginTop: 3 },
   signalText: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.ink },
   source: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: colors.muted, textDecorationLine: 'underline' },
   waiting: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: colors.accentSoft },
@@ -326,6 +310,8 @@ const s = StyleSheet.create({
   youText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.white },
   agent: { alignSelf: 'stretch', gap: space.sm, backgroundColor: colors.fill, borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 10 },
   box: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 48, paddingLeft: space.lg, paddingRight: 6, borderRadius: 24, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.line },
+  // Same 2px ink ring the app's other controls show on keyboard focus.
+  boxFocused: { outlineStyle: 'solid', outlineWidth: 2, outlineColor: colors.ink, outlineOffset: 2 } as object,
   input: { flex: 1, alignSelf: 'stretch', fontFamily: fonts.body, fontSize: 15, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,
   send: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   sendOff: { backgroundColor: colors.faint },
