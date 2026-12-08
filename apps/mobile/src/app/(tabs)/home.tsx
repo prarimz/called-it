@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
-import { Group, MiniButton, Screen, TextTabs } from '@/components/ui';
+import { Group, MiniButton, Row, Screen, TextTabs } from '@/components/ui';
 import { CallPosts, MyCalls, OtherCalls, SectionHead, WatchedMarkets } from '@/components/CallList';
 import { PeopleList } from '@/components/People';
 import { followingFeed, suggestedPeople } from '@/lib/social';
@@ -15,12 +15,18 @@ import { useReferrals } from '@/lib/referrals';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useCountUp } from '@/lib/useCountUp';
 import { useAlerts } from '@/lib/alerts';
+import { DEMO_CONTENT } from '@/lib/demo';
+import { timeAgo } from '@/lib/mockActivity';
 import { mockActivity } from '@/lib/mockActivity';
 import { useMarkets } from '@/lib/markets';
 import { useStore } from '@/state/store';
 import { takeTitle } from '@/lib/themes';
 import { IDEAS } from '@/lib/ideas';
 import { gainPct, usd } from '@/lib/format';
+import { settlesIn, todayChange, verdictOf, vsMarket } from '@/lib/perf';
+import { featuredNews, STATUS_LABEL, useAllReads } from '@/lib/newsReads';
+import { useChange24h } from '@/lib/markets';
+import { Ring } from '@/components/ui';
 import { colors, fonts, oneLine, space, type } from '@/lib/theme';
 
 const RANGES = [
@@ -89,6 +95,37 @@ export default function Home() {
   const chart = days === Infinity ? history : history.slice(-Math.max(2, days));
   const moved = invested > 0 && Math.max(...history) - Math.min(...history) > 0.005;
   const counted = useCountUp(totalValue);
+  const [scrub, setScrub] = useState<number | null>(null);
+  const change24 = useChange24h();
+  const todayUsd = live.reduce((sum, t) => sum + todayChange(t, change24), 0);
+  const reads = useAllReads();
+  const myReads = reads.filter((r) => takes.some((t) => t.id === r.take.id));
+
+  // The payoff: one of your calls settled since you last looked.
+  const { seenSettled, markSettledSeen } = useStore();
+  const payoff = settled.find((t) => !seenSettled[t.id]);
+  // A major story that touches your calls (only when there's no payoff to show).
+  const story = useMemo(() => {
+    if (payoff) return null;
+    const ids = new Set(takes.map((t) => t.id));
+    return featuredNews(reads).find((st) => st.takeIds.some((id) => ids.has(id))) ?? null;
+  }, [reads, takes, payoff]);
+  const storyMine = story ? story.takeIds.filter((id) => takes.some((t) => t.id === id)).length : 0;
+  // The live call that settles soonest, if it's within two weeks.
+  const soon = live.filter((t) => settlesIn(t) <= 14).sort((a, b) => a.resolvesAt.localeCompare(b.resolvesAt))[0];
+  // The agent at a glance: calls it watches, when it last checked, how the reads look.
+  const agentCalls = live.filter((t) => t.autopilot.enabled && t.side !== 'short');
+  const lastRun = useMemo(() => {
+    if (alerts.real) {
+      const times = agentCalls.map((t) => alerts.status[t.id]?.lastRunAt).filter((x): x is string => Boolean(x)).sort();
+      return times[times.length - 1] ?? null;
+    }
+    // Demo: it runs every half hour on the clock, like the real one.
+    return DEMO_CONTENT ? new Date(Math.floor(Date.now() / 1_800_000) * 1_800_000).toISOString() : null;
+  }, [alerts.real, alerts.status, agentCalls]);
+  const counts = (['on_track', 'watching', 'at_risk'] as const)
+    .map((k) => ({ k, n: myReads.filter((r) => agentCalls.some((t) => t.id === r.take.id) && r.read.status === k).length }))
+    .filter((c) => c.n > 0);
 
   // The agent's newest request that's still waiting for you.
   const ask = useMemo(() => {
@@ -121,6 +158,35 @@ export default function Home() {
   return (
     <View style={{ flex: 1 }}>
       <Screen tabBar gap={space.xxl}>
+        {/* The payoff: a call of yours just settled. Dismissible; seen ones stay seen. */}
+        {payoff && (() => {
+          const called = Boolean(verdictOf(payoff));
+          const pg = gainPct(payoff.investedUsd, payoff.valueUsd);
+          const v = payoff.marketPct !== undefined ? pg - payoff.marketPct : null;
+          return (
+            <Group style={{ padding: space.lg, borderColor: colors.accentEdge }}>
+              <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: called ? colors.accentSoft : colors.fill }]} />
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[type.h2, { color: called ? colors.gain : colors.ink }]} accessibilityRole="header">{called ? 'You called it' : 'This one missed'}</Text>
+                  <Text style={[type.small, { color: colors.ink }]} numberOfLines={1}>{takeTitle(payoff)}</Text>
+                  <Text style={[type.small, { fontVariant: ['tabular-nums'] }]}>
+                    Ended <Text style={{ color: pg >= 0 ? colors.gain : colors.loss, fontFamily: fonts.bodySemi }}>{`${pg >= 0 ? '+' : '−'}${Math.abs(pg).toFixed(1)}%`}</Text>
+                    {v !== null ? `, ${Math.abs(v).toFixed(1)} pts ${v >= 0 ? 'ahead of' : 'behind'} the S&P` : ''}
+                  </Text>
+                </View>
+                <Pressable onPress={() => markSettledSeen(payoff.id)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Dismiss" style={({ pressed }) => pressed && { opacity: 0.5 }}>
+                  <Icon name="x" size={18} color={colors.muted} />
+                </Pressable>
+              </View>
+              <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
+                <MiniButton tone="primary" label="Share result" onPress={() => { markSettledSeen(payoff.id); router.push(`/take/share?id=${payoff.id}`); }} />
+                <MiniButton label="See recap" onPress={() => { markSettledSeen(payoff.id); router.push(`/take/${payoff.id}`); }} />
+              </View>
+            </Group>
+          );
+        })()}
+
         {/* Who and when. */}
         <View style={s.top}>
           <View style={{ flex: 1 }}>
@@ -132,11 +198,22 @@ export default function Home() {
         {/* Your money. */}
         <View>
           <Text style={type.small}>{invested > 0 ? 'Balance' : 'Ready to invest'}</Text>
-          <Money value={counted} />
-          {invested > 0 ? (
+          <Money value={scrub !== null ? chart[scrub] : counted} />
+          {invested > 0 && scrub !== null ? (
+            <Text style={[s.change, { color: colors.muted, fontFamily: fonts.bodyMedium }]} accessibilityLiveRegion="polite">
+              {new Date(Date.now() - (chart.length - 1 - scrub) * 86_400_000).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+            </Text>
+          ) : invested > 0 ? (
             <Text style={s.change}>
               <Text style={{ color: change >= 0 ? colors.gain : colors.loss }}>{`${change >= 0 ? '+' : '−'}${usd(Math.abs(change), { cents: true })} (${Math.abs(g).toFixed(1)}%)`}</Text>
               <Text style={{ color: colors.muted, fontFamily: fonts.bodyMedium }}> since you started</Text>
+              {Math.abs(todayUsd) >= 0.005 && (
+                <>
+                  <Text style={{ color: colors.muted, fontFamily: fonts.bodyMedium }}> · </Text>
+                  <Text style={{ color: todayUsd >= 0 ? colors.gain : colors.loss }}>{`${todayUsd >= 0 ? '+' : '−'}${usd(Math.abs(todayUsd), { cents: true })}`}</Text>
+                  <Text style={{ color: colors.muted, fontFamily: fonts.bodyMedium }}> today</Text>
+                </>
+              )}
             </Text>
           ) : (
             <View style={{ flexDirection: 'row', marginTop: space.md }}>
@@ -149,7 +226,7 @@ export default function Home() {
         {moved && (
           <View style={{ gap: space.sm, marginTop: -space.sm }}>
             <View style={{ marginHorizontal: -space.xl }}>
-              <LineChart data={chart} height={84} fill color={colors.accent} />
+              <LineChart data={chart} height={84} fill color={colors.accent} onScrub={setScrub} />
             </View>
             <TextTabs options={RANGES.map((r) => ({ key: r.key, label: r.key }))} value={range} onChange={setRange} />
           </View>
@@ -171,6 +248,22 @@ export default function Home() {
           </Group>
         )}
 
+        {/* The agent at a glance; the ask card below replaces it when it needs you. */}
+        {!ask && agentCalls.length > 0 && (
+          <Group style={{ marginTop: -space.sm }}>
+            <Row first onPress={() => router.push('/activity?filter=agent')} accessibilityLabel={`${lastRun ? `Agent checked your ${agentCalls.length === 1 ? 'call' : `${agentCalls.length} calls`} ${timeAgo(lastRun)} ago` : 'Agent is on'}${counts.length ? `. ${counts.map((c) => `${c.n} ${STATUS_LABEL[c.k].toLowerCase()}`).join(', ')}` : ''}`} style={{ minHeight: 56 }}>
+              <View style={s.badge}><BrandMark size={14} color={colors.accent} /></View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[s.agentText, oneLine]} numberOfLines={1}>
+                  {lastRun ? `Agent checked your ${agentCalls.length === 1 ? 'call' : `${agentCalls.length} calls`} ${timeAgo(lastRun) === 'now' ? 'just now' : `${timeAgo(lastRun)} ago`}` : `Agent is on for ${agentCalls.length === 1 ? 'your call' : `your ${agentCalls.length} calls`}`}
+                </Text>
+                <Text style={[type.meta, oneLine]} numberOfLines={1}>{counts.length ? counts.map((c) => `${c.n} ${STATUS_LABEL[c.k].toLowerCase()}`).join(' · ') : lastRun ? 'Nothing needs you' : 'First check within 30 min'}</Text>
+              </View>
+              <Icon name="chevron-right" size={16} color={colors.faint} />
+            </Row>
+          </Group>
+        )}
+
         {/* What needs you. */}
         {ask && askTake && (
           <Group style={{ padding: space.lg, flexDirection: 'row', gap: space.md, alignItems: 'flex-start', borderColor: colors.accentEdge }}>
@@ -186,6 +279,42 @@ export default function Home() {
             </View>
           </Group>
         )}
+
+        {/* A major story touching your calls: one quiet row. */}
+        {story && (
+          <Group>
+            <Row first onPress={() => router.push('/news')} accessibilityLabel={`${story.headline}. Affects ${storyMine} of your calls. Open news`} style={{ minHeight: 56 }}>
+              <View style={[s.storyDot, { backgroundColor: story.good ? colors.gain : colors.loss }]} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[s.agentText, oneLine]} numberOfLines={1}>{story.headline}</Text>
+                <Text style={[type.meta, oneLine]} numberOfLines={1}>Affects {storyMine} of your calls{story.sample ? ' · sample news' : ''}</Text>
+              </View>
+              <Icon name="chevron-right" size={16} color={colors.faint} />
+            </Row>
+          </Group>
+        )}
+
+        {/* Suspense: the call that settles next, when it's close. */}
+        {soon && (() => {
+          const sg = gainPct(soon.investedUsd, soon.valueUsd);
+          const v = vsMarket(soon);
+          const d = settlesIn(soon);
+          return (
+            <View>
+              <SectionHead title="Settles soon" />
+              <Group>
+                <Row first onPress={() => router.push(`/take/${soon.id}`)} accessibilityLabel={`${takeTitle(soon)} settles ${d === 0 ? 'today' : `in ${d} days`}, ${sg >= 0 ? 'up' : 'down'} ${Math.abs(sg).toFixed(1)}%${v ? `, ${v.ahead ? 'ahead of' : 'behind'} the S&P` : ''}`}>
+                  <Ring p={1 - d / 14} color={colors.accent} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[s.agentText, oneLine, { fontFamily: fonts.bodyMedium }]} numberOfLines={1}>{takeTitle(soon)}</Text>
+                    <Text style={[type.meta, oneLine]} numberOfLines={1}>{d === 0 ? 'Settles today' : d === 1 ? 'Settles tomorrow' : `Settles in ${d} days`}{v ? ` · ${v.ahead ? 'ahead of' : 'behind'} the S&P` : ''}</Text>
+                  </View>
+                  <Text style={[s.cellValue, { color: sg >= 0 ? colors.gain : colors.loss }]}>{`${sg >= 0 ? '+' : '−'}${Math.abs(sg).toFixed(1)}%`}</Text>
+                </Row>
+              </Group>
+            </View>
+          );
+        })()}
 
         {/* What you believe, and how it's going. */}
         {takes.length > 0 ? (
@@ -211,6 +340,9 @@ export default function Home() {
                 </Pressable>
               ))}
             </View>
+            <Pressable onPress={() => router.push('/how')} accessibilityRole="link" hitSlop={8} style={({ pressed }) => [{ alignSelf: 'flex-start', marginTop: space.md }, pressed && { opacity: 0.6 }]}>
+              <Text style={s.link}>How Foresia works</Text>
+            </Pressable>
           </Group>
         )}
 
@@ -235,7 +367,7 @@ export default function Home() {
           <>
             {others.length > 0 && (
               <View>
-                <SectionHead title="Calls worth a look" link="Explore" onLink={() => router.push('/discover')} />
+                <SectionHead title={takes.length ? 'Calls worth a look' : 'Or back someone'} link="Explore" onLink={() => router.push('/discover')} />
                 <CallPosts takes={others} />
               </View>
             )}
@@ -274,4 +406,7 @@ const s = StyleSheet.create({
   go: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   idea: { height: 32, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.fill, justifyContent: 'center' },
   ideaText: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.ink },
+  agentText: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: colors.ink },
+  storyDot: { width: 8, height: 8, borderRadius: 4, marginHorizontal: 9 },
+  link: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.accent },
 });

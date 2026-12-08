@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { NeedsAccount } from '@/components/NeedsAccount';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RULES, assetById, type TakeEvent } from '@called-it/shared';
 import { takeTitle } from '@/lib/themes';
@@ -29,7 +29,8 @@ type Item = { kind: 'agent'; e: TakeEvent; at: string } | { kind: 'people'; e: S
 
 function Activity() {
   const { takes, resetDraft, user, trending, resolved, following, watching } = useStore();
-  const [filter, setFilter] = useState<Filter>('all');
+  const params = useLocalSearchParams<{ filter?: string; call?: string }>();
+  const [filter, setFilter] = useState<Filter>(FILTERS.some((f) => f.key === params.filter) ? (params.filter as Filter) : 'all');
   const social = useMemo(() => socialEvents({ me: user?.handle, takes, trending, resolved, following, watching }), [user?.handle, takes, trending, resolved, following, watching]);
   const alerts = useAlerts();
   // Signed in: the real agent's events from the API, plus when each call was made and funded.

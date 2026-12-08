@@ -11,7 +11,9 @@ import { makerRecord, recordLabel } from '@/lib/rewards';
 import { callProgress } from '@/lib/topics';
 import { takeTitle } from '@/lib/themes';
 import { gainPct, usd } from '@/lib/format';
-import { makerOf } from '@/lib/perf';
+import { makerOf, verdictOf } from '@/lib/perf';
+import { STATUS_LABEL, useAllReads } from '@/lib/newsReads';
+import { ReadDot } from './NewsRead';
 import { colors, fonts, oneLine, space, type } from '@/lib/theme';
 
 /** Shared lists of calls, people's calls and markets, used on Home, Explore, Profile and Watchlist. */
@@ -40,23 +42,27 @@ export function SectionHead({ title, link, onLink }: { title: string; link?: str
 export function MyCalls({ takes }: { takes: Take[] }) {
   const store = useStore();
   const all = [...store.takes, ...store.trending, ...store.resolved, ...Object.values(store.remote)];
+  const reads = new Map(useAllReads().map((r) => [r.take.id, r.read.status]));
   return (
     <Group>
       {takes.map((t, i) => {
         const tg = gainPct(t.investedUsd, t.valueUsd);
         const p = callProgress(t);
         const done = t.status !== 'live';
-        const tone = done ? (t.status === 'called' ? colors.gain : colors.loss) : tg >= 0 ? colors.accent : colors.loss;
+        const tone = done ? (verdictOf(t) ? colors.gain : colors.loss) : tg >= 0 ? colors.accent : colors.loss;
         return (
-          <Row key={t.id} first={i === 0} onPress={() => open(t)} accessibilityLabel={`${takeTitle(t)}, ${usd(t.valueUsd, { cents: true })}, ${signed(tg)}`}>
+          <Row key={t.id} first={i === 0} onPress={() => open(t)} accessibilityLabel={`${takeTitle(t)}, ${usd(t.valueUsd, { cents: true })}, ${signed(tg)}${!done && reads.get(t.id) ? `, ${STATUS_LABEL[reads.get(t.id)!]}` : ''}`}>
             <Ring p={done ? 1 : p.day / p.total} color={tone} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
-              <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{done ? 'Settled' : p.label} · {usd(t.valueUsd, { cents: true })}{t.side === 'short' ? ` · doubting @${makerOf(t, all)}` : t.copiedFromId ? ` · backing @${makerOf(t, all)}` : ''}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              {!done && reads.get(t.id) ? <ReadDot status={reads.get(t.id)!} size={6} /> : null}
+              <Text style={[type.meta, oneLine, s.num, { flexShrink: 1 }]} numberOfLines={1} accessibilityLabel={undefined}>{!done && reads.get(t.id) ? `${STATUS_LABEL[reads.get(t.id)!]} · ` : ''}{done ? 'Settled' : p.label} · {usd(t.valueUsd, { cents: true })}{t.side === 'short' ? ` · doubting @${makerOf(t, all)}` : t.copiedFromId ? ` · backing @${makerOf(t, all)}` : ''}</Text>
+              </View>
             </View>
             {done ? (
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={[s.value, { color: tone }]}>{t.status === 'called' ? 'Called it' : 'Missed'}</Text>
+                <Text style={[s.value, { color: tone }]}>{verdictOf(t) ? 'Called it' : 'Missed'}</Text>
                 <Text style={[type.meta, s.num]}>{signed(tg)}</Text>
               </View>
             ) : (
@@ -83,8 +89,8 @@ export function OtherCalls({ takes }: { takes: Take[] }) {
               <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
               <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>@{t.authorHandle} · {t.copies.toLocaleString()} backing</Text>
             </View>
-            <Text style={[s.value, { color: done ? (t.status === 'called' ? colors.gain : colors.loss) : tg >= 0 ? colors.gain : colors.loss }]}>
-              {done ? (t.status === 'called' ? 'Called it' : 'Missed') : signed(tg)}
+            <Text style={[s.value, { color: done ? (verdictOf(t) ? colors.gain : colors.loss) : tg >= 0 ? colors.gain : colors.loss }]}>
+              {done ? (verdictOf(t) ? 'Called it' : 'Missed') : signed(tg)}
             </Text>
           </Row>
         );
