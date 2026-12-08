@@ -1,3 +1,4 @@
+import '@/lib/devConsole';
 import { Stack, usePathname } from 'expo-router';
 import { Component, useEffect, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
