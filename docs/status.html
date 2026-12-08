@@ -52,7 +52,7 @@
       <tr><td>1</td><td>Trust and first run: no invented content, $1,000 practice money, flat new charts, sign-in returns you to where you were</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
       <tr><td>2</td><td>Core flow: write → review → invest → share in one decision screen and one success screen</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
       <tr><td>3</td><td>New look: "Paper &amp; ink" (serif + Instrument Sans, logo green), Home as one story, word tab bar, no "practice" wording</td><td><span class="pill wait">First pass built, awaiting your review</span></td></tr>
-      <tr><td>3b</td><td>Depth pass: every page and state gets the content it's missing (agent's daily news read, what's driving each call, settled recaps, history, How Foresia works). Builder prompt: <a href="plans/phase-3-depth/prompt.md">prompt.md</a> · plan: <a href="plans/phase-3-depth/plan.md">plan.md</a> · mockups: <a href="mockups-depth.html">mockups-depth.html</a></td><td><span class="pill wait">In progress</span></td></tr>
+      <tr><td>3b</td><td>Depth pass: every page and state gets the content it's missing (agent's daily news read, what's driving each call, settled recaps, history, How Foresia works). Builder prompt: <a href="plans/phase-3-depth/prompt.md">prompt.md</a> · plan: <a href="plans/phase-3-depth/plan.md">plan.md</a> · mockups: <a href="mockups-depth.html">mockups-depth.html</a></td><td><span class="pill done">Built · on phase-3-depth, not merged</span></td></tr>
       <tr><td>4</td><td>Desktop web</td><td><span class="pill todo">Parked</span></td></tr>
       <tr><td>5</td><td>Accessibility and finish</td><td><span class="pill todo">Later</span></td></tr>
     </table>
@@ -64,6 +64,7 @@
     <table id="depth-slices">
       <tr><th>#</th><th>Slice</th><th>State</th></tr>
       <tr><td>0</td><td>Plan, baseline screenshots (70, light and dark), mockups</td><td><span class="pill done">Done</span></td></tr>
+      <tr><td>1</td><td>Shared pieces: performance maths (drivers, vs S&amp;P, Called it rule, recap, today's change), news reads, Sheet, NewsRead, RecordMarks, DayGroups</td><td><span class="pill done">Done · 7c0e456</span></td></tr>
       <tr><td>2–3</td><td>Call page: vs S&amp;P, How it's playing out, What's driving it, reasons, History, editable guardrails, ⋯ sheet, Double down, settled recap, backed / doubted / someone else's views</td><td><span class="pill done">Done · dafbb5e</span></td></tr>
       <tr><td>4</td><td>Home: today's change, chart scrub, agent line, Settles soon, payoff card, featured-story row, read dots, new-user backing</td><td><span class="pill done">Done · 29e225d</span></td></tr>
       <tr><td>5</td><td>New call (similar call, risk line, topic ideas), Review (shape, adjust, past year, backing, missing cash), Share (result and doubt modes), Doubt (record, split, wrong if, read, confirmation)</td><td><span class="pill done">Done · 29ab533</span></td></tr>
@@ -71,7 +72,35 @@
       <tr><td>7</td><td>News page (biggest stories, every call's read, Your calls / Watching), Explore news and Ending soon, topic search row, Profile record / vs S&amp;P / season / topics / split, Maker best call / topics / you and them / auto-back cost</td><td><span class="pill done">Done · 91dc4b2</span></td></tr>
       <tr><td>8</td><td>Asset page: real price history (sample only in the preview), chart scrub, your calls, what callers think, related prediction markets; no invented news or chart in the real app</td><td><span class="pill done">Done · 26b4fd8</span></td></tr>
       <tr><td>9</td><td>Settings (new-call defaults, alert groups, Learn, version), How Foresia works page, agent's How it decides; all numbers from the shared rules</td><td><span class="pill done">Done · 97e7508</span></td></tr>
+      <tr><td>10</td><td>Honesty pass with sample content off (Home, call page, Explore, asset, News, Activity, Profile: shots in <code>docs/plans/phase-3-depth/real/</code>) and its fixes; Reduce Motion check; all after shots refreshed (94, light and dark)</td><td><span class="pill done">Done · 1aa5a60</span></td></tr>
     </table>
+
+    <h3 style="font-size:15px;margin:18px 0 6px">Decisions (2026-12-09)</h3>
+    <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
+      <li>"Called it" = the call ended above what went in <b>and</b> beat the S&amp;P 500 over the same time. Up but behind the S&amp;P is a miss. Used everywhere a verdict shows.</li>
+      <li>News reads are public on every live call; the News page has All / Your calls / Watching and the biggest stories (news touching 2+ calls, ranked by calls × money in).</li>
+      <li>"Double down" puts more into a live call at today's prices (average entry, chart mark, timeline event). Not offered on doubts.</li>
+      <li>The asset chart uses real daily prices from the back-test endpoint; with none, the preview draws a labelled sample and the real app draws nothing.</li>
+      <li>Alert choices and new-call defaults are saved on the device until the API stores them.</li>
+    </ul>
+
+    <h3 style="font-size:15px;margin:18px 0 6px">Waiting on you (API changes, not made: the API is shared)</h3>
+    <table>
+      <tr><th>Change</th><th>Why</th></tr>
+      <tr><td><code>GET /my/agent</code> returns each call's <code>news</code> (status, summary, signals with asset, source, time)</td><td>The agent already writes the daily read; the app shows it but can't fetch it yet (typed as <code>AgentStatus.news</code>).</td></tr>
+      <tr><td>Public read on <code>GET /takes/:id</code></td><td>Reads are public: others' calls, backed and doubted calls use the source call's read.</td></tr>
+      <tr><td><code>GET /news/featured</code> and <code>GET /news?mine=1</code></td><td>The News page and Explore's "In the news" group stories across calls on the client today; that only sees calls the app has loaded.</td></tr>
+      <tr><td><code>POST /my/takes/:id/invest</code> (amount)</td><td>Double down is local until the API can add money to a live call and log the event.</td></tr>
+      <tr><td>Notification preferences on the account</td><td>Six alert groups mapped onto <code>NOTIFY_EVENTS</code>; the push sender should respect them.</td></tr>
+      <tr><td>Settlement job: set <code>status</code> and <code>marketPct</code> when a call ends, using the Called it rule</td><td>Recaps, payoff card, records and the vs S&amp;P stat read these.</td></tr>
+      <tr><td>New-call defaults on the account</td><td>So defaults follow you across devices.</td></tr>
+    </table>
+
+    <h3 style="font-size:15px;margin:18px 0 6px">Skipped, and why</h3>
+    <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
+      <li>Following feed mixed with social events, and a season line on Top callers: both need real social data to mean anything; left as they were.</li>
+      <li>Desktop layouts, onboarding, comments: out of scope.</li>
+    </ul>
   </div>
 
   <h2>Phase 1 — what changed</h2>
@@ -136,6 +165,7 @@
   <h2>Change log</h2>
   <div class="card">
     <table class="log">
+      <tr><td>2026-12-09</td><td>Phase 3b built on <code>phase-3-depth</code> (10 slices): the agent's daily news read on every call, What's driving it, vs S&amp;P, settled recaps, History with event detail, Double down, a News page, How Foresia works, and depth on Home, Activity, Watchlist, Explore, Profile, Maker, the asset page and Settings. Real-app check with sample content off; fixed three spots that showed made-up numbers. API changes listed under Phase 3b → Waiting on you.</td></tr>
       <tr><td>2026-12-09</td><td>Phase 3b started on <code>phase-3-depth</code>: plan, 70 baseline screenshots, and mockups of the six biggest new pieces (<a href="mockups-depth.html">mockups-depth.html</a>). Found two bugs on the way: a call you back says "backed @you", and a doubt shows as "You backed this call" in Activity.</td></tr>
       <tr><td>2026-12-09</td><td>Decisions for Phase 3b written into the builder prompt: "Called it" = up and beat the S&amp;P; news reads public with a Your calls filter and featured major stories; Double down on live calls.</td></tr>
       <tr><td>2026-12-09</td><td>Went through every page and state for missing depth and wrote the builder prompt for Phase 3b (<a href="plans/phase-3-depth/prompt.md">prompt.md</a>). Biggest find: the API already runs a daily AI news check on every call (on track / watching / at risk), but the app never shows it.</td></tr>
