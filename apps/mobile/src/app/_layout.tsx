@@ -80,6 +80,7 @@ export default function RootLayout() {
           <Stack.Screen name="take/new" />
           <Stack.Screen name="take/portfolio" />
           <Stack.Screen name="take/autopilot" />
+          <Stack.Screen name="take/settings" />
           <Stack.Screen name="take/[id]" />
         </Stack>
       </PhoneFrame>

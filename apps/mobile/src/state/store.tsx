@@ -389,7 +389,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setTrending((ts) => ts.map((t) => (t.id === src.id ? { ...t, copies: t.copies + 1 } : t)));
     void saveTake(take);
     void countCopy(src.id);
-    setNotice(`Backed @${src.authorHandle} with $${amount}`);
+    setNotice(`Backed @${src.authorHandle} with $${amount}. The agent is on and asks before big moves; change it on the call.`);
     return take;
   }, [quickCopyUsd, cash, user, stampEntry]);
 
@@ -416,7 +416,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setTakeAutopilot = useCallback((id: string, a: AutopilotSettings) => {
-    setTakes((ts) => ts.map((t) => (t.id === id ? { ...t, autopilot: a } : t)));
+    setTakes((ts) => ts.map((t) => {
+      if (t.id !== id) return t;
+      const next = { ...t, autopilot: a };
+      // The server runs the agent, so the change has to reach it (Pause, limits).
+      void saveTake(next);
+      return next;
+    }));
   }, []);
 
   const sellTake = useCallback((id: string) => {

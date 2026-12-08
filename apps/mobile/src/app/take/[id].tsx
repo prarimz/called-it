@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { glassStyle } from '@/components/Glass';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
-import { assetById, checkStops, RULES, type Holding } from '@called-it/shared';
+import { assetById, checkStops, RULES, type Holding, type Take } from '@called-it/shared';
 import { Avatar, AvatarStack, Badge, Button, ChunkyButton, Gain, Screen, TopBar, Verdict } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { AssetLogo, CallLogo } from '@/components/AssetLogo';
@@ -34,6 +34,11 @@ export default function TakeDetail() {
   const { takes, trending, resolved, remote, cacheTake, copyTake, resetDraft, updateDraft, sellTake, refreshValues, addTakeUpdate, setTakeHoldings, watching, toggleWatch } = useStore();
   const desktop = useDesktop();
   const take = useMemo(() => [...takes, ...trending, ...resolved].find((t) => t.id === id) ?? remote[id], [takes, trending, resolved, remote, id]);
+  // For a backed call: the caller's original, if we have it loaded.
+  const source = useMemo(() => {
+    const from = take?.copiedFromId;
+    return from ? ([...trending, ...resolved].find((t) => t.id === from) ?? remote[from]) : undefined;
+  }, [take?.copiedFromId, trending, resolved, remote]);
   const [looking, setLooking] = useState(!take);
   const believeTake = useBelieve();
   useEffect(() => {
@@ -196,6 +201,9 @@ export default function TakeDetail() {
           </View>
           <Text style={[s.title, balance]} accessibilityRole="header">{takeTitle(take)}</Text>
           <Text style={[type.body, { color: colors.muted }]}>{take.text}</Text>
+          {mine && source && differs(take, source) && (
+            <Text style={type.small}>Your mix differs from @{source.authorHandle}’s call. Changes to your copy don’t touch theirs.</Text>
+          )}
           {live ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={s.liveDot} />
@@ -403,3 +411,11 @@ const s = StyleSheet.create({
   watching: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
   watchText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
 });
+
+/** Does a backed copy hold a different mix from the call it copied? */
+function differs(copy: Take, source: Take): boolean {
+  const a = copy.portfolio.holdings.filter((h) => h.weight > 0);
+  const b = source.portfolio.holdings.filter((h) => h.weight > 0);
+  if (a.length !== b.length) return true;
+  return a.some((h) => b.find((x) => x.assetId === h.assetId)?.weight !== h.weight);
+}

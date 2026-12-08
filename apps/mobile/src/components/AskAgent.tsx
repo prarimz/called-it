@@ -80,9 +80,9 @@ export function AskAgent({ take, onApply, split = false }: { take: Take; onApply
 
         {/* Quiet footer: what it's allowed to do, and on/off. */}
         <View style={s.foot}>
-          <Link href="/agent" asChild>
+          <Link href={{ pathname: '/take/settings', params: { id: take.id } }} asChild>
             <Pressable hitSlop={6} style={({ pressed }) => [{ flex: 1, minWidth: 0 }, pressed && { opacity: 0.6 }]}>
-              <Text style={[type.small, oneLine, s.footSummary]} numberOfLines={1}>{on ? guardrailSummary(take.autopilot) : 'Off'}</Text>
+              <Text style={[type.small, oneLine, s.footSummary]} numberOfLines={1} accessibilityLabel={`Agent settings: ${on ? guardrailSummary(take.autopilot) : 'off'}`}>{on ? guardrailSummary(take.autopilot) : 'Off'}</Text>
             </Pressable>
           </Link>
           <Pressable onPress={toggle} accessibilityRole="button" hitSlop={10} style={({ pressed }) => pressed && { opacity: 0.6 }}>
