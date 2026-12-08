@@ -19,7 +19,7 @@ export type TakeEvent = Base &
     | { type: 'take.copied'; byUserHandle: string }
     | { type: 'rebalance.proposed'; proposalId: string; from: Holding[]; to: Holding[]; movePct: number; why: string }
     | { type: 'rebalance.blocked'; proposalId: string; violations: Violation[] }
-    | { type: 'rebalance.approval_requested'; proposalId: string; movePct: number; reasons: RuleCode[]; why?: string; from?: Holding[]; to?: Holding[] }
+    | { type: 'rebalance.approval_requested'; proposalId: string; movePct: number; reasons: RuleCode[]; why?: string; from?: Holding[]; to?: Holding[]; source?: 'news' }
     | { type: 'rebalance.approved'; proposalId: string }
     | { type: 'rebalance.declined'; proposalId: string }
     | { type: 'rebalance.executed'; proposalId: string; to: Holding[]; slippageBps: number; from?: Holding[]; why?: string }
@@ -80,7 +80,7 @@ export function describeEvent(e: TakeEvent, name: (assetId: string) => string = 
     case 'take.copied': return `@${e.byUserHandle} copied your call`;
     case 'rebalance.proposed': return `The agent suggested moving ${e.movePct.toFixed(0)}%: ${e.why}`;
     case 'rebalance.blocked': return `The agent held back because ${REASON_TEXT[e.violations[0]?.code] ?? 'a safety rule said no'}`;
-    case 'rebalance.approval_requested': return `The agent wants to move ${e.movePct.toFixed(0)}% and needs your OK`;
+    case 'rebalance.approval_requested': return e.source === 'news' ? 'The agent suggests a new mix and needs your OK' : `The agent wants to move ${e.movePct.toFixed(0)}% and needs your OK`;
     case 'rebalance.approved': return 'You approved the change';
     case 'rebalance.declined': return 'You said no to the change';
     case 'rebalance.executed': return e.from ? moved(e.from, e.to, name) : `Rebalanced: ${summarize(e.to, name)}`;

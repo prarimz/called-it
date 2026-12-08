@@ -1,4 +1,4 @@
-import type { Take, TakeEvent } from '@called-it/shared';
+import type { Holding, Take, TakeEvent } from '@called-it/shared';
 import { API_URL } from './api';
 import { DEFAULT_AUTOPILOT } from './mockData';
 
@@ -109,8 +109,9 @@ export async function loadAgentEvents(): Promise<{ events: TakeEvent[]; pending:
 }
 
 /** Approve or turn down a change the agent asked about. */
-export async function answerAgent(takeId: string, proposalId: string, approve: boolean): Promise<boolean> {
-  return Boolean(await call(`/my/takes/${encodeURIComponent(takeId)}/proposals/${encodeURIComponent(proposalId)}`, { method: 'POST', body: JSON.stringify({ approve }) }, true));
+export async function answerAgent(takeId: string, proposalId: string, approve: boolean): Promise<{ holdings?: Holding[] } | null> {
+  // holdings: set when you approved one of the agent's own suggestions, which becomes the call's new mix.
+  return call<{ holdings?: Holding[] }>(`/my/takes/${encodeURIComponent(takeId)}/proposals/${encodeURIComponent(proposalId)}`, { method: 'POST', body: JSON.stringify({ approve }) }, true);
 }
 
 export interface AgentStatus {
@@ -120,6 +121,15 @@ export interface AgentStatus {
   log: { at: string; text: string }[];
   waiting: boolean;
   baseline?: { at: string; prices: Record<string, number>; valueUsd: number } | null;
+  news?: AgentNews | null;
+}
+
+/** The agent's last news read: how the call is doing and what it found, with sources. */
+export interface AgentNews {
+  at: string;
+  status: 'on_track' | 'watching' | 'at_risk';
+  summary: string;
+  signals: { good: boolean; text: string; url?: string | null }[];
 }
 
 /** What the agent is doing on each of your calls (last and next check, recent log). */

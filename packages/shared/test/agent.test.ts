@@ -1,7 +1,7 @@
 // The agent engine (src/agent.ts) and "Ask the agent" (src/adjust.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ASSETS, adjustBasket, answerProposal, emptyAgentState, newsTrigger, runAgent, watchCrossed } from '../src/index';
+import { ASSETS, adjustBasket, answerProposal, emptyAgentState, newsTrigger, proposeFromNews, runAgent, watchCrossed } from '../src/index';
 
 const ap = { enabled: true, askBeforeBigMoves: true, capHoldings: true, alertOnChallenge: true };
 const holdings = [
@@ -130,4 +130,32 @@ test('watch level: not crossed, no alert', () => {
   const watch = { assetId: 'nvda', direction: 'below' as const, level: 95, why: 'x' };
   assert.equal(watchCrossed(watch, { nvda: 96 }), false);
   assert.equal(watchCrossed({ ...watch, direction: 'above', level: 110 }, { nvda: 111 }), true);
+});
+
+// The agent's own suggestions from reading the news: always asks, never trades on its own.
+const fromNews = (state = emptyAgentState(), autopilot = ap, s = { why: 'Chip orders slowed in November.', holdings: [{ assetId: 'nvda', weight: 30 }, { assetId: 'msft', weight: 35 }, { assetId: 'gold', weight: 35 }] }) =>
+  proposeFromNews({ takeId: 't', status: 'live', holdings, autopilot, allowlist: ASSETS, now: at(9), state, suggest: s });
+
+test('news suggestion: asks first even when moves would run on their own', () => {
+  const r = fromNews(emptyAgentState(), { ...ap, askBeforeBigMoves: false });
+  assert.ok(r);
+  assert.equal(r.result.events[0].type, 'rebalance.approval_requested');
+  assert.equal(r.result.state.pending?.source, 'news');
+  assert.deepEqual(r.result.state.pending?.to.map((h) => h.weight), [30, 35, 35]);
+});
+
+test('news suggestion: approving executes the new mix', () => {
+  const r = fromNews()!;
+  const p = r.result.state.pending!;
+  const done = answerProposal({ takeId: 't', holdings: p.to, prices: { nvda: 100, msft: 100, gold: 100 }, now: at(10), state: r.result.state }, p.id, true);
+  assert.ok(!('error' in done));
+  assert.ok(done.events.some((e) => e.type === 'rebalance.executed'));
+});
+
+test('news suggestion: skipped while another change waits, after a no, or when rules say no', () => {
+  const waiting = fromNews()!.result.state;
+  assert.equal(fromNews(waiting), null);
+  assert.equal(fromNews({ ...emptyAgentState(), quietUntil: at(20).toISOString() }), null);
+  // Over the 35% cap: the rules engine blocks it.
+  assert.equal(fromNews(emptyAgentState(), ap, { why: 'x', holdings: [{ assetId: 'nvda', weight: 50 }, { assetId: 'msft', weight: 25 }, { assetId: 'gold', weight: 25 }] }), null);
 });

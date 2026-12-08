@@ -19,7 +19,7 @@ const nameOf = (id: string) => assetById(id)?.name ?? id;
 type Answer = 'approved' | 'declined';
 
 function Activity() {
-  const { takes, resetDraft } = useStore();
+  const { takes, resetDraft, setTakeHoldings } = useStore();
   const alerts = useAlerts();
   // Signed in: the real agent's events from the API, plus when each call was made and funded.
   // Demo/offline: a sample timeline built from your calls.
@@ -52,9 +52,10 @@ function Activity() {
     track(approve ? 'agent_approve' : 'agent_decline');
     if (alerts.real) {
       setBusy(pid);
-      const ok = await answerAgent(takeId, pid, approve);
+      const r = await answerAgent(takeId, pid, approve);
       setBusy(null);
-      if (!ok) return;
+      if (!r) return;
+      if (r.holdings) setTakeHoldings(takeId, r.holdings);
       void refreshAlerts();
     }
     setAnswers((a) => ({ ...a, [pid]: approve ? 'approved' : 'declined' }));

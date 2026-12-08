@@ -15,8 +15,8 @@ import type { Env, KV } from './limits.js';
 import { getAllLivePrices } from './market/prices.js';
 import { predictionPrices } from './market/jupPredict.js';
 import { getXStocks } from './market/xstocks.js';
-import { getTake, kv, listIds, type SavedTake } from './store.js';
-import { TRADEABLE, answerProposal, emptyAgentState, newsTrigger, runAgent, type AgentState, type Asset, type AutopilotSettings, type Holding, type TakeEvent } from './shared.js';
+import { getTake, kv, listIds, putTake, type SavedTake } from './store.js';
+import { TRADEABLE, answerProposal, emptyAgentState, newsTrigger, proposeFromNews, runAgent, type AgentState, type Asset, type AutopilotSettings, type Holding, type TakeEvent } from './shared.js';
 
 // Calls saved before the app sent its agent settings: leave them alone (off) until the owner saves again.
 const SERVER_DEFAULT: AutopilotSettings = { enabled: false, askBeforeBigMoves: true, capHoldings: true, alertOnChallenge: true };
@@ -117,7 +117,7 @@ export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(
   const name = (id: string) => allowlist.find((a) => a.id === id)?.name ?? id;
   const trigger = newsOn(t) ? newsTrigger(state, holdings, prices, now, name) : null;
   if (trigger && news?.allow(trigger.scheduled)) {
-    const n = await readNews(t, holdings, prices, allowlist, now);
+    const n = await readNews(t, holdings, prices, allowlist, now, store);
     await news.spend();
     if (n) {
       read = true;
@@ -129,6 +129,13 @@ export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(
         log: [...(state.log ?? []), { at: n.news.at, text: line }].slice(-12),
       };
       if (n.event) events.push({ ...n.event, id: `${t.id}-a${++state.seq}` });
+      if (n.suggest) {
+        const asked = proposeFromNews({ takeId: t.id, status: t.status, holdings, autopilot: autopilotOf(t), allowlist, now, state, suggest: n.suggest, name });
+        if (asked) {
+          state = { ...asked.result.state, log: [...(asked.result.state.log ?? []), { at: n.news.at, text: asked.line }].slice(-12) };
+          events.push(...asked.result.events);
+        }
+      }
     }
   }
   await store.put(`agent:${t.id}`, JSON.stringify(state));
@@ -142,7 +149,7 @@ function newsOn(t: SavedTake) {
 }
 
 /** One AI news read for a call. Never throws: a failed read just tries again next run. */
-async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string, number>, allowlist: Asset[], now: Date) {
+async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string, number>, allowlist: Asset[], now: Date, store: KV) {
   try {
     const p = t.portfolio as { title?: string; falsifier?: string };
     const moves: Record<string, number> = {};
@@ -151,11 +158,11 @@ async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string
       const p1 = prices[h.assetId];
       if (p0 && p1) moves[h.assetId] = ((p1 - p0) / p0) * 100;
     }
-    const check = await checkTake((ai ??= new Anthropic()), { title: p.title, text: t.text, falsifier: p.falsifier, holdings, moves, prices });
+    const check = await checkTake((ai ??= new Anthropic()), { title: p.title, text: t.text, falsifier: p.falsifier, holdings, moves, prices }, store);
     const word = check.status === 'on_track' ? 'on track' : check.status === 'at_risk' ? 'at risk' : 'mixed';
     const news = { at: now.toISOString(), status: check.status, summary: check.summary, signals: check.signals };
     const event = check.status === 'at_risk' ? ({ takeId: t.id, at: news.at, type: 'take.challenged' as const, headline: check.summary }) : undefined;
-    return { news, watch: check.watch, line: `Read the news: ${word}. ${check.summary}`, event };
+    return { news, watch: check.watch, suggest: check.suggest, line: `Read the news: ${word}. ${check.summary}`, event };
   } catch (e) {
     console.warn(`news check ${t.id} failed`, e);
     return null;
@@ -237,6 +244,8 @@ export function registerAgentRoutes(app: Hono<{ Bindings: Env }>) {
       waiting: Boolean(states[i].pending),
       // What the agent measures the call's value from (after its last change), so the app shows the same number.
       baseline: states[i].baseline ?? null,
+      // The last news read, with where each finding came from.
+      news: states[i].news ? { at: states[i].news!.at, status: states[i].news!.status, summary: states[i].news!.summary, signals: states[i].news!.signals } : null,
     }));
     return c.json({ calls, everyMinutes: RUN_EVERY_MS / 60_000 });
   });
@@ -251,11 +260,19 @@ export function registerAgentRoutes(app: Hono<{ Bindings: Env }>) {
     const { approve } = (await c.req.json().catch(() => ({}))) as { approve?: boolean };
     const holdings = holdingsOf(t);
     const { prices } = approve ? await pricesFor(c.env, holdings.map((h) => h.assetId)) : { prices: {} };
-    const r = answerProposal({ takeId: t.id, holdings, prices, now: new Date(), state: await readState(store, t.id) }, c.req.param('pid'), Boolean(approve));
+    const before = await readState(store, t.id);
+    const suggestion = before.pending?.id === c.req.param('pid') && before.pending.source === 'news' ? before.pending : undefined;
+    // An approved suggestion becomes the call's new weights, so price the holdings it ends with.
+    const target = approve && suggestion ? suggestion.to : holdings;
+    const r = answerProposal({ takeId: t.id, holdings: target, prices, now: new Date(), state: before }, c.req.param('pid'), Boolean(approve));
     if ('error' in r) return c.json({ error: r.error }, 409);
+    if (approve && suggestion) {
+      const portfolio = { ...((t.portfolio as object | null) ?? {}), holdings: suggestion.to };
+      await putTake(store, { ...t, portfolio, updatedAt: new Date().toISOString() });
+    }
     await store.put(`agent:${t.id}`, JSON.stringify(r.state));
     await appendEvents(store, t.id, r.events);
-    return c.json({ ok: true, events: r.events });
+    return c.json({ ok: true, events: r.events, holdings: approve && suggestion ? suggestion.to : undefined });
   });
 
   // Run the agent on one of your calls now instead of waiting for the schedule.

@@ -29,6 +29,8 @@ export interface PendingProposal {
   to: Holding[];
   movePct: number;
   why: string;
+  /** 'news': the agent's own idea from reading the news, which changes your target weights if you approve. */
+  source?: 'news';
 }
 
 export interface AgentState {
@@ -52,7 +54,7 @@ export interface AgentState {
     at: string;
     status: 'on_track' | 'watching' | 'at_risk';
     summary: string;
-    signals: { good: boolean; text: string }[];
+    signals: { good: boolean; text: string; url?: string | null }[];
     /** Prices and value when it was read, so a later big move can trigger a fresh read. */
     prices?: Record<string, number>;
     valueUsd?: number;
@@ -300,4 +302,44 @@ export function answerProposal(
   events.push({ id: id(), takeId: input.takeId, at: iso, type: 'rebalance.executed', proposalId, from: p.from, to: p.to, slippageBps: 0, why: p.why });
   rebase(st, input.prices, held, st.valueUsd ?? 0, iso);
   return { state: st, events };
+}
+
+/**
+ * The news read suggested a new mix. Never trades on its own: the rules engine checks it,
+ * and if it passes it waits for the owner's OK (approving makes it the call's new weights).
+ * Returns the line for the agent panel, or null when nothing was asked.
+ */
+export function proposeFromNews(
+  input: Omit<AgentInput, 'entry' | 'investedUsd' | 'prices'> & { state: AgentState; suggest: { holdings: { assetId: string; weight: number }[]; why: string } },
+): { result: AgentResult; line: string } | null {
+  const st: AgentState = { ...input.state };
+  const iso = input.now.toISOString();
+  if (st.pending || (st.quietUntil && input.now.getTime() < new Date(st.quietUntil).getTime())) return null;
+  const from = input.holdings.filter((h) => h.weight > 0);
+  const to: Holding[] = input.suggest.holdings
+    .filter((h) => h.weight > 0)
+    .map((h) => ({ ...(from.find((f) => f.assetId === h.assetId) ?? { reason: '' }), assetId: h.assetId, weight: h.weight }));
+  const a = input.autopilot;
+  const decision = decideRebalance({
+    now: input.now,
+    takeStatus: input.status,
+    autopilotEnabled: a.enabled,
+    askBeforeBigMoves: true,
+    askEveryChange: true,
+    current: from,
+    proposed: to,
+    allowlist: input.allowlist,
+    rebalanceTimes: st.rebalanceTimes,
+    lossExits: [],
+    values: st.values,
+    maxMovePct: a.maxMovePct,
+    neverBuy: a.neverBuy,
+    pauseOnDropPct: a.pauseOnDropPct,
+  });
+  if (decision.action === 'blocked') return null;
+  const proposalId = `${input.takeId}-p${st.seq + 1}`;
+  const why = input.suggest.why;
+  st.pending = { id: proposalId, at: iso, from, to, movePct: decision.movePct, why, source: 'news' };
+  const event: TakeEvent = { id: `${input.takeId}-a${++st.seq}`, takeId: input.takeId, at: iso, type: 'rebalance.approval_requested', proposalId, movePct: round2(decision.movePct), reasons: decision.violations.map((v) => v.code), why, from, to, source: 'news' };
+  return { result: { state: st, events: [event] }, line: `Suggested a new mix and asked you first. ${why}` };
 }
