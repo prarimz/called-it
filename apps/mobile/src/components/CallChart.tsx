@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
-import type { Take } from '@called-it/shared';
+import type { Take, TakeUpdate } from '@called-it/shared';
 import { glassStyle } from './Glass';
 import { ago } from './Markets';
 import { gainPct, usd } from '@/lib/format';
@@ -30,7 +30,9 @@ const shortDay = (ms: number) => new Date(ms).toLocaleDateString('en-US', { mont
 const monthYear = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`;
 
-export function CallChart({ take }: { take: Take }) {
+export function CallChart({ take, marks = [], updates: updatesIn, maker }: { take: Take; /** Moments to mark with a quiet hollow dot (e.g. a double down). */ marks?: { at: string; label: string }[]; /** The maker's updates, when they live on another call (backing). */ updates?: TakeUpdate[]; maker?: string }) {
+  const allUpdates = updatesIn ?? take.updates ?? [];
+  const who = maker ?? take.authorHandle;
   const [width, setWidth] = useState(0);
   const [range, setRange] = useState<Range>('All');
   const [scrub, setScrub] = useState<number | null>(null);
@@ -84,7 +86,7 @@ export function CallChart({ take }: { take: Take }) {
     for (const p of m.shown) if (Math.abs(p.t - t) < Math.abs(best.t - t)) best = p;
     return best;
   };
-  const updates = (take.updates ?? [])
+  const updates = allUpdates
     .map((u, i) => ({ ...u, i, t: new Date(u.at).getTime() }))
     .filter((u) => u.t >= m.t0 - DAY && u.t <= last.t + DAY);
 
@@ -95,7 +97,8 @@ export function CallChart({ take }: { take: Take }) {
     setScrub(m.shown.indexOf(at(t)));
   };
   const sp = scrub !== null ? m.shown[scrub] : null;
-  const pickedUpdate = picked !== null ? take.updates?.[picked] : null;
+  const pickedUpdate = picked !== null ? allUpdates[picked] : null;
+  const markDots = marks.map((k) => ({ ...k, t: Date.parse(k.at) })).filter((k) => k.t >= m.t0 && k.t <= last.t + DAY);
 
   return (
     <View style={{ gap: space.sm }}>
@@ -124,7 +127,7 @@ export function CallChart({ take }: { take: Take }) {
         onResponderRelease={() => setScrub(null)}
         onResponderTerminate={() => setScrub(null)}
         accessible
-        accessibilityLabel={`Chart: ${signed(g)} ${range === 'All' ? 'since called' : `over the past ${range === '1W' ? 'week' : 'month'}`}${live && range === 'All' ? `, ends ${monthYear(end)}` : ''}`}
+        accessibilityLabel={`Chart: ${markDots.length ? `${markDots.map((k) => k.label).join(', ')}. ` : ''}${signed(g)} ${range === 'All' ? 'since called' : `over the past ${range === '1W' ? 'week' : 'month'}`}${live && range === 'All' ? `, ends ${monthYear(end)}` : ''}`}
       >
         {width > 0 && (
           <Svg width={width} height={H}>
@@ -170,6 +173,12 @@ export function CallChart({ take }: { take: Take }) {
               return <Circle key={u.i} cx={x(p.t)} cy={y(p.v)} r={on ? 7 : 5.5} fill={colors.accent} stroke={colors.bg} strokeWidth={2} />;
             })}
 
+            {/* Your own moments (double downs): hollow, so they read as different from updates. */}
+            {markDots.map((k) => {
+              const p = at(k.t);
+              return <Circle key={k.at} cx={x(p.t)} cy={y(p.v)} r={4.5} fill={colors.bg} stroke={colors.ink} strokeWidth={1.75} />;
+            })}
+
             {/* Scrub marker. */}
             {sp && (
               <>
@@ -191,7 +200,7 @@ export function CallChart({ take }: { take: Take }) {
                 key={u.i}
                 onPress={() => setPicked(picked === u.i ? null : u.i)}
                 accessibilityRole="button"
-                accessibilityLabel={`Update from @${take.authorHandle}, ${ago(u.at)} ago`}
+                accessibilityLabel={`Update from @${who}, ${ago(u.at)} ago`}
                 accessibilityState={{ expanded: picked === u.i }}
                 style={{ position: 'absolute', left: x(p.t) - DOT_HIT / 2, top: y(p.v) - DOT_HIT / 2, width: DOT_HIT, height: DOT_HIT }}
               />
@@ -202,8 +211,8 @@ export function CallChart({ take }: { take: Take }) {
       {pickedUpdate ? (
         <View style={s.note}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Pressable onPress={() => router.push(`/maker/${take.authorHandle}`)} accessibilityRole="button" accessibilityLabel={`@${take.authorHandle}'s profile`} hitSlop={6}>
-              {({ pressed }) => <Text style={[s.noteHead, pressed && { opacity: 0.6 }]}>@{take.authorHandle}</Text>}
+            <Pressable onPress={() => router.push(`/maker/${who}`)} accessibilityRole="button" accessibilityLabel={`@${who}'s profile`} hitSlop={6}>
+              {({ pressed }) => <Text style={[s.noteHead, pressed && { opacity: 0.6 }]}>@{who}</Text>}
             </Pressable>
             <Text style={[s.noteHead, s.noteTime]}> · {ago(pickedUpdate.at)}</Text>
           </View>

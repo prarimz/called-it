@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import { registerAssets, TAKE_UPDATE_MAX, type AutopilotSettings, type Holding, type Horizon, type Risk, type Take, type TakePortfolio } from '@called-it/shared';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { registerAssets, TAKE_UPDATE_MAX, type AutopilotSettings, type Holding, type Horizon, type Risk, type Take, type TakeEvent, type TakePortfolio } from '@called-it/shared';
 import { DEFAULT_AUTOPILOT, TRENDING, RESOLVED } from '@/lib/mockData';
 import { DEMO_CONTENT } from '@/lib/demo';
 import { mockGenerate } from '@/lib/mockAi';
@@ -7,6 +7,7 @@ import { createTake } from '@/lib/api';
 import { countCopy, removeTake, saveTake } from '@/lib/sync';
 import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib/prices';
 import { resolveDate } from '@/lib/format';
+import { SAMPLE_ENTRIES } from '@/lib/perf';
 
 export type SignInMethod = 'apple' | 'google' | 'email';
 export type PayMethod = 'applepay' | 'card' | 'bank' | 'usdc';
@@ -96,12 +97,26 @@ interface Store {
   toggleWatch: (id: string) => void;
   doubtTake: (src: Take, amount: number) => Take | null;
   setAutoCopy: (handle: string, usd: number) => void;
+  /**
+   * Double down: put more into one of your live calls (not a doubt). Same holdings and
+   * weights; the new money buys at today's prices, so entry prices become the average.
+   * Local only until the API has an invest endpoint. False if it can't be done.
+   */
+  doubleDown: (id: string, amount: number, prices?: Record<string, number>) => boolean;
+  /** Things you did on this device that the server doesn't log yet (double downs). */
+  localEvents: TakeEvent[];
+  /** Settled calls whose result you've already seen on Home. Kept on this device. */
+  seenSettled: Record<string, true>;
+  markSettledSeen: (id: string) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
 const SETTLED: Take[] = DEMO_CONTENT ? RESOLVED : [];
 
 const WATCH_KEY = 'foresia.watching';
+const SEEN_SETTLED_KEY = 'foresia.seenSettled';
+/** Double-down events carry this in their id, so the timeline can word them. */
+export const DOUBLE_DOWN_TAG = ':dd:';
 // Web only for now: localStorage can be missing or throw (private mode, blocked storage).
 const WATCH_ASSETS_KEY = 'foresia.watchingAssets';
 function loadWatching(key = WATCH_KEY): Record<string, true> {
@@ -184,6 +199,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
+  const [seenSettled, setSeenSettled] = useState<Record<string, true>>(() => loadWatching(SEEN_SETTLED_KEY));
+  const markSettledSeen = useCallback((id: string) => {
+    setSeenSettled((w) => {
+      const next = { ...w, [id]: true as const };
+      saveWatching(next, SEEN_SETTLED_KEY);
+      return next;
+    });
+  }, []);
+  const [localEvents, setLocalEvents] = useState<TakeEvent[]>([]);
   const setAutoCopy = useCallback((handle: string, usd: number) => {
     setFollowing((f) => ({ ...f, [handle]: { autoCopyUsd: usd } }));
   }, []);
@@ -377,6 +401,55 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setNotice('Done. Your call has the new mix.');
   }, []);
 
+  const doubleDown = useCallback((id: string, amount: number, prices?: Record<string, number>) => {
+    const t = takesRef.current.find((x) => x.id === id);
+    if (!t || t.status !== 'live' || t.side === 'short' || !(amount > 0) || amount > cash + 0.005) return false;
+    const old = t.investedUsd;
+    const scale = (old + amount) / old;
+    // New money buys at today's prices: each holding's entry becomes the average price paid.
+    let entry = t.entry;
+    if (entry && prices) {
+      const next = { ...entry.prices };
+      for (const h of t.portfolio.holdings) {
+        const p0 = entry.prices[h.assetId];
+        const p1 = prices[h.assetId];
+        if (p0 && p1) next[h.assetId] = (old + amount) / (old / p0 + amount / p1);
+      }
+      entry = { ...entry, prices: next };
+    }
+    const valueUsd = t.valueUsd + amount;
+    // The past is scaled to the new size, so the chart's % since called stays true.
+    const history = [...t.history.slice(0, -1).map((v) => v * scale), valueUsd];
+    const next: Take = { ...t, investedUsd: old + amount, valueUsd, history, entry };
+    setTakes((ts) => ts.map((x) => (x.id === id ? next : x)));
+    void saveTake(next);
+    const at = new Date().toISOString();
+    setLocalEvents((es) => [{ id: `${id}${DOUBLE_DOWN_TAG}${at}`, takeId: id, at, type: 'take.invested', amountUsd: amount, holdings: t.portfolio.holdings }, ...es]);
+    setNotice(`Doubled down: ${amount.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })} more in ${t.portfolio.title ?? 'your call'}.`);
+    return true;
+  }, [cash]);
+
+  // Dev only, demo builds: window.__foresiaSeed() adds one settled call and one that ends in
+  // five days, so the payoff card, Settles soon and the recap can be checked without waiting.
+  useEffect(() => {
+    if (!__DEV__ || !DEMO_CONTENT || typeof window === 'undefined') return;
+    (window as unknown as { __foresiaSeed?: () => void }).__foresiaSeed = () => {
+      const DAY = 86_400_000;
+      const me = { authorHandle: user?.handle ?? 'you', authorName: user?.name ?? 'You' };
+      const settled = RESOLVED[0];
+      const soon = TRENDING[0];
+      SAMPLE_ENTRIES.set('me-soon', SAMPLE_ENTRIES.get(soon.id)!);
+      SAMPLE_ENTRIES.set('me-settled', SAMPLE_ENTRIES.get(settled.id)!);
+      setTakes((ts) => [
+        { ...soon, ...me, id: 'me-soon', copies: 41, portfolio: { ...soon.portfolio, title: 'Nuclear Renaissance' }, createdAt: new Date(Date.now() - 360 * DAY).toISOString(), resolvesAt: new Date(Date.now() + 5 * DAY).toISOString() },
+        { ...settled, ...me, id: 'me-settled', copies: 23 },
+        ...ts.filter((t) => t.id !== 'me-soon' && t.id !== 'me-settled'),
+      ]);
+      // The seeded calls come with their own money, so cash doesn't go below zero.
+      setSessionDelta((d) => d + soon.investedUsd + settled.investedUsd);
+    };
+  }, [user]);
+
   const setTakeAutopilot = useCallback((id: string, a: AutopilotSettings) => {
     setTakes((ts) => ts.map((t) => (t.id === id ? { ...t, autopilot: a } : t)));
   }, []);
@@ -394,8 +467,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const totalValue = cash + takes.reduce((s, t) => s + t.valueUsd, 0);
 
   const value = useMemo<Store>(
-    () => ({ user, cash, takesLoaded, takes, trending, resolved: SETTLED, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings }),
-    [user, cash, takesLoaded, takes, trending, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings],
+    () => ({ user, cash, takesLoaded, takes, trending, resolved: SETTLED, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings, doubleDown, localEvents, seenSettled, markSettledSeen }),
+    [user, cash, takesLoaded, takes, trending, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings, doubleDown, localEvents, seenSettled, markSettledSeen],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -56,11 +56,10 @@ function make(p: Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> 
   const portfolio = title ? { ...generated, title } : generated;
   // Put the most obvious play first, so its logo stands for the take.
   const holdings = portfolio.holdings.filter((h) => h.assetId !== lead);
-  const top = portfolio.holdings.find((h) => h.assetId === lead) ?? { ...holdings.shift()!, assetId: lead };
+  const top = portfolio.holdings.find((h) => h.assetId === lead) ?? { ...holdings.shift()!, assetId: lead, reason: `${assetById(lead)?.name ?? 'It'} is the most direct way to own this call.` };
   const valueUsd = history[history.length - 1];
   const all = [top, ...holdings];
-  SAMPLE_ENTRIES.add(p.id);
-  return { ...rest, portfolio: { ...portfolio, holdings: all }, autopilot: DEFAULT_AUTOPILOT, history, valueUsd, entry: sampleEntry(p.seed, p.createdAt, all, valueUsd / p.investedUsd - 1, rest.marketPct) };
+  return { ...rest, portfolio: { ...portfolio, holdings: all }, autopilot: DEFAULT_AUTOPILOT, history, valueUsd, entry: sampleEntry(p.id, p.seed, p.createdAt, all, valueUsd / p.investedUsd - 1, rest.marketPct) };
 }
 
 /**
@@ -68,7 +67,7 @@ function make(p: Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> 
  * has its own move since the call was made and the moves add up to the call's own change.
  * Demo data only: sample calls never reach the real app.
  */
-function sampleEntry(seed: number, at: string, holdings: Holding[], callMove: number, marketPct?: number): Take['entry'] {
+function sampleEntry(id: string, seed: number, at: string, holdings: Holding[], callMove: number, marketPct?: number): Take['entry'] {
   let x = seed * 7919 + 17;
   const rand = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
   const legs = holdings.filter((h) => h.assetId !== 'usd' && assetById(h.assetId));
@@ -77,12 +76,16 @@ function sampleEntry(seed: number, at: string, holdings: Holding[], callMove: nu
   const base = legs.map(() => (rand() - 0.45) * 0.5);
   const shift = (callMove - legs.reduce((s, h, i) => s + (h.weight / 100) * base[i], 0)) / w;
   const prices: Record<string, number> = {};
+  const now: Record<string, number> = {};
   legs.forEach((h, i) => {
     const move = Math.max(-0.85, base[i] + shift);
-    prices[h.assetId] = assetById(h.assetId)!.price / (1 + move);
+    now[h.assetId] = assetById(h.assetId)!.price;
+    prices[h.assetId] = now[h.assetId] / (1 + move);
   });
   const spy = assetById('spy');
+  if (spy) now.spy = spy.price;
   if (spy && marketPct !== undefined) prices.spy = spy.price / (1 + marketPct / 100);
+  SAMPLE_ENTRIES.set(id, now);
   return { at, prices };
 }
 

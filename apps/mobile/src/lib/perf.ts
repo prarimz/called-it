@@ -10,21 +10,26 @@ import { BENCHMARK } from './prices';
 
 const DAY = 86_400_000;
 
-/** Sample calls whose entry prices were backed out of their history (demo only). See mockData. */
-export const SAMPLE_ENTRIES = new Set<string>();
+/**
+ * Sample calls (demo only, see mockData): their entry prices were backed out of the asset
+ * table, so they're valued on the table's prices as they were then (live data can replace
+ * the table later). Keyed by call id.
+ */
+export const SAMPLE_ENTRIES = new Map<string, Record<string, number>>();
 
 /**
  * The prices to value a call on: live ones when we have them, else the asset table.
  * Sample calls always use the table, because their entry prices were made from it.
  */
 export function pricesFor(take: Take, live: Record<string, number> | null | undefined): Record<string, number> {
+  const sample = SAMPLE_ENTRIES.get(take.id);
+  if (sample) return sample;
   const out: Record<string, number> = {};
-  const sample = SAMPLE_ENTRIES.has(take.id);
   for (const h of take.portfolio.holdings) {
-    const p = (!sample && live?.[h.assetId]) || assetById(h.assetId)?.price;
+    const p = live?.[h.assetId] || assetById(h.assetId)?.price;
     if (p) out[h.assetId] = p;
   }
-  const spy = (!sample && live?.[BENCHMARK]) || assetById(BENCHMARK)?.price;
+  const spy = live?.[BENCHMARK] || assetById(BENCHMARK)?.price;
   if (spy) out[BENCHMARK] = spy;
   return out;
 }

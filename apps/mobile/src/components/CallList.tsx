@@ -11,6 +11,7 @@ import { makerRecord, recordLabel } from '@/lib/rewards';
 import { callProgress } from '@/lib/topics';
 import { takeTitle } from '@/lib/themes';
 import { gainPct, usd } from '@/lib/format';
+import { makerOf } from '@/lib/perf';
 import { colors, fonts, oneLine, space, type } from '@/lib/theme';
 
 /** Shared lists of calls, people's calls and markets, used on Home, Explore, Profile and Watchlist. */
@@ -37,6 +38,8 @@ export function SectionHead({ title, link, onLink }: { title: string; link?: str
 
 /** Your own calls: a progress ring, the title, and how it's doing. */
 export function MyCalls({ takes }: { takes: Take[] }) {
+  const store = useStore();
+  const all = [...store.takes, ...store.trending, ...store.resolved, ...Object.values(store.remote)];
   return (
     <Group>
       {takes.map((t, i) => {
@@ -49,7 +52,7 @@ export function MyCalls({ takes }: { takes: Take[] }) {
             <Ring p={done ? 1 : p.day / p.total} color={tone} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
-              <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{done ? 'Settled' : p.label} · {usd(t.valueUsd, { cents: true })}{t.side === 'short' ? ` · doubting @${t.authorHandle}` : t.copiedFromId ? ` · backed @${t.authorHandle}` : ''}</Text>
+              <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{done ? 'Settled' : p.label} · {usd(t.valueUsd, { cents: true })}{t.side === 'short' ? ` · doubting @${makerOf(t, all)}` : t.copiedFromId ? ` · backing @${makerOf(t, all)}` : ''}</Text>
             </View>
             {done ? (
               <View style={{ alignItems: 'flex-end' }}>

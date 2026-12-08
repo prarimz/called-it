@@ -16,7 +16,7 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
 
   takes.forEach((t, i) => {
     events.push({ id: `${t.id}-c`, takeId: t.id, at: t.createdAt, type: 'take.created', text: t.text, copiedFromId: t.copiedFromId });
-    events.push({ id: `${t.id}-i`, takeId: t.id, at: at(t.createdAt, 1), type: 'take.invested', amountUsd: t.investedUsd, holdings: t.portfolio.holdings });
+    events.push({ id: `${t.id}-i`, takeId: t.id, at: new Date(new Date(t.createdAt).getTime() + 1000).toISOString(), type: 'take.invested', amountUsd: t.investedUsd, holdings: t.portfolio.holdings });
 
     // The rest is invented (news, agent moves): demo builds only.
     if (!DEMO_CONTENT || t.status !== 'live') return;

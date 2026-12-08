@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
-import { NOTIFY_EVENTS, assetById, describeEvent, type TakeEvent } from '@called-it/shared';
+import { NOTIFY_EVENTS, assetById, describeEvent, type Take, type TakeEvent } from '@called-it/shared';
 import { isSignedInSync, loadAgentEvents, loadAgentStatus, type AgentStatus } from './sync';
 
 /** describeEvent in the app's words: backing a call is "back", not "copy". The shared text also feeds the API, so it stays as is. */
-export function eventText(e: TakeEvent, name: (assetId: string) => string): string {
+export function eventText(e: TakeEvent, name: (assetId: string) => string, take?: Take): string {
+  if (e.type === 'take.created' && take?.side === 'short') return 'You doubted this call';
   if (e.type === 'take.created' && e.copiedFromId) return 'You backed this call';
+  if (e.type === 'take.invested' && e.id.includes(':dd:')) return `You doubled down: +$${e.amountUsd.toLocaleString('en-US')}`;
   if (e.type === 'take.copied') return `@${e.byUserHandle} backed your call`;
   return describeEvent(e, name);
 }
