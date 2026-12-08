@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foresia — depth pass mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  .light { --bg:#F6F7F5; --ink:#121B18; --accent:#0F7564; --accentSoft:#E1F1EC; --gain:#16794F; --gainSoft:#E3F2EA; --loss:#B23A2C; --lossSoft:#F8E5E2; --warn:#8A5A00; --warnSoft:#F6EEDD; --card:#fff; --edge:rgba(18,27,24,.06); --line:rgba(18,27,24,.08); --fill:#EEF1EE; --muted:#55625D; --faint:#8A948F; --primary:#121B18; --onPrimary:#fff; --shadow:0 1px 2px rgba(16,40,34,.05),0 12px 30px -14px rgba(16,40,34,.16); --aurora:radial-gradient(120% 40% at 8% -8%, rgba(150,214,190,.75) 0%, rgba(150,214,190,0) 70%), radial-gradient(80% 30% at 100% 0%, rgba(214,232,190,.8) 0%, rgba(214,232,190,0) 70%); }
+  .dark { --bg:#0A100E; --ink:#E6EEEA; --accent:#6AD4B6; --accentSoft:rgba(106,212,182,.12); --gain:#6AD4B6; --gainSoft:rgba(106,212,182,.12); --loss:#F2907F; --lossSoft:rgba(242,144,127,.12); --warn:#E8B55A; --warnSoft:rgba(232,181,90,.12); --card:#111916; --edge:rgba(255,255,255,.06); --line:rgba(255,255,255,.07); --fill:#18221E; --muted:#8F9D97; --faint:#5F6C66; --primary:#D3EEE4; --onPrimary:#08130F; --shadow:inset 0 1px 0 rgba(255,255,255,.03),0 14px 30px -18px rgba(0,0,0,.7); --aurora:radial-gradient(120% 40% at 8% -8%, rgba(38,128,106,.55) 0%, rgba(38,128,106,0) 70%), radial-gradient(80% 30% at 100% 0%, rgba(80,120,66,.32) 0%, rgba(80,120,66,0) 70%); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #DADDD9; font-family: Figtree, system-ui, sans-serif; color: #121B18; }
+  header.page { max-width: 860px; margin: 0 auto; padding: 32px 20px 8px; }
+  header.page h1 { font-size: 22px; margin: 0 0 6px; font-weight: 600; }
+  header.page p { margin: 0; color: #55625D; font-size: 14px; line-height: 1.5; }
+  section.piece { max-width: 860px; margin: 28px auto 0; padding: 0 20px; }
+  section.piece > h2 { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
+  section.piece > p { margin: 0 0 14px; color: #55625D; font-size: 13px; line-height: 1.5; max-width: 700px; }
+  .pair { display: flex; gap: 20px; flex-wrap: wrap; }
+  .phone { width: 390px; background: var(--bg); background-image: var(--aurora); background-repeat: no-repeat; color: var(--ink); border-radius: 28px; padding: 20px 20px 28px; display: flex; flex-direction: column; gap: 22px; box-shadow: 0 20px 40px -24px rgba(0,0,0,.35); overflow: hidden; }
+  .src { display: none; }
+
+  /* App vocabulary */
+  .h1 { font-size: 21px; line-height: 27px; font-weight: 600; letter-spacing: -.3px; }
+  .title { font-size: 26px; line-height: 31px; font-weight: 600; letter-spacing: -.6px; }
+  .sec { font-size: 16px; line-height: 22px; font-weight: 600; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: baseline; }
+  .sec a { font-size: 13px; color: var(--accent); text-decoration: none; font-weight: 600; }
+  .small { font-size: 13px; line-height: 18px; color: var(--muted); }
+  .meta { font-size: 12px; line-height: 16px; color: var(--muted); }
+  .body { font-size: 15px; line-height: 21px; }
+  .h3 { font-size: 15px; line-height: 21px; font-weight: 600; }
+  .num { font-variant-numeric: tabular-nums; }
+  .gain { color: var(--gain); } .loss { color: var(--loss); } .warn { color: var(--warn); } .muted { color: var(--muted); } .accent { color: var(--accent); }
+  .group { background: var(--card); border: 1px solid var(--edge); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 56px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .grow { flex: 1; min-width: 0; }
+  .ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .val { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dot { width: 8px; height: 8px; border-radius: 4px; flex: none; display: inline-block; }
+  .dot.on { background: var(--gain); } .dot.watch { background: var(--warn); } .dot.risk { background: var(--loss); }
+  .logo { width: 32px; height: 32px; border-radius: 16px; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; }
+  .ring { width: 24px; height: 24px; border-radius: 12px; border: 1.6px solid var(--accent); flex: none; position: relative; }
+  .ring::after { content: ''; position: absolute; inset: 2.6px; border-radius: 50%; background: conic-gradient(var(--accent) var(--p), transparent 0); }
+  .mark { width: 18px; text-align: center; font-weight: 700; font-size: 13px; flex: none; }
+  .btn { height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; flex: 1; }
+  .btn.primary { background: var(--primary); color: var(--onPrimary); }
+  .btn.secondary { background: var(--fill); color: var(--ink); }
+  .mini { height: 32px; padding: 0 12px; border-radius: 10px; display: inline-flex; align-items: center; font-weight: 600; font-size: 13px; background: var(--fill); }
+  .mini.primary { background: var(--primary); color: var(--onPrimary); }
+  .chip { height: 32px; padding: 0 12px; border-radius: 10px; background: var(--fill); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; }
+  .chip.on { background: var(--accentSoft); color: var(--accent); }
+  .tabs { display: flex; gap: 22px; font-size: 15px; font-weight: 600; color: var(--muted); }
+  .tabs .on { color: var(--ink); }
+  .daylabel { padding: 10px 16px 2px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .daylabel + .row { border-top: 0; }
+  .soft { background: var(--accentSoft); border-color: transparent; }
+  .falsifier { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+  .bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+  .money { font-size: 48px; line-height: 54px; font-weight: 600; letter-spacing: -1.4px; font-variant-numeric: tabular-nums; }
+  .money small { font-size: 30px; color: var(--faint); }
+  .sheet { background: var(--bg); border-radius: 18px 18px 0 0; padding: 10px 20px 24px; margin: 0 -20px -28px; box-shadow: 0 -10px 30px -12px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 14px; }
+  .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--line); align-self: center; }
+  .scrim { position: relative; }
+  .scrim::before { content: ''; position: absolute; inset: -20px -20px 0; background: rgba(0,0,0,.28); border-radius: 28px 28px 0 0; }
+  .cmp { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 14px; }
+  .cmp .grow { font-size: 14px; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Depth pass — the six biggest new pieces</h1>
+  <p>Phone at 390 px, light and dark side by side. Same type scale, grouped lists and one soft green wash as the app today. Sample data. Building carries on from these; say if any should change.</p>
+</header>
+
+<!-- 1. Call page -->
+<section class="piece">
+  <h2>1 · Call page: "How it's playing out" and "What's driving it"</h2>
+  <p>Right after the chart. The agent's daily read (it already runs every day; the app never showed it), then what each holding has done since you called it and how many dollars it added. The vs S&amp;P line sits under the money. Double down sits next to Share in the footer.</p>
+  <div class="pair"><template>
+    <div>
+      <div class="small">AI · Your call</div>
+      <div class="title" style="margin-top:6px">The AI Build-Out</div>
+      <div style="display:flex;gap:40px;margin-top:16px">
+        <div><div class="small">Put in</div><div class="num" style="font-size:30px;font-weight:600;letter-spacing:-.6px">$1,000.00</div></div>
+        <div><div class="small gain num">Worth now +$86.20</div><div class="num gain" style="font-size:30px;font-weight:600;letter-spacing:-.6px">$1,086.20</div></div>
+      </div>
+      <div class="small num" style="margin-top:8px">Ahead of the S&amp;P by <span class="gain" style="font-weight:600">4.5 pts</span> since you called it</div>
+    </div>
+    <div>
+      <div class="sec">How it's playing out</div>
+      <div class="group" style="padding:16px">
+        <div style="display:flex;align-items:center;gap:8px"><span class="dot on"></span><span class="h3">On track</span><span class="meta" style="margin-left:auto">Checked 3h ago</span></div>
+        <div class="body" style="margin-top:8px">Cloud companies keep raising data-center budgets, and two more signed nuclear power deals.</div>
+        <div style="margin-top:12px;border-top:1px solid var(--line)">
+          <div class="cmp"><span class="mark gain">↑</span><span class="grow">Microsoft and Google raised AI spending plans again in October</span></div>
+          <div class="cmp"><span class="mark gain">↑</span><span class="grow">Uranium contract prices hit a new high</span></div>
+          <div class="cmp"><span class="mark loss">↓</span><span class="grow">Chip export rules tightened for some countries</span></div>
+        </div>
+      </div>
+      <div class="meta" style="margin-top:8px">Sample read in this preview.</div>
+    </div>
+    <div>
+      <div class="sec">What's driving it</div>
+      <div class="small" style="margin:-6px 0 10px">Cameco +18% did most of the work.</div>
+      <div class="group">
+        <div class="row"><span class="logo" style="background:#1d5fa8">C</span><div class="grow"><div class="h3">Cameco</div><div class="meta num">27% · +18.2% since called</div></div><span class="val gain">+$49</span></div>
+        <div class="row"><span class="logo" style="background:#76b900">N</span><div class="grow"><div class="h3">Nvidia</div><div class="meta num">35% · +9.6%</div></div><span class="val gain">+$34</span></div>
+        <div class="row"><span class="logo" style="background:#c8102e">T</span><div class="grow"><div class="h3">TSMC</div><div class="meta num">21% · +3.1%</div></div><span class="val gain">+$7</span></div>
+        <div class="row"><span class="logo" style="background:#24338a">S</span><div class="grow"><div class="h3">S&amp;P 500</div><div class="meta num">17% · −2.2%</div></div><span class="val loss">−$4</span></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin:0 -20px -28px;padding:12px 20px 24px;background:var(--card);border-top:1px solid var(--line)"><div class="btn secondary" style="flex:0 0 140px">Double down</div><div class="btn primary">Share</div></div>
+  </template></div>
+</section>
+
+<!-- 2. Settled recap -->
+<section class="piece">
+  <h2>2 · Settled call recap</h2>
+  <p>Replaces the progress bar and agent panel once a call ends. The verdict follows your rule: up, and ahead of the S&amp;P over the same time. Then what you said, so you can judge it.</p>
+  <div class="pair"><template>
+    <div>
+      <div class="small">AI · Your call</div>
+      <div class="title" style="margin-top:6px">Chips Outrun the Market</div>
+    </div>
+    <div class="group" style="padding:16px">
+      <div class="h3 gain" style="font-size:17px">You called it</div>
+      <div class="small" style="margin-top:2px">Up 24.1% and 15.3 pts ahead of the S&amp;P over 182 days.</div>
+      <div style="display:flex;margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+        <div class="grow"><div class="meta">Final</div><div class="val gain">+24.1%</div></div>
+        <div class="grow"><div class="meta">S&amp;P 500</div><div class="val">+8.8%</div></div>
+        <div class="grow"><div class="meta">Ran</div><div class="val">182 days</div></div>
+      </div>
+      <div style="border-top:1px solid var(--line);margin-top:12px">
+        <div class="cmp"><span class="grow muted">Best</span><span class="h3">Nvidia</span><span class="val gain" style="width:64px;text-align:right">+41%</span></div>
+        <div class="cmp"><span class="grow muted">Worst</span><span class="h3">Intel</span><span class="val loss" style="width:64px;text-align:right">−6%</span></div>
+        <div class="cmp"><span class="grow muted">Last read</span><span class="dot on"></span><span class="h3">On track</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="sec">What you said</div>
+      <div class="group" style="padding:16px">
+        <div class="body">Chip makers keep beating forecasts while the rest of the market waits on rates.</div>
+        <div class="falsifier"><div class="small loss" style="font-weight:600">You're wrong if</div><div class="body">Data-center orders slow two quarters in a row.</div></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin:0 -20px -28px;padding:12px 20px 24px;background:var(--card);border-top:1px solid var(--line)"><div class="btn secondary">Make your next call</div><div class="btn primary">Share result</div></div>
+  </template></div>
+</section>
+
+<!-- 3. Home -->
+<section class="piece">
+  <h2>3 · Home: today's change, agent line, settles soon</h2>
+  <p>Today's change sits next to "since you started". One quiet agent line under cash/in-calls (the ask card replaces it when the agent needs you). "Settles soon" appears only when a call ends within 14 days. Each call row gets the read's dot.</p>
+  <div class="pair"><template>
+    <div>
+      <div class="small">Balance</div>
+      <div class="money">$1,284<small>.60</small></div>
+      <div style="font-size:13px;font-weight:600" class="num"><span class="gain">+$284.60 (28.5%)</span><span class="muted" style="font-weight:500"> since you started · </span><span class="gain">+$12.40</span><span class="muted" style="font-weight:500"> today</span></div>
+    </div>
+    <div class="group" style="display:flex">
+      <div style="flex:1;padding:12px 16px"><div class="meta">Cash</div><div class="val">$540.00</div></div>
+      <div style="flex:1;padding:12px 16px;border-left:1px solid var(--line)"><div class="meta">In 3 calls</div><div class="val">$744.60</div></div>
+    </div>
+    <div class="group"><div class="row" style="min-height:52px"><span class="logo" style="background:var(--accentSoft);color:var(--accent);width:28px;height:28px">✦</span><div class="grow small ell" style="color:var(--ink)">Agent checked your 3 calls 12 min ago</div></div><div class="row" style="padding-top:0;border:0;min-height:0;margin-top:-10px;padding-left:56px"><span class="meta">2 on track · 1 worth watching</span></div></div>
+    <div>
+      <div class="sec">Settles soon</div>
+      <div class="group"><div class="row"><div class="ring" style="--p:92%"></div><div class="grow"><div class="body ell" style="font-weight:500">Nuclear Renaissance</div><div class="meta">Settles in 5 days · ahead of the S&amp;P</div></div><span class="val gain">+12.4%</span></div></div>
+    </div>
+    <div>
+      <div class="sec">Your calls</div>
+      <div class="group">
+        <div class="row"><div class="ring" style="--p:20%"></div><div class="grow"><div class="body ell" style="font-weight:500">The AI Build-Out</div><div class="meta ell"><span class="dot on" style="width:6px;height:6px"></span> On track · Day 62 of 365 · $1,086.20</div></div><span class="val gain">+8.6%</span></div>
+        <div class="row"><div class="ring" style="--p:30%"></div><div class="grow"><div class="body ell" style="font-weight:500">Hard Money Hedge</div><div class="meta ell"><span class="dot watch" style="width:6px;height:6px"></span> Watching · Day 12 of 182 · backing @kofi.a</div></div><span class="val gain">+2.1%</span></div>
+      </div>
+    </div>
+  </template></div>
+</section>
+
+<!-- 4. Activity -->
+<section class="piece">
+  <h2>4 · Activity grouped by day, with an event sheet</h2>
+  <p>Small day labels inside the one list. Tapping an agent event opens a sheet: what happened, why, before → after, the guardrail that applied, and a link to the call.</p>
+  <div class="pair"><template>
+    <div class="tabs"><span class="on">All</span><span>Agent</span><span>People</span></div>
+    <div class="group">
+      <div class="daylabel">Today</div>
+      <div class="row"><span class="mark accent">⚡</span><div class="grow"><div class="body" style="font-size:14px">Moved 4% from Nvidia to TSMC</div><div class="meta">The AI Build-Out</div></div><span class="meta">2h</span></div>
+      <div class="row"><span class="mark loss">⚑</span><div class="grow"><div class="body" style="font-size:14px">News went against your call: chip export rules tightened</div><div class="meta">The AI Build-Out</div></div><span class="meta">5h</span></div>
+      <div class="daylabel" style="border-top:1px solid var(--line)">Yesterday</div>
+      <div class="row"><span class="mark gain">$</span><div class="grow"><div class="body" style="font-size:14px">You doubled down: +$250</div><div class="meta">Hard Money Hedge</div></div><span class="meta">1d</span></div>
+    </div>
+    <div class="scrim"><div class="sheet" style="position:relative">
+      <div class="grab"></div>
+      <div class="meta">Agent · 2h ago · The AI Build-Out</div>
+      <div class="h1" style="font-size:19px">Moved 4% from Nvidia to TSMC</div>
+      <div class="small" style="color:var(--ink)">Nvidia ran ahead of your mix by 5.2 points, so the agent took some off and put it back where you'd planned.</div>
+      <div class="group" style="padding:4px 16px">
+        <div class="cmp"><span class="grow">Nvidia</span><span class="small num">39%</span><span class="muted">→</span><span class="h3 num" style="width:36px;text-align:right">35%</span></div>
+        <div class="cmp" style="border-top:1px solid var(--line)"><span class="grow">TSMC</span><span class="small num">17%</span><span class="muted">→</span><span class="h3 num" style="width:36px;text-align:right">21%</span></div>
+      </div>
+      <div class="small">Under your 10% limit, so it didn't need to ask.</div>
+      <div style="display:flex;gap:8px"><div class="btn secondary">Close</div><div class="btn primary">Open the call</div></div>
+    </div></div>
+  </template></div>
+</section>
+
+<!-- 5. Doubt -->
+<section class="piece">
+  <h2>5 · Doubt screen: the new top</h2>
+  <p>Before you put money against a call: who made it and their record, how long is left, how people split, their "wrong if" (the doubter's thesis) and the agent's read.</p>
+  <div class="pair"><template>
+    <div class="h1" style="text-align:center">Doubt this call</div>
+    <div class="group" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:12px"><span class="logo" style="background:#E39A86;width:34px;height:34px"></span><div class="grow"><div class="h3">@rina.w</div><div class="meta">Called 2 of 4 · 133 backing</div></div><span class="val loss">−2.4%</span></div>
+      <div class="sec" style="margin:0">Robotaxis Everywhere</div>
+      <div class="meta">51 weeks left</div>
+      <div><div class="bar" style="height:6px;display:flex;gap:2px;background:none"><i style="width:48%"></i><i style="width:52%;background:var(--line)"></i></div><div style="display:flex;justify-content:space-between;margin-top:6px" class="small"><span class="accent" style="font-weight:600">48% believe</span><span style="font-weight:600">52% doubt</span></div></div>
+    </div>
+    <div class="group" style="padding:16px">
+      <div class="small loss" style="font-weight:600">They're wrong if</div>
+      <div class="body" style="margin-top:4px">Fewer than five US cities have paid robotaxi rides by next December.</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><span class="dot watch"></span><span class="small" style="color:var(--ink);font-weight:600">Worth watching</span><span class="small">· Two cities added; deliveries came in low.</span></div>
+    </div>
+    <div class="small accent" style="font-weight:600">How doubting works →</div>
+  </template></div>
+</section>
+
+<!-- 6. News -->
+<section class="piece">
+  <h2>6 · News: Featured on top, All / Your calls</h2>
+  <p>Five tabs don't fit at 390 px (they need about 400 px), and a scrolling tab row would be the only one in the app. So For you gets a short News block, and "All news" opens this page. Featured is one soft block; under it, the agent's latest reads.</p>
+  <div class="pair"><template>
+    <div class="h1">News</div>
+    <div class="group soft" style="padding:16px;display:flex;flex-direction:column;gap:6px">
+      <div class="meta accent" style="font-weight:600">Featured</div>
+      <div class="h3" style="font-size:16px">Chip export rules tighten for some countries</div>
+      <div class="small" style="color:var(--ink)">It hits the chip makers that most AI calls lean on.</div>
+      <div class="meta">Policy desk · 2d ago · Affects 6 calls · 2 of yours</div>
+    </div>
+    <div class="tabs"><span class="on">All</span><span>Your calls</span><span>Watching</span></div>
+    <div class="group">
+      <div class="daylabel">Today</div>
+      <div class="row" style="align-items:flex-start"><span class="dot on" style="margin-top:7px"></span><div class="grow"><div class="h3 ell">The AI Build-Out</div><div class="small" style="color:var(--ink)">Cloud companies keep raising data-center budgets.</div><div class="meta">On track · @mayar_ · 3h</div></div></div>
+      <div class="row" style="align-items:flex-start"><span class="dot risk" style="margin-top:7px"></span><div class="grow"><div class="h3 ell">Oil Above $100</div><div class="small" style="color:var(--ink)">Supply is up and winter demand came in soft.</div><div class="meta">At risk · @anapark · 6h</div></div></div>
+      <div class="row" style="align-items:flex-start"><span class="dot watch" style="margin-top:7px"></span><div class="grow"><div class="h3 ell">Robotaxis Everywhere</div><div class="small" style="color:var(--ink)">Two cities added; deliveries came in low.</div><div class="meta">Worth watching · your doubt · 8h</div></div></div>
+    </div>
+    <div class="meta">Sample news in this preview.</div>
+  </template></div>
+</section>
+
+<div style="height:48px"></div>
+<script>
+  document.querySelectorAll('.pair').forEach((pair) => {
+    const tpl = pair.querySelector('template');
+    for (const theme of ['light', 'dark']) {
+      const phone = document.createElement('div');
+      phone.className = `phone ${theme}`;
+      phone.appendChild(tpl.content.cloneNode(true));
+      pair.appendChild(phone);
+    }
+  });
+</script>
+</body>
+</html>

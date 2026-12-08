@@ -32,7 +32,7 @@
 <body>
 <main>
   <h1>Foresia — build status</h1>
-  <p class="sub">Updated 2026-12-09 · branch <code>phase-3-design</code> (on top of <code>phase-2-core-flow</code>) · phone only for now (390 px)</p>
+  <p class="sub">Updated 2026-12-09 · branch <code>phase-3-depth</code> (on top of <code>phase-3-design</code>) · phone only for now (390 px)</p>
 
   <h2>Check it now</h2>
   <div class="card">
@@ -52,9 +52,18 @@
       <tr><td>1</td><td>Trust and first run: no invented content, $1,000 practice money, flat new charts, sign-in returns you to where you were</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
       <tr><td>2</td><td>Core flow: write → review → invest → share in one decision screen and one success screen</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
       <tr><td>3</td><td>New look: "Paper &amp; ink" (serif + Instrument Sans, logo green), Home as one story, word tab bar, no "practice" wording</td><td><span class="pill wait">First pass built, awaiting your review</span></td></tr>
-      <tr><td>3b</td><td>Depth pass: every page and state gets the content it's missing (agent's daily news read, what's driving each call, settled recaps, history, How Foresia works). Builder prompt: <a href="plans/phase-3-depth/prompt.md">docs/plans/phase-3-depth/prompt.md</a></td><td><span class="pill todo">Prompt ready, not started</span></td></tr>
+      <tr><td>3b</td><td>Depth pass: every page and state gets the content it's missing (agent's daily news read, what's driving each call, settled recaps, history, How Foresia works). Builder prompt: <a href="plans/phase-3-depth/prompt.md">prompt.md</a> · plan: <a href="plans/phase-3-depth/plan.md">plan.md</a> · mockups: <a href="mockups-depth.html">mockups-depth.html</a></td><td><span class="pill wait">In progress</span></td></tr>
       <tr><td>4</td><td>Desktop web</td><td><span class="pill todo">Parked</span></td></tr>
       <tr><td>5</td><td>Accessibility and finish</td><td><span class="pill todo">Later</span></td></tr>
+    </table>
+  </div>
+
+  <h2>Phase 3b — depth</h2>
+  <div class="card">
+    <p style="margin:0 0 10px;font-size:14px">Every page and state gets the content it's missing. Plan: <a href="plans/phase-3-depth/plan.md">plan.md</a>. Mockups of the six biggest pieces (light and dark): <a href="mockups-depth.html">mockups-depth.html</a>. Screenshots before: <code>docs/plans/phase-3-depth/baseline/</code>, after: <code>after/</code>.</p>
+    <table id="depth-slices">
+      <tr><th>#</th><th>Slice</th><th>State</th></tr>
+      <tr><td>0</td><td>Plan, baseline screenshots (70, light and dark), mockups</td><td><span class="pill done">Done</span></td></tr>
     </table>
   </div>
 
@@ -120,6 +129,7 @@
   <h2>Change log</h2>
   <div class="card">
     <table class="log">
+      <tr><td>2026-12-09</td><td>Phase 3b started on <code>phase-3-depth</code>: plan, 70 baseline screenshots, and mockups of the six biggest new pieces (<a href="mockups-depth.html">mockups-depth.html</a>). Found two bugs on the way: a call you back says "backed @you", and a doubt shows as "You backed this call" in Activity.</td></tr>
       <tr><td>2026-12-09</td><td>Decisions for Phase 3b written into the builder prompt: "Called it" = up and beat the S&amp;P; news reads public with a Your calls filter and featured major stories; Double down on live calls.</td></tr>
       <tr><td>2026-12-09</td><td>Went through every page and state for missing depth and wrote the builder prompt for Phase 3b (<a href="plans/phase-3-depth/prompt.md">prompt.md</a>). Biggest find: the API already runs a daily AI news check on every call (on track / watching / at risk), but the app never shows it.</td></tr>
       <tr><td>2026-12-09</td><td>Doubt is now a short position against a call (gains when it falls, floor at zero); Doubted tab on Profile. New asset pages: price, chart, ranges, about, news (sample), your exposure, calls that hold it. Preview redeployed.</td></tr>
