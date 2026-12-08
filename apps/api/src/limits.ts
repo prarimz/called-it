@@ -19,6 +19,8 @@ export interface Env {
   TAKES_PER_IP_PER_DAY?: string;
   TAKES_PER_DAY?: string;
   ALLOWED_ORIGINS?: string;
+  /** Secret for GET /api/t/summary (set with `wrangler secret put ADMIN_TOKEN`). */
+  ADMIN_TOKEN?: string;
 }
 
 export type Blocked = { error: string; status: 429 };

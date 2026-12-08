@@ -9,6 +9,7 @@ import { LogoStack } from '@/components/AssetLogo';
 import { useStore } from '@/state/store';
 import { resolveDate } from '@/lib/format';
 import { clarifyTake, draftFromLink } from '@/lib/api';
+import { track } from '@/lib/telemetry';
 import { colors, fonts, radius, space, type as t, oneLine, row } from '@/lib/theme';
 import { IDEAS } from '@/lib/ideas';
 
@@ -30,6 +31,7 @@ function NewTake() {
   const [linkError, setLinkError] = useState<string | null>(null);
   const [source, setSource] = useState<{ title: string; site: string } | null>(null);
   const fromLink = async () => {
+    track('link_draft');
     setReading(true);
     setLinkError(null);
     try {
@@ -55,6 +57,7 @@ function NewTake() {
   };
   // Ask first: one quick question when the take could go several ways.
   const build = async () => {
+    track('call_build');
     setAsking(true);
     const r = await clarifyTake(draft.text, draft.horizon, draft.risk);
     setAsking(false);

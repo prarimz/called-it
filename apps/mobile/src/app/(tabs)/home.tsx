@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { FirstRunTour } from '@/components/FirstRunTour';
 import { useDesktop } from '@/lib/layout';
 import { glassStyle } from '@/components/Glass';
 import { router } from 'expo-router';
@@ -296,6 +297,7 @@ export default function Home() {
       </Screen>
 
       <Toast message={toast} />
+      <FirstRunTour />
     </View>
   );
 }

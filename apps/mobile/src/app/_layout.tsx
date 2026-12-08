@@ -1,4 +1,7 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
+import { Component, useEffect, type ReactNode } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { installErrorReporting, reportError, track } from '@/lib/telemetry';
 import { useFonts } from 'expo-font';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
@@ -8,6 +11,46 @@ import { AuthProvider } from '@/lib/auth';
 import '@/lib/webStyles';
 import { PhoneFrame } from '@/components/PhoneFrame';
 import { colors, isDark } from '@/lib/theme';
+
+installErrorReporting();
+
+/** Counts screen views (route only, ids stripped on the server). */
+function ScreenTracker() {
+  const path = usePathname();
+  useEffect(() => {
+    track('screen', path);
+  }, [path]);
+  return null;
+}
+
+/** If a screen crashes, report it and offer a reload instead of a blank page. */
+class CrashGuard extends Component<{ children: ReactNode }, { broken: boolean }> {
+  state = { broken: false };
+  static getDerivedStateFromError() {
+    return { broken: true };
+  }
+  componentDidCatch(error: unknown) {
+    reportError(error);
+  }
+  render() {
+    if (!this.state.broken) return this.props.children;
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, backgroundColor: colors.bg }}>
+        <Text style={{ fontSize: 18, fontWeight: '600', color: colors.ink }}>Something went wrong</Text>
+        <Pressable
+          onPress={() => {
+            if (typeof window !== 'undefined' && window.location) window.location.reload();
+            else this.setState({ broken: false });
+          }}
+          accessibilityRole="button"
+          style={{ paddingHorizontal: 20, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink }}
+        >
+          <Text style={{ color: colors.white, fontWeight: '600' }}>Reload</Text>
+        </Pressable>
+      </View>
+    );
+  }
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -22,8 +65,10 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
+    <CrashGuard>
     <StoreProvider>
       <AuthProvider>
+      <ScreenTracker />
       <PhoneFrame>
         <StatusBar style={isDark ? 'light' : 'dark'} />
         {/* Swipe back from anywhere on the screen (iOS), not just the edge. */}
@@ -39,5 +84,6 @@ export default function RootLayout() {
       </PhoneFrame>
       </AuthProvider>
     </StoreProvider>
+    </CrashGuard>
   );
 }

@@ -7,6 +7,7 @@ import { ago } from './Markets';
 import { useStore } from '@/state/store';
 import { fetchComments, postComment, type CallComment } from '@/lib/comments';
 import { isSignedInSync } from '@/lib/sync';
+import { track } from '@/lib/telemetry';
 import { colors, fonts, space, type, oneLine } from '@/lib/theme';
 
 const MAX = 280;
@@ -35,6 +36,7 @@ export function Comments({ take }: { take: Take }) {
   const post = async () => {
     const text = draft.trim();
     if (!text || !user || busy) return;
+    track('comment_posted');
     setError(null);
     if (isSignedInSync()) {
       setBusy(true);

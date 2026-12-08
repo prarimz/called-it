@@ -11,6 +11,7 @@ import { mockActivity, proposalFor, timeAgo } from '@/lib/mockActivity';
 import { askForNotifications, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
 import { answerAgent } from '@/lib/sync';
 import { WeeklyRecap } from '@/components/WeeklyRecap';
+import { track } from '@/lib/telemetry';
 import { colors, fonts, radius, space, type, oneLine, row as rowH } from '@/lib/theme';
 
 const nameOf = (id: string) => assetById(id)?.name ?? id;
@@ -48,6 +49,7 @@ function Activity() {
   const timeline = events.filter((e) => e.type !== 'rebalance.approval_requested' || !waiting(e.proposalId));
 
   const answer = async (takeId: string, pid: string, approve: boolean) => {
+    track(approve ? 'agent_approve' : 'agent_decline');
     if (alerts.real) {
       setBusy(pid);
       const ok = await answerAgent(takeId, pid, approve);

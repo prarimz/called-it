@@ -5,6 +5,7 @@ import { mockGenerate } from '@/lib/mockAi';
 import { createTake } from '@/lib/api';
 import { claimHandle, countCopy, isSignedInSync, loadCash, loadFeed, removeTake, saveCash, saveTake } from '@/lib/sync';
 import { useAlerts } from '@/lib/alerts';
+import { track } from '@/lib/telemetry';
 import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib/prices';
 import { resolveDate } from '@/lib/format';
 
@@ -248,6 +249,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [cash, cashKey]);
 
   const signIn = useCallback((method: SignInMethod, profile?: Profile) => {
+    track('sign_in');
     setUser((u) => ({ name: 'Alex', handle: 'alex', ...u, method, ...profile }));
   }, []);
 
@@ -285,6 +287,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [draft.text, draft.horizon, draft.risk, draft.chat]);
 
   const copyTake = useCallback((t: Take) => {
+    track('back_started');
     setDraft({ ...EMPTY_DRAFT, text: t.text, horizon: t.portfolio.horizon, risk: t.portfolio.risk, portfolio: t.portfolio, copiedFrom: t });
   }, []);
 
@@ -311,6 +314,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const invest = useCallback(() => {
+    track('call_invested');
     if (!draft.portfolio) throw new Error('No portfolio to invest in');
     const now = new Date();
     const id = `me-${now.getTime()}`;
@@ -351,6 +355,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [draft, user, stampEntry]);
 
   const quickCopy = useCallback((src: Take): Take | null => {
+    track('back_quick');
     const amount = quickCopyUsd;
     if (amount <= 0 || cash < amount) return null;
     const now = new Date();
@@ -384,6 +389,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [quickCopyUsd, cash, user, stampEntry]);
 
   const addTakeUpdate = useCallback((id: string, text: string) => {
+    track('update_posted');
     const clean = text.trim().slice(0, TAKE_UPDATE_MAX);
     if (!clean) return;
     setTakes((ts) => ts.map((t) => {
@@ -409,6 +415,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const sellTake = useCallback((id: string) => {
+    track('call_sold');
     const t = takes.find((x) => x.id === id);
     if (!t) return;
     setTakes((ts) => ts.filter((x) => x.id !== id));
