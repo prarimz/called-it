@@ -76,7 +76,8 @@ export function MyCalls({ takes }: { takes: Take[] }) {
 }
 
 /** Someone else's calls, compact: their picture, the call, who made it, and how it's doing. */
-export function OtherCalls({ takes }: { takes: Take[] }) {
+/** Other people's calls as rows. `meta` replaces the second line (the Watchlist shows time left and change since watching). */
+export function OtherCalls({ takes, meta }: { takes: Take[]; meta?: (t: Take) => string }) {
   return (
     <Group>
       {takes.map((t, i) => {
@@ -87,7 +88,7 @@ export function OtherCalls({ takes }: { takes: Take[] }) {
             <Avatar name={t.authorHandle} size={34} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
-              <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>@{t.authorHandle} · {t.copies.toLocaleString()} backing</Text>
+              <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{meta ? meta(t) : `@${t.authorHandle} · ${t.copies.toLocaleString()} backing`}</Text>
             </View>
             <Text style={[s.value, { color: done ? (verdictOf(t) ? colors.gain : colors.loss) : tg >= 0 ? colors.gain : colors.loss }]}>
               {done ? (verdictOf(t) ? 'Called it' : 'Missed') : signed(tg)}
@@ -160,7 +161,12 @@ export function WatchedMarkets({ ids, live }: { ids: string[]; live?: Asset[] | 
               <AssetLogo id={a.id} size={32} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[s.title, oneLine]} numberOfLines={1}>{a.name}</Text>
-                <Text style={type.meta}>{a.symbol}</Text>
+                <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{a.symbol}{(() => {
+                  const m = watchingAssets[id]?.mark;
+                  if (!m || !a.price) return '';
+                  const d = (a.price / m - 1) * 100;
+                  return Math.abs(d) < 0.05 ? ' · since you starred it' : ` · ${signed(d)} since you starred it`;
+                })()}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={[s.value, { color: colors.ink }]}>{price(a.price)}</Text>

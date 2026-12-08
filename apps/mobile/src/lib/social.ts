@@ -39,7 +39,7 @@ export function followingFeed(trending: Take[], following: Record<string, unknow
 }
 
 /** What people did around you: follows, backers, new calls and updates. */
-export function socialEvents(opts: { me?: string; takes: Take[]; trending: Take[]; resolved: Take[]; following: Record<string, unknown>; watching: Record<string, true> }): SocialEvent[] {
+export function socialEvents(opts: { me?: string; takes: Take[]; trending: Take[]; resolved: Take[]; following: Record<string, unknown>; watching: Record<string, unknown> }): SocialEvent[] {
   if (!DEMO_CONTENT) return [];
   const { me, takes, trending, resolved, following, watching } = opts;
   const out: SocialEvent[] = [];

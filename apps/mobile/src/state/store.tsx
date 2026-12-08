@@ -1,3 +1,4 @@
+import { assetById } from '@called-it/shared';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { registerAssets, TAKE_UPDATE_MAX, type AutopilotSettings, type Holding, type Horizon, type Risk, type Take, type TakeEvent, type TakePortfolio } from '@called-it/shared';
 import { DEFAULT_AUTOPILOT, TRENDING, RESOLVED } from '@/lib/mockData';
@@ -90,9 +91,9 @@ interface Store {
   setTakeHoldings: (id: string, holdings: Holding[]) => void;
   toggleFollow: (handle: string) => void;
   /** Calls you follow without backing, by id. Kept on this device. */
-  watching: Record<string, true>;
+  watching: Record<string, Watched>;
   /** Markets you watch, by asset id. Kept on this device. */
-  watchingAssets: Record<string, true>;
+  watchingAssets: Record<string, Watched>;
   toggleWatchAsset: (id: string) => void;
   toggleWatch: (id: string) => void;
   doubtTake: (src: Take, amount: number) => Take | null;
@@ -106,7 +107,7 @@ interface Store {
   /** Things you did on this device that the server doesn't log yet (double downs). */
   localEvents: TakeEvent[];
   /** Settled calls whose result you've already seen on Home. Kept on this device. */
-  seenSettled: Record<string, true>;
+  seenSettled: Record<string, Watched>;
   markSettledSeen: (id: string) => void;
 }
 
@@ -119,18 +120,31 @@ const SEEN_SETTLED_KEY = 'foresia.seenSettled';
 export const DOUBLE_DOWN_TAG = ':dd:';
 // Web only for now: localStorage can be missing or throw (private mode, blocked storage).
 const WATCH_ASSETS_KEY = 'foresia.watchingAssets';
-function loadWatching(key = WATCH_KEY): Record<string, true> {
+/**
+ * When you started watching, and where it stood then: a call's % change, or an asset's price.
+ * Older saves were a plain list of ids; those load with no mark (and today's date).
+ */
+export type Watched = { at: string; mark?: number };
+function loadWatching(key = WATCH_KEY): Record<string, Watched> {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
-    const ids: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(ids) ? Object.fromEntries(ids.filter((x): x is string => typeof x === 'string').map((x) => [x, true as const])) : {};
+    const v: unknown = raw ? JSON.parse(raw) : [];
+    const now = new Date().toISOString();
+    if (Array.isArray(v)) return Object.fromEntries(v.filter((x): x is string => typeof x === 'string').map((x) => [x, { at: now }]));
+    if (!v || typeof v !== 'object') return {};
+    const out: Record<string, Watched> = {};
+    for (const [id, w] of Object.entries(v as Record<string, unknown>)) {
+      const o = (w ?? {}) as { at?: unknown; mark?: unknown };
+      out[id] = { at: typeof o.at === 'string' ? o.at : now, ...(typeof o.mark === 'number' && Number.isFinite(o.mark) ? { mark: o.mark } : {}) };
+    }
+    return out;
   } catch {
     return {};
   }
 }
-function saveWatching(w: Record<string, true>, key = WATCH_KEY) {
+function saveWatching(w: Record<string, Watched>, key = WATCH_KEY) {
   try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(key, JSON.stringify(Object.keys(w)));
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, JSON.stringify(w));
   } catch {
     // Not persisted; still works for this session.
   }
@@ -154,6 +168,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [remote, setRemote] = useState<Record<string, Take>>({});
   const [quickCopyUsd, setQuickCopyUsd] = useState(0);
+  // Every call the app knows, for marking where a call stood when you started watching it.
+  const knownRef = useRef<Take[]>([]);
+  knownRef.current = [...trending, ...SETTLED, ...Object.values(remote)];
   const cacheTake = useCallback((t: Take) => {
     registerAssets(t.portfolio.assets);
     setRemote((r) => ({ ...r, [t.id]: t }));
@@ -179,30 +196,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
-  const [watching, setWatching] = useState<Record<string, true>>(() => loadWatching());
+  const [watching, setWatching] = useState<Record<string, Watched>>(() => loadWatching());
   const toggleWatch = useCallback((id: string) => {
     setWatching((w) => {
       const next = { ...w };
       if (next[id]) delete next[id];
-      else next[id] = true;
+      else {
+        const t = knownRef.current.find((x) => x.id === id);
+        next[id] = { at: new Date().toISOString(), ...(t && t.investedUsd > 0 ? { mark: (t.valueUsd / t.investedUsd - 1) * 100 } : {}) };
+      }
       saveWatching(next);
       return next;
     });
   }, []);
-  const [watchingAssets, setWatchingAssets] = useState<Record<string, true>>(() => loadWatching(WATCH_ASSETS_KEY));
+  const [watchingAssets, setWatchingAssets] = useState<Record<string, Watched>>(() => loadWatching(WATCH_ASSETS_KEY));
   const toggleWatchAsset = useCallback((id: string) => {
     setWatchingAssets((w) => {
       const next = { ...w };
       if (next[id]) delete next[id];
-      else next[id] = true;
+      else {
+        const p = assetById(id)?.price;
+        next[id] = { at: new Date().toISOString(), ...(p ? { mark: p } : {}) };
+      }
       saveWatching(next, WATCH_ASSETS_KEY);
       return next;
     });
   }, []);
-  const [seenSettled, setSeenSettled] = useState<Record<string, true>>(() => loadWatching(SEEN_SETTLED_KEY));
+  const [seenSettled, setSeenSettled] = useState<Record<string, Watched>>(() => loadWatching(SEEN_SETTLED_KEY));
   const markSettledSeen = useCallback((id: string) => {
     setSeenSettled((w) => {
-      const next = { ...w, [id]: true as const };
+      const next = { ...w, [id]: { at: new Date().toISOString() } };
       saveWatching(next, SEEN_SETTLED_KEY);
       return next;
     });
