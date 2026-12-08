@@ -1,183 +1,147 @@
+import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Take } from '@called-it/shared';
-import { Avatar, EmptyState, Screen, Stat, TextTabs, TopBar } from '@/components/ui';
-import { SectionHead, ago } from '@/components/Markets';
-import { CallMarketCard } from '@/components/ExploreMarket';
-import { SettledList } from '@/components/ExploreFeed';
+import { StyleSheet, Text, View } from 'react-native';
+import { Avatar, EmptyState, Group, Row, Screen, TextTabs, Toggle, TopBar } from '@/components/ui';
+import { CallPosts, OtherCalls, SectionHead } from '@/components/CallList';
+import { FollowButton } from '@/components/Leaderboard';
 import { takeTitle } from '@/lib/themes';
 import { useStore } from '@/state/store';
-import { useBelieve } from '@/lib/useBelieve';
 import { makerEarnings, makerRecord } from '@/lib/rewards';
 import { usd } from '@/lib/format';
-import { useDesktop } from '@/lib/layout';
-import { TwoColumn } from '@/components/SidePanel';
-import { colors, fonts, space, type, oneLine } from '@/lib/theme';
+import { colors, fonts, oneLine, space, type } from '@/lib/theme';
 import { useRequireSignIn } from '@/lib/requireSignIn';
 
-/** A maker's public page: track record, what they've earned, their takes. */
+type Tab = 'live' | 'settled';
+
+const ago = (iso: string) => {
+  const h = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 3600000));
+  return h < 24 ? `${h}h` : `${Math.round(h / 24)}d`;
+};
+
+/** Someone's public page, laid out like your own Profile: who, record, updates, calls. */
 function MakerScreen() {
   const { handle } = useLocalSearchParams<{ handle: string }>();
-  const desktop = useDesktop();
-  const { trending, resolved, following, toggleFollow, setAutoCopy, copyTake, resetDraft, updateDraft } = useStore();
+  const { trending, resolved, following, toggleFollow, setAutoCopy } = useStore();
+  const [tab, setTab] = useState<Tab>('live');
   const follow = following[handle];
-  const live = trending.filter((t) => t.authorHandle === handle);
+  const live = trending.filter((t) => t.authorHandle === handle).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const settled = resolved.filter((t) => t.authorHandle === handle);
   const r = makerRecord(handle);
-  const name = r.name;
   const total = r.called + r.missed;
   const backers = live.reduce((s, t) => s + t.copies, 0);
-  const first = name.split(' ')[0];
-  const followers = (r.followers + (follow ? 1 : 0)).toLocaleString();
+  const first = r.name.split(' ')[0];
   const notes = live
     .flatMap((t) => (t.updates ?? []).map((u) => ({ ...u, take: t })))
     .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, 5);
-
-  const open = (t: Take) => router.push(`/take/${t.id}`);
-  const copy = useBelieve();
-  const doubt = (t: Take) => {
-    resetDraft();
-    updateDraft({ text: `I doubt it: ${t.text}` });
-    router.push('/take/new');
-  };
-
-  const header = (
-    <>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <Avatar name={handle} size={64} />
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text style={[type.h2, oneLine]} numberOfLines={1} accessibilityRole="header">{name}</Text>
-            <Text style={[type.small, s.nums, oneLine]} numberOfLines={1}>@{handle} · {followers} followers</Text>
-          </View>
-          <Pressable onPress={() => toggleFollow(handle)} accessibilityRole="button" accessibilityLabel={follow ? `Unfollow @${handle}` : `Follow @${handle}`} accessibilityState={{ selected: Boolean(follow) }} hitSlop={5} style={({ pressed }) => [s.follow, follow && s.following, pressed && s.pressed]}>
-            <Text style={[s.followText, follow && { color: colors.accent }]}>{follow ? 'Following' : 'Follow'}</Text>
-          </Pressable>
-        </View>
-    </>
-  );
-  const record = (
-    <>
-        <View style={s.stats}>
-          <Stat value={total ? `${Math.round((r.called / total) * 100)}%` : '—'} label="hit rate" />
-          <Stat value={usd(makerEarnings(handle, live), { cents: false })} label="est. earned" />
-          <Stat value={backers.toLocaleString()} label="backing" />
-        </View>
-
-        {/* The record itself, one mark per settled call, so "9 of 13" can be seen, not just read. */}
-        {total > 0 && (
-          <View style={{ gap: space.sm }} accessible accessibilityLabel={`Record: ${r.called} called, ${r.missed} missed`}>
-            <SectionHead title="Record" />
-            <View style={s.marks}>
-              {Array.from({ length: total }, (_, i) => (
-                <View key={i} style={[s.mark, i < r.called ? s.markHit : s.markMiss]} />
-              ))}
-            </View>
-            <Text style={[type.small, s.nums]}>{r.called} called · {r.missed} missed</Text>
-          </View>
-        )}
-    </>
-  );
-  const rest = (
-    <>
-        <View style={s.copy}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={type.h3}>Back {first}’s new calls</Text>
-              <Text style={[type.small, s.nums]}>{follow?.autoCopyUsd ? `${usd(follow.autoCopyUsd, { cents: false })} into each new call` : 'A set amount into each new call'}</Text>
-            </View>
-            <Switch label={`Back ${first}’s new calls`} value={Boolean(follow?.autoCopyUsd)} onChange={(on) => setAutoCopy(handle, on ? 20 : 0)} />
-          </View>
-          {follow?.autoCopyUsd ? (
-            <TextTabs size={15} options={[10, 20, 50].map((a) => ({ key: a, label: `$${a}` }))} value={follow.autoCopyUsd} onChange={(a) => setAutoCopy(handle, a)} />
-          ) : null}
-        </View>
-
-        {notes.length > 0 && (
-          <View style={{ gap: space.sm }}>
-            <SectionHead title="Updates" />
-            <View>
-              {notes.map((n, i) => (
-                <Pressable key={n.take.id + n.at} onPress={() => open(n.take)} accessibilityRole="button" accessibilityLabel={`Update on ${takeTitle(n.take)}: ${n.text}`} style={({ pressed }) => [s.note, i > 0 && s.noteLine, pressed && s.pressed]}>
-                  <Text style={[s.noteHead, oneLine]} numberOfLines={1}>{takeTitle(n.take)} · {ago(n.at)}</Text>
-                  <Text style={s.noteText}>{n.text}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        )}
-
-        {live.length > 0 && (
-          <View style={{ gap: space.md }}>
-            <SectionHead title="Live calls" />
-            {live.map((t) => (
-              <CallMarketCard key={t.id} take={t} onOpen={() => open(t)} onBelieve={() => copy(t)} onDoubt={() => doubt(t)} onShare={() => router.push(`/take/share?id=${t.id}`)} />
-            ))}
-          </View>
-        )}
-
-        {live.length === 0 && settled.length === 0 && <EmptyState title={`@${handle} has no calls yet.`} />}
-
-        {settled.length > 0 && (
-          <View style={{ gap: space.sm }}>
-            <SectionHead title="Settled" />
-            <SettledList takes={settled} onOpen={open} />
-          </View>
-        )}
-    </>
-  );
+    .slice(0, 3);
 
   return (
-    <Screen wide={desktop}>
+    <Screen>
       <TopBar />
 
-      {desktop ? (
-        <TwoColumn
-          main={
-            <>
-              {header}
-              {rest}
-            </>
-          }
-          rail={record}
-        />
-      ) : (
-        <>
-          {header}
-          {record}
-          {rest}
-        </>
+      <View style={{ gap: space.md }}>
+        <View style={s.who}>
+          <Avatar name={handle} size={64} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[type.h2, oneLine]} numberOfLines={1} accessibilityRole="header">{r.name}</Text>
+            <Text style={[type.small, oneLine]} numberOfLines={1}>@{handle}</Text>
+          </View>
+          <FollowButton handle={handle} on={Boolean(follow)} onPress={() => toggleFollow(handle)} />
+        </View>
+        <Text style={s.count}>
+          {(r.followers + (follow ? 1 : 0)).toLocaleString()} <Text style={s.countLabel}>followers</Text>
+          {'   '}
+          {backers.toLocaleString()} <Text style={s.countLabel}>backing their calls</Text>
+        </Text>
+      </View>
+
+      <Group style={{ flexDirection: 'row' }}>
+        <Cell label="Hit rate" value={total ? `${Math.round((r.called / total) * 100)}%` : '—'} />
+        <Cell label="Called" value={total ? `${r.called} of ${total}` : '—'} line />
+        <Cell label="Earned" value={usd(makerEarnings(handle, live), { cents: false })} line />
+      </Group>
+
+      {/* The record, one mark per settled call, so "9 of 13" can be seen as well as read. */}
+      {total > 0 && (
+        <View style={s.marks} accessible accessibilityLabel={`Record: ${r.called} called, ${r.missed} missed`}>
+          {Array.from({ length: total }, (_, i) => (
+            <View key={i} style={[s.mark, i < r.called ? s.markHit : s.markMiss]} />
+          ))}
+        </View>
       )}
+
+      {follow ? (
+        <Group style={{ paddingHorizontal: space.lg }}>
+          <Toggle
+            label={`Back ${first}’s new calls`}
+            hint={follow.autoCopyUsd ? `${usd(follow.autoCopyUsd, { cents: false })} goes into each new call` : 'Put a set amount into each new call'}
+            value={Boolean(follow.autoCopyUsd)}
+            onChange={(on) => setAutoCopy(handle, on ? 20 : 0)}
+          />
+          {follow.autoCopyUsd ? (
+            <View style={{ paddingBottom: space.md }}>
+              <TextTabs size={15} options={[10, 20, 50].map((a) => ({ key: a, label: `$${a}` }))} value={follow.autoCopyUsd} onChange={(a) => setAutoCopy(handle, a)} />
+            </View>
+          ) : null}
+        </Group>
+      ) : null}
+
+      {notes.length > 0 && (
+        <View>
+          <SectionHead title="Latest updates" />
+          <Group>
+            {notes.map((n, i) => (
+              <Row key={n.take.id + n.at} first={i === 0} onPress={() => router.push(`/take/${n.take.id}`)} accessibilityLabel={`Update on ${takeTitle(n.take)}: ${n.text}`} style={{ alignItems: 'flex-start' }}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={[s.noteHead, oneLine]} numberOfLines={1}>{takeTitle(n.take)} · {ago(n.at)}</Text>
+                  <Text style={s.noteText}>{n.text}</Text>
+                </View>
+              </Row>
+            ))}
+          </Group>
+        </View>
+      )}
+
+      <View style={{ gap: space.md }}>
+        <TextTabs
+          size={15}
+          options={[{ key: 'live' as Tab, label: `Live · ${live.length}` }, { key: 'settled' as Tab, label: `Settled · ${settled.length}` }]}
+          value={tab}
+          onChange={setTab}
+        />
+        {tab === 'live' ? (
+          live.length ? <CallPosts takes={live} /> : <EmptyState title={`No live calls from ${first}`} />
+        ) : settled.length ? (
+          <OtherCalls takes={settled} />
+        ) : (
+          <EmptyState title="Nothing settled yet" body={`${first}’s record fills in as calls end.`} />
+        )}
+      </View>
     </Screen>
   );
 }
 
-function Switch({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
+function Cell({ label, value, line }: { label: string; value: string; line?: boolean }) {
   return (
-    <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" aria-checked={value} accessibilityState={{ checked: value }} accessibilityLabel={label} hitSlop={8} style={[s.track, value && { backgroundColor: colors.accent }]}>
-      <View style={[s.knob, value && { transform: [{ translateX: 20 }] }]} />
-    </Pressable>
+    <View style={[s.cell, line && { borderLeftWidth: 1, borderLeftColor: colors.line }]}>
+      <Text style={type.meta}>{label}</Text>
+      <Text style={s.cellValue}>{value}</Text>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  note: { gap: 3, paddingVertical: 12, borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: space.md },
-  noteLine: { marginTop: space.xs },
-  pressed: { opacity: 0.7 },
-  nums: { fontVariant: ['tabular-nums'] },
-  noteHead: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.accent },
-  noteText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
-  follow: { height: 34, paddingHorizontal: 16, borderRadius: 17, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  following: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
-  followText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-  marks: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  mark: { width: 14, height: 14, borderRadius: 3 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  count: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
+  countLabel: { fontFamily: fonts.body, color: colors.muted },
+  cell: { flex: 1, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
+  cellValue: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 23, color: colors.ink, fontVariant: ['tabular-nums'] },
+  marks: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: -space.sm },
+  mark: { width: 12, height: 12, borderRadius: 3 },
   markHit: { backgroundColor: colors.gain },
   markMiss: { backgroundColor: colors.lossSoft, borderWidth: 1, borderColor: colors.loss },
-  copy: { gap: space.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: space.md + 2 },
-  track: { width: 48, height: 28, borderRadius: 14, backgroundColor: colors.line, padding: 3 },
-  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
-  stats: { flexDirection: 'row', gap: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
+  noteHead: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.accent },
+  noteText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
 });
 
 // Phones sign in first; desktop guests can browse.

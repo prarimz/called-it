@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Modal, Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { assetById, checkStops, RULES } from '@called-it/shared';
-import { Avatar, AvatarStack, Badge, Button, ChunkyButton, Gain, Screen, TopBar, Verdict } from '@/components/ui';
+import { Avatar, AvatarStack, Badge, Button, ChunkyButton, Gain, Group, Screen, TopBar, Verdict } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { AssetLogo, CallLogo } from '@/components/AssetLogo';
 import { ThemeBar, ThemeList } from '@/components/Themes';
@@ -129,7 +129,7 @@ export default function TakeDetail() {
               <ThemeList groups={themes} />
             </>
           )}
-          <View style={s.legs}>
+          <Group style={{ paddingHorizontal: space.lg }}>
             {take.portfolio.holdings.map((h, i) => {
               const a = assetById(h.assetId);
               const name = a?.name ?? h.assetId;
@@ -152,7 +152,7 @@ export default function TakeDetail() {
                 </View>
               );
             })}
-          </View>
+          </Group>
           <Text style={[type.small, { fontSize: 12, lineHeight: 16 }]}>Change is today’s · max {RULES.maxHoldingWeight}% each</Text>
         </View>
   );
@@ -240,16 +240,18 @@ export default function TakeDetail() {
         {/* The reasoning comes first: it's what makes a call more than a bet. */}
         <View style={{ gap: space.md }}>
           <Text style={type.section}>The thinking</Text>
-          <Text style={[type.body, { color: colors.ink }]}>{take.portfolio.idea ?? take.portfolio.thesis}</Text>
-          {take.portfolio.chat ? <Text style={type.small}>Built after asking: {take.portfolio.chat.question} · {take.portfolio.chat.answer}</Text> : null}
-          <View style={s.falsifier}>
-            <Text style={[type.label, { color: colors.loss, fontFamily: fonts.bodySemi }]}>You’re wrong if</Text>
-            <Text style={type.body}>{take.portfolio.falsifier}</Text>
-          </View>
-          <Text style={type.small}>{horizonLabel(take.portfolio.horizon)} · {take.portfolio.risk} · called {shortDate(take.createdAt)}</Text>
+          <Group style={{ padding: space.lg, gap: space.md }}>
+            <Text style={[type.body, { color: colors.ink }]}>{take.portfolio.idea ?? take.portfolio.thesis}</Text>
+            {take.portfolio.chat ? <Text style={type.small}>Built after asking: {take.portfolio.chat.question} · {take.portfolio.chat.answer}</Text> : null}
+            <View style={s.falsifier}>
+              <Text style={[type.label, { color: colors.loss, fontFamily: fonts.bodySemi }]}>You’re wrong if</Text>
+              <Text style={type.body}>{take.portfolio.falsifier}</Text>
+            </View>
+            <Text style={type.meta}>{horizonLabel(take.portfolio.horizon)} · {take.portfolio.risk} · called {shortDate(take.createdAt)}</Text>
+          </Group>
         </View>
 
-        <View style={{ gap: space.sm }}>
+        <Group style={{ padding: space.lg, gap: space.sm }}>
           {yes !== null && (
             <>
               <View style={s.split} accessible accessibilityLabel={`${yes}% believe, ${100 - yes}% doubt`}>
@@ -264,7 +266,7 @@ export default function TakeDetail() {
           )}
           {/* Faces are samples: only demo builds show them; the count is real. */}
           <AvatarStack names={take.copies > 0 && DEMO_CONTENT ? BACKERS.slice(take.copies % 4) : []} label={take.copies > 0 ? `${take.copies.toLocaleString()} backing this call` : 'No one backing it yet'} />
-        </View>
+        </Group>
 
         {mine && !take.copiedFromId ? (
           <View style={[s.maker, { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }]}>
@@ -387,14 +389,13 @@ const s = StyleSheet.create({
   menuRow: { minHeight: 52, justifyContent: 'center', paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   progress: { height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' },
   progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.ink },
-  maker: { gap: space.sm, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 14 },
+  maker: { gap: space.sm, padding: space.lg, borderRadius: 18, borderWidth: 1, borderColor: colors.edge, backgroundColor: colors.card },
   makerEarned: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
   iconBtn: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: colors.ink },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.gain },
   big: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 36, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] },
   split: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', gap: 2 },
-  legs: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   leg: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
   track: { height: 5, borderRadius: 3, backgroundColor: colors.accentSoft, overflow: 'hidden' },
   fill: { height: 5, borderRadius: 3, backgroundColor: colors.accent },

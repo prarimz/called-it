@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { TAKE_UPDATE_MAX, type Take } from '@called-it/shared';
-import { Avatar } from './ui';
+import { Avatar, Group } from './ui';
 import { ago } from './Markets';
 import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
 
@@ -66,7 +66,7 @@ export function TakeUpdates({ take, canPost, onPost }: { take: Take; canPost: bo
       )}
 
       {updates.length > 0 && (
-        <View style={s.list}>
+        <Group style={{ paddingHorizontal: space.lg }}>
           {updates.map((u, i) => (
             <View key={u.at + i} style={[s.item, i > 0 && s.line]}>
               {/* Same target as the handle beside it, so hidden from screen readers to avoid a duplicate stop. */}
@@ -84,19 +84,18 @@ export function TakeUpdates({ take, canPost, onPost }: { take: Take; canPost: bo
               </View>
             </View>
           ))}
-        </View>
+        </Group>
       )}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  composer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingLeft: 10, paddingRight: 6, paddingVertical: 6 },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge, borderRadius: 14, paddingLeft: 14, paddingRight: 6, paddingVertical: 6 },
   input: { flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.ink, padding: 0, outlineStyle: 'none', resize: 'none' } as object,
   post: { height: 36, paddingHorizontal: 16, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
   postOff: { backgroundColor: 'transparent' },
   postText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.onPrimary },
-  list: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   item: { flexDirection: 'row', gap: space.md, paddingVertical: 12 },
   line: { borderTopWidth: 1, borderTopColor: colors.line },
   meta: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] },

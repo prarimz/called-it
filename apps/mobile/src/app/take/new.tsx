@@ -3,7 +3,7 @@ import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useCanGoBack } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { TAKE_TEXT, type Horizon, type Risk } from '@called-it/shared';
-import { Button, ModalHeader, Screen, goBack } from '@/components/ui';
+import { Button, Group, ModalHeader, Screen, goBack } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { LogoStack } from '@/components/AssetLogo';
 import { useStore } from '@/state/store';
@@ -71,7 +71,7 @@ function NewTake() {
         {draft.text.length > 0 && <Text style={s.count} accessibilityLabel={`${draft.text.length} of ${TAKE_TEXT.maxLength} characters`}>{draft.text.length.toLocaleString()}/{TAKE_TEXT.maxLength.toLocaleString()}</Text>}
       </View>
 
-      <View style={s.settings}>
+      <Group style={{ paddingHorizontal: space.lg }}>
         <View style={s.setRow}>
           <View style={{ flex: 1 }}>
             <Text style={s.setLabel}>Ends</Text>
@@ -85,7 +85,7 @@ function NewTake() {
           </View>
           <Seg label="Risk" options={RISKS.map((r) => ({ key: r, label: r }))} value={draft.risk} onChange={(risk) => updateDraft({ risk })} />
         </View>
-      </View>
+      </Group>
 
       {q && (
         <View style={s.ask}>
@@ -102,12 +102,14 @@ function NewTake() {
       {!ready && (
         <View>
           <Text style={s.listHead} accessibilityRole="header">Try one</Text>
+          <Group style={{ paddingHorizontal: space.lg }}>
           {IDEAS.map((idea, i) => (
             <Pressable key={idea.text} onPress={() => updateDraft({ text: idea.text })} accessibilityRole="button" accessibilityLabel={idea.text} accessibilityHint="Fills in your call" style={({ pressed }) => [s.idea, i > 0 && s.divider, pressed && { opacity: 0.6 }]}>
-              <View style={{ width: 52 }}><LogoStack ids={idea.ids} size={22} max={3} ring={colors.bg} /></View>
+              <View style={{ width: 52 }}><LogoStack ids={idea.ids} size={22} max={3} ring={colors.card} /></View>
               <Text style={[s.ideaText, oneLine]} numberOfLines={1}>{idea.text}</Text>
             </Pressable>
           ))}
+          </Group>
         </View>
       )}
     </Screen>
@@ -138,7 +140,6 @@ const s = StyleSheet.create({
   askOptText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20, color: colors.ink },
   input: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 33, letterSpacing: -0.6, color: colors.ink, minHeight: 140, padding: 0, textAlignVertical: 'top', outlineStyle: 'none' } as object,
   count: { alignSelf: 'flex-end', fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
-  settings: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.xs, minHeight: 60 },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   setLabel: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
@@ -148,7 +149,7 @@ const s = StyleSheet.create({
   segText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.muted },
   segTextOn: { fontFamily: fonts.bodySemi, color: colors.ink },
   segLine: { height: 2, width: 14, borderRadius: 1, backgroundColor: 'transparent' },
-  listHead: { ...t.label, marginBottom: space.xs },
+  listHead: { ...t.label, marginBottom: space.sm },
   idea: { flexDirection: 'row', alignItems: 'center', gap: space.md, ...row.compact },
   ideaText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.ink },
 });
