@@ -32,7 +32,7 @@
 <body>
 <main>
   <h1>Foresia — build status</h1>
-  <p class="sub">Updated 2026-12-08 · branch <code>phase-3-design</code> (on top of <code>phase-2-core-flow</code>) · phone only for now (390 px)</p>
+  <p class="sub">Updated 2026-12-09 · branch <code>phase-3-design</code> (on top of <code>phase-2-core-flow</code>) · phone only for now (390 px)</p>
 
   <h2>Check it now</h2>
   <div class="card">
@@ -52,6 +52,7 @@
       <tr><td>1</td><td>Trust and first run: no invented content, $1,000 practice money, flat new charts, sign-in returns you to where you were</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
       <tr><td>2</td><td>Core flow: write → review → invest → share in one decision screen and one success screen</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
       <tr><td>3</td><td>New look: "Paper &amp; ink" (serif + Instrument Sans, logo green), Home as one story, word tab bar, no "practice" wording</td><td><span class="pill wait">First pass built, awaiting your review</span></td></tr>
+      <tr><td>3b</td><td>Depth pass: every page and state gets the content it's missing (agent's daily news read, what's driving each call, settled recaps, history, How Foresia works). Builder prompt: <a href="plans/phase-3-depth/prompt.md">docs/plans/phase-3-depth/prompt.md</a></td><td><span class="pill todo">Prompt ready, not started</span></td></tr>
       <tr><td>4</td><td>Desktop web</td><td><span class="pill todo">Parked</span></td></tr>
       <tr><td>5</td><td>Accessibility and finish</td><td><span class="pill todo">Later</span></td></tr>
     </table>
@@ -116,6 +117,7 @@
   <h2>Change log</h2>
   <div class="card">
     <table class="log">
+      <tr><td>2026-12-09</td><td>Went through every page and state for missing depth and wrote the builder prompt for Phase 3b (<a href="plans/phase-3-depth/prompt.md">prompt.md</a>). Biggest find: the API already runs a daily AI news check on every call (on track / watching / at risk), but the app never shows it.</td></tr>
       <tr><td>2026-12-09</td><td>Doubt is now a short position against a call (gains when it falls, floor at zero); Doubted tab on Profile. New asset pages: price, chart, ranges, about, news (sample), your exposure, calls that hold it. Preview redeployed.</td></tr>
       <tr><td>2026-12-08</td><td>Maker page rebuilt like Profile (stats, record, auto-back, updates, Live/Settled). Call page and New call use frosted panels. Preview redeployed.</td></tr>
       <tr><td>2026-12-08</td><td>App structure: Home (money, needs you, your calls, watchlist, people you follow), Explore (For you / Following / Top callers / Markets, search across calls, people, markets), Activity (All / Agent / People), Profile (public page, followers, Calls / Backed / Watching) with Settings behind a gear. New pages: Watchlist, People, Settings. Preview redeployed.</td></tr>
