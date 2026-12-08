@@ -325,7 +325,8 @@ export default function TakeDetail() {
         {/* Only the maker posts updates, and only on their own live call (not a copy). */}
         <TakeUpdates take={take} canPost={Boolean(mine && live && !take.copiedFromId)} onPost={(text) => addTakeUpdate(take.id, text)} />
 
-        <Comments take={take} />
+        {/* On your own call you post Updates; one box, not two. Others' comments still show. */}
+        <Comments take={take} compose={!(mine && live && !take.copiedFromId)} />
 
         {!desktop && holdsSection}
 

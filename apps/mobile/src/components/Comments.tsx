@@ -16,7 +16,8 @@ const MAX = 280;
  * Comments under a call: backers and doubters argue it out. Signed in: posts to the
  * API for everyone to see. Demo: your comments stay on this screen only.
  */
-export function Comments({ take }: { take: Take }) {
+/** compose: false on your own call, where you post Updates instead; others' comments still show. */
+export function Comments({ take, compose = true }: { take: Take; compose?: boolean }) {
   const { user } = useStore();
   const [list, setList] = useState<CallComment[]>([]);
   const [draft, setDraft] = useState('');
@@ -53,6 +54,7 @@ export function Comments({ take }: { take: Take }) {
 
   const shown = showAll ? list : list.slice(0, 5);
   const canPost = !!draft.trim() && !busy;
+  if (!compose && list.length === 0) return null;
 
   return (
     <View style={{ gap: space.sm }}>
@@ -60,7 +62,7 @@ export function Comments({ take }: { take: Take }) {
         Comments{list.length ? <Text style={s.count}> {list.length}</Text> : null}
       </Text>
 
-      {user ? (
+      {!compose ? null : user ? (
         <View style={s.composer}>
           <Avatar name={user.handle} size={28} />
           <TextInput
