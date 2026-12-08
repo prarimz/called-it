@@ -32,6 +32,8 @@ const Check = z.object({
       why: z.string(),
     })
     .nullable(),
+  /** What changed since the last read, in one sentence; null on the first read or when nothing really did. */
+  changed: z.string().nullable(),
   /** A change to the weights, only when the evidence clearly calls for it. */
   suggest: z
     .object({
@@ -55,7 +57,8 @@ Write for a non-investor: plain words, no jargon, no tickers in sentences, no pr
 summary: one short sentence, under 25 words.
 signals: 2-4 short, concrete findings (each under 18 words), mixing good and bad where honest. Mention dates or numbers when you have them. url: the web page the finding came from, copied exactly from a search result; null when it came from a tool rather than a page.
 watch: pick ONE holding and a price level that, if crossed, would be a real sign the call is going wrong (use the "wrong if" and what you found). Use the holding's id exactly as given and a level near enough to matter (roughly 5-20% from the price now; for prediction markets, prices are chances from 0 to 1). why: one plain sentence under 16 words saying what crossing it would mean. Use null if no single price fits.
-suggest: usually null. Only when what you found clearly shows one holding no longer fits the call (or clearly fits it better than its weight), give the full new mix: the same holdings by id, weights as whole numbers adding up to 100, none above 35, a holding may go to 0 to drop it. Don't add holdings that aren't listed. Don't suggest a change just because a price moved. why: one plain sentence under 25 words naming the evidence.`;
+suggest: usually null. Only when what you found clearly shows one holding no longer fits the call (or clearly fits it better than its weight), give the full new mix: the same holdings by id, weights as whole numbers adding up to 100, none above 35, a holding may go to 0 to drop it. Don't add holdings that aren't listed. Don't suggest a change just because a price moved. why: one plain sentence under 25 words naming the evidence.
+You may be given your earlier reads and suggestions the owner turned down. changed: one plain sentence under 22 words on what is different from your last read (e.g. "Was on track; now mixed after Nvidia delayed its report."), or null if this is the first read or nothing important changed. Don't repeat a suggestion the owner turned down unless there is clearly new evidence, and then say what is new in why.`;
 
 export interface CheckInput {
   title?: string;
@@ -64,6 +67,20 @@ export interface CheckInput {
   holdings: { assetId: string; weight: number; theme?: string }[];
   moves: Record<string, number>;
   prices?: Record<string, number>;
+  /** What the agent remembers: earlier reads and suggestions the owner said no to. */
+  memory?: {
+    reads: { at: string; status: string; summary: string }[];
+    declined: { at: string; to: { assetId: string; weight: number }[]; why: string }[];
+  };
+}
+
+const day = (iso: string) => iso.slice(0, 10);
+
+function memoryText(m: CheckInput['memory']): string {
+  if (!m || (!m.reads.length && !m.declined.length)) return '';
+  const reads = m.reads.map((r) => `- ${day(r.at)}: ${r.status.replace('_', ' ')}. ${r.summary}`);
+  const noes = m.declined.map((d) => `- ${day(d.at)}: you suggested ${d.to.map((h) => `${h.assetId} ${h.weight}%`).join(', ')} (${d.why}). The owner said no.`);
+  return `${reads.length ? `\n\nYour earlier reads, oldest first:\n${reads.join('\n')}` : ''}${noes.length ? `\n\nSuggestions the owner turned down:\n${noes.join('\n')}` : ''}`;
 }
 
 // Our own tools. Inputs are validated here (the model's JSON is not trusted).
@@ -164,7 +181,7 @@ export async function checkTake(client: Anthropic, input: CheckInput, store: KV)
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     {
       role: 'user',
-      content: `Call${input.title ? ` "${input.title}"` : ''}: ${input.text}\nWrong if: ${input.falsifier ?? 'not stated'}\nHoldings:\n${lines.join('\n')}\n\nIs it playing out, and does the mix still fit?`,
+      content: `Call${input.title ? ` "${input.title}"` : ''}: ${input.text}\nWrong if: ${input.falsifier ?? 'not stated'}\nHoldings:\n${lines.join('\n')}${memoryText(input.memory)}\n\nIs it playing out, and does the mix still fit?`,
     },
   ];
   const seenUrls = new Set<string>();
@@ -216,6 +233,7 @@ export async function checkTake(client: Anthropic, input: CheckInput, store: KV)
       signals: out.signals.slice(0, 4).map((s) => ({ ...s, url: s.url && seenUrls.has(s.url) ? s.url : null })),
       watch: saneWatch(out.watch, input),
       suggest: saneSuggest(out.suggest, input),
+      changed: input.memory?.reads.length ? out.changed?.trim().slice(0, 180) || null : null,
       at: new Date().toISOString(),
     };
   }

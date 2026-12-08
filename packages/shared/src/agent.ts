@@ -58,9 +58,46 @@ export interface AgentState {
     /** Prices and value when it was read, so a later big move can trigger a fresh read. */
     prices?: Record<string, number>;
     valueUsd?: number;
+    /** What changed since the read before, in one sentence (null on the first read or when nothing did). */
+    changed?: string | null;
   };
   /** A price level that would show the call going wrong, set by the news check, checked free on every run. */
   watch?: Watch;
+  /** What the agent remembers between news reads (fed back to the next read). */
+  memory?: AgentMemory;
+}
+
+export interface AgentMemory {
+  /** Recent reads, newest last. */
+  reads: { at: string; status: 'on_track' | 'watching' | 'at_risk'; summary: string }[];
+  /** Its own suggestions the owner said no to, newest last. */
+  declined: { at: string; to: { assetId: string; weight: number }[]; why: string }[];
+}
+
+const MEMORY_READS = 5;
+const MEMORY_DECLINED = 5;
+/** Don't bring back a suggestion close to one the owner turned down this recently. */
+export const DECLINED_MEMORY_MS = 14 * DAY;
+/** How close counts as "the same idea", in points moved between the two mixes. */
+const SAME_IDEA_PTS = 5;
+
+/** Add a finished news read to memory. */
+export function rememberRead(state: AgentState, read: { at: string; status: AgentMemory['reads'][number]['status']; summary: string }): AgentState {
+  const m = state.memory ?? { reads: [], declined: [] };
+  return { ...state, memory: { ...m, reads: [...m.reads, read].slice(-MEMORY_READS) } };
+}
+
+/** Points moved between two mixes (half the sum of weight differences). */
+function distance(a: { assetId: string; weight: number }[], b: { assetId: string; weight: number }[]) {
+  const ids = new Set([...a, ...b].map((h) => h.assetId));
+  let d = 0;
+  for (const id of ids) d += Math.abs((a.find((h) => h.assetId === id)?.weight ?? 0) - (b.find((h) => h.assetId === id)?.weight ?? 0));
+  return d / 2;
+}
+
+/** Is this suggestion basically one the owner already said no to recently? */
+export function alreadyDeclined(state: AgentState, to: { assetId: string; weight: number }[], now: Date): boolean {
+  return (state.memory?.declined ?? []).some((d) => now.getTime() - new Date(d.at).getTime() < DECLINED_MEMORY_MS && distance(d.to, to.filter((h) => h.weight > 0)) < SAME_IDEA_PTS);
 }
 
 export interface Watch {
@@ -293,6 +330,11 @@ export function answerProposal(
   st.pending = undefined;
   if (!approve) {
     events.push({ id: id(), takeId: input.takeId, at: iso, type: 'rebalance.declined', proposalId });
+    if (p.source === 'news') {
+      const m = st.memory ?? { reads: [], declined: [] };
+      const no = { at: iso, to: p.to.map((h) => ({ assetId: h.assetId, weight: h.weight })), why: p.why };
+      st.memory = { ...m, declined: [...m.declined, no].slice(-MEMORY_DECLINED) };
+    }
     st.quietUntil = new Date(input.now.getTime() + QUIET_AFTER_DECLINE_MS).toISOString();
     return { state: st, events };
   }
@@ -315,6 +357,7 @@ export function proposeFromNews(
   const st: AgentState = { ...input.state };
   const iso = input.now.toISOString();
   if (st.pending || (st.quietUntil && input.now.getTime() < new Date(st.quietUntil).getTime())) return null;
+  if (alreadyDeclined(st, input.suggest.holdings, input.now)) return null;
   const from = input.holdings.filter((h) => h.weight > 0);
   const to: Holding[] = input.suggest.holdings
     .filter((h) => h.weight > 0)

@@ -16,7 +16,7 @@ import { getAllLivePrices } from './market/prices.js';
 import { predictionPrices } from './market/jupPredict.js';
 import { getXStocks } from './market/xstocks.js';
 import { getTake, kv, listIds, putTake, type SavedTake } from './store.js';
-import { TRADEABLE, answerProposal, emptyAgentState, newsTrigger, proposeFromNews, runAgent, type AgentState, type Asset, type AutopilotSettings, type Holding, type TakeEvent } from './shared.js';
+import { TRADEABLE, answerProposal, emptyAgentState, newsTrigger, proposeFromNews, rememberRead, runAgent, type AgentState, type Asset, type AutopilotSettings, type Holding, type TakeEvent } from './shared.js';
 
 // Calls saved before the app sent its agent settings: leave them alone (off) until the owner saves again.
 const SERVER_DEFAULT: AutopilotSettings = { enabled: false, askBeforeBigMoves: true, capHoldings: true, alertOnChallenge: true };
@@ -117,13 +117,13 @@ export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(
   const name = (id: string) => allowlist.find((a) => a.id === id)?.name ?? id;
   const trigger = newsOn(t) ? newsTrigger(state, holdings, prices, now, name) : null;
   if (trigger && news?.allow(trigger.scheduled)) {
-    const n = await readNews(t, holdings, prices, allowlist, now, store);
+    const n = await readNews(t, holdings, prices, allowlist, now, store, state.memory);
     await news.spend();
     if (n) {
       read = true;
       const line = trigger.scheduled ? n.line : `${trigger.reason}, so it read the news: ${n.line.replace(/^Read the news: /, '')}`;
       state = {
-        ...state,
+        ...rememberRead(state, { at: n.news.at, status: n.news.status, summary: n.news.summary }),
         news: { ...n.news, prices: { ...prices }, valueUsd: state.valueUsd },
         watch: n.watch ?? undefined,
         log: [...(state.log ?? []), { at: n.news.at, text: line }].slice(-12),
@@ -149,7 +149,7 @@ function newsOn(t: SavedTake) {
 }
 
 /** One AI news read for a call. Never throws: a failed read just tries again next run. */
-async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string, number>, allowlist: Asset[], now: Date, store: KV) {
+async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string, number>, allowlist: Asset[], now: Date, store: KV, memory?: AgentState['memory']) {
   try {
     const p = t.portfolio as { title?: string; falsifier?: string };
     const moves: Record<string, number> = {};
@@ -158,11 +158,11 @@ async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string
       const p1 = prices[h.assetId];
       if (p0 && p1) moves[h.assetId] = ((p1 - p0) / p0) * 100;
     }
-    const check = await checkTake((ai ??= new Anthropic()), { title: p.title, text: t.text, falsifier: p.falsifier, holdings, moves, prices }, store);
+    const check = await checkTake((ai ??= new Anthropic()), { title: p.title, text: t.text, falsifier: p.falsifier, holdings, moves, prices, memory }, store);
     const word = check.status === 'on_track' ? 'on track' : check.status === 'at_risk' ? 'at risk' : 'mixed';
-    const news = { at: now.toISOString(), status: check.status, summary: check.summary, signals: check.signals };
+    const news = { at: now.toISOString(), status: check.status, summary: check.summary, signals: check.signals, changed: check.changed };
     const event = check.status === 'at_risk' ? ({ takeId: t.id, at: news.at, type: 'take.challenged' as const, headline: check.summary }) : undefined;
-    return { news, watch: check.watch, suggest: check.suggest, line: `Read the news: ${word}. ${check.summary}`, event };
+    return { news, watch: check.watch, suggest: check.suggest, line: `Read the news: ${word}. ${check.changed ?? check.summary}`, event };
   } catch (e) {
     console.warn(`news check ${t.id} failed`, e);
     return null;
@@ -245,7 +245,7 @@ export function registerAgentRoutes(app: Hono<{ Bindings: Env }>) {
       // What the agent measures the call's value from (after its last change), so the app shows the same number.
       baseline: states[i].baseline ?? null,
       // The last news read, with where each finding came from.
-      news: states[i].news ? { at: states[i].news!.at, status: states[i].news!.status, summary: states[i].news!.summary, signals: states[i].news!.signals } : null,
+      news: states[i].news ? { at: states[i].news!.at, status: states[i].news!.status, summary: states[i].news!.summary, signals: states[i].news!.signals, changed: states[i].news!.changed ?? null } : null,
     }));
     return c.json({ calls, everyMinutes: RUN_EVERY_MS / 60_000 });
   });

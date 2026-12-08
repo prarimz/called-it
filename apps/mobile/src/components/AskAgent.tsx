@@ -211,6 +211,12 @@ function NewsRead({ news }: { news: AgentNews }) {
         <Text style={[type.small, { fontSize: 12 }]}>· news read {ago(news.at)}</Text>
       </View>
       <Text style={[type.body, { fontSize: 14, lineHeight: 20 }]}>{news.summary}</Text>
+      {news.changed && (
+        <View style={s.changed}>
+          <Text style={s.changedLabel}>Since last read</Text>
+          <Text style={s.changedText}>{news.changed}</Text>
+        </View>
+      )}
       <View style={{ gap: space.sm }}>
         {news.signals.map((g, i) => {
           const from = g.url ? site(g.url) : null;
@@ -301,6 +307,9 @@ const s = StyleSheet.create({
   news: { gap: space.sm, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   newsHead: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   verdict: { fontFamily: fonts.bodySemi, fontSize: 13 },
+  changed: { gap: 2, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: colors.fill },
+  changedLabel: { fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 16, color: colors.muted },
+  changedText: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.ink },
   signal: { flexDirection: 'row', gap: space.sm },
   signalDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7 },
   signalText: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.ink },

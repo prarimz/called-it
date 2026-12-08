@@ -1,7 +1,7 @@
 // The agent engine (src/agent.ts) and "Ask the agent" (src/adjust.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ASSETS, adjustBasket, answerProposal, emptyAgentState, newsTrigger, proposeFromNews, runAgent, watchCrossed } from '../src/index';
+import { ASSETS, adjustBasket, alreadyDeclined, answerProposal, emptyAgentState, newsTrigger, proposeFromNews, rememberRead, runAgent, watchCrossed } from '../src/index';
 
 const ap = { enabled: true, askBeforeBigMoves: true, capHoldings: true, alertOnChallenge: true };
 const holdings = [
@@ -158,4 +158,26 @@ test('news suggestion: skipped while another change waits, after a no, or when r
   assert.equal(fromNews({ ...emptyAgentState(), quietUntil: at(20).toISOString() }), null);
   // Over the 35% cap: the rules engine blocks it.
   assert.equal(fromNews(emptyAgentState(), ap, { why: 'x', holdings: [{ assetId: 'nvda', weight: 50 }, { assetId: 'msft', weight: 25 }, { assetId: 'gold', weight: 25 }] }), null);
+});
+
+// Memory: past reads, and suggestions the owner turned down.
+test('memory: keeps the last 5 reads', () => {
+  let st = emptyAgentState();
+  for (let h = 0; h < 7; h++) st = rememberRead(st, { at: at(h).toISOString(), status: 'on_track', summary: `read ${h}` });
+  assert.deepEqual(st.memory!.reads.map((r) => r.summary), ['read 2', 'read 3', 'read 4', 'read 5', 'read 6']);
+});
+
+test('memory: a declined suggestion is remembered and not asked again for two weeks', () => {
+  const asked = fromNews()!.result.state;
+  const p = asked.pending!;
+  const no = answerProposal({ takeId: 't', holdings, prices: {}, now: at(10), state: asked }, p.id, false);
+  assert.ok(!('error' in no));
+  assert.equal(no.state.memory?.declined.length, 1);
+  // After the quiet day, the same idea (or nearly) stays dropped; a clearly different one can still be asked.
+  const later = { ...no.state, quietUntil: undefined };
+  const same = proposeFromNews({ takeId: 't', status: 'live', holdings, autopilot: ap, allowlist: ASSETS, now: new Date(at(10).getTime() + 3 * 86_400_000), state: later, suggest: { why: 'again', holdings: [{ assetId: 'nvda', weight: 31 }, { assetId: 'msft', weight: 34 }, { assetId: 'gold', weight: 35 }] } });
+  assert.equal(same, null);
+  const other = proposeFromNews({ takeId: 't', status: 'live', holdings, autopilot: ap, allowlist: ASSETS, now: new Date(at(10).getTime() + 3 * 86_400_000), state: later, suggest: { why: 'new', holdings: [{ assetId: 'nvda', weight: 35 }, { assetId: 'msft', weight: 30 }, { assetId: 'gold', weight: 35 }] } });
+  assert.ok(other);
+  assert.equal(alreadyDeclined(later, [{ assetId: 'nvda', weight: 30 }, { assetId: 'msft', weight: 35 }, { assetId: 'gold', weight: 35 }], new Date(at(10).getTime() + 15 * 86_400_000)), false);
 });

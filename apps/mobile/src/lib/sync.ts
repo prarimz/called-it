@@ -130,6 +130,8 @@ export interface AgentNews {
   status: 'on_track' | 'watching' | 'at_risk';
   summary: string;
   signals: { good: boolean; text: string; url?: string | null }[];
+  /** What changed since the read before, if anything. */
+  changed?: string | null;
 }
 
 /** What the agent is doing on each of your calls (last and next check, recent log). */
