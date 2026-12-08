@@ -36,10 +36,10 @@ Read first: `~/.claude/projects/-Users-issayush-Projects-called-it/memory/*.md`,
 
 ## 3. Before you write code
 
-1. **Ask the user three decisions** in one `AskUserQuestion` call (recommend the first option of each):
-   - *What does "Called it" mean when a call settles?* (a) Ended above what was put in **and** beat the S&P 500 over the same time (Recommended); (b) ended above what was put in; (c) beat the S&P 500. You need this for settled recaps and the "How Foresia works" page. Check `packages/shared/src/rules.ts` and `apps/api/src/` first: if the code already defines it, don't ask, just use it.
-   - *News-check reads on other people's calls:* (a) show the agent's read on every live call, public (Recommended); (b) only on your own calls and calls you back.
-   - *Can you top up a live call?* (a) Yes, "Add money" in the call's ⋯ menu (Recommended); (b) no, one amount per call.
+1. **Decisions already made by the user (2026-12-09).** Don't ask again.
+   - **"Called it"** means the call ended above what was put in **and** beat the S&P 500 over the same time. Anything else is "Missed". If `packages/shared/src/rules.ts` or `apps/api/src/` defines it differently, flag the conflict on the status page and use the user's definition in the UI.
+   - **The agent's news read shows on everyone's live calls**, publicly. People can filter news to their own calls, and major news gets featured (see the "News" items in §5).
+   - **Double down:** you can put more money into a live call. It's called "Double down" everywhere, never "top up" or "add money to this call".
 2. **Baseline screenshots.** Start the dev server (`EXPO_PUBLIC_DEMO_AUTH=1 EXPO_PUBLIC_DEMO_CONTENT=1 EXPO_PUBLIC_USE_MOCK_AI=1 pnpm web` from the repo root, port 8081, or reuse it if it's running). Use the browser at 390×844 and capture every route and state in the inventory (§5), light and dark, into `docs/plans/phase-3-depth/baseline/`. Make a first call, back one, doubt one and watch one so the own/backed/doubted/watched states exist.
 3. **Write the plan** to `docs/plans/phase-3-depth/plan.md`: for each page, what's there, what's missing, what you'll add and in what order, and what you decided not to add. Use §5 as the starting point, but trust your own read of the screenshots over it. If something below is already there, or would hurt the page, say so and skip it.
 4. **Mock up first** (from memory: the user wants HTML mockups before app code). Make one file, `docs/mockups-depth.html`, at 390 px wide, light and dark side by side, with the five biggest new pieces:
@@ -48,6 +48,7 @@ Read first: `~/.claude/projects/-Users-issayush-Projects-called-it/memory/*.md`,
    - Home's agent line and "Settles soon",
    - Activity grouped by day with an event detail sheet,
    - the Doubt screen's new top.
+   - the News section (All / Your calls filter, Featured on top).
    Link it from the status page, then carry on building. The user will redirect if they disagree.
 
 ## 4. Shared pieces to build first (slice 1)
@@ -58,7 +59,8 @@ These are used across several pages. Build and typecheck them before touching sc
   - `holdingPerf(take, prices)`: for each holding, the % move since the call was made (from `take.entry.prices` against live prices from `useMarkets()`, falling back to the asset's static price) and its **$ contribution** to the call's change (weight × invested × move). Returns `null` for a holding without an entry price. Never fake it in the real app.
   - `drivers(take, prices)`: the top contributor and top detractor, for one-line summaries ("Cameco +18% did most of the work").
   - `vsMarket(take)`: the call's % since called minus `take.marketPct`, as "Ahead of the S&P by 3.2 pts" / "Behind the S&P by 1.1 pts". `null` when `marketPct` is missing.
-  - `settledRecap(take)`: final %, vs S&P, days it ran, best and worst holding, and the verdict reason in words (uses the decision from §3).
+  - `featuredNews(takes, reads)`: groups signals from every call's read into stories (same headline or same asset and day), ranks them by affected calls × money in them, and returns the top three with the list of affected call ids.
+- `settledRecap(take)`: final %, vs S&P, days it ran, best and worst holding, and the verdict reason in words (uses the decision from §3).
   - Demo: sample calls in `lib/mockData.ts` have no `entry`. Give them a deterministic `entry.prices` (e.g. back out from `priceHistory` in `lib/assetInfo.ts` over the call's age) so the demo shows real-looking contributions. Only in mock data.
 - **`components/NewsRead.tsx`**: the agent's daily read. A quiet status line (dot + "On track" / "Worth watching" / "At risk", using gain / warn / loss tones softly), the one-sentence summary, then the 2–4 signals as rows with a small ↑/↓ mark (good / against), and "Checked 3h ago". Compact variant: a dot and a label, for lists. Data: `AgentState.news` (see §5 API note). Demo: deterministic sample reads for sample calls and your own calls, labelled as sample.
 - **`components/RecordMarks.tsx`**: extract the hit/miss squares from `app/maker/[handle].tsx` so Profile and the maker page share it.
@@ -89,7 +91,8 @@ Order for your live call, top to bottom: header → money + chart → **vs S&P l
 - **What it holds:** show each holding's `reason` (the AI wrote one and only the portfolio screen shows it) as a second line, capped at 2 lines. Tap a row → asset page.
 - **History:** the last 4 events for this call (made, invested, agent moves, news flags, backers, updates) using the same rows as Activity, then "See all" → Activity filtered to this call (add `?call=<id>` support to Activity).
 - **Guardrails you can edit:** today the agent panel links only to `/agent` (what it can do), and `take/autopilot.tsx` edits only the draft. A live call's guardrails can't be changed. Make `take/autopilot.tsx` accept `?id=` and edit that call (`setTakeAutopilot`). Add a "Guardrails · asks before moves over 10%" row in the agent panel that opens it.
-- **⋯ menu** (as a `Sheet`): Share, Edit guardrails, Add money to this call (if approved in §3: a store action that moves cash in and keeps the same weights; adds a `take.invested` event), then Sell (keeps its confirm step).
+- **Double down:** a secondary action on your own live call (next to Share in the footer, quieter, or first in the ⋯ menu if the footer gets crowded; decide from the mockup). It opens a `Sheet`: amount chips (capped at your cash), what the call becomes ("$250 in → $500 in, same holdings and weights"), and the new average entry. Confirm adds a store action `doubleDown(id, amount)` that moves cash in, keeps the weights, raises `investedUsd`/`valueUsd`, and records a `take.invested` event, which shows in History as "You doubled down: +$250". The call's chart marks the moment with a dot, like updates do. You can double down on calls you back. You can't on doubts (say so if someone looks for it) or on settled calls. Backers and followers see "@maya doubled down" in People activity (demo).
+- **⋯ menu** (as a `Sheet`): Share, Double down, Edit guardrails, then Sell (keeps its confirm step).
 - **Backers:** "128 backing this call" becomes tappable on your own call → a sheet listing backers (demo faces only, honest count otherwise) and "You've earned about $4.20 from them" with a one-line explainer of the maker share.
 
 Your **settled** call: replace the progress and agent sections with a **recap** block from `settledRecap()`: verdict, final %, vs S&P, how long it ran, best and worst holding, and the final news read. Then "What you said", meaning the original thinking and "You're wrong if", so the person can judge it. Footer: **Share result** (primary) and Make your next call.
@@ -98,7 +101,7 @@ A call you **back**: a "From @maker's call" row near the top (avatar, their reco
 
 A call you **doubt**: say plainly at the top: "You gain when @maker's call falls. Yours: +4.1% · theirs: −4.3%". Link to the original. Show **their** "You're wrong if", relabelled "They're wrong if". It's the doubter's thesis. Hide "What's driving it" or invert its wording. Don't show it as if it were your basket.
 
-**Someone else's** live call: under the big %, add the maker's **stake** line (reuse `Stake` from `components/Markets.tsx`: "@maya put in $1,000 · now $1,210"). That's skin in the game, and it belongs on the page, not only the feed. Show How it's playing out (if approved), What's driving it, and holdings with reasons. Add "Backing this: @kofi, @noor and 126 others" when people you follow back it (demo). At the bottom add **More from @maker** (2 rows) and **Similar calls** (same topic via `topicOf`, 3 rows). Each page should lead somewhere.
+**Someone else's** live call: under the big %, add the maker's **stake** line (reuse `Stake` from `components/Markets.tsx`: "@maya put in $1,000 · now $1,210"). That's skin in the game, and it belongs on the page, not only the feed. Show How it's playing out, What's driving it, and holdings with reasons. Add "Backing this: @kofi, @noor and 126 others" when people you follow back it (demo). At the bottom add **More from @maker** (2 rows) and **Similar calls** (same topic via `topicOf`, 3 rows). Each page should lead somewhere.
 
 Someone else's **settled** call: recap block (their verdict, final, vs S&P), then More from @maker.
 
@@ -124,13 +127,19 @@ States: fresh (just invested), your call, someone's call, a settled call.
 ### Doubt `app/take/doubt.tsx`
 States: live call, ended call, not enough cash.
 - Top block: add the maker's record, time left, and the believe/doubt split (demo).
-- Add **"They're wrong if"** with the call's falsifier, the most useful line for a doubter, and the agent's read (compact `NewsRead`) if approved.
+- Add **"They're wrong if"** with the call's falsifier, the most useful line for a doubter, and the agent's read (compact `NewsRead`).
 - After confirming: a short success state (sheet or the share screen in "doubt" mode), not a silent jump. Today it replaces straight to the new position.
 
 ### Explore `app/(tabs)/discover.tsx`
 States: For you (with and without topic), Following (empty and full), Top callers, Markets, search (people, calls, markets, nothing found).
+- **News** becomes part of Explore. Add a fifth tab **News** after For you, or put it inside For you if five tabs don't fit at 390 px. Check both in the mockup and pick the calmer one. Contents:
+  - **Featured** at the top: the one to three major stories of the day. A story counts as major when it touches many live calls or a lot of money (rank by number of affected calls × money in them), or when the agent flipped several calls to `at_risk` in one day. Each featured story gets a headline, a one-line "why it matters", the source and time, and "Affects 12 calls · 3 of yours", which opens the list of affected calls. Keep it to one soft accent block, not a hero banner.
+  - Under it, the agent's latest reads as a list. Each row has the call, the status dot, the summary and the time. Filter with `TextTabs`: **All · Your calls** (your calls includes calls you back or doubt). Add **Watching** if you have watched calls.
+  - Tap a row → the call page's "How it's playing out".
+  - Demo: build stories from `NEWS` in `lib/assetInfo.ts` and the sample reads, labelled "Sample news in this preview". Real app: built only from real `AgentState.news` signals. With nothing real, show an honest empty state ("The agent's first reads arrive within a day of a call being made").
+- Home: when there's a featured story that touches your calls, put one quiet row above Your calls ("Chip export rules tightened · affects 2 of your calls"). Tap → News. Show at most one row, and the payoff card wins if both apply.
 - For you: add **Ending soon**, live calls settling within 14 days with their current %. It's suspense and a reason to come back. Put it after Featured.
-- Feed cards (`CallMarketCard`, `CallPost`): add the compact `NewsRead` dot (if approved) and the newest update teaser where it isn't already shown. Don't add more than one line.
+- Feed cards (`CallMarketCard`, `CallPost`): add the compact `NewsRead` dot and the newest update teaser where it isn't already shown. Don't add more than one line.
 - Following: mix in followed makers' updates and settlements (from `socialEvents`) between calls, as small rows, so the tab isn't only calls.
 - Top callers: one line under the caption explaining the season ("Ranked by return on calls made this month. Resets on the 1st."). Take it from `lib/seasons.ts`; don't invent prizes.
 - Search: when a query matches a topic, add a "Calls about AI" row → For you filtered to that topic.
@@ -186,7 +195,9 @@ Welcome and sign-in (`index.tsx`, `sign-in.tsx`), Add money, People, Markets, To
 
 ### API note (don't change, list under "Waiting on you")
 - `/my/agent` returns `lastRunAt`, `nextRunAt`, `log`, `waiting` but **not** `news`. One field is needed: `news: states[i].news ?? null` in `apps/api/src/agentRuns.ts` around line 228, plus `news` on `AgentStatus` in `lib/sync.ts`. Add the app-side type now and feed it from demo data.
-- Reads on other people's calls need a public endpoint (e.g. `news` on `GET /takes/:id`).
+- Reads on other people's calls need a public endpoint (e.g. `news` on `GET /takes/:id`), since the user decided reads are public.
+- Featured news needs a small server job or endpoint that collects every call's latest signals, groups them by story and ranks them by how many calls and how much money they touch (e.g. `GET /news/featured`, plus `GET /news?mine=1`). The app does this grouping locally with demo data until then.
+- Double down needs `POST /my/takes/:id/invest` (or an amount on the existing invest) so it survives a reload. It's local-only until then, like the rest of the balance ledger.
 - Notification preferences need storing server-side.
 
 ## 6. Slices (one commit each, in this order)
@@ -195,9 +206,9 @@ Welcome and sign-in (`index.tsx`, `sign-in.tsx`), Add money, People, Markets, To
 2. Call page: your live call (vs S&P, How it's playing out, What's driving it, reasons, History, editable guardrails, ⋯ menu).
 3. Call page: settled recap, backed, doubted, someone else's (stake, More from, Similar).
 4. Home (today's change, agent line, settles soon, payoff card, empty-state backing).
-5. New call + Building/review + Share + Doubt.
+5. New call + Building/review + Share + Doubt + Double down sheet.
 6. Activity (day groups, event sheet, `?call=`) + Watchlist.
-7. Explore + Profile + Maker page.
+7. Explore (including News: Featured, All / Your calls) + Home's featured-news row + Profile + Maker page.
 8. Asset page (your calls, sentiment, prediction markets, scrub).
 9. Settings + How Foresia works + Agent permissions.
 10. Polish pass: every route in light and dark, long-text stress (a 280-character call title, a $1,234,567.89 balance, 0 and 1 and 40 items in each list), Reduce Motion, screen-reader labels on every new tappable row.
@@ -209,7 +220,7 @@ After each slice: `pnpm -r typecheck` passes, screenshots of every touched route
 - Every route and state in §5 has been visited, with a before and after screenshot or a written reason it didn't change.
 - The real app (no `DEMO_CONTENT`) shows no invented numbers, names or headlines. Check it with `EXPO_PUBLIC_DEMO_CONTENT=0` on Home, the call page, Explore and the asset page.
 - No page got louder: same type scale, grouped lists, one accent.
-- `docs/status.html` has a "Phase 3b: depth" section with each slice's commit, the decisions from §3, and the API changes under "Waiting on you". The change log is updated.
+- `docs/status.html` has a "Phase 3b: depth" section with each slice's commit, the decisions from §3 (already made, record them), and the API changes under "Waiting on you". The change log is updated.
 - The team preview is rebuilt and redeployed (see the `team-preview` memory: separate static Worker `foresia-preview`, never the `called-it` Worker).
 - Your final message lists what changed per page, what you chose not to add and why, and what's waiting on the user or the API.
 
