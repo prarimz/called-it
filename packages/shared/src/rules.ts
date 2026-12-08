@@ -45,6 +45,17 @@ export const RULES = {
   ],
 } as const;
 
+/**
+ * What each risk level means for a new call: how much stays in cash (the AI is told the
+ * same ranges in apps/api/src/ai/generateTake.ts) and what kind of holdings it leans to.
+ * Plain words, shown to users under the risk choice.
+ */
+export const RISK_PROFILE = {
+  Steady: { cashPct: [15, 20], leansTo: 'bigger, steadier names and gold' },
+  Balanced: { cashPct: [10, 10], leansTo: 'a mix of steady and fast movers' },
+  Bold: { cashPct: [0, 5], leansTo: 'fast movers, more crypto, little cash' },
+} as const satisfies Record<'Steady' | 'Balanced' | 'Bold', { cashPct: readonly [number, number]; leansTo: string }>;
+
 /** Machine-readable reasons, so the app can explain "Autopilot held back because…". */
 export type RuleCode =
   | 'too_few_holdings'

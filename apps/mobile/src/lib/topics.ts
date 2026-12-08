@@ -72,3 +72,26 @@ export function callProgress(t: Take, now = Date.now()) {
   const day = Math.min(total, Math.max(1, Math.ceil((now - start) / DAY)));
   return { day, total, label: `Day ${day} of ${total}` };
 }
+
+const STOP = new Set(['this', 'that', 'will', 'with', 'from', 'they', 'their', 'than', 'more', 'next', 'year', 'over', 'into', 'keeps', 'gets', 'becomes', 'every', 'part', 'before', 'after']);
+const words = (t: string) => new Set(t.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w)));
+
+/**
+ * A live call that looks like the one being written: same topic and at least one shared
+ * word, or two shared words. Best-backed first. Null when nothing is close.
+ */
+export function similarCall(text: string, pool: Take[]): Take | null {
+  if (text.trim().length < 20) return null;
+  const mine = words(text);
+  const probe = { text, portfolio: { holdings: [] } } as unknown as Take;
+  const topic = topicOf(probe)?.key;
+  let best: { t: Take; score: number } | null = null;
+  for (const t of pool) {
+    if (t.status !== 'live') continue;
+    const shared = [...words(t.text)].filter((w) => mine.has(w) || mine.has(w.replace(/s$/, '')) || mine.has(`${w}s`)).length;
+    const same = topic && topicOf(t)?.key === topic;
+    const score = shared * 2 + (same ? 1 : 0);
+    if ((same && shared >= 1) || shared >= 2) if (!best || score > best.score || (score === best.score && t.copies > best.t.copies)) best = { t, score };
+  }
+  return best?.t ?? null;
+}

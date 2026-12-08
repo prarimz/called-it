@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { assetById, RULES, type AutopilotSettings } from '@called-it/shared';
+import { ASSETS, adjustBasket, assetById, RULES, type Adjustment, type AutopilotSettings } from '@called-it/shared';
 import { Avatar, Button, Chip, Group, Ring, Row, Screen, Toggle, TopBar, goBack } from '@/components/ui';
 import { BrandMark } from '@/components/Brand';
 import { AssetLogo } from '@/components/AssetLogo';
@@ -10,7 +10,13 @@ import { Icon } from '@/components/Icon';
 import { ThemeBar, ThemeList } from '@/components/Themes';
 import { groupThemes, titleOf } from '@/lib/themes';
 import { useStore } from '@/state/store';
-import { horizonLabel, usd } from '@/lib/format';
+import { horizonLabel, resolveDate, shortDate, usd } from '@/lib/format';
+import { PastYear } from '@/components/WhatIf';
+import { Stake } from '@/components/Markets';
+import { makerRecord, MAKER_SHARE_PCT, recordLabel } from '@/lib/rewards';
+import { useMarkets } from '@/lib/markets';
+
+const ADJUST = ['Less crypto', 'Add gold', 'Make it safer'];
 import { colors, fonts, space, type, oneLine } from '@/lib/theme';
 
 // What building a portfolio does, in order. Each ticks off as it passes; the last waits for the answer.
@@ -24,6 +30,8 @@ function Portfolio() {
   const [line, setLine] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
+  const markets = useMarkets();
+  const [adjust, setAdjust] = useState<{ ask: string; r: Adjustment } | null>(null);
 
   const run = useCallback(() => {
     setError(null);
@@ -85,6 +93,15 @@ function Portfolio() {
   const count = p.holdings.filter((h) => h.assetId !== 'usd').length;
   const cashPct = groups.find((g) => g.cash)?.weight ?? 0;
   const enough = cash >= draft.amount && draft.amount > 0;
+  const biggest = Math.max(...p.holdings.map((h) => h.weight));
+  const ends = shortDate(resolveDate(new Date(), p.horizon).toISOString());
+  const src = draft.copiedFrom;
+  const ask = (request: string) => setAdjust({ ask: request, r: adjustBasket(request, p.holdings, markets?.length ? markets : ASSETS, { neverBuy: draft.autopilot.neverBuy }) });
+  const apply = () => {
+    if (!adjust?.r.changed) return setAdjust(null);
+    updateDraft({ portfolio: { ...p, holdings: adjust.r.holdings } });
+    setAdjust(null);
+  };
   const amountOptions = [50, 100, 250].filter((a) => a <= cash);
   if (cash > 0 && !amountOptions.includes(Math.floor(cash))) amountOptions.push(Math.floor(cash));
 
@@ -102,17 +119,22 @@ function Portfolio() {
         enough ? (
           <Button label={`Invest ${usd(draft.amount, { cents: false })}`} onPress={investNow} />
         ) : (
-          <Button label="Add money to invest" icon="plus" onPress={() => router.push('/add-money')} />
+          <View style={{ gap: space.sm }}>
+            <Text style={[type.small, s.num, { textAlign: 'center' }]}>
+              {cash > 0 ? `You have ${usd(cash, { cents: true })}; this needs ${usd(Math.max(0, draft.amount - cash), { cents: true })} more.` : 'You have no cash to invest yet.'}
+            </Text>
+            <Button label="Add money to invest" icon="plus" onPress={() => router.push('/add-money')} />
+          </View>
         )
       }
     >
       <TopBar title={draft.copiedFrom ? 'Back this call' : 'Your portfolio'} />
 
-      {draft.copiedFrom && (
+      {src && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Avatar name={draft.copiedFrom.authorHandle} size={20} />
+          <Avatar name={src.authorHandle} size={20} />
           <Text style={[type.small, s.num, { flex: 1 }]}>
-            From <Text style={{ fontFamily: fonts.bodySemi, color: colors.ink }}>@{draft.copiedFrom.authorHandle}</Text> · {draft.copiedFrom.copies.toLocaleString()} others in
+            From <Text style={{ fontFamily: fonts.bodySemi, color: colors.ink }}>@{src.authorHandle}</Text> · {recordLabel(makerRecord(src.authorHandle))} · {src.copies.toLocaleString()} others in
           </Text>
         </View>
       )}
@@ -120,7 +142,8 @@ function Portfolio() {
       <View style={{ gap: space.sm }}>
         <Text style={s.take} accessibilityRole="header">{title}</Text>
         {draft.text.trim().toLowerCase() !== title.toLowerCase() ? <Text style={type.quote}>“{draft.text.trim()}”</Text> : null}
-        <Text style={[type.label, s.num]}>{horizonLabel(p.horizon)} · {p.risk} · {count} {count === 1 ? 'holding' : 'holdings'}</Text>
+        <Text style={[type.label, s.num]}>{count} {count === 1 ? 'holding' : 'holdings'} · biggest {biggest}%{cashPct > 0 ? ` · ${cashPct}% cash` : ''} · ends {ends}</Text>
+        <Text style={[type.meta]}>{horizonLabel(p.horizon)} · {p.risk}</Text>
         <Text style={[type.body, { marginTop: space.xs }]}>{p.thesis}</Text>
         {p.chat ? (
           <Text style={type.small}>
@@ -133,6 +156,16 @@ function Portfolio() {
         <Text style={[type.label, { color: colors.loss, fontFamily: fonts.bodySemi }]}>You’re wrong if</Text>
         <Text style={type.body}>{p.falsifier}</Text>
       </View>
+
+      {src && (
+        <View style={{ gap: space.sm }}>
+          <Stake take={src} />
+          <Text style={type.small}>@{src.authorHandle} earns {MAKER_SHARE_PCT}% a year of what you put in. The holdings are theirs; the agent keeps your copy on track.</Text>
+          <Pressable onPress={() => router.push('/how')} accessibilityRole="link" hitSlop={8} style={({ pressed }) => [{ alignSelf: 'flex-start' }, pressed && { opacity: 0.6 }]}>
+            <Text style={s.edit}>How backing works</Text>
+          </Pressable>
+        </View>
+      )}
 
       {cash > 0 && (
         <View style={{ gap: space.sm }}>
@@ -190,6 +223,39 @@ function Portfolio() {
         {cashPct > 0 && <Text style={type.small}>{cashPct}% stays in cash so the agent can buy dips.</Text>}
         <Text style={[type.small, s.num]}>Max {RULES.maxHoldingWeight}% in any one holding.</Text>
       </View>
+
+      {/* Change the mix before any money goes in. Rule-based, so you see exactly what moves. Not when backing: the holdings are the maker's. */}
+      {!src && (
+        <View style={{ gap: space.sm }}>
+          <Text style={type.section}>Adjust it</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {ADJUST.map((a) => <Chip key={a} label={a} selected={adjust?.ask === a} onPress={() => ask(a)} />)}
+          </View>
+          {adjust && (
+            <Group style={{ padding: space.lg, gap: space.sm }}>
+              <Text style={type.small}>{adjust.r.reply}</Text>
+              {adjust.r.changed && (() => {
+                const ids = [...new Set([...p.holdings, ...adjust.r.holdings].map((h) => h.assetId))];
+                const rows = ids.map((id) => ({ id, from: p.holdings.find((h) => h.assetId === id)?.weight ?? 0, to: adjust.r.holdings.find((h) => h.assetId === id)?.weight ?? 0 })).filter((c) => c.from !== c.to);
+                return rows.map((c) => (
+                  <View key={c.id} style={s.change} accessible accessibilityLabel={`${assetById(c.id)?.name ?? c.id}, ${c.from}% to ${c.to}%`}>
+                    <Text style={[type.body, oneLine, { flex: 1, fontSize: 14 }]} numberOfLines={1}>{assetById(c.id)?.name ?? c.id}</Text>
+                    <Text style={[type.small, s.num, { minWidth: 32, textAlign: 'right' }]}>{c.from}%</Text>
+                    <Icon name="arrow-right" size={14} color={colors.faint} />
+                    <Text style={[type.h3, s.num, { minWidth: 32, textAlign: 'right', fontSize: 14 }]}>{c.to}%</Text>
+                  </View>
+                ));
+              })()}
+              <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}>
+                <Button label="Keep it" variant="secondary" onPress={() => setAdjust(null)} style={{ flex: 1, height: 42 }} />
+                {adjust.r.changed && <Button label="Apply" onPress={apply} style={{ flex: 1, height: 42 }} />}
+              </View>
+            </Group>
+          )}
+        </View>
+      )}
+
+      <PastYear holdings={p.holdings} />
 
       {p.idea ? (
         <View style={{ gap: 4, marginTop: space.sm }}>
@@ -272,6 +338,7 @@ const s = StyleSheet.create({
   weight: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.ink, fontVariant: ['tabular-nums'] },
   num: { fontVariant: ['tabular-nums'] },
   amountHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.sm },
+  change: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 32 },
   falsifier: { gap: 4, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.line },
 });
 

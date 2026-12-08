@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useCanGoBack } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { TAKE_TEXT, type Horizon, type Risk } from '@called-it/shared';
+import { RISK_PROFILE, TAKE_TEXT, type Horizon, type Risk, type Take } from '@called-it/shared';
 import { Button, Group, ModalHeader, Screen, goBack } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { LogoStack } from '@/components/AssetLogo';
@@ -10,7 +10,20 @@ import { useStore } from '@/state/store';
 import { resolveDate } from '@/lib/format';
 import { clarifyTake } from '@/lib/api';
 import { colors, fonts, radius, space, type as t, oneLine, row } from '@/lib/theme';
-import { IDEAS } from '@/lib/ideas';
+import { IDEAS, IDEA_TOPICS } from '@/lib/ideas';
+import { Avatar } from '@/components/ui';
+import { similarCall } from '@/lib/topics';
+import { useBelieve } from '@/lib/useBelieve';
+import { gainPct } from '@/lib/format';
+import { takeTitle } from '@/lib/themes';
+import { Fragment } from 'react';
+
+/** "About 15–20% stays in cash · bigger, steadier names and gold", from the shared rule. */
+function riskLine(r: Risk): string {
+  const [lo, hi]: readonly number[] = RISK_PROFILE[r].cashPct;
+  const cash = hi === 0 ? 'No cash kept back' : lo === hi ? `About ${lo}% stays in cash` : lo === 0 ? `Up to ${hi}% in cash` : `About ${lo}–${hi}% stays in cash`;
+  return `${cash} · ${RISK_PROFILE[r].leansTo}`;
+}
 
 const HORIZONS: { key: Horizon; label: string }[] = [
   { key: '3mo', label: '3M' },
@@ -21,7 +34,14 @@ const HORIZONS: { key: Horizon; label: string }[] = [
 const RISKS: Risk[] = ['Steady', 'Balanced', 'Bold'];
 
 function NewTake() {
-  const { draft, updateDraft } = useStore();
+  const { draft, updateDraft, trending } = useStore();
+  const believe = useBelieve();
+  // Someone may already have made this call: suggest backing it (after a pause in typing).
+  const [similar, setSimilar] = useState<Take | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setSimilar(similarCall(draft.text, trending)), 450);
+    return () => clearTimeout(t);
+  }, [draft.text, trending]);
   const canGoBack = useCanGoBack();
   const ready = draft.text.trim().length >= TAKE_TEXT.minLength;
   const ends = resolveDate(new Date(), draft.horizon).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -79,13 +99,32 @@ function NewTake() {
           </View>
           <Seg label="Ends" options={HORIZONS} value={draft.horizon} onChange={(horizon) => updateDraft({ horizon })} />
         </View>
-        <View style={[s.setRow, s.divider]}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.setLabel}>Risk</Text>
+        <View style={s.divider}>
+          <View style={s.setRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.setLabel}>Risk</Text>
+            </View>
+            <Seg label="Risk" options={RISKS.map((r) => ({ key: r, label: r }))} value={draft.risk} onChange={(risk) => updateDraft({ risk })} />
           </View>
-          <Seg label="Risk" options={RISKS.map((r) => ({ key: r, label: r }))} value={draft.risk} onChange={(risk) => updateDraft({ risk })} />
+          <Text style={[s.setHint, { marginTop: -space.xs, paddingBottom: space.md }]} accessibilityLiveRegion="polite">{riskLine(draft.risk)}</Text>
         </View>
       </Group>
+
+      {similar && !q && (() => {
+        const g = gainPct(similar.investedUsd, similar.valueUsd);
+        return (
+          <Group>
+            <Pressable onPress={() => believe(similar)} accessibilityRole="button" accessibilityLabel={`@${similar.authorHandle} has a similar call, ${takeTitle(similar)}, ${g >= 0 ? 'up' : 'down'} ${Math.abs(g).toFixed(1)}%, ${similar.copies} backing. Back it instead`} style={({ pressed }) => [s.similar, pressed && { backgroundColor: colors.fill }]}>
+              <Avatar name={similar.authorHandle} size={30} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[s.ideaText, oneLine]} numberOfLines={1}>@{similar.authorHandle} has a similar call</Text>
+                <Text style={[s.setHint, oneLine]} numberOfLines={1}>{takeTitle(similar)} · {g >= 0 ? '+' : '−'}{Math.abs(g).toFixed(1)}% · {similar.copies.toLocaleString()} backing</Text>
+              </View>
+              <Text style={s.backIt}>Back it</Text>
+            </Pressable>
+          </Group>
+        );
+      })()}
 
       {q && (
         <View style={s.ask}>
@@ -103,11 +142,17 @@ function NewTake() {
         <View>
           <Text style={s.listHead} accessibilityRole="header">Try one</Text>
           <Group style={{ paddingHorizontal: space.lg }}>
-          {IDEAS.map((idea, i) => (
-            <Pressable key={idea.text} onPress={() => updateDraft({ text: idea.text })} accessibilityRole="button" accessibilityLabel={idea.text} accessibilityHint="Fills in your call" style={({ pressed }) => [s.idea, i > 0 && s.divider, pressed && { opacity: 0.6 }]}>
-              <View style={{ width: 52 }}><LogoStack ids={idea.ids} size={22} max={3} ring={colors.card} /></View>
-              <Text style={[s.ideaText, oneLine]} numberOfLines={1}>{idea.text}</Text>
-            </Pressable>
+          {/* One list, small topic labels: easier to scan than one long run of ideas. */}
+          {IDEA_TOPICS.map((topic, ti) => (
+            <Fragment key={topic}>
+              <Text style={[s.topic, ti > 0 && s.divider]} accessibilityRole="header">{topic}</Text>
+              {IDEAS.filter((i) => i.topic === topic).map((idea) => (
+                <Pressable key={idea.text} onPress={() => updateDraft({ text: idea.text })} accessibilityRole="button" accessibilityLabel={idea.text} accessibilityHint="Fills in your call" style={({ pressed }) => [s.idea, pressed && { opacity: 0.6 }]}>
+                  <View style={{ width: 52 }}><LogoStack ids={idea.ids} size={22} max={3} ring={colors.card} /></View>
+                  <Text style={[s.ideaText, oneLine]} numberOfLines={1}>{idea.text}</Text>
+                </Pressable>
+              ))}
+            </Fragment>
           ))}
           </Group>
         </View>
@@ -151,6 +196,9 @@ const s = StyleSheet.create({
   segLine: { height: 2, width: 14, borderRadius: 1, backgroundColor: 'transparent' },
   listHead: { ...t.label, marginBottom: space.sm },
   idea: { flexDirection: 'row', alignItems: 'center', gap: space.md, ...row.compact },
+  topic: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: colors.muted, paddingTop: space.md },
+  similar: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 60 },
+  backIt: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.accent },
   ideaText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.ink },
 });
 

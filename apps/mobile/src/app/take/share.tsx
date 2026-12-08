@@ -7,6 +7,9 @@ import { Icon } from '@/components/Icon';
 import { CARD_STYLES, ShareCard, type CardStyle } from '@/components/ShareCard';
 import { useStore } from '@/state/store';
 import { takeTitle } from '@/lib/themes';
+import { makerOf, verdictOf } from '@/lib/perf';
+import { allTakes } from '@/lib/newsReads';
+import { gainPct, shortDate } from '@/lib/format';
 import { isSignedInSync, saveTake, uploadCardImage } from '@/lib/sync';
 import { renderCardPng, saveCardImage } from '@/lib/cardImage';
 import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
@@ -18,6 +21,7 @@ const pressedScale = { transform: [{ scale: 0.96 }] };
 /** Share a call: a designed card, a link, and one tap to post it. */
 function ShareTakeScreen() {
   const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
+  const store = useStore();
   const { takes, trending, resolved } = useStore();
   const take = useMemo(() => [...takes, ...trending, ...resolved].find((t) => t.id === id), [takes, trending, resolved, id]);
   const [style, setStyle] = useState<CardStyle>('paper');
@@ -60,7 +64,22 @@ function ShareTakeScreen() {
   // Your own call, signed in: a /t/ link with a preview image. Samples open in the app directly.
   const canPublish = mine && isSignedInSync();
   const link = canPublish ? `${origin}/t/${take.id}` : `${origin}/take/${take.id}`;
-  const text = mine ? `I'm calling it: ${takeTitle(take)}. ${take.text}` : `${takeTitle(take)} by @${take.authorHandle} on Foresia`;
+  const settled = take.status !== 'live';
+  const called = verdictOf(take);
+  const fg = gainPct(take.investedUsd, take.valueUsd);
+  const doubt = take.side === 'short';
+  const maker = makerOf(take, allTakes(store));
+  const final = `${fg >= 0 ? '+' : '−'}${Math.abs(fg).toFixed(1)}%`;
+  const text = settled
+    ? mine
+      ? `${called ? 'Called it' : 'Missed this one'}: ${takeTitle(take)}, ${final}${take.marketPct !== undefined ? ` (S&P ${take.marketPct >= 0 ? '+' : '−'}${Math.abs(take.marketPct).toFixed(1)}%)` : ''}.`
+      : `@${take.authorHandle} ${called ? 'called it' : 'missed'}: ${takeTitle(take)}, ${final}.`
+    : doubt && mine
+      ? `I'm doubting @${maker}'s call: ${takeTitle(take)}.`
+      : mine
+        ? `I'm calling it: ${takeTitle(take)}. ${take.text}`
+        : `${takeTitle(take)} by @${take.authorHandle} on Foresia`;
+  const title = fresh ? (doubt ? `You’re doubting @${maker}` : 'Your call is live') : settled ? (mine ? 'Share your result' : 'Share this result') : 'Share';
 
   const copyLink = async () => {
     const nav = (globalThis as { navigator?: Navigator }).navigator;
@@ -98,14 +117,22 @@ function ShareTakeScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Screen footer={fresh ? <Button label="Done" variant="secondary" onPress={done} /> : undefined}>
-        <ModalHeader title={fresh ? 'Your call is live' : 'Share'} onClose={done} closeSide="right" />
+        <ModalHeader title={title} onClose={done} closeSide="right" />
 
         <ShareCard take={take} style={style} />
+
+        {fresh ? (
+          <Text style={[type.small, { textAlign: 'center' }]}>
+            {doubt
+              ? `It gains if @${maker}’s call falls, and can’t lose more than you put in. It settles ${shortDate(take.resolvesAt)}.`
+              : `The agent checks it every 30 minutes. You’ll see its first news read tomorrow.`}
+          </Text>
+        ) : null}
 
         <View style={{ gap: space.sm }}>
           {/* One primary: the phone's own share sheet (copies the link where there isn't one). */}
           <Pressable onPress={shareMore} accessibilityRole="button" style={({ pressed }) => [s.x, pressed && pressedScale]}>
-            <Text style={s.xText}>{mine ? 'Share your call' : 'Share this call'}</Text>
+            <Text style={s.xText}>{settled ? (mine ? 'Share your result' : 'Share this result') : doubt && mine ? 'Share your doubt' : mine ? 'Share your call' : 'Share this call'}</Text>
           </Pressable>
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             <Pressable onPress={postOnX} accessibilityRole="button" accessibilityLabel="Post on X" style={({ pressed }) => [s.more, pressed && pressedScale]}>

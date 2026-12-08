@@ -7,6 +7,7 @@ import { FadeIn, Gain, TextTabs } from './ui';
 import { fetchBacktest, type Backtest } from '@/lib/sync';
 import { colors, fonts, space, type, oneLine } from '@/lib/theme';
 import { scrubProps } from '@/lib/scrub';
+import { LineChart } from './LineChart';
 import { shortDate } from '@/lib/format';
 
 const RANGES = [
@@ -57,6 +58,38 @@ function CompareChart({ a, b, height = 130, label, onScrub }: { a: number[]; b: 
     </View>
   );
 }
+
+/**
+ * The basket over the last year, in one line and a small chart, before you invest.
+ * Real daily prices from the API; hidden when there's no history (never invented).
+ */
+export function PastYear({ holdings }: { holdings: Holding[] }) {
+  const [bt, setBt] = useState<Backtest | null | 'error'>(null);
+  const key = holdings.map((h) => `${h.assetId}:${h.weight}`).join(',');
+  useEffect(() => {
+    let live = true;
+    setBt(null);
+    fetchBacktest(holdings.map((h) => ({ assetId: h.assetId, weight: h.weight })), 365).then((r) => live && setBt(r ?? 'error'));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  if (!bt || bt === 'error' || bt.points.length < 2) return null;
+  const last = bt.points[bt.points.length - 1];
+  const g = pct(last.basket);
+  const m = pct(last.market);
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text style={[type.small, { fontVariant: ['tabular-nums'] }]}>
+        This mix over the last {bt.days >= 360 ? 'year' : `${bt.days} days`}: <Text style={{ color: g >= 0 ? colors.gain : colors.loss, fontFamily: fonts.bodySemi }}>{signedPct(g)}</Text> · S&amp;P {signedPct(m)}
+      </Text>
+      <LineChart data={bt.points.map((p) => p.basket)} height={56} color={g >= 0 ? colors.gain : colors.loss} fill={false} baseline />
+      <Text style={type.meta}>Past performance on real prices, not a forecast.</Text>
+    </View>
+  );
+}
+const signedPct = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`;
 
 /**
  * "What if you'd made this call earlier?" The same basket on real daily
