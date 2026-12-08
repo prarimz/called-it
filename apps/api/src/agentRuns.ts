@@ -17,7 +17,7 @@ import { getAllLivePrices } from './market/prices.js';
 import { predictionPrices } from './market/jupPredict.js';
 import { getXStocks } from './market/xstocks.js';
 import { getTake, kv, listIds, putTake, type SavedTake } from './store.js';
-import { TRADEABLE, answerProposal, emptyAgentState, ideaAssetIds, newsTrigger, proposeFromNews, rememberRead, runAgent, scoreIdeas, type AgentState, type Asset, type AutopilotSettings, type Holding, type TakeEvent } from './shared.js';
+import { TRADEABLE, answerProposal, assetById, emptyAgentState, ideaAssetIds, newsTrigger, proposeFromNews, rememberRead, runAgent, scoreIdeas, type AgentState, type Asset, type AutopilotSettings, type Holding, type TakeEvent } from './shared.js';
 
 // Calls saved before the app sent its agent settings: leave them alone (off) until the owner saves again.
 const SERVER_DEFAULT: AutopilotSettings = { enabled: false, askBeforeBigMoves: true, capHoldings: true, alertOnChallenge: true };
@@ -74,11 +74,27 @@ const autopilotOf = (t: SavedTake): AutopilotSettings => ({ ...SERVER_DEFAULT, .
 const holdingsOf = (t: SavedTake): Holding[] => ((t.portfolio as { holdings?: Holding[] })?.holdings ?? []).map((h) => ({ ...h, reason: h.reason ?? '' }));
 
 /** Held assets missing from the market list (live prediction markets) still count as allowed. */
-function allowlistFor(pool: Asset[], holdings: Holding[]): Asset[] {
+function allowlistFor(pool: Asset[], holdings: Holding[], saved: Asset[] = []): Asset[] {
+  // Use the names the call saved when it was made (live prediction markets aren't in the pool).
   const extra = holdings
     .filter((h) => !pool.some((a) => a.id === h.assetId))
-    .map((h): Asset => ({ id: h.assetId, symbol: h.assetId.toUpperCase(), name: h.assetId, class: /^(jp|pm)-/.test(h.assetId) ? 'Prediction' : 'Stock', price: 0, change24h: 0, tags: [] }));
+    .map((h): Asset => saved.find((a) => a.id === h.assetId) ?? assetById(h.assetId) ?? { id: h.assetId, symbol: h.assetId.toUpperCase(), name: h.assetId, class: /^(jp|pm)-/.test(h.assetId) ? 'Prediction' : 'Stock', price: 0, change24h: 0, tags: [] });
   return [...pool, ...extra];
+}
+
+const savedAssets = (t: SavedTake): Asset[] => ((t.portfolio as { assets?: Asset[] } | null)?.assets ?? []).filter((a) => a && typeof a.id === 'string');
+
+/**
+ * Built-in sample assets with no live feed (e.g. the sample prediction markets) keep their
+ * fixed table price, so a call holding one still gets checked. Real assets with a feed are
+ * never filled in: if their price is missing, the check waits for a real one.
+ */
+function fillFixedPrices(prices: Record<string, number>, ids: string[]) {
+  for (const id of ids) {
+    if (prices[id] > 0 || id.startsWith('jp-')) continue;
+    const a = assetById(id);
+    if (a && !a.source?.pythId && !a.source?.mint && a.price > 0) prices[id] = a.price;
+  }
 }
 
 async function pricesFor(env: Env | undefined, ids: string[]) {
@@ -98,7 +114,8 @@ export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(
   const { prices, pool } = cached ?? (await pricesFor(env, holdings.map((h) => h.assetId)));
   const missing = holdings.filter((h) => h.assetId.startsWith('jp-') && !(prices[h.assetId] > 0)).map((h) => h.assetId);
   if (missing.length) Object.assign(prices, Object.fromEntries([...(await predictionPrices(missing))].map(([id, p]) => [id, p.price])));
-  const allowlist = allowlistFor(pool, holdings);
+  fillFixedPrices(prices, holdings.map((h) => h.assetId));
+  const allowlist = allowlistFor(pool, holdings, savedAssets(t));
   const r = runAgent({
     takeId: t.id,
     status: t.status,
@@ -120,6 +137,7 @@ export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(
   if (trigger && news?.allow(trigger.scheduled)) {
     // Judge its past ideas first, so this read knows how they did.
     await fillPredictionPrices(prices, ideaAssetIds(state));
+    fillFixedPrices(prices, ideaAssetIds(state));
     state = scoreIdeas(state, prices, now);
     const n = await readNews(t, holdings, prices, allowlist, now, store, state.memory, trigger.scheduled ? 'low' : 'medium');
     await news.spend();
@@ -286,7 +304,10 @@ export function registerAgentRoutes(app: Hono<{ Bindings: Env }>) {
     const before = await readState(store, t.id);
     const ids = [...holdings, ...(before.pending?.to ?? [])].map((h) => h.assetId);
     const { prices } = approve ? await pricesFor(c.env, ids) : { prices: {} as Record<string, number> };
-    if (approve) await fillPredictionPrices(prices, ids);
+    if (approve) {
+      await fillPredictionPrices(prices, ids);
+      fillFixedPrices(prices, ids);
+    }
     const suggestion = before.pending?.id === c.req.param('pid') && before.pending.source === 'news' ? before.pending : undefined;
     // An approved suggestion becomes the call's new weights, so price the holdings it ends with.
     const target = approve && suggestion ? suggestion.to : holdings;
