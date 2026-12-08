@@ -48,10 +48,11 @@ function daysAhead(d: number): string {
   return new Date(Date.now() + d * 86400000).toISOString();
 }
 
-function make(p: Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> & { horizon: Take['portfolio']['horizon']; risk: Take['portfolio']['risk']; drift: number; seed: number; days: number; lead: string }): Take {
+function make(p: Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> & { horizon: Take['portfolio']['horizon']; risk: Take['portfolio']['risk']; drift: number; seed: number; days: number; lead: string; title?: string }): Take {
   const history = walk(p.seed, p.days, p.investedUsd, p.drift);
-  const { horizon, risk, drift: _d, seed: _s, days: _n, lead, ...rest } = p;
-  const portfolio = mockGenerate(p.text, horizon, risk);
+  const { horizon, risk, drift: _d, seed: _s, days: _n, lead, title, ...rest } = p;
+  const generated = mockGenerate(p.text, horizon, risk);
+  const portfolio = title ? { ...generated, title } : generated;
   // Put the most obvious play first, so its logo stands for the take.
   const holdings = portfolio.holdings.filter((h) => h.assetId !== lead);
   const top = portfolio.holdings.find((h) => h.assetId === lead) ?? { ...holdings.shift()!, assetId: lead };
@@ -70,6 +71,14 @@ export const TRENDING: Take[] = [
   make({ id: 't4', lead: 'btc', authorHandle: 'samo', authorName: 'Sam O.', text: 'Bitcoin becomes a normal part of every portfolio', investedUsd: 2000, createdAt: daysAgo(40), resolvesAt: daysAhead(690), status: 'live', copies: 2210, horizon: '2yr', risk: 'Bold', drift: 0.27, seed: 13, days: 40, marketPct: 3.3, updates: [
     { at: daysAgo(2), text: 'Another pension fund added a Bitcoin ETF. This is the slow part of the call, and it’s working.' },
   ] }),
+  make({ id: 't5', title: 'Chips Stay Scarce', lead: 'nvda', authorHandle: 'mayar_', authorName: 'Maya R.', text: 'AI chip demand stays ahead of supply through 2027', investedUsd: 800, createdAt: hoursAgo(9), resolvesAt: daysAhead(380), status: 'live', copies: 211, horizon: '1yr', risk: 'Balanced', drift: 0.04, seed: 31, days: 6, marketPct: 2.2 }),
+  make({ id: 't6', lead: 'gold', authorHandle: 'kofi.a', authorName: 'Kofi A.', text: 'Gold hits a new record before summer', investedUsd: 600, createdAt: daysAgo(12), resolvesAt: daysAhead(170), status: 'live', copies: 905, horizon: '6mo', risk: 'Steady', drift: 0.11, seed: 17, days: 12, marketPct: 1.1, updates: [
+    { at: hoursAgo(3), text: 'Central banks bought more gold again last month. Adding a little silver.' },
+  ] }),
+  make({ id: 't7', title: 'Robotaxis Everywhere', lead: 'tsla', authorHandle: 'rina.w', authorName: 'Rina W.', text: 'Robotaxis are in ten US cities by next year', investedUsd: 450, createdAt: daysAgo(4), resolvesAt: daysAhead(360), status: 'live', copies: 133, horizon: '1yr', risk: 'Balanced', drift: -0.05, seed: 23, days: 4, marketPct: -2.4 }),
+  make({ id: 't8', lead: 'eth', authorHandle: 'samo', authorName: 'Sam O.', text: 'Stablecoins replace card payments', investedUsd: 1200, createdAt: daysAgo(2), resolvesAt: daysAhead(500), status: 'live', copies: 377, horizon: '2yr', risk: 'Balanced', drift: 0.03, seed: 41, days: 3, marketPct: 1.8 }),
+  make({ id: 't9', title: 'The Weight-Loss Pill', lead: 'lly', authorHandle: '0xpriya', authorName: 'Priya S.', text: 'A weight-loss pill gets approved this year', investedUsd: 500, createdAt: hoursAgo(26), resolvesAt: daysAhead(300), status: 'live', copies: 96, horizon: '1yr', risk: 'Steady', drift: 0.02, seed: 9, days: 2, marketPct: 0.9 }),
+  make({ id: 't10', title: 'The Copper Squeeze', lead: 'copper', authorHandle: 'noor', authorName: 'Noor H.', text: 'Copper runs short as the grid gets rebuilt', investedUsd: 350, createdAt: daysAgo(30), resolvesAt: daysAhead(330), status: 'live', copies: 288, horizon: '1yr', risk: 'Balanced', drift: 0.08, seed: 27, days: 30, marketPct: 0.6 }),
 ];
 
 export const RESOLVED: Take[] = [

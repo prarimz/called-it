@@ -1,0 +1,190 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { assetById, type Asset, type Take } from '@called-it/shared';
+import { Avatar, Group, MiniButton, Ring, Row } from './ui';
+import { AssetLogo, LogoStack } from './AssetLogo';
+import { Icon } from './Icon';
+import { useStore } from '@/state/store';
+import { useBelieve } from '@/lib/useBelieve';
+import { makerRecord, recordLabel } from '@/lib/rewards';
+import { callProgress } from '@/lib/topics';
+import { takeTitle } from '@/lib/themes';
+import { gainPct, usd } from '@/lib/format';
+import { colors, fonts, oneLine, space, type } from '@/lib/theme';
+
+/** Shared lists of calls, people's calls and markets, used on Home, Explore, Profile and Watchlist. */
+
+export const signed = (g: number) => `${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}%`;
+const open = (t: Take) => router.push(`/take/${t.id}`);
+const ago = (iso: string) => {
+  const h = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 3600000));
+  return h < 24 ? `${h}h` : `${Math.round(h / 24)}d`;
+};
+
+export function SectionHead({ title, link, onLink }: { title: string; link?: string; onLink?: () => void }) {
+  return (
+    <View style={s.head}>
+      <Text style={type.section} accessibilityRole="header">{title}</Text>
+      {link && onLink ? (
+        <Pressable onPress={onLink} hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} accessibilityRole="link">
+          <Text style={s.link}>{link}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** Your own calls: a progress ring, the title, and how it's doing. */
+export function MyCalls({ takes }: { takes: Take[] }) {
+  return (
+    <Group>
+      {takes.map((t, i) => {
+        const tg = gainPct(t.investedUsd, t.valueUsd);
+        const p = callProgress(t);
+        const done = t.status !== 'live';
+        const tone = done ? (t.status === 'called' ? colors.gain : colors.loss) : tg >= 0 ? colors.accent : colors.loss;
+        return (
+          <Row key={t.id} first={i === 0} onPress={() => open(t)} accessibilityLabel={`${takeTitle(t)}, ${usd(t.valueUsd, { cents: true })}, ${signed(tg)}`}>
+            <Ring p={done ? 1 : p.day / p.total} color={tone} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
+              <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{done ? 'Settled' : p.label} · {usd(t.valueUsd, { cents: true })}{t.copiedFromId ? ` · backed @${t.authorHandle}` : ''}</Text>
+            </View>
+            {done ? (
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={[s.value, { color: tone }]}>{t.status === 'called' ? 'Called it' : 'Missed'}</Text>
+                <Text style={[type.meta, s.num]}>{signed(tg)}</Text>
+              </View>
+            ) : (
+              <Text style={[s.value, { color: tg >= 0 ? colors.gain : colors.loss }]}>{signed(tg)}</Text>
+            )}
+          </Row>
+        );
+      })}
+    </Group>
+  );
+}
+
+/** Someone else's calls, compact: their picture, the call, who made it, and how it's doing. */
+export function OtherCalls({ takes }: { takes: Take[] }) {
+  return (
+    <Group>
+      {takes.map((t, i) => {
+        const tg = gainPct(t.investedUsd, t.valueUsd);
+        const done = t.status !== 'live';
+        return (
+          <Row key={t.id} first={i === 0} onPress={() => open(t)} accessibilityLabel={`@${t.authorHandle}: ${takeTitle(t)}, ${signed(tg)}`}>
+            <Avatar name={t.authorHandle} size={34} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
+              <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>@{t.authorHandle} · {t.copies.toLocaleString()} backing</Text>
+            </View>
+            <Text style={[s.value, { color: done ? (t.status === 'called' ? colors.gain : colors.loss) : tg >= 0 ? colors.gain : colors.loss }]}>
+              {done ? (t.status === 'called' ? 'Called it' : 'Missed') : signed(tg)}
+            </Text>
+          </Row>
+        );
+      })}
+    </Group>
+  );
+}
+
+/** A post-sized card for one person's call, with Back and Doubt. */
+export function CallPost({ take: t, first }: { take: Take; first?: boolean }) {
+  const believe = useBelieve();
+  const { resetDraft, updateDraft } = useStore();
+  const tg = gainPct(t.investedUsd, t.valueUsd);
+  const doubt = () => {
+    resetDraft();
+    updateDraft({ text: `I doubt it: ${t.text}` });
+    router.push('/take/new');
+  };
+  return (
+    <View style={[s.post, !first && s.divider]}>
+      <Pressable onPress={() => open(t)} accessibilityRole="button" accessibilityLabel={`@${t.authorHandle}: ${takeTitle(t)}, ${signed(tg)}`} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <Avatar name={t.authorHandle} size={34} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[type.label, oneLine, { color: colors.ink, fontFamily: fonts.bodySemi }]} numberOfLines={1}>
+              @{t.authorHandle} <Text style={{ color: colors.faint, fontFamily: fonts.body }}>· {ago(t.createdAt)}</Text>
+            </Text>
+            <Text style={type.meta}>{recordLabel(makerRecord(t.authorHandle))}</Text>
+          </View>
+          <Text style={[s.value, { color: tg >= 0 ? colors.gain : colors.loss }]}>{signed(tg)}</Text>
+        </View>
+        <Text style={[s.postTitle, { marginTop: space.md }]} numberOfLines={2}>{takeTitle(t)}</Text>
+        <Text style={[type.small, { marginTop: 4 }]} numberOfLines={2}>{t.portfolio.thesis}</Text>
+      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.md }}>
+        <LogoStack ids={t.portfolio.holdings.filter((h) => h.assetId !== 'usd').map((h) => h.assetId)} size={20} max={3} ring={colors.card} />
+        <Text style={[type.meta, s.num, { flex: 1, marginLeft: space.sm }]}>{t.copies.toLocaleString()} backing</Text>
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <MiniButton tone="soft" label="Back" onPress={() => believe(t)} />
+          <MiniButton label="Doubt" onPress={doubt} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export function CallPosts({ takes }: { takes: Take[] }) {
+  return <Group>{takes.map((t, i) => <CallPost key={t.id} take={t} first={i === 0} />)}</Group>;
+}
+
+const price = (p: number) => (p >= 1000 ? `$${p.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : p >= 1 ? `$${p.toFixed(2)}` : `$${p.toPrecision(3)}`);
+
+/** Markets with today's move and a star for the watchlist. Live prices when we have them. */
+export function WatchedMarkets({ ids, live }: { ids: string[]; live?: Asset[] | null }) {
+  const { toggleWatchAsset, watchingAssets, resetDraft, updateDraft } = useStore();
+  return (
+    <Group>
+      {ids.map((id, i) => {
+        const a = live?.find((x) => x.id === id) ?? assetById(id);
+        if (!a) return null;
+        const known = typeof a.change24h === 'number' && Number.isFinite(a.change24h);
+        const up = known && a.change24h >= 0;
+        return (
+          <View key={id} style={[s.mrow, i > 0 && s.divider]}>
+            <Pressable
+              onPress={() => {
+                resetDraft();
+                updateDraft({ text: `${a.name} ` });
+                router.push('/take/new');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${a.name}, ${price(a.price)}. Make a call`}
+              style={({ pressed }) => [s.mmain, pressed && { opacity: 0.7 }]}
+            >
+              <AssetLogo id={a.id} size={32} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[s.title, oneLine]} numberOfLines={1}>{a.name}</Text>
+                <Text style={type.meta}>{a.symbol}</Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={[s.value, { color: colors.ink }]}>{price(a.price)}</Text>
+                <Text style={[type.meta, s.num, { color: !known ? colors.muted : up ? colors.gain : colors.loss }]}>{known ? signed(a.change24h) : '—'}</Text>
+              </View>
+            </Pressable>
+            <Pressable onPress={() => toggleWatchAsset(id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={watchingAssets[id] ? `Remove ${a.name} from watchlist` : `Add ${a.name} to watchlist`} accessibilityState={{ selected: Boolean(watchingAssets[id]) }} style={({ pressed }) => [s.star, pressed && { opacity: 0.6 }]}>
+              <Icon name="star" size={18} color={watchingAssets[id] ? colors.accent : colors.faint} weight={watchingAssets[id] ? 'fill' : 'regular'} />
+            </Pressable>
+          </View>
+        );
+      })}
+    </Group>
+  );
+}
+
+const s = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: space.md },
+  link: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.accent },
+  title: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
+  value: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21, fontVariant: ['tabular-nums'] },
+  num: { fontVariant: ['tabular-nums'] },
+  post: { padding: space.lg },
+  postTitle: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 23, letterSpacing: -0.2, color: colors.ink },
+  mrow: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.lg },
+  mmain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12, minWidth: 0 },
+  star: { width: 52, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  divider: { borderTopWidth: 1, borderTopColor: colors.line },
+});

@@ -4,21 +4,33 @@ import { router, useFocusEffect } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RULES, assetById, type TakeEvent } from '@called-it/shared';
 import { takeTitle } from '@/lib/themes';
-import { Button, Card, EmptyState, SectionLabel, Screen, TabHeader } from '@/components/ui';
+import { Avatar, Group, Button, Card, EmptyState, SectionLabel, Screen, TabHeader, TextTabs } from '@/components/ui';
+import { socialEvents, type SocialEvent } from '@/lib/social';
 import { Icon, type IconName } from '@/components/Icon';
 import { useStore } from '@/state/store';
 import { mockActivity, proposalFor, timeAgo } from '@/lib/mockActivity';
 import { askForNotifications, eventText, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
 import { answerAgent } from '@/lib/sync';
 import { WeeklyRecap } from '@/components/WeeklyRecap';
-import { colors, radius, space, type, oneLine, row as rowH } from '@/lib/theme';
+import { colors, fonts, radius, space, type, oneLine, row as rowH } from '@/lib/theme';
 
 const nameOf = (id: string) => assetById(id)?.name ?? id;
 
 type Answer = 'approved' | 'declined';
 
+type Filter = 'all' | 'agent' | 'people';
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'agent', label: 'Agent' },
+  { key: 'people', label: 'People' },
+];
+
+type Item = { kind: 'agent'; e: TakeEvent; at: string } | { kind: 'people'; e: SocialEvent; at: string };
+
 function Activity() {
-  const { takes, resetDraft } = useStore();
+  const { takes, resetDraft, user, trending, resolved, following, watching } = useStore();
+  const [filter, setFilter] = useState<Filter>('all');
+  const social = useMemo(() => socialEvents({ me: user?.handle, takes, trending, resolved, following, watching }), [user?.handle, takes, trending, resolved, following, watching]);
   const alerts = useAlerts();
   // Signed in: the real agent's events from the API, plus when each call was made and funded.
   // Demo/offline: a sample timeline built from your calls.
@@ -45,7 +57,9 @@ function Activity() {
 
   const waiting = (pid: string) => (alerts.real ? alerts.pending.has(pid) : true) && !answers[pid];
   const asks = events.filter((e): e is Extract<TakeEvent, { type: 'rebalance.approval_requested' }> => e.type === 'rebalance.approval_requested' && waiting(e.proposalId));
-  const timeline = events.filter((e) => e.type !== 'rebalance.approval_requested' || !waiting(e.proposalId));
+  const agentItems: Item[] = events.filter((e) => e.type !== 'rebalance.approval_requested' || !waiting(e.proposalId)).map((e) => ({ kind: 'agent', e, at: e.at }));
+  const peopleItems: Item[] = social.map((e) => ({ kind: 'people', e, at: e.at }));
+  const timeline = (filter === 'agent' ? agentItems : filter === 'people' ? peopleItems : [...agentItems, ...peopleItems]).sort((a, b) => b.at.localeCompare(a.at));
 
   const answer = async (takeId: string, pid: string, approve: boolean) => {
     if (alerts.real) {
@@ -62,13 +76,15 @@ function Activity() {
     <Screen tabBar>
       <TabHeader title="Activity" />
 
-      {takes.length === 0 ? (
-        <EmptyState icon="bell" title="Nothing yet" body="Every move the agent makes shows up here." action={{ label: 'Make a call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
+      {takes.length === 0 && social.length === 0 ? (
+        <EmptyState icon="bell" title="Nothing yet" body="Moves from your agent, new backers and calls from people you follow show up here." action={{ label: 'Make a call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
       ) : (
         <>
-          <WeeklyRecap takes={takes} />
+          <TextTabs size={15} options={FILTERS} value={filter} onChange={setFilter} />
 
-          {asks.length > 0 && (
+          {filter !== 'people' && takes.length > 0 && <WeeklyRecap takes={takes} />}
+
+          {filter !== 'people' && asks.length > 0 && (
             <View style={{ gap: space.md }}>
               <SectionLabel>Needs you</SectionLabel>
               {asks.map((e) => {
@@ -127,9 +143,28 @@ function Activity() {
           )}
 
           <View style={{ gap: space.md }}>
-            <SectionLabel>Timeline</SectionLabel>
-            <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line }}>
-              {timeline.map((e, i) => {
+            <SectionLabel>Recent</SectionLabel>
+            <Group style={{ paddingHorizontal: space.lg }}>
+              {timeline.length === 0 && (
+                <Text style={[type.small, { paddingVertical: space.lg }]}>{filter === 'people' ? 'Follow people to see their new calls and updates here.' : 'Nothing from the agent yet.'}</Text>
+              )}
+              {timeline.map((item, i) => {
+                if (item.kind === 'people') {
+                  const e = item.e;
+                  const take = e.takeId ? [...takes, ...trending, ...resolved].find((t) => t.id === e.takeId) : undefined;
+                  const go = () => (take ? router.push(`/take/${take.id}`) : router.push(`/maker/${e.who}`));
+                  return (
+                    <Pressable key={e.id} onPress={go} accessibilityRole="button" accessibilityLabel={`@${e.who} ${e.text}${take ? `, ${takeTitle(take)}` : ''}, ${timeAgo(e.at)}`} style={({ pressed }) => [s.row, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { opacity: 0.6 }]}>
+                      <Avatar name={e.who} size={24} />
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={[type.body, { fontSize: 14, lineHeight: 20 }]} numberOfLines={3}><Text style={{ fontFamily: fonts.bodySemi }}>@{e.who}</Text> {e.text}</Text>
+                        {take && e.kind !== 'update' && <Text style={[type.small, oneLine]} numberOfLines={1}>{takeTitle(take)}</Text>}
+                      </View>
+                      <Text style={[type.small, s.meta, oneLine]}>{timeAgo(e.at)}</Text>
+                    </Pressable>
+                  );
+                }
+                const e = item.e;
                 const take = takes.find((t) => t.id === e.takeId);
                 const answered = e.type === 'rebalance.approval_requested' ? answers[e.proposalId] : undefined;
                 const text = answered === 'approved' ? 'You approved the change' : answered === 'declined' ? 'You declined the change' : eventText(e, nameOf);
@@ -153,7 +188,7 @@ function Activity() {
                   </Pressable>
                 );
               })}
-            </View>
+            </Group>
           </View>
         </>
       )}

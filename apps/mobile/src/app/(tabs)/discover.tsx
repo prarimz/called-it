@@ -1,9 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDesktop } from '@/lib/layout';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import type { Take } from '@called-it/shared';
-import { EmptyState, Screen, SearchField, TabHeader } from '@/components/ui';
+import { ASSETS, type Take } from '@called-it/shared';
+import { EmptyState, Screen, SearchField, TabHeader, TextTabs } from '@/components/ui';
+import { CallPosts, OtherCalls, SectionHead as ListHead, WatchedMarkets } from '@/components/CallList';
+import { PeopleList } from '@/components/People';
+import { Leaderboard } from '@/components/Leaderboard';
+import { MarketsBrowser } from '@/components/MarketsBrowser';
+import { followingFeed, suggestedPeople } from '@/lib/social';
+import { makerRecord, SAMPLE_PEOPLE } from '@/lib/rewards';
+import { seasonBoard } from '@/lib/seasons';
 import { Toast } from '@/components/Toast';
 import { SectionHead } from '@/components/Markets';
 import { HotNow, MoverStrip, SettledList, hotCalls } from '@/components/ExploreFeed';
@@ -15,10 +22,23 @@ import { FOR_YOU, TOPICS, takeMatches } from '@/lib/topics';
 import { colors, space } from '@/lib/theme';
 import { MoverList } from '@/components/SidePanel';
 
-/** Explore: the full feed of calls to browse, search and back. */
+type Tab = 'foryou' | 'following' | 'callers' | 'markets';
+const TABS: { key: Tab; label: string }[] = [
+  { key: 'foryou', label: 'For you' },
+  { key: 'following', label: 'Following' },
+  { key: 'callers', label: 'Top callers' },
+  { key: 'markets', label: 'Markets' },
+];
+
+/** Explore: calls for you, people you follow, top callers and every market. Search covers all of it. */
 export default function Explore() {
   const desktop = useDesktop();
-  const { takes, trending, resolved, resetDraft, updateDraft, notice, clearNotice } = useStore();
+  const { takes, trending, resolved, resetDraft, updateDraft, notice, clearNotice, following, toggleFollow, user } = useStore();
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(TABS.some((t) => t.key === params.tab) ? (params.tab as Tab) : 'foryou');
+  useEffect(() => {
+    if (TABS.some((t) => t.key === params.tab)) setTab(params.tab as Tab);
+  }, [params.tab]);
   const [toast, setToast] = useState<string | null>(null);
   const [topic, setTopic] = useState(FOR_YOU);
   const [query, setQuery] = useState('');
@@ -35,13 +55,16 @@ export default function Explore() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const q = query.trim().toLowerCase();
+  const followed = useMemo(() => followingFeed(trending, following), [trending, following]);
+  const board = useMemo(() => seasonBoard('this', trending), [trending]);
+  const people = useMemo(() => (q ? SAMPLE_PEOPLE.filter((h) => h.includes(q) || makerRecord(h).name.toLowerCase().includes(q)).slice(0, 4) : []), [q]);
   const feed = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return trending
-      .filter((t) => takeMatches(t, topic))
+      .filter((t) => q || takeMatches(t, topic))
       .filter((t) => !q || t.text.toLowerCase().includes(q) || t.authorHandle.toLowerCase().includes(q))
       .sort((a, b) => b.copies - a.copies);
-  }, [trending, topic, query]);
+  }, [trending, topic, q]);
   // Hot now across sample and your own calls; the header only shows when something's hot.
   const hotTakes = useMemo(() => {
     const all = [...trending, ...takes.filter((t) => !trending.some((x) => x.id === t.id))];
@@ -56,6 +79,7 @@ export default function Explore() {
   };
   const copy = useBelieve();
   const markets = useMarkets();
+  const assets = useMemo(() => (q ? (markets?.length ? markets : ASSETS).filter((a) => a.class !== 'Prediction' && (a.name.toLowerCase().includes(q) || a.symbol.toLowerCase().includes(q))).slice(0, 4).map((a) => a.id) : []), [markets, q]);
   const doubt = (t: Take) => startTake(`I doubt it: ${t.text}`);
   const open = (t: Take) => router.push(`/take/${t.id}`);
 
@@ -64,7 +88,33 @@ export default function Explore() {
       <Screen tabBar wide>
         <TabHeader title="Explore" />
 
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search calls" />
+        {tab !== 'markets' && <SearchField value={query} onChangeText={setQuery} placeholder="Search calls, people and markets" />}
+        {!q && <TextTabs size={15} options={TABS} value={tab} onChange={setTab} />}
+
+        {q ? (
+          <>
+            {people.length > 0 && <View><ListHead title="People" /><PeopleList handles={people} /></View>}
+            {feed.length > 0 && <View><ListHead title="Calls" /><OtherCalls takes={feed} /></View>}
+            {assets.length > 0 && <View><ListHead title="Markets" /><WatchedMarkets ids={assets} live={markets} /></View>}
+            {!people.length && !feed.length && !assets.length && (
+              <EmptyState title={`Nothing matches “${query.trim()}”`} body="Try a ticker like NVDA, a topic like gold, or a name." action={{ label: 'Make a call about it', onPress: () => startTake(query.trim()) }} />
+            )}
+          </>
+        ) : tab === 'following' ? (
+          followed.length > 0 ? (
+            <CallPosts takes={followed} />
+          ) : (
+            <View style={{ gap: space.lg }}>
+              <EmptyState icon="users" title="Follow people to fill this feed" body="Their new calls and updates show up here and on Home." />
+              <View><ListHead title="People to follow" /><PeopleList handles={suggestedPeople(following, user?.handle, 5)} /></View>
+            </View>
+          )
+        ) : tab === 'callers' ? (
+          <Leaderboard rows={board} desktop={desktop} following={following} onFollow={toggleFollow} onOpen={(h) => router.push(h === user?.handle ? '/profile' : `/maker/${h}`)} />
+        ) : tab === 'markets' ? (
+          <MarketsBrowser />
+        ) : (
+          <>
 
         {/* Hot now: what's moving or just got an update, across every call. */}
         {!query && topic === FOR_YOU && hotTakes.length > 0 && (
@@ -83,7 +133,7 @@ export default function Explore() {
         )}
 
         <View style={{ gap: space.md }}>
-          <SectionHead title={query ? `${feed.length} ${feed.length === 1 ? 'result' : 'results'}` : 'All calls'} />
+          <SectionHead title="All calls" />
           <TopicChips value={topic} onChange={setTopic} />
           {feed.length > 0 ? (
             <View style={desktop ? s.grid : { gap: space.md }}>
@@ -119,6 +169,8 @@ export default function Explore() {
             <SectionHead title="Just settled" />
             <SettledList takes={resolved} onOpen={open} />
           </View>
+        )}
+          </>
         )}
       </Screen>
 

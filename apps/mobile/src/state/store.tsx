@@ -90,6 +90,9 @@ interface Store {
   toggleFollow: (handle: string) => void;
   /** Calls you follow without backing, by id. Kept on this device. */
   watching: Record<string, true>;
+  /** Markets you watch, by asset id. Kept on this device. */
+  watchingAssets: Record<string, true>;
+  toggleWatchAsset: (id: string) => void;
   toggleWatch: (id: string) => void;
   setAutoCopy: (handle: string, usd: number) => void;
 }
@@ -99,18 +102,19 @@ const SETTLED: Take[] = DEMO_CONTENT ? RESOLVED : [];
 
 const WATCH_KEY = 'foresia.watching';
 // Web only for now: localStorage can be missing or throw (private mode, blocked storage).
-function loadWatching(): Record<string, true> {
+const WATCH_ASSETS_KEY = 'foresia.watchingAssets';
+function loadWatching(key = WATCH_KEY): Record<string, true> {
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(WATCH_KEY) : null;
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
     const ids: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(ids) ? Object.fromEntries(ids.filter((x): x is string => typeof x === 'string').map((x) => [x, true as const])) : {};
   } catch {
     return {};
   }
 }
-function saveWatching(w: Record<string, true>) {
+function saveWatching(w: Record<string, true>, key = WATCH_KEY) {
   try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(WATCH_KEY, JSON.stringify(Object.keys(w)));
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, JSON.stringify(Object.keys(w)));
   } catch {
     // Not persisted; still works for this session.
   }
@@ -159,13 +163,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
-  const [watching, setWatching] = useState<Record<string, true>>(loadWatching);
+  const [watching, setWatching] = useState<Record<string, true>>(() => loadWatching());
   const toggleWatch = useCallback((id: string) => {
     setWatching((w) => {
       const next = { ...w };
       if (next[id]) delete next[id];
       else next[id] = true;
       saveWatching(next);
+      return next;
+    });
+  }, []);
+  const [watchingAssets, setWatchingAssets] = useState<Record<string, true>>(() => loadWatching(WATCH_ASSETS_KEY));
+  const toggleWatchAsset = useCallback((id: string) => {
+    setWatchingAssets((w) => {
+      const next = { ...w };
+      if (next[id]) delete next[id];
+      else next[id] = true;
+      saveWatching(next, WATCH_ASSETS_KEY);
       return next;
     });
   }, []);
@@ -349,8 +363,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const totalValue = cash + takes.reduce((s, t) => s + t.valueUsd, 0);
 
   const value = useMemo<Store>(
-    () => ({ user, cash, takesLoaded, takes, trending, resolved: SETTLED, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings }),
-    [user, cash, takesLoaded, takes, trending, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings],
+    () => ({ user, cash, takesLoaded, takes, trending, resolved: SETTLED, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings }),
+    [user, cash, takesLoaded, takes, trending, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

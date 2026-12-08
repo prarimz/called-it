@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
-import { Avatar, Group, MiniButton, Ring, Row, Screen, TextTabs } from '@/components/ui';
+import { Group, MiniButton, Screen, TextTabs } from '@/components/ui';
+import { CallPosts, MyCalls, OtherCalls, SectionHead, WatchedMarkets } from '@/components/CallList';
+import { PeopleList } from '@/components/People';
+import { followingFeed, suggestedPeople } from '@/lib/social';
 import { Toast } from '@/components/Toast';
 import { BrandMark } from '@/components/Brand';
 import { LineChart } from '@/components/LineChart';
-import { LogoStack } from '@/components/AssetLogo';
 import { MoverList } from '@/components/SidePanel';
 import { Icon } from '@/components/Icon';
 import { useReferrals } from '@/lib/referrals';
@@ -14,11 +16,8 @@ import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useCountUp } from '@/lib/useCountUp';
 import { useAlerts } from '@/lib/alerts';
 import { mockActivity } from '@/lib/mockActivity';
-import { makerRecord, recordLabel } from '@/lib/rewards';
 import { seedText, useMarkets } from '@/lib/markets';
 import { useStore } from '@/state/store';
-import { useBelieve } from '@/lib/useBelieve';
-import { callProgress } from '@/lib/topics';
 import { takeTitle } from '@/lib/themes';
 import { IDEAS } from '@/lib/ideas';
 import { gainPct, usd } from '@/lib/format';
@@ -39,7 +38,6 @@ function balanceHistory(takes: Take[], cash: number): number[] {
   return Array.from({ length: n }, (_, i) => cash + takes.reduce((s, t) => s + t.history[Math.max(0, t.history.length - (n - i))], 0));
 }
 
-const signed = (g: number) => `${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}%`;
 const greeting = (h = new Date().getHours()) => (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening');
 
 /** "$4,812" and ".66", so the cents can sit smaller and quieter. */
@@ -53,24 +51,10 @@ function Money({ value }: { value: number }) {
   );
 }
 
-function SectionHead({ title, link, onLink }: { title: string; link?: string; onLink?: () => void }) {
-  return (
-    <View style={s.head}>
-      <Text style={type.section} accessibilityRole="header">{title}</Text>
-      {link && onLink ? (
-        <Pressable onPress={onLink} hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} accessibilityRole="link">
-          <Text style={s.link}>{link}</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
 export default function Home() {
   const { user, cash, takes, trending, notice, clearNotice, refreshValues, totalValue, resetDraft, updateDraft } = useStore();
   const markets = useMarkets();
   const alerts = useAlerts();
-  const believe = useBelieve();
   useReferrals();
   const [toast, setToast] = useState<string | null>(null);
   const [range, setRange] = useState<Range>('1M');
@@ -117,16 +101,20 @@ export default function Home() {
   // Other people's calls, most backed first.
   const others = useMemo(() => {
     const mine = new Set(takes.map((t) => t.id));
-    return trending.filter((t) => !mine.has(t.id) && t.authorHandle !== user?.handle).sort((a, b) => b.copies - a.copies).slice(0, takes.length ? 3 : 2);
+    return trending.filter((t) => !mine.has(t.id) && t.authorHandle !== user?.handle).sort((a, b) => b.copies - a.copies).slice(0, 2);
   }, [trending, takes, user?.handle]);
 
-  const open = (t: Take) => router.push(`/take/${t.id}`);
+  const { following, watching, watchingAssets, resolved } = useStore();
+  const feed = useMemo(() => followingFeed(trending, following), [trending, following]);
+  const suggested = useMemo(() => suggestedPeople(following, user?.handle), [following, user?.handle]);
+  const watchedCalls = useMemo(() => [...trending, ...resolved].filter((t) => watching[t.id]), [trending, resolved, watching]);
+  const watchedAssets = Object.keys(watchingAssets);
+
   const startCall = (text?: string) => {
     resetDraft();
     if (text) updateDraft({ text });
     router.push('/take/new');
   };
-  const doubt = (t: Take) => startCall(`I doubt it: ${t.text}`);
   const first = user?.name?.split(' ')[0] ?? '';
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
@@ -139,9 +127,6 @@ export default function Home() {
             <Text style={type.small}>{today}</Text>
             <Text style={[type.h1, oneLine]} numberOfLines={1} accessibilityRole="header">{takes.length ? `${greeting()}${first ? `, ${first}` : ''}` : `Hi${first ? ` ${first}` : ''}`}</Text>
           </View>
-          <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel="Profile" hitSlop={8}>
-            <Avatar name={user?.name ?? '?'} size={36} />
-          </Pressable>
         </View>
 
         {/* Your money. */}
@@ -205,32 +190,8 @@ export default function Home() {
         {/* What you believe, and how it's going. */}
         {takes.length > 0 ? (
           <View>
-            <SectionHead title="Your calls" />
-            <Group>
-              {[...live, ...settled].map((t, i) => {
-                const tg = gainPct(t.investedUsd, t.valueUsd);
-                const p = callProgress(t);
-                const done = t.status !== 'live';
-                const tone = done ? (t.status === 'called' ? colors.gain : colors.loss) : tg >= 0 ? colors.accent : colors.loss;
-                return (
-                  <Row key={t.id} first={i === 0} onPress={() => open(t)} accessibilityLabel={`${takeTitle(t)}, ${usd(t.valueUsd, { cents: true })}, ${signed(tg)}`}>
-                    <Ring p={done ? 1 : p.day / p.total} color={tone} />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
-                      <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{done ? 'Settled' : p.label} · {usd(t.valueUsd, { cents: true })}</Text>
-                    </View>
-                    {done ? (
-                      <View style={{ alignItems: 'flex-end' }}>
-                        <Text style={[s.rowValue, { color: tone }]}>{t.status === 'called' ? 'Called it' : 'Missed'}</Text>
-                        <Text style={[type.meta, s.num]}>{signed(tg)}</Text>
-                      </View>
-                    ) : (
-                      <Text style={[s.rowValue, { color: tg >= 0 ? colors.gain : colors.loss }]}>{signed(tg)}</Text>
-                    )}
-                  </Row>
-                );
-              })}
-            </Group>
+            <SectionHead title="Your calls" link={takes.length > 4 ? 'See all' : undefined} onLink={() => router.push('/profile')} />
+            <MyCalls takes={[...live, ...settled].slice(0, 4)} />
           </View>
         ) : (
           <Group style={{ padding: space.lg }}>
@@ -253,40 +214,38 @@ export default function Home() {
           </Group>
         )}
 
-        {/* What others believe. */}
-        {others.length > 0 && (
+        {/* What you keep an eye on. */}
+        {(watchedCalls.length > 0 || watchedAssets.length > 0) && (
           <View>
-            <SectionHead title="Calls worth a look" link="Explore" onLink={() => router.push('/discover')} />
-            <Group>
-              {others.map((t, i) => {
-                const tg = gainPct(t.investedUsd, t.valueUsd);
-                return (
-                  <View key={t.id} style={[s.other, i > 0 && s.divider]}>
-                    <Pressable onPress={() => open(t)} accessibilityRole="button" accessibilityLabel={`@${t.authorHandle}: ${takeTitle(t)}, ${signed(tg)}`} style={({ pressed }) => pressed && { opacity: 0.7 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                      <Avatar name={t.authorHandle} size={34} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={[type.label, { color: colors.ink, fontFamily: fonts.bodySemi }]}>@{t.authorHandle}</Text>
-                        <Text style={type.meta}>{recordLabel(makerRecord(t.authorHandle))}</Text>
-                      </View>
-                      <Text style={[s.rowValue, { color: tg >= 0 ? colors.gain : colors.loss }]}>{signed(tg)}</Text>
-                    </View>
-                    <Text style={[type.section, { marginTop: space.md }]} numberOfLines={2}>{takeTitle(t)}</Text>
-                    <Text style={[type.small, { marginTop: 4 }]} numberOfLines={2}>{t.portfolio.thesis}</Text>
-                    </Pressable>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.md }}>
-                      <LogoStack ids={t.portfolio.holdings.filter((h) => h.assetId !== 'usd').map((h) => h.assetId)} size={20} max={3} ring={colors.card} />
-                      <Text style={[type.meta, { flex: 1, marginLeft: space.sm }]}>{t.copies.toLocaleString()} backing</Text>
-                      <View style={{ flexDirection: 'row', gap: space.sm }}>
-                        <MiniButton tone="soft" label="Back" onPress={() => believe(t)} />
-                        <MiniButton label="Doubt" onPress={() => doubt(t)} />
-                      </View>
-                    </View>
-                  </View>
-                );
-              })}
-            </Group>
+            <SectionHead title="Watchlist" link="See all" onLink={() => router.push('/watchlist')} />
+            <View style={{ gap: space.md }}>
+              {watchedCalls.length > 0 && <OtherCalls takes={watchedCalls.slice(0, 3)} />}
+              {watchedAssets.length > 0 && <WatchedMarkets ids={watchedAssets.slice(0, 3)} live={markets} />}
+            </View>
           </View>
+        )}
+
+        {/* What the people you follow are calling; or who to follow, until you follow someone. */}
+        {feed.length > 0 ? (
+          <View>
+            <SectionHead title="From people you follow" link="See all" onLink={() => router.push('/discover?tab=following')} />
+            <CallPosts takes={feed.slice(0, 2)} />
+          </View>
+        ) : (
+          <>
+            {others.length > 0 && (
+              <View>
+                <SectionHead title="Calls worth a look" link="Explore" onLink={() => router.push('/discover')} />
+                <CallPosts takes={others} />
+              </View>
+            )}
+            {suggested.length > 0 && (
+              <View>
+                <SectionHead title="People to follow" link="Top callers" onLink={() => router.push('/discover?tab=callers')} />
+                <PeopleList handles={suggested} />
+              </View>
+            )}
+          </>
         )}
 
         {/* What's moving: each one a possible call. */}
@@ -306,20 +265,13 @@ const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: -space.md },
   cents: { fontSize: 30, color: colors.faint, letterSpacing: -0.4 },
   change: { fontFamily: fonts.bodySemi, fontSize: 13, lineHeight: 18, marginTop: 2, fontVariant: ['tabular-nums'] },
-  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: space.md },
-  link: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.accent },
   cell: { flex: 1, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
   cellValue: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21, color: colors.ink, fontVariant: ['tabular-nums'] },
   addCell: { width: 52, alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1, borderLeftColor: colors.line },
   badge: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  rowTitle: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
-  rowValue: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21, fontVariant: ['tabular-nums'] },
-  num: { fontVariant: ['tabular-nums'] },
   field: { marginTop: space.md, height: 48, borderRadius: 12, backgroundColor: colors.fill, borderWidth: 1, borderColor: 'transparent', flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 7 },
   fieldText: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.faint },
   go: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   idea: { height: 32, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.fill, justifyContent: 'center' },
   ideaText: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.ink },
-  other: { padding: space.lg },
-  divider: { borderTopWidth: 1, borderTopColor: colors.line },
 });

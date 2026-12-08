@@ -29,7 +29,7 @@ function Aura({ handle, size, top }: { handle: string; size: number; top: boolea
   );
 }
 
-function FollowButton({ handle, on, onPress }: { handle: string; on: boolean; onPress: () => void }) {
+export function FollowButton({ handle, on, onPress }: { handle: string; on: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={on ? `Unfollow @${handle}` : `Follow @${handle}`} accessibilityState={{ selected: on }} hitSlop={6} style={({ pressed }) => [s.follow, on && s.following, pressed && { opacity: 0.8 }]}>
       <Text style={[s.followText, oneLine, on && { color: colors.accent }]} numberOfLines={1}>{on ? 'Following' : 'Follow'}</Text>

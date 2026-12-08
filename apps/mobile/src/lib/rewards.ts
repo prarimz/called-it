@@ -29,7 +29,14 @@ const SAMPLE_RECORDS: Record<string, MakerRecord> = {
   samo: { name: 'Sam O.', followers: 4812, called: 9, missed: 4, pastEarnedUsd: 1088.52 },
   'leo.m': { name: 'Leo M.', followers: 342, called: 3, missed: 1, pastEarnedUsd: 61.2 },
   anapark: { name: 'Ana P.', followers: 127, called: 1, missed: 2, pastEarnedUsd: 8.9 },
+  'kofi.a': { name: 'Kofi A.', followers: 1906, called: 6, missed: 2, pastEarnedUsd: 318.4 },
+  'rina.w': { name: 'Rina W.', followers: 512, called: 2, missed: 2, pastEarnedUsd: 44.1 },
+  noor: { name: 'Noor H.', followers: 803, called: 4, missed: 1, pastEarnedUsd: 152.0 },
+  'kai.t': { name: 'Kai T.', followers: 64, called: 0, missed: 0, pastEarnedUsd: 0 },
+  'jess.l': { name: 'Jess L.', followers: 211, called: 1, missed: 0, pastEarnedUsd: 12.3 },
 };
+/** Everyone with a sample record, for people lists and suggestions. */
+export const SAMPLE_PEOPLE = DEMO_CONTENT ? Object.keys(SAMPLE_RECORDS) : [];
 const RECORDS: Record<string, MakerRecord> = DEMO_CONTENT ? SAMPLE_RECORDS : {};
 
 export function makerRecord(handle: string): MakerRecord {
