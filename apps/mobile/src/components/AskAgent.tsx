@@ -29,48 +29,46 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
   const holdings = take.portfolio.holdings.length;
   const next = new Date(status.nextRunAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   const current = !on
-    ? { icon: 'clock' as const, title: 'Agent is off', sub: 'Turn it on to watch this call' }
+    ? { title: 'Agent is off', sub: 'Turn it on to watch this call', live: false }
     : status.waiting
-      ? { icon: 'check' as const, title: 'Waiting for your OK', sub: `A change is ready · next check ${next}` }
-      : { icon: 'bolt' as const, title: `Watching ${holdings} holdings`, sub: `Next check ${next}` };
+      ? { title: 'Waiting for your OK', sub: `A change is ready · next check ${next}`, live: true }
+      : { title: `Watching ${holdings} holdings`, sub: `Next check ${next}`, live: true };
+  const toggle = () => setTakeAutopilot(take.id, { ...take.autopilot, enabled: !on });
 
   return (
     <View style={{ gap: space.md }}>
-    {on && <TimelineStrip take={take} log={status.log} />}
-    <View style={s.panel}>
-      <View style={s.head}>
-        <Text style={[s.title, { flex: 1 }]} accessibilityRole="header">Agent</Text>
-        {on ? <LiveClock /> : null}
-        <Pressable
-          onPress={() => setTakeAutopilot(take.id, { ...take.autopilot, enabled: !on })}
-          accessibilityRole="switch"
-          accessibilityLabel="Agent"
-          accessibilityState={{ checked: on }}
-          aria-checked={on}
-          hitSlop={8}
-          style={[s.switch, on && s.switchOn]}
-        >
-          <View style={[s.knob, on && s.knobOn]} />
-        </Pressable>
+      {on && <TimelineStrip take={take} log={status.log} />}
+
+      <View style={s.activity}>
+        <View style={s.head}>
+          <Text style={s.bigTitle} accessibilityRole="header">Agent</Text>
+          {on ? <LiveClock /> : null}
+        </View>
+
+        <StepRail take={take} log={on ? status.log : []} current={current} />
+
+        {on && status.waiting && (
+          <Pressable onPress={() => router.navigate('/activity')} accessibilityRole="button" style={({ pressed }) => [s.waiting, pressed && { opacity: 0.8 }]}>
+            <Text style={[type.body, { flex: 1, fontSize: 14, color: colors.accent }]}>Review the change</Text>
+            <Icon name="chevron-right" size={16} color={colors.accent} />
+          </Pressable>
+        )}
+
+        {/* Quiet footer: what it's allowed to do, and on/off. */}
+        <View style={s.foot}>
+          <Pressable onPress={() => router.push('/agent')} accessibilityRole="link" hitSlop={6} style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[type.small, oneLine, { fontSize: 12 }]} numberOfLines={1}>{on ? guardrailSummary(take.autopilot) : 'Off'}</Text>
+          </Pressable>
+          <Pressable onPress={toggle} accessibilityRole="switch" accessibilityLabel="Agent" accessibilityState={{ checked: on }} aria-checked={on} hitSlop={10}>
+            <Text style={[s.footLink, !on && { color: colors.accent }]}>{on ? 'Pause' : 'Turn on'}</Text>
+          </Pressable>
+        </View>
       </View>
 
-      <StepRail log={on ? status.log : []} current={current} />
-
-      {on && status.waiting && (
-        <Pressable onPress={() => router.navigate('/activity')} accessibilityRole="button" style={({ pressed }) => [s.waiting, pressed && { opacity: 0.8 }]}>
-          <Text style={[type.body, { flex: 1, fontSize: 14, color: colors.accent }]}>A change is waiting for your OK</Text>
-          <Icon name="chevron-right" size={16} color={colors.accent} />
-        </Pressable>
-      )}
-
-      <Chat take={take} onApply={onApply} />
-
-      {on && (
-        <Pressable onPress={() => router.push('/agent')} accessibilityRole="link" hitSlop={6}>
-          <Text style={[type.small, { fontSize: 12 }]}>{guardrailSummary(take.autopilot)}</Text>
-        </Pressable>
-      )}
-    </View>
+      <View style={s.panel}>
+        <Text style={s.title} accessibilityRole="header">Ask the agent</Text>
+        <Chat take={take} onApply={onApply} />
+      </View>
     </View>
   );
 }
@@ -143,7 +141,7 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
           value={text}
           onChangeText={setText}
           onSubmitEditing={() => ask()}
-          placeholder="Ask the agent… less crypto, add gold"
+          placeholder="Less crypto, add gold…"
           placeholderTextColor={colors.muted}
           returnKeyType="send"
           style={s.input}
@@ -234,6 +232,10 @@ function until(iso: string): string {
 }
 
 const s = StyleSheet.create({
+  activity: { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.line, paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.lg, gap: space.lg },
+  bigTitle: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 24, letterSpacing: -0.6, color: colors.ink },
+  foot: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  footLink: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.muted },
   panel: { gap: space.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   title: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 22, color: colors.ink },
