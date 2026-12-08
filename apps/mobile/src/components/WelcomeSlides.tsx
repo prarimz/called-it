@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { AssetLogo, LogoStack } from './AssetLogo';
 import { BrandMark } from './Brand';
+import { Avatar } from './ui';
 import { colors, fonts, PALETTES, space, type } from '@/lib/theme';
 import { useThemeMode } from '@/lib/themeMode';
 
@@ -13,7 +14,7 @@ import { useThemeMode } from '@/lib/themeMode';
  */
 
 const ND = Platform.OS !== 'web';
-const PEOPLE: [string, string, string][] = [['M', '#E7E1F7', '#5B3FA8'], ['D', '#FDE8D7', '#B05A1C'], ['S', '#DCEBFB', '#2A5E9E'], ['R', '#F9E1E6', '#A33A55'], ['K', '#E3F3D9', '#3F7A22']];
+const PEOPLE = ['maya', 'devraj', 'sam', 'rina', 'kofi'];
 
 function useReduceMotion() {
   const [r, setR] = useState(false);
@@ -89,7 +90,7 @@ function StreamCard({ c, w }: { c: (typeof STREAM)[number]; w: number }) {
   return (
     <View style={[s.card, { width: w }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <View style={[s.miniAv, { backgroundColor: colors.accentSoft }]}><Text style={[s.miniAvText, { color: colors.accent }]}>{c.h[0].toUpperCase()}</Text></View>
+        <Avatar name={c.h} size={20} />
         <Text style={s.handle}>@{c.h}</Text>
       </View>
       <Text style={s.cardText} numberOfLines={2}>{c.text}</Text>
@@ -183,41 +184,51 @@ function CallArt({ w, h, active, still }: { w: number; h: number; active: boolea
   );
 }
 
-// ---------- 3 · Your portfolio, as a ring ----------
-const HOLD: [string, string, number][] = [['ccj', 'Cameco', 35], ['vst', 'Vistra', 25], ['gold', 'Gold', 20], ['spy', 'S&P 500', 12], ['btc', 'Bitcoin', 8]];
+// ---------- 3 · Your call, built into a portfolio ----------
+const HOLD: [string, string, string, number][] = [['ccj', 'Cameco', 'Uranium miner', 40], ['vst', 'Vistra', 'Nuclear power', 30], ['gold', 'Gold', 'Hedge', 18], ['spy', 'S&P 500', 'The wider market', 12]];
 
 function PortfolioArt({ w, h, active, still }: { w: number; h: number; active: boolean; still: boolean }) {
-  const cx = w / 2, cy = h * 0.47, r = Math.min(w, h) * 0.32;
-  const tones = [colors.accent, '#2F9A80', '#8FD9C1', '#1C5E50', '#3FB596'];
-  let start = -90;
-  const arcs = HOLD.map(([id, name, wt], i) => {
-    const sweep = (wt / 100) * 360, a0 = start + 2, a1 = start + sweep - 2;
-    start += sweep;
-    const p = (a: number) => [cx + r * Math.cos((a * Math.PI) / 180), cy + r * Math.sin((a * Math.PI) / 180)];
-    const [x0, y0] = p(a0), [x1, y1] = p(a1);
-    const mid = ((a0 + a1) / 2) * (Math.PI / 180), lr = r + 36;
-    return { id, name, wt, i, c: tones[i], d: `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${sweep > 180 ? 1 : 0} 1 ${x1.toFixed(1)},${y1.toFixed(1)}`, lx: cx + lr * Math.cos(mid), ly: cy + lr * Math.sin(mid) };
-  });
-  const ring = useEnter(active || still, still ? 0 : 100, 900);
-  const labels = useEnter(active || still, still ? 0 : 650, 500);
+  const run = active || still;
+  const card = useEnter(run, still ? 0 : 80, 600);
+  const bar = useEnter(run, still ? 0 : 520, 900);
+  const r0 = useEnter(run, still ? 0 : 900, 450);
+  const r1 = useEnter(run, still ? 0 : 1000, 450);
+  const r2 = useEnter(run, still ? 0 : 1100, 450);
+  const r3 = useEnter(run, still ? 0 : 1200, 450);
+  const rows = [r0, r1, r2, r3];
+  const tones = [colors.accent, '#3FB596', '#2F8572', '#1F5D50'];
+  const cw = Math.min(w - 40, 316);
+  const barW = cw - 36;
+  const top = Math.max(24, h / 2 - 178);
+  const rise = (v: Animated.Value, by = 8) => ({ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [by, 0] }) }] });
   return (
     <>
       <Glow w={w} h={h} at="center" />
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: ring, transform: [{ rotate: ring.interpolate({ inputRange: [0, 1], outputRange: ['-40deg', '0deg'] }) }, { scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
-        <Svg width={w} height={h}>
-          {arcs.map((a) => <Path key={a.id} d={a.d} stroke={a.c} strokeWidth={14} strokeLinecap="round" fill="none" />)}
-        </Svg>
+      <Animated.View style={[s.called, { width: cw, left: (w - cw) / 2, top }, rise(card, 16)]}>
+        <Text style={type.meta}>Your call</Text>
+        <Text style={[s.pfCall]} numberOfLines={2}>Nuclear makes a comeback</Text>
+        {/* The bar is revealed left to right: the window slides in while its content slides back. */}
+        <View style={[s.bar, { width: barW }]}>
+          <Animated.View style={{ flex: 1, transform: [{ translateX: bar.interpolate({ inputRange: [0, 1], outputRange: [-barW, 0] }) }], overflow: 'hidden' }}>
+            <Animated.View style={{ flexDirection: 'row', width: barW, height: '100%', gap: 3, transform: [{ translateX: bar.interpolate({ inputRange: [0, 1], outputRange: [barW, 0] }) }] }}>
+              {HOLD.map(([id, , , wt], i) => <View key={id} style={{ flex: wt, backgroundColor: tones[i], borderRadius: 3 }} />)}
+            </Animated.View>
+          </Animated.View>
+        </View>
+        <View style={{ marginTop: space.sm }}>
+          {HOLD.map(([id, name, why, wt], i) => (
+            <Animated.View key={id} style={[s.pfRow, i > 0 && s.pfRowLine, rise(rows[i], 6)]}>
+              <AssetLogo id={id} size={28} />
+              <View style={{ flex: 1 }}>
+                <Text style={s.pfName}>{name}</Text>
+                <Text style={type.meta}>{why}</Text>
+              </View>
+              <View style={[s.pfDot, { backgroundColor: tones[i] }]} />
+              <Text style={s.pfWt}>{wt}%</Text>
+            </Animated.View>
+          ))}
+        </View>
       </Animated.View>
-      <View style={[s.center, { top: cy - 34 }]}>
-        <Text style={s.ringBig}>5</Text>
-        <Text style={type.meta}>holdings</Text>
-      </View>
-      {arcs.map((a) => (
-        <Animated.View key={a.id} style={[s.tip, { left: a.lx - 32, top: a.ly - 12, opacity: labels }]}>
-          <AssetLogo id={a.id} size={22} />
-          <Text style={s.tipText}>{a.wt}%</Text>
-        </Animated.View>
-      ))}
     </>
   );
 }
@@ -274,8 +285,8 @@ function CalledArt({ w, h, active, still }: { w: number; h: number; active: bool
         <View style={s.sep} />
         <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: space.sm }, rise(backers)]}>
           <View style={{ flexDirection: 'row' }}>
-            {PEOPLE.map(([l, bg, fg], i) => (
-              <View key={l} style={[s.av, { backgroundColor: bg, marginLeft: i ? -8 : 0 }]}><Text style={[s.avText, { color: fg }]}>{l}</Text></View>
+            {PEOPLE.map((n, i) => (
+              <View key={n} style={[s.av, { marginLeft: i ? -8 : 0 }]}><Avatar name={n} size={24} /></View>
             ))}
           </View>
           <Text style={[type.small, { flex: 1 }]}>1,284 backed you</Text>
@@ -291,12 +302,12 @@ function CalledArt({ w, h, active, still }: { w: number; h: number; active: bool
 
 type Art = (p: { w: number; h: number; active: boolean; still: boolean }) => ReactNode;
 const SLIDES: { key: string; title: string; sub: string; Art: Art }[] = [
-  { key: 'stream', title: 'Call what happens next', sub: 'Write a prediction. Foresia turns it into a real portfolio that wins if you’re right.', Art: StreamArt },
-  { key: 'call', title: 'Say it like you mean it', sub: 'One sentence, the way you’d tell a friend. We do the rest.', Art: CallArt },
-  { key: 'portfolio', title: 'Your view, made real', sub: 'Real stocks, crypto and gold, weighted to match your call.', Art: PortfolioArt },
-  { key: 'agent', title: 'Never miss a move', sub: 'An agent reads the news and suggests changes. You approve them.', Art: AgentArt },
-  { key: 'called', title: 'Be right. Get backed.', sub: 'When others back your call and it plays out, you earn a share.', Art: CalledArt },
-];
+  { key: 'stream', title: 'The World is Your Market', sub: 'Invest in what you think happens next.', Art: StreamArt },
+  { key: 'call', title: 'Call What Comes Next', sub: 'Type it the way you’d text a friend.', Art: CallArt },
+  { key: 'portfolio', title: 'Your View, Made Real', sub: 'We turn it into stocks, crypto and gold you own.', Art: PortfolioArt },
+  { key: 'agent', title: 'Never Miss a Move', sub: 'Your agent reads the news so you don’t have to.', Art: AgentArt },
+  { key: 'called', title: 'Be Right. Get Backed.', sub: 'Get a cut when people back your call and it pays off.', Art: CalledArt },
+]
 
 export function WelcomeSlides() {
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -348,8 +359,6 @@ const s = StyleSheet.create({
   wordTop: { position: 'absolute', left: 22, top: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },
   wordText: { fontFamily: fonts.brand, fontSize: 17, letterSpacing: -0.4, color: colors.ink },
   card: { backgroundColor: colors.card, borderRadius: 18, borderWidth: 1, borderColor: colors.edge, padding: 12, gap: 6, height: 122, justifyContent: 'space-between', boxShadow: colors.shadowCard },
-  miniAv: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  miniAvText: { fontFamily: fonts.bodySemi, fontSize: 10 },
   handle: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.muted },
   cardText: { fontFamily: fonts.bodySemi, fontSize: 13, lineHeight: 18, color: colors.ink },
   gainPill: { paddingHorizontal: 8, height: 22, borderRadius: 7, backgroundColor: colors.accentSoft, justifyContent: 'center' },
@@ -357,9 +366,13 @@ const s = StyleSheet.create({
   quote: { fontFamily: fonts.bodyMedium, fontSize: 26, lineHeight: 33, letterSpacing: -0.6, color: colors.ink, marginTop: space.sm, minHeight: 132 },
   pick: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingLeft: 7, paddingRight: 12, borderRadius: 17, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge },
   pickText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
-  ringBig: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, letterSpacing: -1, color: colors.ink },
-  tip: { position: 'absolute', width: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  tipText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.ink, fontVariant: ['tabular-nums'] },
+  pfCall: { fontFamily: fonts.bodySemi, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: colors.ink, marginTop: 2 },
+  bar: { height: 10, borderRadius: 5, overflow: 'hidden', marginTop: space.lg, backgroundColor: colors.fill },
+  pfRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 10 },
+  pfRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  pfName: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20, color: colors.ink },
+  pfDot: { width: 8, height: 8, borderRadius: 4 },
+  pfWt: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'], minWidth: 36, textAlign: 'right' },
   pulse: { position: 'absolute', width: 120, height: 120, borderRadius: 60, borderWidth: 1.5, borderColor: colors.accent },
   note: { position: 'absolute', flexDirection: 'row', gap: 10, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.edge, paddingHorizontal: 12, paddingVertical: 10, boxShadow: colors.shadowFloat },
   noteDot: { width: 8, height: 8, borderRadius: 4, marginTop: 4 },
@@ -370,11 +383,8 @@ const s = StyleSheet.create({
   stampText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.accent },
   final: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, letterSpacing: -1.2, color: colors.gain, marginTop: 4, fontVariant: ['tabular-nums'] },
   sep: { height: 1, backgroundColor: colors.line, marginVertical: space.md },
-  av: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.card },
-  avText: { fontFamily: fonts.bodySemi, fontSize: 11 },
+  av: { borderRadius: 14, borderWidth: 2, borderColor: colors.card, backgroundColor: colors.card },
   earned: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] },
-  coin: { position: 'absolute', height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: colors.accentSoft, justifyContent: 'center' },
-  coinText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.accent, fontVariant: ['tabular-nums'] },
   dots: { flexDirection: 'row', paddingHorizontal: space.xl + 4 },
   dotHit: { height: 36, paddingHorizontal: 3, justifyContent: 'center' },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.faint },

@@ -311,11 +311,19 @@ export function Gain({ value, style }: { value: number; style?: StyleProp<TextSt
 }
 
 /** A person's initial on a quiet tint. Decorative; the name is shown beside it. */
+// Profile picture placeholder: a soft person silhouette, its tint picked from the name.
+const AV_TONES = ['#5FC4A8', '#8FB3D9', '#D2B07A', '#C49AD6', '#E39A86', '#7FC48A'];
 export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
-  const letter = (name.replace(/^@/, '').trim()[0] ?? '?').toUpperCase();
+  const key = name.replace(/^@/, '').trim().toLowerCase();
+  let h = 0;
+  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const tone = AV_TONES[h % AV_TONES.length];
   return (
-    <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontFamily: fonts.heading, fontSize: Math.round(size * 0.48), lineHeight: Math.round(size * 0.6), color: colors.accent }}>{letter}</Text>
+    <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: tone + '2E' }}>
+      <Svg width={size} height={size} viewBox="0 0 32 32">
+        <Circle cx="16" cy="12.6" r="5.6" fill={tone} fillOpacity={0.9} />
+        <Path d="M5.5 32c0-6.6 4.7-11 10.5-11s10.5 4.4 10.5 11z" fill={tone} fillOpacity={0.9} />
+      </Svg>
     </View>
   );
 }
