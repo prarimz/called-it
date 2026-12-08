@@ -75,7 +75,8 @@ export async function fetchTake(id: string): Promise<Take | null> {
 }
 
 export async function countCopy(id: string): Promise<number | null> {
-  const r = await call<{ copies: number }>(`/takes/${encodeURIComponent(id)}/copy`, { method: 'POST' });
+  // Signed in only: each person counts once per call.
+  const r = await call<{ copies: number }>(`/takes/${encodeURIComponent(id)}/copy`, { method: 'POST' }, true);
   return r?.copies ?? null;
 }
 
@@ -153,8 +154,10 @@ export async function loadCash(): Promise<number | null> {
   const r = await call<{ cash: number | null }>('/my/cash', {}, true);
   return r && typeof r.cash === 'number' ? r.cash : null;
 }
-export async function saveCash(cash: number): Promise<void> {
-  await call('/my/cash', { method: 'PUT', body: JSON.stringify({ cash }) }, true);
+/** Ask the server for this balance. It checks increases and replies with the real balance (null if it couldn't be reached). */
+export async function saveCash(cash: number): Promise<number | null> {
+  const r = await call<{ cash?: number }>('/my/cash', { method: 'PUT', body: JSON.stringify({ cash }) }, true);
+  return r && typeof r.cash === 'number' ? r.cash : null;
 }
 
 /** Real calls from everyone (live, not copies), newest first. */

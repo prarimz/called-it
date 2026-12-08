@@ -20,7 +20,11 @@
   // can only be 10 or 60s); daily caps are counted in KV.
   "ratelimits": [
     { "name": "TAKES_PER_IP", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
-    { "name": "TAKES_GLOBAL", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
+    { "name": "TAKES_GLOBAL", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
+    // Usage events and error reports (src/telemetry.ts): each one writes to KV, so a flood
+    // could use up KV's daily writes. Per visitor, and across everyone.
+    { "name": "TELEMETRY_PER_IP", "namespace_id": "1003", "simple": { "limit": 6, "period": 60 } },
+    { "name": "TELEMETRY_GLOBAL", "namespace_id": "1004", "simple": { "limit": 60, "period": 60 } }
   ],
   "kv_namespaces": [
     { "binding": "TAKE_BUDGET", "id": "6bf6378d537247db8b5639fb2a6af3e7" },

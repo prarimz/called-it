@@ -107,6 +107,19 @@ async function pricesFor(env: Env | undefined, ids: string[]) {
   return { prices, pool: [...TRADEABLE, ...xs] as Asset[] };
 }
 
+/** The server's live prices for these assets (plus everything in the main price list). Never throws. */
+export async function livePrices(env: Env | undefined, ids: string[]): Promise<Record<string, number>> {
+  try {
+    const { prices } = await pricesFor(env, ids);
+    await fillPredictionPrices(prices, ids);
+    fillFixedPrices(prices, ids);
+    return prices;
+  } catch (e) {
+    console.warn('live prices', e);
+    return {};
+  }
+}
+
 /** Run the agent once for one call. Returns what happened, for logs and the Run now button. */
 export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(), cached?: { prices: Record<string, number>; pool: Asset[] }, news?: { allow(scheduled?: boolean): boolean; spend(): Promise<void> }) {
   const store = kv(env);

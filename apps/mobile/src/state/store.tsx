@@ -204,7 +204,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [user?.privyId]);
   useEffect(() => {
     if (!user?.privyId || serverCashLoaded.current !== user.privyId) return;
-    const t = setTimeout(() => void saveCash(cash), 800);
+    // The server's answer is the real balance (it caps practice top-ups and credits sales at its own value).
+    const t = setTimeout(() => {
+      void saveCash(cash).then((real) => {
+        if (real !== null && Math.abs(real - cash) >= 0.01) setCash(real);
+      });
+    }, 800);
     return () => clearTimeout(t);
   }, [cash, user?.privyId]);
 

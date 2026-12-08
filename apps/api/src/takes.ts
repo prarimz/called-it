@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { getCaller } from './auth.js';
 import type { Env } from './limits.js';
 import { addId, getTake, kv, listIds, publicTake, putTake, removeId, type SavedTake } from './store.js';
-import { dropFromAgent, syncAgentIndex } from './agentRuns.js';
+import { dropFromAgent, livePrices, readState, syncAgentIndex } from './agentRuns.js';
+import { creditSale, trustedTake } from './integrity.js';
 import { dropFromFeed, syncFeed } from './profile.js';
 
 const TakeBody = z.object({
@@ -52,12 +53,18 @@ export function registerTakeRoutes(app: Hono<{ Bindings: Env }>) {
     const store = kv(c.env);
     const existing = await getTake(store, body.data.id);
     if (existing && existing.ownerId !== me.userId) return c.json({ error: 'Not your take.' }, 403);
+    if (existing && (existing as SavedTake & { soldAt?: string }).soldAt) return c.json({ error: 'That call was sold.' }, 409);
+    // The server sets value, entry prices, status and backers; the app's numbers are only a request.
+    const now = new Date();
+    const ids = body.data.portfolio.holdings.map((h) => h.assetId);
+    const prices = await livePrices(c.env, [...ids, 'spy']);
+    const agent = existing ? await readState(store, existing.id) : null;
+    const fresh = agent?.lastRunAt && now.getTime() - Date.parse(agent.lastRunAt) < 2 * 3_600_000 ? agent.valueUsd : undefined;
     const saved: SavedTake = {
-      ...body.data,
+      ...trustedTake({ ...body.data, copies: 0 }, existing, prices, now, fresh),
       ownerId: me.userId,
-      copies: existing?.copies ?? body.data.copies ?? 0,
       hasImage: existing?.hasImage,
-      updatedAt: new Date().toISOString(),
+      updatedAt: now.toISOString(),
     };
     await putTake(store, saved);
     await addId(store, me.userId, saved.id);
@@ -66,11 +73,18 @@ export function registerTakeRoutes(app: Hono<{ Bindings: Env }>) {
     return c.json({ take: publicTake(saved) });
   });
 
-  // Sold or removed: drop it from your list (the public link keeps working).
+  // Sold: drop it from your list (the public link keeps working) and credit its value
+  // (the server's, once) so the app can add it back to your balance.
   app.delete('/my/takes/:id', async (c) => {
     const me = await getCaller(c.req.header('Authorization'));
     if (!me) return c.json({ error: 'Not signed in.' }, 401);
-    await removeId(kv(c.env), me.userId, c.req.param('id'));
+    const store = kv(c.env);
+    const t = await getTake(store, c.req.param('id'));
+    if (t && t.ownerId === me.userId && !(t as SavedTake & { soldAt?: string }).soldAt) {
+      await creditSale(store, me.userId, t.valueUsd);
+      await putTake(store, { ...t, soldAt: new Date().toISOString() } as SavedTake);
+    }
+    await removeId(store, me.userId, c.req.param('id'));
     await dropFromAgent(kv(c.env), c.req.param('id'));
     await dropFromFeed(kv(c.env), c.req.param('id'));
     return c.json({ ok: true });
@@ -84,10 +98,16 @@ export function registerTakeRoutes(app: Hono<{ Bindings: Env }>) {
   });
 
   // Someone backed it: count the copy.
+  // Signed in only, and each person counts once per call.
   app.post('/takes/:id/copy', async (c) => {
+    const me = await getCaller(c.req.header('Authorization'));
+    if (!me) return c.json({ error: 'Not signed in.' }, 401);
     const store = kv(c.env);
     const t = await getTake(store, c.req.param('id'));
     if (!t) return c.json({ error: 'Not found.' }, 404);
+    const key = `backed:${t.id}:${me.userId}`;
+    if (t.ownerId === me.userId || (await store.get(key))) return c.json({ copies: t.copies });
+    await store.put(key, '1');
     t.copies += 1;
     await putTake(store, t);
     return c.json({ copies: t.copies });

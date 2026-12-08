@@ -14,6 +14,8 @@ export interface KV {
 export interface Env {
   TAKES_PER_IP?: RateLimit;
   TAKES_GLOBAL?: RateLimit;
+  TELEMETRY_PER_IP?: RateLimit;
+  TELEMETRY_GLOBAL?: RateLimit;
   TAKE_BUDGET?: KV;
   TAKES?: KV;
   TAKES_PER_IP_PER_DAY?: string;

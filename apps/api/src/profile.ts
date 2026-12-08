@@ -10,6 +10,7 @@ import type { Hono } from 'hono';
 import { getCaller } from './auth.js';
 import type { Env, KV } from './limits.js';
 import { getTake, kv, publicTake, type SavedTake } from './store.js';
+import { readCash, requestCash } from './integrity.js';
 
 const FEED_MAX = 300;
 export const normalizeHandle = (h: unknown) => (typeof h === 'string' ? h.trim().replace(/^@/, '').toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 15) : '');
@@ -91,16 +92,15 @@ export function registerProfileRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/my/cash', async (c) => {
     const me = await getCaller(c.req.header('Authorization'));
     if (!me) return c.json({ error: 'Not signed in.' }, 401);
-    const raw = await kv(c.env).get(`cash:${me.userId}`);
-    return c.json({ cash: raw === null ? null : Number(raw) });
+    return c.json({ cash: await readCash(kv(c.env), me.userId) });
   });
   app.put('/my/cash', async (c) => {
     const me = await getCaller(c.req.header('Authorization'));
     if (!me) return c.json({ error: 'Not signed in.' }, 401);
     const { cash } = ((await c.req.json().catch(() => ({}))) ?? {}) as { cash?: unknown };
     if (typeof cash !== 'number' || !Number.isFinite(cash) || cash < 0 || cash > 10_000_000) return c.json({ error: 'Bad amount.' }, 400);
-    await kv(c.env).put(`cash:${me.userId}`, String(Math.round(cash * 100) / 100));
-    return c.json({ ok: true });
+    // A request: the server checks increases (sales and a daily practice allowance) and replies with the real balance.
+    return c.json({ ok: true, cash: await requestCash(kv(c.env), me.userId, cash) });
   });
 
   // Real calls from everyone, newest first.

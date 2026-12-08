@@ -10,7 +10,8 @@
 // Reading it: GET /api/t/summary?days=7 with header `x-admin-token: <ADMIN_TOKEN>`.
 // Set the token once: `npx wrangler secret put ADMIN_TOKEN` (from apps/api).
 import type { Hono } from 'hono';
-import type { Env, KV } from './limits.js';
+import type { Context } from 'hono';
+import { clientIp, type Env, type KV } from './limits.js';
 import { kv } from './store.js';
 
 const NAME = /^[a-z][a-z0-9_:.\/-]{0,60}$/;
@@ -46,6 +47,15 @@ export const cleanPath = (p: unknown) =>
         .slice(0, 60)
     : '';
 
+/** Rate limit for the open endpoints: per visitor and across everyone. Over the limit, the batch is dropped quietly. */
+async function allowed(c: Context<{ Bindings: Env }>): Promise<boolean> {
+  const env = c.env;
+  if (!env) return true;
+  if (env.TELEMETRY_PER_IP && !(await env.TELEMETRY_PER_IP.limit({ key: clientIp(c) })).success) return false;
+  if (env.TELEMETRY_GLOBAL && !(await env.TELEMETRY_GLOBAL.limit({ key: 'all' })).success) return false;
+  return true;
+}
+
 export function registerTelemetryRoutes(app: Hono<{ Bindings: Env }>) {
   // A batch of usage events: [{ name }]. Counted per day; one read and one write per batch.
   app.post('/t/events', async (c) => {
@@ -54,7 +64,7 @@ export function registerTelemetryRoutes(app: Hono<{ Bindings: Env }>) {
     const names = events
       .map((e) => (typeof e.name === 'string' && NAME.test(e.name) ? (e.name === 'screen' ? `screen:${cleanPath(e.path)}` : e.name) : null))
       .filter((n): n is string => Boolean(n));
-    if (!names.length) return c.body(null, 204);
+    if (!names.length || !(await allowed(c))) return c.body(null, 204);
     const store = kv(c.env);
     const key = `stats:${today()}`;
     const counts = await readJson<Record<string, number>>(store, key, {});
@@ -66,7 +76,7 @@ export function registerTelemetryRoutes(app: Hono<{ Bindings: Env }>) {
   // A crash or unhandled error from the app.
   app.post('/t/error', async (c) => {
     const b = (await c.req.json().catch(() => null)) as Partial<ErrorReport> | null;
-    if (!b || typeof b.message !== 'string') return c.body(null, 204);
+    if (!b || typeof b.message !== 'string' || !(await allowed(c))) return c.body(null, 204);
     const report: ErrorReport = {
       at: new Date().toISOString(),
       message: b.message.slice(0, 500),
