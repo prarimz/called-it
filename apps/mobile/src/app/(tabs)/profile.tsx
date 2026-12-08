@@ -23,7 +23,8 @@ function Profile() {
   const [tab, setTab] = useState<Tab>('calls');
   const watched = useMemo(() => [...trending, ...resolved].filter((t) => watching[t.id]), [trending, resolved, watching]);
   const board = useMemo(() => seasonBoard('this', trending), [trending]);
-  const standing = useMemo(() => myStanding('this', takes, board), [takes, board]);
+  // A rank needs someone to rank against: no board, no row (never "#1 of one").
+  const standing = useMemo(() => (board.length ? myStanding('this', takes, board) : null), [takes, board]);
   if (!user) return null;
 
   const own = takes.filter((t) => !t.copiedFromId);

@@ -119,7 +119,7 @@ function AssetScreen() {
             <Text style={[s.move, { color: colors.muted, fontFamily: fonts.bodyMedium }]} accessibilityLiveRegion="polite">{scrubWhen}</Text>
           ) : known && !prediction && (
             <Text style={[s.move, { color: up ? colors.gain : colors.loss }]}>
-              {pct(move)} <Text style={{ color: colors.muted, fontFamily: fonts.body }}>{range === '1D' ? 'today' : range === '1W' ? 'this week' : range === '1M' ? 'this month' : 'this year'}</Text>
+              {pct(move)} <Text style={{ color: colors.muted, fontFamily: fonts.body }}>{range === '1D' || series.length < 2 ? 'today' : range === '1W' ? 'this week' : range === '1M' ? 'this month' : 'this year'}</Text>
             </Text>
           )}
         </View>

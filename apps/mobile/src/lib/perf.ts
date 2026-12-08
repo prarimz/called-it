@@ -158,6 +158,8 @@ export function settledRecap(take: Take, rows?: HoldingPerf[]): Recap {
  */
 export function todayChange(take: Take, change: (assetId: string) => number | undefined): number {
   if (take.status !== 'live') return 0;
+  // A call made in the last day didn't hold anything yesterday: its whole move is "since called".
+  if (Date.now() - Date.parse(take.entry?.at ?? take.createdAt) < 86_400_000) return 0;
   let f = 0;
   for (const h of take.portfolio.holdings) {
     const c = h.assetId === 'usd' ? 0 : change(h.assetId) ?? 0;
