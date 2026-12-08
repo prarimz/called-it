@@ -12,7 +12,7 @@ import { CallChart } from '@/components/CallChart';
 import { guardrailSummary } from '@/components/Guardrails';
 import { TakeUpdates } from '@/components/TakeUpdates';
 import { Comments } from '@/components/Comments';
-import { AskAgent, AskPanel } from '@/components/AskAgent';
+import { AskAgent } from '@/components/AskAgent';
 import { groupThemes, takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
@@ -185,9 +185,8 @@ export default function TakeDetail() {
         </View>
   );
   const apply = (h: Holding[]) => setTakeHoldings(take.id, h);
-  // Desktop: the Agent card in the main column, its chat in the side column. Phone: one card.
-  const askSection = mine && live && <AskAgent take={take} onApply={apply} chat={!desktop} />;
-  const askPanel = desktop && mine && live && <AskPanel take={take} onApply={apply} />;
+  // Desktop: the chat sits beside the timeline inside the Agent card. Phone: under it.
+  const askSection = mine && live && <AskAgent take={take} onApply={apply} split={desktop} />;
   const content = (
     <>
         <View style={{ gap: space.sm }}>
@@ -363,7 +362,6 @@ export default function TakeDetail() {
               <>
                 {footer}
                 {holdsSection}
-                {askPanel}
               </>
             }
           />

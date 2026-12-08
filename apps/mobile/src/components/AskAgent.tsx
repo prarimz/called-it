@@ -22,7 +22,8 @@ type Msg = { id: number; from: 'you' | 'agent'; text: string; result?: Adjustmen
  * saw, and a chat to change the call ("less crypto", "add gold"). Chat replies are
  * rule-based (adjustBasket) and nothing changes until you tap Apply.
  */
-export function AskAgent({ take, onApply, chat = true }: { take: Take; onApply: (holdings: Holding[], note: string) => void; chat?: boolean }) {
+/** split: desktop, the chat sits beside the timeline inside the card. Otherwise it goes under it. */
+export function AskAgent({ take, onApply, split = false }: { take: Take; onApply: (holdings: Holding[], note: string) => void; split?: boolean }) {
   const { setTakeAutopilot } = useStore();
   const on = take.autopilot.enabled;
   const status = useAgentStatus(take);
@@ -46,7 +47,19 @@ export function AskAgent({ take, onApply, chat = true }: { take: Take; onApply: 
           {on ? <LiveClock /> : null}
         </View>
 
-        <StepRail take={take} log={on ? status.log : []} current={current} />
+        {split ? (
+          <View style={s.split}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <StepRail take={take} log={on ? status.log : []} current={current} />
+            </View>
+            <View style={s.splitAsk}>
+              <Text style={s.askLabel} accessibilityRole="header">Ask the agent</Text>
+              <Chat take={take} onApply={onApply} />
+            </View>
+          </View>
+        ) : (
+          <StepRail take={take} log={on ? status.log : []} current={current} />
+        )}
 
         {on && status.news && <NewsRead news={status.news} record={status.record} />}
 
@@ -57,8 +70,8 @@ export function AskAgent({ take, onApply, chat = true }: { take: Take; onApply: 
           </Pressable>
         )}
 
-        {/* Phone: talk to it in the same card. Desktop puts the chat in the side column (AskPanel). */}
-        {chat && (
+        {/* Phone: talk to it under the timeline, in the same card. */}
+        {!split && (
           <View style={s.ask}>
             <Text style={s.askLabel} accessibilityRole="header">Ask the agent</Text>
             <Chat take={take} onApply={onApply} />
@@ -77,16 +90,6 @@ export function AskAgent({ take, onApply, chat = true }: { take: Take; onApply: 
           </Pressable>
         </View>
       </View>
-    </View>
-  );
-}
-
-/** "Ask the agent" as its own card, for the desktop side column. */
-export function AskPanel({ take, onApply }: { take: Take; onApply: (holdings: Holding[], note: string) => void }) {
-  return (
-    <View style={s.panel}>
-      <Text style={type.h3} accessibilityRole="header">Ask the agent</Text>
-      <Chat take={take} onApply={onApply} />
     </View>
   );
 }
@@ -306,7 +309,8 @@ const s = StyleSheet.create({
   foot: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   footLink: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   footSummary: { textDecorationLine: 'underline', textDecorationColor: colors.lineStrong },
-  panel: { gap: space.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space.lg },
+  split: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xl },
+  splitAsk: { flex: 1, minWidth: 0, gap: space.sm, paddingLeft: space.xl, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.line },
   ask: { gap: space.sm, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   askLabel: { ...type.label, color: colors.ink },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
