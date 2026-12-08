@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foresia · font options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Figtree:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #050908; color: #E6EEEA; font: 15px/1.5 -apple-system, system-ui, sans-serif; }
+  header { padding: 40px 48px 8px; max-width: 1200px; }
+  header h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; letter-spacing: -0.3px; }
+  header p { margin: 0; color: #8F9D97; max-width: 720px; }
+  section { padding: 32px 48px 8px; }
+  .meta { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+  .meta h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  .meta span { color: #8F9D97; font-size: 13px; }
+  .row { display: flex; gap: 28px; overflow-x: auto; padding-bottom: 24px; }
+
+  /* ---------- phone ---------- */
+  .phone { flex: 0 0 auto; width: 360px; height: 740px; border-radius: 44px; overflow: hidden; position: relative; border: 1px solid rgba(255,255,255,0.08); font-family: var(--f); }
+  .dark  { --bg:#0A100E; --ink:#E6EEEA; --muted:#8F9D97; --faint:#5F6C66; --accent:#6AD4B6; --accentSoft:rgba(106,212,182,0.13); --accentEdge:rgba(106,212,182,0.28);
+           --card:rgba(19,28,25,0.62); --edge:rgba(255,255,255,0.07); --line:rgba(255,255,255,0.06); --fill:#18221E; --primary:#D3EEE4; --onPrimary:#08130F; --gain:#6AD4B6; --art:#0C1714;
+           --aurora: radial-gradient(120% 55% at 8% -8%, rgba(38,128,106,0.55), transparent 70%), radial-gradient(80% 40% at 100% 0%, rgba(80,120,66,0.32), transparent 70%), radial-gradient(70% 30% at 100% 62%, rgba(38,128,106,0.16), transparent 70%); }
+  .light { --bg:#F6F7F5; --ink:#121B18; --muted:#55625D; --faint:#8A9590; --accent:#0F7564; --accentSoft:rgba(15,117,100,0.09); --accentEdge:rgba(15,117,100,0.22);
+           --card:rgba(255,255,255,0.62); --edge:rgba(18,27,24,0.07); --line:rgba(18,27,24,0.07); --fill:#ECEFEC; --primary:#121B18; --onPrimary:#fff; --gain:#0F7564; --art:#E9F1ED;
+           --aurora: radial-gradient(120% 55% at 8% -8%, rgba(150,214,190,0.75), transparent 70%), radial-gradient(80% 40% at 100% 0%, rgba(214,232,190,0.8), transparent 70%), radial-gradient(90% 40% at 0% 70%, rgba(150,214,190,0.45), transparent 70%); }
+  .phone { background: var(--bg); background-image: var(--aurora); color: var(--ink); }
+  .scr { position: absolute; inset: 0; padding: 54px 20px 0; display: flex; flex-direction: column; gap: var(--gap); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .glass { background: var(--card); border: 1px solid var(--edge); border-radius: 18px; -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 1px 2px rgba(0,0,0,0.06), 0 8px 24px rgba(0,0,0,0.08); }
+
+  /* type tokens, set per font below */
+  .date { font-size: var(--meta); color: var(--muted); font-weight: 500; letter-spacing: var(--lsMeta); }
+  .hello { font-size: var(--h1); font-weight: var(--wHead); letter-spacing: var(--lsHead); margin-top: 2px; }
+  .label { font-size: var(--small); color: var(--muted); font-weight: 500; }
+  .money { font-size: var(--money); font-weight: var(--wMoney); letter-spacing: var(--lsMoney); line-height: 1.05; margin-top: 6px; }
+  .money small { font-size: .58em; color: var(--faint); letter-spacing: 0; }
+  .chg { font-size: var(--small); color: var(--gain); font-weight: 500; margin-top: 6px; }
+  .sect { font-size: var(--section); font-weight: var(--wHead); letter-spacing: var(--lsSect); margin-bottom: 10px; }
+  .cells { display: flex; }
+  .cells > div { flex: 1; padding: 14px 16px; }
+  .cells > div + div { border-left: 1px solid var(--line); }
+  .cells b { display: block; font-size: var(--body); font-weight: 600; margin-top: 2px; }
+  .ask { position: relative; padding: 16px; background: linear-gradient(var(--accentSoft), var(--accentSoft)), var(--card); border-color: var(--accentEdge); }
+  .ask .t { font-size: var(--body); font-weight: 600; letter-spacing: -0.1px; }
+  .ask .b { font-size: var(--small); color: var(--muted); margin-top: 3px; line-height: 1.45; }
+  .btns { display: flex; gap: 8px; margin-top: 12px; }
+  .btn { height: 34px; padding: 0 16px; border-radius: 11px; display: inline-flex; align-items: center; font-size: var(--small); font-weight: 600; }
+  .btn.p { background: var(--primary); color: var(--onPrimary); }
+  .btn.q { color: var(--muted); }
+  .rowc { display: flex; align-items: center; gap: 12px; padding: 13px 16px; }
+  .rowc + .rowc { border-top: 1px solid var(--line); }
+  .ring { width: 26px; height: 26px; border-radius: 50%; flex: none; background: conic-gradient(var(--accent) var(--p), var(--fill) 0); -webkit-mask: radial-gradient(circle, transparent 0 7px, #000 7.5px); mask: radial-gradient(circle, transparent 0 7px, #000 7.5px); }
+  .rowc > div { flex: 1; min-width: 0; }
+  .rowc .tt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--body); font-weight: 500; letter-spacing: -0.1px; }
+  .rowc .mm { font-size: var(--meta); color: var(--muted); margin-top: 1px; }
+  .rowc .g { flex: none; font-size: var(--body); font-weight: 600; color: var(--gain); }
+  .tabbar { position: absolute; left: 20px; right: 20px; bottom: 26px; display: flex; gap: 10px; }
+  .pill { flex: 1; height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: space-around; padding: 0 6px; }
+  .pill i { width: 52px; height: 42px; border-radius: 21px; display: grid; place-items: center; }
+  .pill i.on { background: var(--accentSoft); }
+  .pill i::after { content: ''; width: 18px; height: 18px; border-radius: 6px; border: 1.8px solid var(--muted); }
+  .pill i.on::after { border-color: var(--accent); }
+  .plus { width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: var(--onPrimary); display: grid; place-items: center; font-size: 26px; font-weight: 300; }
+
+  /* onboarding */
+  .art { position: absolute; left: 10px; right: 10px; top: 10px; height: 446px; border-radius: 34px; border: 1px solid var(--edge); background: radial-gradient(75% 55% at 50% 42%, color-mix(in srgb, var(--accent) 22%, var(--art)), var(--art)); overflow: hidden; }
+  .pcard { position: absolute; left: 26px; right: 26px; top: 64px; padding: 18px; border-radius: 22px; }
+  .pcard .cl { font-size: var(--meta); color: var(--muted); }
+  .pcard .ct { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; margin-top: 2px; }
+  .bar { display: flex; gap: 3px; height: 9px; margin: 14px 0 6px; }
+  .bar i { border-radius: 3px; }
+  .hold { display: flex; align-items: center; gap: 11px; padding: 9px 0; font-size: var(--body); }
+  .hold + .hold { border-top: 1px solid var(--line); }
+  .logo { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; }
+  .hold .w { margin-left: auto; font-weight: 600; }
+  .hold small { display: block; color: var(--muted); font-size: var(--meta); }
+  .otext { position: absolute; left: 28px; right: 28px; top: 486px; }
+  .otitle { font-size: var(--display); font-weight: var(--wDisplay); letter-spacing: var(--lsDisplay); line-height: 1.12; }
+  .osub { font-size: var(--body); color: var(--muted); margin-top: 8px; line-height: 1.45; }
+  .dots { position: absolute; left: 30px; bottom: 104px; display: flex; gap: 6px; }
+  .dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--faint); }
+  .dots i.on { width: 20px; background: var(--ink); }
+  .cta { position: absolute; left: 20px; right: 20px; bottom: 30px; display: flex; gap: 10px; }
+  .cta div { height: 52px; border-radius: 16px; display: grid; place-items: center; font-size: var(--bodyL); font-weight: 600; }
+  .cta .s { width: 104px; background: var(--fill); }
+  .cta .p { flex: 1; background: var(--primary); color: var(--onPrimary); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Font options</h1>
+  <p>The same screens in each font: onboarding and Home, in dark and in light. Sizes, weights and spacing are tuned for each font, not just swapped. The light Home has the green glow further down, so the frosted cards show through as glass.</p>
+</header>
+<main id="m"></main>
+<script>
+const FONTS = [
+  { name: 'Geist', note: 'Crisp and neutral, closest to Arc. Lighter weights, slightly larger numbers.', f: "'Geist'",
+    t: { display: '28px', wDisplay: 500, lsDisplay: '-0.9px', h1: '21px', wHead: 500, lsHead: '-0.5px', section: '16px', lsSect: '-0.2px', money: '50px', wMoney: 500, lsMoney: '-2px', body: '15px', bodyL: '16px', small: '13px', meta: '12px', lsMeta: '0', gap: '30px' } },
+  { name: 'DM Sans', note: 'Soft, round and friendly, like Things. Medium weights, more air.', f: "'DM Sans'",
+    t: { display: '28px', wDisplay: 500, lsDisplay: '-0.8px', h1: '21px', wHead: 500, lsHead: '-0.4px', section: '16px', lsSect: '-0.2px', money: '48px', wMoney: 500, lsMoney: '-1.8px', body: '15px', bodyL: '16px', small: '13px', meta: '12px', lsMeta: '0', gap: '30px' } },
+  { name: 'Figtree', note: 'Warm geometric, a bit more personality. Semibold heads, compact.', f: "'Figtree'",
+    t: { display: '27px', wDisplay: 600, lsDisplay: '-0.6px', h1: '21px', wHead: 600, lsHead: '-0.3px', section: '16px', lsSect: '-0.1px', money: '48px', wMoney: 600, lsMoney: '-1.4px', body: '15px', bodyL: '16px', small: '13px', meta: '12px', lsMeta: '0', gap: '28px' } },
+  { name: 'Manrope', note: 'Precise and a little technical, feels like a finance tool. Wide numbers.', f: "'Manrope'",
+    t: { display: '26px', wDisplay: 600, lsDisplay: '-0.8px', h1: '20px', wHead: 600, lsHead: '-0.4px', section: '16px', lsSect: '-0.2px', money: '46px', wMoney: 600, lsMoney: '-1.8px', body: '15px', bodyL: '16px', small: '13px', meta: '12px', lsMeta: '0', gap: '28px' } },
+  { name: 'Plus Jakarta Sans (current)', note: 'What the app uses now, for comparison.', f: "'Plus Jakarta Sans'",
+    t: { display: '26px', wDisplay: 600, lsDisplay: '-0.6px', h1: '22px', wHead: 600, lsHead: '-0.4px', section: '17px', lsSect: '-0.2px', money: '44px', wMoney: 600, lsMoney: '-1.4px', body: '15px', bodyL: '16px', small: '13px', meta: '12px', lsMeta: '0', gap: '32px' } },
+];
+
+const onboarding = () => `
+  <div class="art">
+    <div class="pcard glass">
+      <div class="cl">Your call</div>
+      <div class="ct">Nuclear makes a comeback</div>
+      <div class="bar"><i style="flex:40;background:var(--accent)"></i><i style="flex:30;background:#3FB596"></i><i style="flex:18;background:#2F8572"></i><i style="flex:12;background:#1F5D50"></i></div>
+      ${[['#0B5FA8','C','Cameco','Uranium miner',40],['#2E7D32','V','Vistra','Nuclear power',30],['#C99A1E','Au','Gold','Hedge',18],['#253C8F','S','S&P 500','The wider market',12]].map(([c,l,n,w,p])=>`
+      <div class="hold"><span class="logo" style="background:${c}">${l}</span><div>${n}<small>${w}</small></div><span class="w num">${p}%</span></div>`).join('')}
+    </div>
+  </div>
+  <div class="otext"><div class="otitle">The World is Your Market</div><div class="osub">Invest in what you think happens next.</div></div>
+  <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  <div class="cta"><div class="s">Log in</div><div class="p">Get started</div></div>`;
+
+const home = () => `
+  <div class="scr">
+    <div><div class="date">Tuesday, 8 December</div><div class="hello">Good morning, Alex</div></div>
+    <div>
+      <div class="label">Balance</div>
+      <div class="money num">$12,480<small>.36</small></div>
+      <div class="chg num">+$1,204.18 (10.7%) since you started</div>
+    </div>
+    <div class="glass cells"><div><span class="label">Cash</span><b class="num">$2,140.00</b></div><div><span class="label">In 3 calls</span><b class="num">$10,340.36</b></div></div>
+    <div class="glass ask">
+      <div class="t">Move 6% to Cameco?</div>
+      <div class="b">Uranium is up 9% this month. Your agent suggests leaning into your nuclear call.</div>
+      <div class="btns"><span class="btn p">Review</span><span class="btn q">Later</span></div>
+    </div>
+    <div>
+      <div class="sect">Your calls</div>
+      <div class="glass">
+        <div class="rowc"><span class="ring" style="--p:62%"></span><div><div class="tt">Nuclear makes a comeback</div><div class="mm">Day 113 of 180 · 4 holdings</div></div><span class="g num">+12.4%</span></div>
+        <div class="rowc"><span class="ring" style="--p:35%"></span><div><div class="tt">Gold hits a record</div><div class="mm">Day 64 of 180 · 2 holdings</div></div><span class="g num">+8.1%</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="tabbar"><div class="pill glass"><i class="on"></i><i></i><i></i><i></i></div><div class="plus">+</div></div>`;
+
+const set = (t) => Object.entries(t).map(([k, v]) => `--${k}:${v}`).join(';');
+document.getElementById('m').innerHTML = FONTS.map((x) => `
+  <section style="--f:${x.f}, system-ui, sans-serif;${set(x.t)}">
+    <div class="meta"><h2 style="font-family:var(--f)">${x.name}</h2><span>${x.note}</span></div>
+    <div class="row">
+      <div class="phone dark">${onboarding()}</div>
+      <div class="phone dark">${home()}</div>
+      <div class="phone light">${home()}</div>
+      <div class="phone light">${onboarding()}</div>
+    </div>
+  </section>`).join('');
+</script>
+</body>
+</html>
