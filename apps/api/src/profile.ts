@@ -8,7 +8,7 @@
 //   feed:index        JSON string[] of public call ids, newest first
 import type { Hono } from 'hono';
 import { getCaller } from './auth.js';
-import type { Env, KV } from './limits.js';
+import { SLOW_DOWN, userMayWrite, type Env, type KV } from './limits.js';
 import { getTake, kv, publicTake, type SavedTake } from './store.js';
 import { readCash, requestCash } from './integrity.js';
 
@@ -80,6 +80,7 @@ export function registerProfileRoutes(app: Hono<{ Bindings: Env }>) {
   app.post('/my/profile', async (c) => {
     const me = await getCaller(c.req.header('Authorization'));
     if (!me) return c.json({ error: 'Not signed in.' }, 401);
+    if (!(await userMayWrite(c.env, me.userId))) return c.json(SLOW_DOWN, 429);
     const { handle } = ((await c.req.json().catch(() => ({}))) ?? {}) as { handle?: unknown };
     try {
       return c.json({ handle: await claimHandle(kv(c.env), me.userId, String(handle ?? '')) });

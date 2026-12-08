@@ -195,7 +195,9 @@ const VERDICT: Record<AgentNews['status'], { label: string; color: string }> = {
 
 const site = (url: string) => {
   try {
-    return new URL(url).hostname.replace(/^www\./, '');
+    const u = new URL(url);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    return u.hostname.replace(/^www\./, '');
   } catch {
     return null;
   }

@@ -2,10 +2,10 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { getCaller } from './auth.js';
-import type { Env } from './limits.js';
+import { SLOW_DOWN, userMayWrite, type Env } from './limits.js';
 import { addId, getTake, kv, listIds, publicTake, putTake, removeId, type SavedTake } from './store.js';
 import { dropFromAgent, livePrices, readState, syncAgentIndex } from './agentRuns.js';
-import { creditSale, trustedTake } from './integrity.js';
+import { creditSale, spendOnCall, trustedTake } from './integrity.js';
 import { dropFromFeed, syncFeed } from './profile.js';
 
 const TakeBody = z.object({
@@ -66,11 +66,18 @@ export function registerTakeRoutes(app: Hono<{ Bindings: Env }>) {
       hasImage: existing?.hasImage,
       updatedAt: now.toISOString(),
     };
+    // A new call: its money comes out of your balance here, and only if you have it.
+    let cash: number | undefined;
+    if (!existing) {
+      const left = await spendOnCall(store, me.userId, saved.investedUsd);
+      if (left === null) return c.json({ error: 'Not enough practice money for that.' }, 402);
+      cash = left;
+    }
     await putTake(store, saved);
     await addId(store, me.userId, saved.id);
     await syncAgentIndex(store, saved);
     await syncFeed(store, saved);
-    return c.json({ take: publicTake(saved) });
+    return c.json({ take: publicTake(saved), cash });
   });
 
   // Sold: drop it from your list (the public link keeps working) and credit its value
@@ -102,6 +109,7 @@ export function registerTakeRoutes(app: Hono<{ Bindings: Env }>) {
   app.post('/takes/:id/copy', async (c) => {
     const me = await getCaller(c.req.header('Authorization'));
     if (!me) return c.json({ error: 'Not signed in.' }, 401);
+    if (!(await userMayWrite(c.env, me.userId))) return c.json(SLOW_DOWN, 429);
     const store = kv(c.env);
     const t = await getTake(store, c.req.param('id'));
     if (!t) return c.json({ error: 'Not found.' }, 404);

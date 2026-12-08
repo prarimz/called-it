@@ -16,6 +16,7 @@ export interface Env {
   TAKES_GLOBAL?: RateLimit;
   TELEMETRY_PER_IP?: RateLimit;
   TELEMETRY_GLOBAL?: RateLimit;
+  WRITES_PER_USER?: RateLimit;
   TAKE_BUDGET?: KV;
   TAKES?: KV;
   TAKES_PER_IP_PER_DAY?: string;
@@ -26,6 +27,13 @@ export interface Env {
 }
 
 export type Blocked = { error: string; status: 429 };
+
+/** Per-account limit for repeatable writes. True when this write may go ahead. */
+export async function userMayWrite(env: Env | undefined, userId: string): Promise<boolean> {
+  if (!env?.WRITES_PER_USER) return true;
+  return (await env.WRITES_PER_USER.limit({ key: userId })).success;
+}
+export const SLOW_DOWN = { error: 'Too many in a row. Try again in a minute.' };
 
 const DAY_SECONDS = 26 * 3600; // keep counters a little past midnight UTC
 

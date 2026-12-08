@@ -28,6 +28,15 @@ interface ErrorReport {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+/** Compare a secret without leaking, through timing, how much of it matched. */
+export function sameSecret(given: string, secret: string): boolean {
+  const a = new TextEncoder().encode(given);
+  const b = new TextEncoder().encode(secret);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < b.length; i++) diff |= (a[i] ?? 0) ^ b[i];
+  return diff === 0;
+}
+
 async function readJson<T>(store: KV, key: string, fallback: T): Promise<T> {
   try {
     const raw = await store.get(key);
@@ -94,7 +103,7 @@ export function registerTelemetryRoutes(app: Hono<{ Bindings: Env }>) {
   // Private summary for the owner: daily counts and recent errors.
   app.get('/t/summary', async (c) => {
     const token = c.env?.ADMIN_TOKEN ?? process.env.ADMIN_TOKEN;
-    if (!token || c.req.header('x-admin-token') !== token) return c.notFound();
+    if (!token || !sameSecret(c.req.header('x-admin-token') ?? '', token)) return c.notFound();
     const store = kv(c.env);
     const days = Math.min(60, Math.max(1, Number(c.req.query('days')) || 7));
     const out: Record<string, Record<string, number>> = {};

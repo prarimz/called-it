@@ -7,7 +7,7 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { getCaller } from './auth.js';
-import type { Env } from './limits.js';
+import { SLOW_DOWN, userMayWrite, type Env } from './limits.js';
 import { kv } from './store.js';
 import { claimHandle } from './profile.js';
 
@@ -45,6 +45,7 @@ export function registerCommentRoutes(app: Hono<{ Bindings: Env }>) {
   app.post('/takes/:id/comments', async (c) => {
     const me = await getCaller(c.req.header('Authorization'));
     if (!me) return c.json({ error: 'Sign in to comment.' }, 401);
+    if (!(await userMayWrite(c.env, me.userId))) return c.json(SLOW_DOWN, 429);
     const id = c.req.param('id');
     if (!/^[A-Za-z0-9_-]{2,80}$/.test(id)) return c.json({ error: 'Unknown call.' }, 404);
     const body = Body.safeParse(await c.req.json().catch(() => null));

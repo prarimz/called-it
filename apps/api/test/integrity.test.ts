@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { kv } from '../src/store';
-import { DAILY_TOPUP, creditSale, requestCash, serverValue, trustedTake } from '../src/integrity';
+import { DAILY_TOPUP, creditSale, requestCash, serverValue, spendOnCall, trustedTake } from '../src/integrity';
+import { sameSecret } from '../src/telemetry';
+import { readLink, LinkError } from '../src/ai/fromLink';
 import { site } from '../src/site';
 import type { SavedTake } from '../src/store';
 
@@ -72,4 +74,38 @@ test('a call: with no live prices it keeps its last value', () => {
 test('backing needs sign-in', async () => {
   const res = await site.request('/api/takes/anything/copy', { method: 'POST' });
   assert.equal(res.status, 401);
+});
+
+test('a new call spends your balance once, and only if you have it', async () => {
+  const store = kv(undefined);
+  await requestCash(store, 's1', 1000);
+  // Saved first, then the app lowers its own balance: taken once.
+  assert.equal(await spendOnCall(store, 's1', 300), 700);
+  assert.equal(await requestCash(store, 's1', 700), 700);
+  // The app lowers its balance first, then the save arrives: still taken once.
+  assert.equal(await requestCash(store, 's1', 500), 500);
+  assert.equal(await spendOnCall(store, 's1', 200), 500);
+  // Not enough money: refused, nothing taken.
+  assert.equal(await spendOnCall(store, 's1', 5000), null);
+  assert.equal(await requestCash(store, 's1', 500), 500);
+});
+
+test('admin token comparison', () => {
+  assert.equal(sameSecret('abc123', 'abc123'), true);
+  assert.equal(sameSecret('abc124', 'abc123'), false);
+  assert.equal(sameSecret('abc', 'abc123'), false);
+  assert.equal(sameSecret('', 'abc123'), false);
+});
+
+test('reading a link refuses IPs in any spelling, logins in links, and redirects to private places', async () => {
+  for (const bad of ['http://2130706433/', 'http://0x7f000001/', 'http://[::1]/', 'http://user:pw@example.com/', 'http://intranet/', 'http://printer.lan/']) {
+    await assert.rejects(readLink(bad), LinkError, bad);
+  }
+  const real = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(null, { status: 302, headers: { location: 'http://127.0.0.1/admin' } })) as typeof fetch;
+  try {
+    await assert.rejects(readLink('https://example.com/story'), LinkError);
+  } finally {
+    globalThis.fetch = real;
+  }
 });

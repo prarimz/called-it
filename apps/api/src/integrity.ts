@@ -51,7 +51,32 @@ export async function requestCash(store: KV, userId: string, wanted: number): Pr
     if (fromCredit > 0) await store.put(`credit:${userId}`, String(cents(credit - fromCredit)));
     if (fromTopup > 0) await store.put(topKey, String(cents(used + fromTopup)), { expirationTtl: 2 * 86_400 });
   }
+  if (wanted < current) {
+    // The app spent money (usually on a call it's about to save): remember it, so saving
+    // that call doesn't take the money a second time.
+    const spent = await num(store, `spent:${userId}`);
+    await store.put(`spent:${userId}`, String(cents(Math.min(MAX_CASH, spent + (current - wanted)))), { expirationTtl: 86_400 });
+  }
   if (next !== current) await store.put(`cash:${userId}`, String(next));
+  return next;
+}
+
+/**
+ * A new call is saved: its practice money comes out of your balance here. Money the app
+ * already took off (see requestCash) counts first, so it's never taken twice.
+ * Returns the balance after, or null when there isn't enough.
+ */
+export async function spendOnCall(store: KV, userId: string, amount: number): Promise<number | null> {
+  amount = cents(Math.max(0, amount));
+  const spentKey = `spent:${userId}`;
+  const spent = await num(store, spentKey);
+  const fromSpent = Math.min(spent, amount);
+  const rest = cents(amount - fromSpent);
+  const cash = (await readCash(store, userId)) ?? 0;
+  if (rest > cash + 0.005) return null;
+  if (fromSpent > 0) await store.put(spentKey, String(cents(spent - fromSpent)), { expirationTtl: 86_400 });
+  const next = cents(cash - rest);
+  if (rest > 0) await store.put(`cash:${userId}`, String(next));
   return next;
 }
 

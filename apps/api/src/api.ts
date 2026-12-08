@@ -1,6 +1,7 @@
 import { Anthropic } from '@anthropic-ai/sdk';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 import { generateTake, TakeError } from './ai/generateTake.js';
 import { authConfigured, getCaller } from './auth.js';
@@ -35,7 +36,17 @@ export const app = new Hono<{ Bindings: Env }>().basePath('/api');
 
 // Browsers on other sites can't call the API. (Same-origin requests from the
 // deployed web app don't need CORS.)
-app.use('*', cors({ origin: (o, c) => allowedOrigin(o, c.env), allowMethods: ['GET', 'POST', 'DELETE'], allowHeaders: ['Content-Type', 'Authorization'] }));
+app.use('*', cors({ origin: (o, c) => allowedOrigin(o, c.env), allowMethods: ['GET', 'POST', 'PUT', 'DELETE'], allowHeaders: ['Content-Type', 'Authorization'] }));
+app.use(
+  '*',
+  secureHeaders({
+    xFrameOptions: 'DENY',
+    referrerPolicy: 'strict-origin-when-cross-origin',
+    // Share images are fetched by other sites for link previews.
+    crossOriginResourcePolicy: false,
+    crossOriginOpenerPolicy: false,
+  }),
+);
 
 registerTakeRoutes(app);
 registerChainRoutes(app);
