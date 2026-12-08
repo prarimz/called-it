@@ -22,7 +22,7 @@ type Msg = { id: number; from: 'you' | 'agent'; text: string; result?: Adjustmen
  * saw, and a chat to change the call ("less crypto", "add gold"). Chat replies are
  * rule-based (adjustBasket) and nothing changes until you tap Apply.
  */
-export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Holding[], note: string) => void }) {
+export function AskAgent({ take, onApply, chat = true }: { take: Take; onApply: (holdings: Holding[], note: string) => void; chat?: boolean }) {
   const { setTakeAutopilot } = useStore();
   const on = take.autopilot.enabled;
   const status = useAgentStatus(take);
@@ -57,6 +57,14 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
           </Pressable>
         )}
 
+        {/* Phone: talk to it in the same card. Desktop puts the chat in the side column (AskPanel). */}
+        {chat && (
+          <View style={s.ask}>
+            <Text style={s.askLabel} accessibilityRole="header">Ask the agent</Text>
+            <Chat take={take} onApply={onApply} />
+          </View>
+        )}
+
         {/* Quiet footer: what it's allowed to do, and on/off. */}
         <View style={s.foot}>
           <Link href="/agent" asChild>
@@ -69,11 +77,16 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
           </Pressable>
         </View>
       </View>
+    </View>
+  );
+}
 
-      <View style={s.panel}>
-        <Text style={type.h3} accessibilityRole="header">Ask the agent</Text>
-        <Chat take={take} onApply={onApply} />
-      </View>
+/** "Ask the agent" as its own card, for the desktop side column. */
+export function AskPanel({ take, onApply }: { take: Take; onApply: (holdings: Holding[], note: string) => void }) {
+  return (
+    <View style={s.panel}>
+      <Text style={type.h3} accessibilityRole="header">Ask the agent</Text>
+      <Chat take={take} onApply={onApply} />
     </View>
   );
 }
@@ -293,7 +306,9 @@ const s = StyleSheet.create({
   foot: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   footLink: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   footSummary: { textDecorationLine: 'underline', textDecorationColor: colors.lineStrong },
-  panel: { ...agentCard, gap: space.md },
+  panel: { gap: space.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space.lg },
+  ask: { gap: space.sm, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  askLabel: { ...type.label, color: colors.ink },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   news: { gap: space.sm, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   newsHead: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },

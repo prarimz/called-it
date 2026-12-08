@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { glassStyle } from '@/components/Glass';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
-import { assetById, checkStops, RULES } from '@called-it/shared';
+import { assetById, checkStops, RULES, type Holding } from '@called-it/shared';
 import { Avatar, AvatarStack, Badge, Button, ChunkyButton, Gain, Screen, TopBar, Verdict } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { AssetLogo, CallLogo } from '@/components/AssetLogo';
@@ -12,7 +12,7 @@ import { CallChart } from '@/components/CallChart';
 import { guardrailSummary } from '@/components/Guardrails';
 import { TakeUpdates } from '@/components/TakeUpdates';
 import { Comments } from '@/components/Comments';
-import { AskAgent } from '@/components/AskAgent';
+import { AskAgent, AskPanel } from '@/components/AskAgent';
 import { groupThemes, takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
@@ -184,7 +184,10 @@ export default function TakeDetail() {
           <Text style={type.small}>Select a holding to see why it’s in · change is today’s · max {RULES.maxHoldingWeight}% each</Text>
         </View>
   );
-  const askSection = mine && live && <AskAgent take={take} onApply={(h) => setTakeHoldings(take.id, h)} />;
+  const apply = (h: Holding[]) => setTakeHoldings(take.id, h);
+  // Desktop: the Agent card in the main column, its chat in the side column. Phone: one card.
+  const askSection = mine && live && <AskAgent take={take} onApply={apply} chat={!desktop} />;
+  const askPanel = desktop && mine && live && <AskPanel take={take} onApply={apply} />;
   const content = (
     <>
         <View style={{ gap: space.sm }}>
@@ -360,6 +363,7 @@ export default function TakeDetail() {
               <>
                 {footer}
                 {holdsSection}
+                {askPanel}
               </>
             }
           />

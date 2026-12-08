@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { assetById, type Take } from '@called-it/shared';
@@ -104,18 +104,21 @@ export interface CurrentStep {
  */
 export function StepRail({ take, log, current }: { take: Take; log: LogLine[]; current: CurrentStep }) {
   const past = log.slice(0, 4).reverse(); // log is newest first; oldest at the top
+  // Unique per rail: two call pages can be mounted at once, and a shared id would
+  // make one rail paint with the other's (hidden) gradient.
+  const gradId = `rail${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <View style={s.rail}>
       <View style={s.track} pointerEvents="none">
         <Svg width={RAIL_W} height="100%" preserveAspectRatio="none">
           <Defs>
-            <LinearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
+            <LinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={colors.ink} stopOpacity={0.02} />
               <Stop offset="0.55" stopColor={colors.ink} stopOpacity={0.11} />
               <Stop offset="1" stopColor={current.live ? GREEN : colors.lineStrong} stopOpacity={1} />
             </LinearGradient>
           </Defs>
-          <Rect x="0" y="0" width={RAIL_W} height="100%" rx={RAIL_W / 2} fill="url(#rail)" />
+          <Rect x="0" y="0" width={RAIL_W} height="100%" rx={RAIL_W / 2} fill={`url(#${gradId})`} />
         </Svg>
       </View>
 
