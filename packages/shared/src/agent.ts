@@ -47,8 +47,89 @@ export interface AgentState {
   seq: number;
   /** What each run looked at, in plain words, newest last (for the agent panel). */
   log?: { at: string; text: string }[];
-  /** Last daily news check (AI with web search), see apps/api/src/ai/newsCheck.ts. */
-  news?: { at: string; status: 'on_track' | 'watching' | 'at_risk'; summary: string; signals: { good: boolean; text: string }[] };
+  /** Last news check (AI with web search), see apps/api/src/ai/newsCheck.ts. */
+  news?: {
+    at: string;
+    status: 'on_track' | 'watching' | 'at_risk';
+    summary: string;
+    signals: { good: boolean; text: string }[];
+    /** Prices and value when it was read, so a later big move can trigger a fresh read. */
+    prices?: Record<string, number>;
+    valueUsd?: number;
+  };
+  /** A price level that would show the call going wrong, set by the news check, checked free on every run. */
+  watch?: Watch;
+}
+
+export interface Watch {
+  assetId: string;
+  direction: 'above' | 'below';
+  level: number;
+  /** Plain words, e.g. "Below $95 would mean chip demand is cooling". */
+  why: string;
+  /** When it was crossed (alerted once until the next news read sets a new one). */
+  hitAt?: string;
+}
+
+/** A holding moving this much since the last news read triggers a fresh read. */
+export const SHOCK_ASSET_PCT = 6;
+/** The whole call moving this much does too. */
+export const SHOCK_CALL_PCT = 3;
+/** Prediction markets move in chance points, not percent. */
+export const SHOCK_PREDICTION_PTS = 8;
+/** Triggered reads wait at least this long after the last read. */
+export const NEWS_MIN_GAP_MS = 4 * 3_600_000;
+/** Without a trigger, read once a day. */
+export const NEWS_EVERY_MS = DAY;
+
+const isPrediction = (id: string) => /^(jp|pm)-/.test(id);
+const signed = (n: number, unit: string) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}${unit}`;
+
+/** Did a watch level get crossed at these prices? */
+export function watchCrossed(w: Watch, prices: Record<string, number>): boolean {
+  const p = prices[w.assetId];
+  if (!(p > 0)) return false;
+  return w.direction === 'below' ? p < w.level : p > w.level;
+}
+
+/**
+ * Should the agent read the news now, and why. Cheap: compares prices, no AI.
+ * Returns the reason in plain words (shown in the agent panel), or null.
+ */
+export function newsTrigger(
+  state: AgentState,
+  holdings: Holding[],
+  prices: Record<string, number>,
+  now: Date,
+  name: (assetId: string) => string = (id) => id,
+): { reason: string; scheduled: boolean } | null {
+  const n = state.news;
+  if (!n) return { reason: 'First look at the news', scheduled: true };
+  const since = now.getTime() - new Date(n.at).getTime();
+  if (since < NEWS_MIN_GAP_MS) return null;
+
+  if (state.watch?.hitAt && new Date(state.watch.hitAt).getTime() > new Date(n.at).getTime()) {
+    return { reason: `${name(state.watch.assetId)} crossed your warning level`, scheduled: false };
+  }
+  if (n.prices) {
+    let worst: { id: string; move: number; unit: string; size: number } | null = null;
+    for (const h of holdings) {
+      const p0 = n.prices[h.assetId];
+      const p1 = prices[h.assetId];
+      if (!(p0 > 0) || !(p1 > 0)) continue;
+      const pred = isPrediction(h.assetId);
+      const move = pred ? (p1 - p0) * 100 : ((p1 - p0) / p0) * 100;
+      const size = Math.abs(move) / (pred ? SHOCK_PREDICTION_PTS : SHOCK_ASSET_PCT);
+      if (size >= 1 && (!worst || size > worst.size)) worst = { id: h.assetId, move, unit: pred ? ' pts' : '%', size };
+    }
+    if (worst) return { reason: `${name(worst.id)} ${signed(worst.move, worst.unit)} since the last read`, scheduled: false };
+  }
+  if (n.valueUsd && state.valueUsd) {
+    const move = ((state.valueUsd - n.valueUsd) / n.valueUsd) * 100;
+    if (Math.abs(move) >= SHOCK_CALL_PCT) return { reason: `Your call ${signed(move, '%')} since the last read`, scheduled: false };
+  }
+  if (since >= NEWS_EVERY_MS) return { reason: 'Daily news check', scheduled: true };
+  return null;
 }
 
 export const emptyAgentState = (): AgentState => ({ rebalanceTimes: [], values: [], seq: 0 });
@@ -132,7 +213,15 @@ export function runAgent(input: AgentInput): AgentResult {
   }
   st.lastStop = stop?.kind;
 
-  const stopLine = stop && events.length ? `${stop.message}. Sell is your call.` : undefined;
+  // The warning level from the last news read: alert once when it's crossed.
+  let watchLine: string | undefined;
+  if (st.watch && !st.watch.hitAt && watchCrossed(st.watch, input.prices)) {
+    st.watch = { ...st.watch, hitAt: iso };
+    events.push({ id: id(), takeId: input.takeId, at: iso, type: 'take.challenged', headline: st.watch.why });
+    watchLine = `${name(st.watch.assetId)} crossed your warning level. ${st.watch.why}`;
+  }
+
+  const stopLine = (stop && events.some((e) => e.type.startsWith('guard.')) ? `${stop.message}. Sell is your call.` : undefined) ?? watchLine;
   if (st.pending) return done('waiting for you', stopLine ?? 'Waiting for your OK on a change.');
   if (st.quietUntil && now.getTime() < new Date(st.quietUntil).getTime()) return done('quiet after a no', stopLine ?? 'You said no to a change. Holding off until tomorrow.');
 

@@ -16,7 +16,7 @@ import { getAllLivePrices } from './market/prices.js';
 import { predictionPrices } from './market/jupPredict.js';
 import { getXStocks } from './market/xstocks.js';
 import { getTake, kv, listIds, type SavedTake } from './store.js';
-import { TRADEABLE, answerProposal, emptyAgentState, runAgent, type AgentState, type Asset, type AutopilotSettings, type Holding, type TakeEvent } from './shared.js';
+import { TRADEABLE, answerProposal, emptyAgentState, newsTrigger, runAgent, type AgentState, type Asset, type AutopilotSettings, type Holding, type TakeEvent } from './shared.js';
 
 // Calls saved before the app sent its agent settings: leave them alone (off) until the owner saves again.
 const SERVER_DEFAULT: AutopilotSettings = { enabled: false, askBeforeBigMoves: true, capHoldings: true, alertOnChallenge: true };
@@ -24,9 +24,9 @@ const SERVER_DEFAULT: AutopilotSettings = { enabled: false, askBeforeBigMoves: t
 const INDEX = 'agent:index';
 const MAX_EVENTS = 100;
 const MAX_PER_RUN = 300;
-// Daily news check: each call at most once a day, a few per run, and a hard cap per day
-// across everyone, because each one is an AI call with web search (see newsCheck.ts).
-const NEWS_EVERY_MS = 24 * 3_600_000;
+// News check: once a day per call, sooner when prices jump or a warning level is crossed
+// (newsTrigger in packages/shared/src/agent.ts). A few per run and a hard cap per day across
+// everyone, because each one is an AI call with web search (see newsCheck.ts).
 const NEWS_PER_RUN = 8;
 const NEWS_PER_DAY_DEFAULT = 150;
 let ai: Anthropic | null = null;
@@ -91,7 +91,7 @@ async function pricesFor(env: Env | undefined, ids: string[]) {
 }
 
 /** Run the agent once for one call. Returns what happened, for logs and the Run now button. */
-export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(), cached?: { prices: Record<string, number>; pool: Asset[] }, news?: { allow(): boolean; spend(): Promise<void> }) {
+export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(), cached?: { prices: Record<string, number>; pool: Asset[] }, news?: { allow(scheduled?: boolean): boolean; spend(): Promise<void> }) {
   const store = kv(env);
   const holdings = holdingsOf(t);
   const { prices, pool } = cached ?? (await pricesFor(env, holdings.map((h) => h.assetId)));
@@ -114,12 +114,20 @@ export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(
   let state = r.state;
   const events = [...r.events];
   let read = false;
-  if (news?.allow() && dueForNews(t, state, now)) {
+  const name = (id: string) => allowlist.find((a) => a.id === id)?.name ?? id;
+  const trigger = newsOn(t) ? newsTrigger(state, holdings, prices, now, name) : null;
+  if (trigger && news?.allow(trigger.scheduled)) {
     const n = await readNews(t, holdings, prices, allowlist, now);
     await news.spend();
     if (n) {
       read = true;
-      state = { ...state, news: n.news, log: [...(state.log ?? []), { at: n.news.at, text: n.line }].slice(-12) };
+      const line = trigger.scheduled ? n.line : `${trigger.reason}, so it read the news: ${n.line.replace(/^Read the news: /, '')}`;
+      state = {
+        ...state,
+        news: { ...n.news, prices: { ...prices }, valueUsd: state.valueUsd },
+        watch: n.watch ?? undefined,
+        log: [...(state.log ?? []), { at: n.news.at, text: line }].slice(-12),
+      };
       if (n.event) events.push({ ...n.event, id: `${t.id}-a${++state.seq}` });
     }
   }
@@ -128,10 +136,9 @@ export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(
   return { note: r.note, events: events.length, read };
 }
 
-function dueForNews(t: SavedTake, s: AgentState, now: Date) {
+function newsOn(t: SavedTake) {
   const a = autopilotOf(t);
-  if (t.status !== 'live' || !a.enabled || a.alertOnChallenge === false || !process.env.ANTHROPIC_API_KEY) return false;
-  return !s.news || now.getTime() - new Date(s.news.at).getTime() >= NEWS_EVERY_MS;
+  return t.status === 'live' && a.enabled && a.alertOnChallenge !== false && Boolean(process.env.ANTHROPIC_API_KEY);
 }
 
 /** One AI news read for a call. Never throws: a failed read just tries again next run. */
@@ -144,11 +151,11 @@ async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string
       const p1 = prices[h.assetId];
       if (p0 && p1) moves[h.assetId] = ((p1 - p0) / p0) * 100;
     }
-    const check = await checkTake((ai ??= new Anthropic()), { title: p.title, text: t.text, falsifier: p.falsifier, holdings, moves });
+    const check = await checkTake((ai ??= new Anthropic()), { title: p.title, text: t.text, falsifier: p.falsifier, holdings, moves, prices });
     const word = check.status === 'on_track' ? 'on track' : check.status === 'at_risk' ? 'at risk' : 'mixed';
     const news = { at: now.toISOString(), status: check.status, summary: check.summary, signals: check.signals };
     const event = check.status === 'at_risk' ? ({ takeId: t.id, at: news.at, type: 'take.challenged' as const, headline: check.summary }) : undefined;
-    return { news, line: `Read the news: ${word}. ${check.summary}`, event };
+    return { news, watch: check.watch, line: `Read the news: ${word}. ${check.summary}`, event };
   } catch (e) {
     console.warn(`news check ${t.id} failed`, e);
     return null;
@@ -163,7 +170,8 @@ async function newsBudget(env: Env | undefined) {
   let used = Number((await store.get(day)) ?? '0');
   let thisRun = 0;
   return {
-    allow: () => thisRun < NEWS_PER_RUN && used < max,
+    // Routine daily reads stop at 80% of the cap, leaving room for reads that prices triggered.
+    allow: (scheduled = true) => thisRun < NEWS_PER_RUN && used < (scheduled ? max * 0.8 : max),
     async spend() {
       thisRun += 1;
       used += 1;

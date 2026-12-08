@@ -1,7 +1,7 @@
 // The agent engine (src/agent.ts) and "Ask the agent" (src/adjust.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ASSETS, adjustBasket, answerProposal, runAgent } from '../src/index';
+import { ASSETS, adjustBasket, answerProposal, emptyAgentState, newsTrigger, runAgent, watchCrossed } from '../src/index';
 
 const ap = { enabled: true, askBeforeBigMoves: true, capHoldings: true, alertOnChallenge: true };
 const holdings = [
@@ -81,4 +81,53 @@ test('ask the agent: common requests, never-buy, and nonsense', () => {
   withPm[1].weight = 35;
   withPm[2].weight = 30;
   assert.ok(adjustBasket('add gold', withPm, ASSETS).changed);
+});
+
+// News triggers: read sooner when something moves, not just once a day.
+const read = (h: number, prices: Record<string, number>, valueUsd = 1000) => ({
+  at: at(h).toISOString(),
+  status: 'on_track' as const,
+  summary: '',
+  signals: [],
+  prices,
+  valueUsd,
+});
+const flat = { nvda: 100, msft: 100, gold: 100 };
+
+test('news trigger: first read, then nothing until a day passes', () => {
+  assert.equal(newsTrigger(emptyAgentState(), holdings, flat, at(0))?.scheduled, true);
+  const st = { ...emptyAgentState(), news: read(0, flat), valueUsd: 1000 };
+  assert.equal(newsTrigger(st, holdings, flat, at(10)), null);
+  assert.equal(newsTrigger(st, holdings, flat, new Date(at(0).getTime() + 25 * 3_600_000))?.reason, 'Daily news check');
+});
+
+test('news trigger: a big move reads early, but not within 4 hours of the last read', () => {
+  const st = { ...emptyAgentState(), news: read(0, flat), valueUsd: 1000 };
+  const jump = { ...flat, nvda: 93 };
+  assert.equal(newsTrigger(st, holdings, jump, at(2)), null);
+  const t = newsTrigger(st, holdings, jump, at(5), (id) => id.toUpperCase());
+  assert.equal(t?.scheduled, false);
+  assert.match(t!.reason, /^NVDA −7\.0% since the last read/);
+});
+
+test('news trigger: the whole call moving 3% reads early', () => {
+  const st = { ...emptyAgentState(), news: read(0, flat), valueUsd: 1035 };
+  assert.match(newsTrigger(st, holdings, { nvda: 104, msft: 104, gold: 102 }, at(6))!.reason, /^Your call \+3\.5%/);
+});
+
+test('watch level: alerts once when crossed, then triggers a read', () => {
+  const watch = { assetId: 'nvda', direction: 'below' as const, level: 95, why: 'Chip demand may be cooling.' };
+  const state = { ...emptyAgentState(), news: read(0, flat), watch };
+  const r1 = runAgent({ ...base, prices: { nvda: 94, msft: 100, gold: 100 }, now: at(5), state });
+  assert.equal(r1.events.filter((e) => e.type === 'take.challenged').length, 1);
+  assert.ok(r1.state.watch?.hitAt);
+  const r2 = runAgent({ ...base, prices: { nvda: 93.5, msft: 100, gold: 100 }, now: at(6), state: r1.state });
+  assert.equal(r2.events.filter((e) => e.type === 'take.challenged').length, 0);
+  assert.match(newsTrigger(r2.state, holdings, { nvda: 93.5, msft: 100, gold: 100 }, at(6))!.reason, /crossed your warning level/);
+});
+
+test('watch level: not crossed, no alert', () => {
+  const watch = { assetId: 'nvda', direction: 'below' as const, level: 95, why: 'x' };
+  assert.equal(watchCrossed(watch, { nvda: 96 }), false);
+  assert.equal(watchCrossed({ ...watch, direction: 'above', level: 110 }, { nvda: 111 }), true);
 });
