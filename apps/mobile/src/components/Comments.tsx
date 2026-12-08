@@ -72,8 +72,9 @@ export function Comments({ take, compose = true }: { take: Take; compose?: boole
             placeholderTextColor={colors.muted}
             multiline
             numberOfLines={1}
-            onContentSizeChange={(e) => setInputH(Math.min(120, Math.max(20, Math.ceil(e.nativeEvent.contentSize.height))))}
-            style={[s.input, { height: inputH }]}
+            onContentSizeChange={(e) => draft && setInputH(Math.min(120, Math.max(20, Math.ceil(e.nativeEvent.contentSize.height))))}
+            // Empty: one line. Some mobile browsers report a tall size for an empty box.
+            style={[s.input, { height: draft ? inputH : 20 }]}
             accessibilityLabel="Comment on this call"
             maxLength={MAX}
           />
