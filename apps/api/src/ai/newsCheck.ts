@@ -13,6 +13,18 @@ import { searchJupPredictions } from '../market/jupPredict.js';
 import { assetById, searchAssets, type Asset } from '../shared.js';
 
 const MODEL = 'claude-opus-5-5';
+// List prices for MODEL in dollars per million tokens (cache writes at the 5-minute rate), and per search.
+const PRICE = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5, search: 0.01 };
+
+export interface ReadUsage {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  searches: number;
+  /** Estimated dollars at list prices (a fallback model, if one ran, is priced the same here). */
+  usd: number;
+}
 /** Model turns, counting tool round trips and paused searches. */
 const MAX_TURNS = 8;
 const DAY = 86_400_000;
@@ -42,7 +54,7 @@ const Check = z.object({
     })
     .nullable(),
 });
-export type TakeCheck = z.infer<typeof Check> & { at: string; added: Asset[] };
+export type TakeCheck = z.infer<typeof Check> & { at: string; added: Asset[]; usage: ReadUsage };
 
 const SYSTEM = `You are the agent watching someone's investment call. You check whether it is playing out, and whether the mix of holdings still fits it.
 
@@ -75,6 +87,8 @@ export interface CheckInput {
   };
   /** Everything we offer, for search_assets. */
   allowlist?: Asset[];
+  /** Thinking depth: low for routine daily reads, medium when prices or a warning level triggered it. */
+  effort?: 'low' | 'medium';
 }
 
 const day = (iso: string) => iso.slice(0, 10);
@@ -206,6 +220,7 @@ export async function checkTake(client: Anthropic, input: CheckInput, store: KV)
   ];
   const seenUrls = new Set<string>();
   const found = new Map<string, Asset>();
+  const usage: ReadUsage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, searches: 0, usd: 0 };
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const response = await client.beta.messages.parse({
@@ -213,11 +228,20 @@ export async function checkTake(client: Anthropic, input: CheckInput, store: KV)
       max_tokens: 16000,
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      output_config: { effort: 'medium', format: zodOutputFormat(Check) },
+      output_config: { effort: input.effort ?? 'medium', format: zodOutputFormat(Check) },
       tools: TOOLS,
-      system: SYSTEM,
+      // The instructions and tools never change, so they're cached across reads in a run;
+      // the top-level marker also caches the growing conversation between tool turns.
+      system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
+      cache_control: { type: 'ephemeral' },
       messages,
     });
+    const u = response.usage;
+    usage.input += u.input_tokens ?? 0;
+    usage.output += u.output_tokens ?? 0;
+    usage.cacheRead += u.cache_read_input_tokens ?? 0;
+    usage.cacheWrite += u.cache_creation_input_tokens ?? 0;
+    usage.searches += u.server_tool_use?.web_search_requests ?? 0;
     for (const b of response.content) {
       if (b.type !== 'web_search_tool_result') continue;
       const c = b.content as unknown;
@@ -249,7 +273,11 @@ export async function checkTake(client: Anthropic, input: CheckInput, store: KV)
     const out = response.parsed_output;
     if (!out) throw new Error('no check');
     const suggest = saneSuggest(out.suggest, input, found);
+    usage.usd =
+      (usage.input * PRICE.input + usage.output * PRICE.output + usage.cacheRead * PRICE.cacheRead + usage.cacheWrite * PRICE.cacheWrite) / 1e6 +
+      usage.searches * PRICE.search;
     return {
+      usage,
       // New holdings it found, so the run can allow and price them.
       added: suggest ? suggest.holdings.filter((h) => !input.holdings.some((x) => x.assetId === h.assetId)).map((h) => found.get(h.assetId)!) : [],
       ...out,

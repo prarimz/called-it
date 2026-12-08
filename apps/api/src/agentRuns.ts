@@ -10,6 +10,7 @@
 import type { Hono } from 'hono';
 import Anthropic from '@anthropic-ai/sdk';
 import { checkTake } from './ai/newsCheck.js';
+import { addAiUsage } from './telemetry.js';
 import { getCaller } from './auth.js';
 import type { Env, KV } from './limits.js';
 import { getAllLivePrices } from './market/prices.js';
@@ -120,7 +121,7 @@ export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(
     // Judge its past ideas first, so this read knows how they did.
     await fillPredictionPrices(prices, ideaAssetIds(state));
     state = scoreIdeas(state, prices, now);
-    const n = await readNews(t, holdings, prices, allowlist, now, store, state.memory);
+    const n = await readNews(t, holdings, prices, allowlist, now, store, state.memory, trigger.scheduled ? 'low' : 'medium');
     await news.spend();
     if (n) {
       read = true;
@@ -167,7 +168,7 @@ function newsOn(t: SavedTake) {
 }
 
 /** One AI news read for a call. Never throws: a failed read just tries again next run. */
-async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string, number>, allowlist: Asset[], now: Date, store: KV, memory?: AgentState['memory']) {
+async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string, number>, allowlist: Asset[], now: Date, store: KV, memory?: AgentState['memory'], effort: 'low' | 'medium' = 'medium') {
   // allowlist: also what search_assets can find.
   try {
     const p = t.portfolio as { title?: string; falsifier?: string };
@@ -177,7 +178,9 @@ async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string
       const p1 = prices[h.assetId];
       if (p0 && p1) moves[h.assetId] = ((p1 - p0) / p0) * 100;
     }
-    const check = await checkTake((ai ??= new Anthropic()), { title: p.title, text: t.text, falsifier: p.falsifier, holdings, moves, prices, memory, allowlist }, store);
+    const check = await checkTake((ai ??= new Anthropic()), { title: p.title, text: t.text, falsifier: p.falsifier, holdings, moves, prices, memory, allowlist, effort }, store);
+    await addAiUsage(store, check.usage).catch(() => {});
+    console.log(`news read ${t.id} (${effort}): $${check.usage.usd.toFixed(3)}, ${check.usage.input}+${check.usage.cacheRead} cached in, ${check.usage.output} out, ${check.usage.searches} searches`);
     const word = check.status === 'on_track' ? 'on track' : check.status === 'at_risk' ? 'at risk' : 'mixed';
     const news = { at: now.toISOString(), status: check.status, summary: check.summary, signals: check.signals, changed: check.changed };
     const event = check.status === 'at_risk' ? ({ takeId: t.id, at: news.at, type: 'take.challenged' as const, headline: check.summary }) : undefined;

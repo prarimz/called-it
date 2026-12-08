@@ -5,6 +5,7 @@
 // Keys:
 //   stats:<YYYY-MM-DD>  JSON { [eventName]: count }  (approximate: KV is eventually consistent)
 //   errors:recent       JSON ErrorReport[] (newest first, last 50)
+//   ai:<YYYY-MM-DD>     JSON AiUsage (agent news reads: tokens, searches, estimated dollars)
 //
 // Reading it: GET /api/t/summary?days=7 with header `x-admin-token: <ADMIN_TOKEN>`.
 // Set the token once: `npx wrangler secret put ADMIN_TOKEN` (from apps/api).
@@ -91,6 +92,38 @@ export function registerTelemetryRoutes(app: Hono<{ Bindings: Env }>) {
       const d = new Date(Date.now() - i * 86_400_000).toISOString().slice(0, 10);
       out[d] = await readJson<Record<string, number>>(store, `stats:${d}`, {});
     }
-    return c.json({ days: out, errors: await readJson<ErrorReport[]>(store, 'errors:recent', []) });
+    const ai: Record<string, AiUsage> = {};
+    for (const d of Object.keys(out)) {
+      const u = await readJson<AiUsage | null>(store, `ai:${d}`, null);
+      if (u) ai[d] = { ...u, usd: Math.round(u.usd * 100) / 100 };
+    }
+    return c.json({ days: out, ai, errors: await readJson<ErrorReport[]>(store, 'errors:recent', []) });
   });
+}
+
+/** AI spend for one day, summed over news reads. Dollars are an estimate from list prices. */
+export interface AiUsage {
+  reads: number;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  searches: number;
+  usd: number;
+}
+
+/** Add one AI call's usage to today's total. */
+export async function addAiUsage(store: KV, u: Omit<AiUsage, 'reads'>) {
+  const key = `ai:${today()}`;
+  const t = await readJson<AiUsage>(store, key, { reads: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, searches: 0, usd: 0 });
+  const next: AiUsage = {
+    reads: t.reads + 1,
+    input: t.input + u.input,
+    output: t.output + u.output,
+    cacheRead: t.cacheRead + u.cacheRead,
+    cacheWrite: t.cacheWrite + u.cacheWrite,
+    searches: t.searches + u.searches,
+    usd: t.usd + u.usd,
+  };
+  await store.put(key, JSON.stringify(next), { expirationTtl: 120 * 86_400 });
 }
