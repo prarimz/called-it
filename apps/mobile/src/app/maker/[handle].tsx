@@ -8,7 +8,11 @@ import { RecordMarks } from '@/components/RecordMarks';
 import { takeTitle } from '@/lib/themes';
 import { useStore } from '@/state/store';
 import { makerEarnings, makerRecord } from '@/lib/rewards';
-import { usd } from '@/lib/format';
+import { gainPct, usd } from '@/lib/format';
+import { makerOf, verdictOf } from '@/lib/perf';
+import type { Take } from '@called-it/shared';
+import { allTakes } from '@/lib/newsReads';
+import { topicOf } from '@/lib/topics';
 import { colors, fonts, oneLine, space, type } from '@/lib/theme';
 import { useRequireSignIn } from '@/lib/requireSignIn';
 
@@ -22,7 +26,8 @@ const ago = (iso: string) => {
 /** Someone's public page, laid out like your own Profile: who, record, updates, calls. */
 function MakerScreen() {
   const { handle } = useLocalSearchParams<{ handle: string }>();
-  const { trending, resolved, following, toggleFollow, setAutoCopy } = useStore();
+  const store = useStore();
+  const { trending, resolved, following, toggleFollow, setAutoCopy, takes } = store;
   const [tab, setTab] = useState<Tab>('live');
   const follow = following[handle];
   const live = trending.filter((t) => t.authorHandle === handle).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -31,6 +36,21 @@ function MakerScreen() {
   const total = r.called + r.missed;
   const backers = live.reduce((s, t) => s + t.copies, 0);
   const first = r.name.split(' ')[0];
+  const all = allTakes(store);
+  const theirs = [...live, ...settled];
+  // Best call so far: the biggest move, live or settled.
+  // A settled call that missed isn't anyone's best, even if it went up: called ones first, then live.
+  const byGain = (a: Take, b: Take) => gainPct(b.investedUsd, b.valueUsd) - gainPct(a.investedUsd, a.valueUsd);
+  const best = settled.filter((t) => verdictOf(t)).sort(byGain)[0] ?? live.filter((t) => t.valueUsd > t.investedUsd).sort(byGain)[0];
+  const bestG = best ? gainPct(best.investedUsd, best.valueUsd) : 0;
+  const topics = [...new Set(theirs.map((t) => topicOf(t)?.label).filter((x): x is string => Boolean(x)))].slice(0, 3);
+  // You and them: calls of theirs you back or doubt.
+  const backing = takes.filter((t) => t.copiedFromId && t.side !== 'short' && makerOf(t, all) === handle).length;
+  const doubting = takes.filter((t) => t.side === 'short' && makerOf(t, all) === handle).length;
+  const you = [backing ? `backing ${backing === 1 ? 'one call' : `${backing} calls`}` : '', doubting ? `doubting ${doubting === 1 ? 'one' : doubting}` : ''].filter(Boolean).join(' · ');
+  // Auto-back cost at their pace: new calls over the last 90 days.
+  const recent = theirs.filter((t) => Date.now() - Date.parse(t.createdAt) < 90 * 86_400_000).length;
+  const perMonth = recent / 3;
   const notes = live
     .flatMap((t) => (t.updates ?? []).map((u) => ({ ...u, take: t })))
     .sort((a, b) => b.at.localeCompare(a.at))
@@ -57,19 +77,45 @@ function MakerScreen() {
       </View>
 
       <Group style={{ flexDirection: 'row' }}>
-        <Cell label="Hit rate" value={total ? `${Math.round((r.called / total) * 100)}%` : '—'} />
-        <Cell label="Called" value={total ? `${r.called} of ${total}` : '—'} line />
+        <Cell label="Called it" value={total ? `${r.called} of ${total}` : '—'} />
+        <Cell label="Live calls" value={String(live.length)} line />
         <Cell label="Earned" value={usd(makerEarnings(handle, live), { cents: false })} line />
       </Group>
 
       {/* The record, one mark per settled call, so "9 of 13" can be seen as well as read. */}
       {total > 0 && <View style={{ marginTop: -space.sm }}><RecordMarks called={r.called} missed={r.missed} /></View>}
 
+      {(best || topics.length > 0 || you) && (
+        <Group>
+          {best && (
+            <Row first onPress={() => router.push(`/take/${best.id}`)} accessibilityLabel={`Best call: ${takeTitle(best)}, ${bestG >= 0 ? 'up' : 'down'} ${Math.abs(bestG).toFixed(1)}%`}>
+              <Text style={[type.body, { fontSize: 15 }]}>Best call</Text>
+              <Text style={[type.small, oneLine, { flex: 1, textAlign: 'right', color: colors.ink }]} numberOfLines={1}>{takeTitle(best)}</Text>
+              <Text style={[type.small, { color: bestG >= 0 ? colors.gain : colors.loss, fontFamily: fonts.bodySemi, fontVariant: ['tabular-nums'] }]}>{`${bestG >= 0 ? '+' : '−'}${Math.abs(bestG).toFixed(1)}%`}</Text>
+            </Row>
+          )}
+          {topics.length > 0 && (
+            <Row first={!best} accessibilityLabel={`${first} calls ${topics.join(', ')}`}>
+              <Text style={[type.body, { fontSize: 15 }]}>Calls</Text>
+              <Text style={[type.small, oneLine, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>{topics.join(' · ')}</Text>
+            </Row>
+          )}
+          {you ? (
+            <Row first={!best && !topics.length} accessibilityLabel={`You and ${first}: ${you}`}>
+              <Text style={[type.body, { fontSize: 15 }]}>You and {first}</Text>
+              <Text style={[type.small, oneLine, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>{you}</Text>
+            </Row>
+          ) : null}
+        </Group>
+      )}
+
       {follow ? (
         <Group style={{ paddingHorizontal: space.lg }}>
           <Toggle
             label={`Back ${first}’s new calls`}
-            hint={follow.autoCopyUsd ? `${usd(follow.autoCopyUsd, { cents: false })} goes into each new call` : 'Put a set amount into each new call'}
+            hint={follow.autoCopyUsd
+              ? `${usd(follow.autoCopyUsd, { cents: false })} goes into each new call${perMonth > 0 ? `, about ${usd(Math.max(follow.autoCopyUsd, Math.round(perMonth * follow.autoCopyUsd)), { cents: false })} a month at ${first}’s pace` : ''}`
+              : 'Put a set amount into each new call'}
             value={Boolean(follow.autoCopyUsd)}
             onChange={(on) => setAutoCopy(handle, on ? 20 : 0)}
           />

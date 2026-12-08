@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDesktop } from '@/lib/layout';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { ASSETS, type Take } from '@called-it/shared';
 import { EmptyState, Screen, SearchField, TabHeader, TextTabs } from '@/components/ui';
 import { CallPosts, OtherCalls, SectionHead as ListHead, WatchedMarkets } from '@/components/CallList';
@@ -13,6 +13,11 @@ import { makerRecord, SAMPLE_PEOPLE } from '@/lib/rewards';
 import { seasonBoard } from '@/lib/seasons';
 import { Toast } from '@/components/Toast';
 import { SectionHead } from '@/components/Markets';
+import { StoryRows } from '@/components/NewsList';
+import { featuredNews, useAllReads } from '@/lib/newsReads';
+import { settlesIn } from '@/lib/perf';
+import { Group, Row } from '@/components/ui';
+import { Icon } from '@/components/Icon';
 import { HotNow, MoverStrip, SettledList, hotCalls } from '@/components/ExploreFeed';
 import { CallMarketCard, FeaturedCarousel, TopicChips } from '@/components/ExploreMarket';
 import { useStore } from '@/state/store';
@@ -20,7 +25,7 @@ import { useBelieve } from '@/lib/useBelieve';
 import { useDoubt } from '@/lib/useDoubt';
 import { useMarkets } from '@/lib/markets';
 import { FOR_YOU, TOPICS, takeMatches } from '@/lib/topics';
-import { colors, space } from '@/lib/theme';
+import { colors, fonts, space, type } from '@/lib/theme';
 import { MoverList } from '@/components/SidePanel';
 
 type Tab = 'foryou' | 'following' | 'callers' | 'markets';
@@ -72,6 +77,11 @@ export default function Explore() {
     return hotCalls(all).length > 0 ? all : [];
   }, [trending, takes]);
   const topicInfo = TOPICS.find((t) => t.key === topic);
+  const qTopic = q.length >= 2 ? TOPICS.find((t) => t.label.toLowerCase().startsWith(q) || t.key.toLowerCase() === q) : undefined;
+  const reads = useAllReads();
+  const stories = useMemo(() => featuredNews(reads.filter((r) => !r.take.copiedFromId)), [reads]);
+  const mine = useMemo(() => new Set(takes.flatMap((t) => [t.id, ...(t.copiedFromId ? [t.copiedFromId] : [])])), [takes]);
+  const endingSoon = useMemo(() => trending.filter((t) => t.status === 'live' && settlesIn(t) <= 30).sort((a, b) => a.resolvesAt.localeCompare(b.resolvesAt)).slice(0, 3), [trending]);
 
   const startTake = (text?: string) => {
     resetDraft();
@@ -94,6 +104,15 @@ export default function Explore() {
 
         {q ? (
           <>
+            {qTopic && (
+              <Group>
+                <Row first onPress={() => { setQuery(''); setTab('foryou'); setTopic(qTopic.key); }} accessibilityLabel={`See all ${qTopic.label} calls`}>
+                  <Text style={[type.body, { flex: 1, fontFamily: fonts.bodyMedium }]}>All {qTopic.label} calls</Text>
+                  <Text style={type.meta}>{trending.filter((t) => takeMatches(t, qTopic.key)).length}</Text>
+                  <Icon name="chevron-right" size={16} color={colors.faint} />
+                </Row>
+              </Group>
+            )}
             {people.length > 0 && <View><ListHead title="People" /><PeopleList handles={people} /></View>}
             {feed.length > 0 && <View><ListHead title="Calls" /><OtherCalls takes={feed} /></View>}
             {assets.length > 0 && <View><ListHead title="Markets" /><WatchedMarkets ids={assets} live={markets} /></View>}
@@ -122,6 +141,15 @@ export default function Explore() {
           <View style={{ gap: space.xs }}>
             <SectionHead title="Hot now" />
             <HotNow takes={hotTakes} onOpen={open} />
+          </View>
+        )}
+
+        {/* News: the biggest stories across live calls. */}
+        {!query && topic === FOR_YOU && stories.length > 0 && (
+          <View style={{ gap: space.md }}>
+            <SectionHead title="In the news" action="All news" onAction={() => router.push('/news')} />
+            <StoryRows stories={stories.slice(0, 2)} mine={mine} />
+            {stories.some((x) => x.sample) && <Text style={[type.meta, { marginTop: -space.xs }]}>Sample news in this preview.</Text>}
           </View>
         )}
 
@@ -159,6 +187,14 @@ export default function Explore() {
             />
           )}
         </View>
+
+        {/* Suspense: live calls that settle within a month. */}
+        {endingSoon.length > 0 && (
+          <View style={{ gap: space.md }}>
+            <SectionHead title="Ending soon" />
+            <OtherCalls takes={endingSoon} meta={(t) => { const d = settlesIn(t); return `@${t.authorHandle} · ${d <= 1 ? (d === 0 ? 'ends today' : 'ends tomorrow') : `${d} days left`}`; }} />
+          </View>
+        )}
 
         <View style={{ gap: space.md }}>
           <SectionHead title="Moving today" action="All markets" onAction={() => router.push('/markets')} />

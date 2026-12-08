@@ -2,7 +2,11 @@ import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NeedsAccount } from '@/components/NeedsAccount';
-import { Avatar, EmptyState, Group, Screen, TabHeader, TextTabs } from '@/components/ui';
+import { Avatar, EmptyState, Group, Row, Screen, TabHeader, TextTabs } from '@/components/ui';
+import { RecordMarks } from '@/components/RecordMarks';
+import { verdictOf, vsMarket } from '@/lib/perf';
+import { topicOf } from '@/lib/topics';
+import { myStanding, seasonBoard } from '@/lib/seasons';
 import { MyCalls, OtherCalls } from '@/components/CallList';
 import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
@@ -18,13 +22,20 @@ function Profile() {
   const { user, takes, trending, resolved, following, watching, resetDraft } = useStore();
   const [tab, setTab] = useState<Tab>('calls');
   const watched = useMemo(() => [...trending, ...resolved].filter((t) => watching[t.id]), [trending, resolved, watching]);
+  const board = useMemo(() => seasonBoard('this', trending), [trending]);
+  const standing = useMemo(() => myStanding('this', takes, board), [takes, board]);
   if (!user) return null;
 
   const own = takes.filter((t) => !t.copiedFromId);
   const backed = takes.filter((t) => t.copiedFromId && t.side !== 'short');
   const doubted = takes.filter((t) => t.side === 'short');
-  const called = own.filter((t) => t.status === 'called').length;
-  const missed = own.filter((t) => t.status === 'missed').length;
+  const settledOwn = own.filter((t) => t.status !== 'live');
+  const called = settledOwn.filter((t) => verdictOf(t)).length;
+  const missed = settledOwn.length - called;
+  // Average lead over the S&P across your own calls that know it, live and settled.
+  const leads = own.map((t) => vsMarket(t)?.pts).filter((x): x is number => typeof x === 'number');
+  const lead = leads.length ? leads.reduce((a, b) => a + b, 0) / leads.length : null;
+  const topics = [...new Set(own.map((t) => topicOf(t)?.label).filter((x): x is string => Boolean(x)))].slice(0, 4);
   const earned = own.reduce((s, t) => s + takeEarnings(t), 0);
   const followers = followersOf(user.handle).length;
   const follows = Object.keys(following).length;
@@ -59,11 +70,31 @@ function Profile() {
         </View>
       </View>
 
-      <Group style={{ flexDirection: 'row' }}>
-        <Cell label="Hit rate" value={called + missed ? `${Math.round((called / (called + missed)) * 100)}%` : '—'} />
-        <Cell label="Live calls" value={String(takes.filter((t) => t.status === 'live').length)} line />
-        <Cell label="Earned" value={usd(earned, { cents: false })} line />
-      </Group>
+      <View style={{ gap: space.sm }}>
+        <Group style={{ flexDirection: 'row' }}>
+          <Cell label="Called it" value={called + missed ? `${called} of ${called + missed}` : '—'} />
+          <Cell label="vs S&P" value={lead === null ? '—' : `${lead >= 0 ? '+' : '−'}${Math.abs(lead).toFixed(1)} pts`} tone={lead === null ? undefined : lead >= 0 ? colors.gain : colors.loss} line />
+          <Cell label="Earned" value={usd(earned, { cents: false })} line />
+        </Group>
+        <RecordMarks called={called} missed={missed} />
+        {(standing || topics.length > 0) && (
+          <Group>
+            {standing && (
+              <Row first onPress={() => router.push('/discover?tab=callers')} accessibilityLabel={`This season you'd rank number ${standing.rank}, ${standing.returnPct >= 0 ? 'up' : 'down'} ${Math.abs(standing.returnPct).toFixed(1)}%. See top callers`}>
+                <Text style={[type.body, { flex: 1, fontSize: 15 }]}>This season</Text>
+                <Text style={[type.small, s.num]}>#{standing.rank} · <Text style={{ color: standing.returnPct >= 0 ? colors.gain : colors.loss }}>{`${standing.returnPct >= 0 ? '+' : '−'}${Math.abs(standing.returnPct).toFixed(1)}%`}</Text></Text>
+                <Icon name="chevron-right" size={16} color={colors.faint} />
+              </Row>
+            )}
+            {topics.length > 0 && (
+              <Row first={!standing} accessibilityLabel={`You call ${topics.join(', ')}`}>
+                <Text style={[type.body, { fontSize: 15 }]}>You call</Text>
+                <Text style={[type.small, oneLine, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>{topics.join(' · ')}</Text>
+              </Row>
+            )}
+          </Group>
+        )}
+      </View>
 
       <View style={{ gap: space.md }}>
         <TextTabs
@@ -78,7 +109,17 @@ function Profile() {
           onChange={setTab}
         />
         {list.length > 0 ? (
-          tab === 'watching' ? <OtherCalls takes={list} /> : <MyCalls takes={list} />
+          tab === 'watching' ? (
+            <OtherCalls takes={list} />
+          ) : list.some((t) => t.status === 'live') && list.some((t) => t.status !== 'live') ? (
+            <View style={{ gap: space.md }}>
+              <MyCalls takes={list.filter((t) => t.status === 'live')} />
+              <Text style={[type.section, { marginTop: space.sm }]}>Settled</Text>
+              <MyCalls takes={list.filter((t) => t.status !== 'live')} />
+            </View>
+          ) : (
+            <MyCalls takes={list} />
+          )
         ) : tab === 'calls' ? (
           <EmptyState title="No calls yet" body="Your calls and your record show here." action={{ label: 'Make a call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
         ) : tab === 'doubted' ? (
@@ -93,16 +134,17 @@ function Profile() {
   );
 }
 
-function Cell({ label, value, line }: { label: string; value: string; line?: boolean }) {
+function Cell({ label, value, line, tone }: { label: string; value: string; line?: boolean; tone?: string }) {
   return (
     <View style={[s.cell, line && { borderLeftWidth: 1, borderLeftColor: colors.line }]}>
       <Text style={type.meta}>{label}</Text>
-      <Text style={s.cellValue}>{value}</Text>
+      <Text style={[s.cellValue, tone ? { color: tone } : null]} numberOfLines={1}>{value}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
+  num: { fontVariant: ['tabular-nums'] },
   gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   count: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
