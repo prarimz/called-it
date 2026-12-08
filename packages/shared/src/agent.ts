@@ -20,7 +20,7 @@ export const DRIFT_PTS = 5;
 const LOG_MAX = 12;
 const DAY = 86_400_000;
 /** After you say no, don't ask again for this long. */
-const QUIET_AFTER_DECLINE_MS = DAY;
+export const QUIET_AFTER_DECLINE_MS = DAY;
 
 export interface PendingProposal {
   id: string;

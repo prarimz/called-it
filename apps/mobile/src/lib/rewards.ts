@@ -10,7 +10,7 @@ import { DEMO_CONTENT } from './demo';
 export const MAKER_SHARE_PCT = 0.25; // % a year of backers' money
 
 /** Average amount one backer puts in. Mock until we track real amounts. */
-const AVG_BACKING_USD = 120;
+export const AVG_BACKING_USD = 120;
 
 export interface MakerRecord {
   name: string;

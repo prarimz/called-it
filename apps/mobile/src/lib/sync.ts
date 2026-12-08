@@ -1,4 +1,4 @@
-import type { Take, TakeEvent } from '@called-it/shared';
+import type { AgentState, Take, TakeEvent } from '@called-it/shared';
 import { API_URL } from './api';
 import { DEFAULT_AUTOPILOT } from './mockData';
 
@@ -119,6 +119,11 @@ export interface AgentStatus {
   nextRunAt: string;
   log: { at: string; text: string }[];
   waiting: boolean;
+  /**
+   * The agent's last daily news read. The API stores it (AgentState.news) but /my/agent
+   * doesn't return it yet: see "Waiting on you" on the status page.
+   */
+  news?: AgentState['news'] | null;
 }
 
 /** What the agent is doing on each of your calls (last and next check, recent log). */

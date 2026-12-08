@@ -65,13 +65,27 @@ export interface NewsItem {
   title: string;
   source: string;
   hoursAgo: number;
+  /** Bad news for someone holding it (sample sentiment, used by sample news reads). */
+  bad?: boolean;
 }
 
 const NEWS: Record<string, NewsItem[]> = {
+  oil: [
+    { title: 'Oil supply rises as winter demand comes in soft', source: 'Commodities desk', hoursAgo: 7, bad: true },
+  ],
+  copper: [
+    { title: 'Grid spending plans push copper orders higher', source: 'Commodities desk', hoursAgo: 11 },
+  ],
+  eth: [
+    { title: 'Card networks start settling in stablecoins', source: 'Crypto desk', hoursAgo: 14 },
+  ],
+  'pm-fed-cut': [
+    { title: 'Soft inflation raises the odds of an early rate cut', source: 'Markets desk', hoursAgo: 9 },
+  ],
   nvda: [
     { title: 'Nvidia’s next chip sells out a year ahead, suppliers say', source: 'Market wire', hoursAgo: 3 },
     { title: 'Big cloud companies raise AI spending plans again', source: 'Tech desk', hoursAgo: 20 },
-    { title: 'Chip export rules tighten for some countries', source: 'Policy desk', hoursAgo: 52 },
+    { title: 'Chip export rules tighten for some countries', source: 'Policy desk', hoursAgo: 52, bad: true },
   ],
   ccj: [
     { title: 'Uranium contract prices hit a new high', source: 'Commodities desk', hoursAgo: 5 },
@@ -94,14 +108,17 @@ const NEWS: Record<string, NewsItem[]> = {
     { title: 'More insurers start covering weight-loss drugs', source: 'Market wire', hoursAgo: 70 },
   ],
   nvo: [
-    { title: 'Novo cuts prices for Wegovy in some markets', source: 'Health desk', hoursAgo: 15 },
-    { title: 'Competition in weight-loss drugs heats up', source: 'Market wire', hoursAgo: 80 },
+    { title: 'Novo cuts prices for Wegovy in some markets', source: 'Health desk', hoursAgo: 15, bad: true },
+    { title: 'Competition in weight-loss drugs heats up', source: 'Market wire', hoursAgo: 80, bad: true },
   ],
   tsla: [
     { title: 'Robotaxi service expands to two more cities', source: 'Tech desk', hoursAgo: 9 },
-    { title: 'Car deliveries come in below forecasts', source: 'Market wire', hoursAgo: 48 },
+    { title: 'Car deliveries come in below forecasts', source: 'Market wire', hoursAgo: 48, bad: true },
   ],
 };
+
+/** Hand-written sample headlines for this asset, or none. */
+export const sampleNewsFor = (id: string): NewsItem[] => NEWS[id] ?? [];
 
 export function newsFor(a: Asset): NewsItem[] {
   if (NEWS[a.id]) return NEWS[a.id];

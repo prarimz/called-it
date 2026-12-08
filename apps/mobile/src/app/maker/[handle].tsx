@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Avatar, EmptyState, Group, Row, Screen, TextTabs, Toggle, TopBar } from '@/components/ui';
 import { CallPosts, OtherCalls, SectionHead } from '@/components/CallList';
 import { FollowButton } from '@/components/Leaderboard';
+import { RecordMarks } from '@/components/RecordMarks';
 import { takeTitle } from '@/lib/themes';
 import { useStore } from '@/state/store';
 import { makerEarnings, makerRecord } from '@/lib/rewards';
@@ -62,13 +63,7 @@ function MakerScreen() {
       </Group>
 
       {/* The record, one mark per settled call, so "9 of 13" can be seen as well as read. */}
-      {total > 0 && (
-        <View style={s.marks} accessible accessibilityLabel={`Record: ${r.called} called, ${r.missed} missed`}>
-          {Array.from({ length: total }, (_, i) => (
-            <View key={i} style={[s.mark, i < r.called ? s.markHit : s.markMiss]} />
-          ))}
-        </View>
-      )}
+      {total > 0 && <View style={{ marginTop: -space.sm }}><RecordMarks called={r.called} missed={r.missed} /></View>}
 
       {follow ? (
         <Group style={{ paddingHorizontal: space.lg }}>
@@ -136,10 +131,6 @@ const s = StyleSheet.create({
   countLabel: { fontFamily: fonts.body, color: colors.muted },
   cell: { flex: 1, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
   cellValue: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 23, color: colors.ink, fontVariant: ['tabular-nums'] },
-  marks: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: -space.sm },
-  mark: { width: 12, height: 12, borderRadius: 3 },
-  markHit: { backgroundColor: colors.gain },
-  markMiss: { backgroundColor: colors.lossSoft, borderWidth: 1, borderColor: colors.loss },
   noteHead: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.accent },
   noteText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
 });

@@ -1,5 +1,6 @@
-import type { AutopilotSettings, Take } from '@called-it/shared';
+import { assetById, type AutopilotSettings, type Holding, type Take } from '@called-it/shared';
 import { mockGenerate } from './mockAi';
+import { SAMPLE_ENTRIES } from './perf';
 
 export const DEFAULT_AUTOPILOT: AutopilotSettings = {
   enabled: true,
@@ -56,7 +57,33 @@ function make(p: Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> 
   // Put the most obvious play first, so its logo stands for the take.
   const holdings = portfolio.holdings.filter((h) => h.assetId !== lead);
   const top = portfolio.holdings.find((h) => h.assetId === lead) ?? { ...holdings.shift()!, assetId: lead };
-  return { ...rest, portfolio: { ...portfolio, holdings: [top, ...holdings] }, autopilot: DEFAULT_AUTOPILOT, history, valueUsd: history[history.length - 1] };
+  const valueUsd = history[history.length - 1];
+  const all = [top, ...holdings];
+  SAMPLE_ENTRIES.add(p.id);
+  return { ...rest, portfolio: { ...portfolio, holdings: all }, autopilot: DEFAULT_AUTOPILOT, history, valueUsd, entry: sampleEntry(p.seed, p.createdAt, all, valueUsd / p.investedUsd - 1, rest.marketPct) };
+}
+
+/**
+ * Entry prices for a sample call, backed out from today's asset prices so each holding
+ * has its own move since the call was made and the moves add up to the call's own change.
+ * Demo data only: sample calls never reach the real app.
+ */
+function sampleEntry(seed: number, at: string, holdings: Holding[], callMove: number, marketPct?: number): Take['entry'] {
+  let x = seed * 7919 + 17;
+  const rand = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+  const legs = holdings.filter((h) => h.assetId !== 'usd' && assetById(h.assetId));
+  const w = legs.reduce((s, h) => s + h.weight / 100, 0) || 1;
+  // A spread of moves around the call's own, then shifted so the weighted sum matches it.
+  const base = legs.map(() => (rand() - 0.45) * 0.5);
+  const shift = (callMove - legs.reduce((s, h, i) => s + (h.weight / 100) * base[i], 0)) / w;
+  const prices: Record<string, number> = {};
+  legs.forEach((h, i) => {
+    const move = Math.max(-0.85, base[i] + shift);
+    prices[h.assetId] = assetById(h.assetId)!.price / (1 + move);
+  });
+  const spy = assetById('spy');
+  if (spy && marketPct !== undefined) prices.spy = spy.price / (1 + marketPct / 100);
+  return { at, prices };
 }
 
 export const TRENDING: Take[] = [
@@ -82,6 +109,7 @@ export const TRENDING: Take[] = [
 ];
 
 export const RESOLVED: Take[] = [
-  make({ id: 'r1', lead: 'nvda', authorHandle: 'leo.m', authorName: 'Leo M.', text: 'Chip stocks outrun the market this half', investedUsd: 400, createdAt: daysAgo(190), resolvesAt: daysAgo(8), status: 'called', copies: 389, horizon: '6mo', risk: 'Bold', drift: 0.34, seed: 3, days: 60 }),
-  make({ id: 'r2', lead: 'oil', authorHandle: 'anapark', authorName: 'Ana P.', text: 'Oil spikes above $100 this winter', investedUsd: 300, createdAt: daysAgo(100), resolvesAt: daysAgo(10), status: 'missed', copies: 97, horizon: '3mo', risk: 'Bold', drift: -0.16, seed: 11, days: 60 }),
+  make({ id: 'r1', lead: 'nvda', authorHandle: 'leo.m', authorName: 'Leo M.', text: 'Chip stocks outrun the market this half', investedUsd: 400, createdAt: daysAgo(190), resolvesAt: daysAgo(8), status: 'called', copies: 389, horizon: '6mo', risk: 'Bold', drift: 0.34, seed: 3, days: 60, marketPct: 8.8 }),
+  make({ id: 'r2', lead: 'oil', authorHandle: 'anapark', authorName: 'Ana P.', text: 'Oil spikes above $100 this winter', investedUsd: 300, createdAt: daysAgo(100), resolvesAt: daysAgo(10), status: 'missed', copies: 97, horizon: '3mo', risk: 'Bold', drift: -0.16, seed: 11, days: 60, marketPct: 3.9 }),
+  make({ id: 'r3', lead: 'gold', title: 'Gold Over Stocks', authorHandle: 'kofi.a', authorName: 'Kofi A.', text: 'Gold beats the stock market this quarter', investedUsd: 500, createdAt: daysAgo(104), resolvesAt: daysAgo(14), status: 'missed', copies: 212, horizon: '3mo', risk: 'Steady', drift: 0.04, seed: 19, days: 60, marketPct: 6.1 }),
 ];
