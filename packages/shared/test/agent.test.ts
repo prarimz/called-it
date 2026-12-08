@@ -1,7 +1,7 @@
 // The agent engine (src/agent.ts) and "Ask the agent" (src/adjust.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ASSETS, adjustBasket, alreadyDeclined, answerProposal, emptyAgentState, newsTrigger, proposeFromNews, rememberRead, runAgent, watchCrossed } from '../src/index';
+import { ASSETS, adjustBasket, alreadyDeclined, answerProposal, emptyAgentState, ideaAssetIds, newsTrigger, proposeFromNews, rememberRead, runAgent, scoreIdeas, watchCrossed } from '../src/index';
 
 const ap = { enabled: true, askBeforeBigMoves: true, capHoldings: true, alertOnChallenge: true };
 const holdings = [
@@ -133,8 +133,9 @@ test('watch level: not crossed, no alert', () => {
 });
 
 // The agent's own suggestions from reading the news: always asks, never trades on its own.
+const priced: Record<string, number> = { nvda: 100, msft: 100, gold: 100, tsm: 100 };
 const fromNews = (state = emptyAgentState(), autopilot = ap, s = { why: 'Chip orders slowed in November.', holdings: [{ assetId: 'nvda', weight: 30 }, { assetId: 'msft', weight: 35 }, { assetId: 'gold', weight: 35 }] }) =>
-  proposeFromNews({ takeId: 't', status: 'live', holdings, autopilot, allowlist: ASSETS, now: at(9), state, suggest: s });
+  proposeFromNews({ takeId: 't', status: 'live', holdings, autopilot, allowlist: ASSETS, prices: priced, now: at(9), state, suggest: s });
 
 test('news suggestion: asks first even when moves would run on their own', () => {
   const r = fromNews(emptyAgentState(), { ...ap, askBeforeBigMoves: false });
@@ -175,9 +176,43 @@ test('memory: a declined suggestion is remembered and not asked again for two we
   assert.equal(no.state.memory?.declined.length, 1);
   // After the quiet day, the same idea (or nearly) stays dropped; a clearly different one can still be asked.
   const later = { ...no.state, quietUntil: undefined };
-  const same = proposeFromNews({ takeId: 't', status: 'live', holdings, autopilot: ap, allowlist: ASSETS, now: new Date(at(10).getTime() + 3 * 86_400_000), state: later, suggest: { why: 'again', holdings: [{ assetId: 'nvda', weight: 31 }, { assetId: 'msft', weight: 34 }, { assetId: 'gold', weight: 35 }] } });
+  const same = proposeFromNews({ takeId: 't', status: 'live', holdings, autopilot: ap, allowlist: ASSETS, prices: priced, now: new Date(at(10).getTime() + 3 * 86_400_000), state: later, suggest: { why: 'again', holdings: [{ assetId: 'nvda', weight: 31 }, { assetId: 'msft', weight: 34 }, { assetId: 'gold', weight: 35 }] } });
   assert.equal(same, null);
-  const other = proposeFromNews({ takeId: 't', status: 'live', holdings, autopilot: ap, allowlist: ASSETS, now: new Date(at(10).getTime() + 3 * 86_400_000), state: later, suggest: { why: 'new', holdings: [{ assetId: 'nvda', weight: 35 }, { assetId: 'msft', weight: 30 }, { assetId: 'gold', weight: 35 }] } });
+  const other = proposeFromNews({ takeId: 't', status: 'live', holdings, autopilot: ap, allowlist: ASSETS, prices: priced, now: new Date(at(10).getTime() + 3 * 86_400_000), state: later, suggest: { why: 'new', holdings: [{ assetId: 'nvda', weight: 35 }, { assetId: 'msft', weight: 30 }, { assetId: 'gold', weight: 35 }] } });
   assert.ok(other);
   assert.equal(alreadyDeclined(later, [{ assetId: 'nvda', weight: 30 }, { assetId: 'msft', weight: 35 }, { assetId: 'gold', weight: 35 }], new Date(at(10).getTime() + 15 * 86_400_000)), false);
+});
+
+// New holdings, and learning from how its ideas did.
+const addTsmc = { why: 'TSMC makes the chips for both and just raised its forecast.', holdings: [{ assetId: 'nvda', weight: 25 }, { assetId: 'msft', weight: 25 }, { assetId: 'gold', weight: 25 }, { assetId: 'tsm', weight: 25, reason: 'Makes the chips behind this call.' }] };
+const day = 86_400_000;
+
+test('news suggestion: can add a new holding, with its reason', () => {
+  const r = proposeFromNews({ takeId: 't', status: 'live', holdings, autopilot: ap, allowlist: ASSETS, prices: priced, now: at(9), state: emptyAgentState(), suggest: addTsmc, name: (id) => (id === 'tsm' ? 'TSMC' : id) })!;
+  assert.ok(r);
+  assert.match(r.line, /^Suggested adding TSMC/);
+  assert.equal(r.result.state.pending?.to.find((h) => h.assetId === 'tsm')?.reason, 'Makes the chips behind this call.');
+  const ev = r.result.events[0];
+  assert.equal(ev.type === 'rebalance.approval_requested' && ev.names?.tsm, 'TSMC');
+});
+
+test('news suggestion: a new holding without a live price is not asked', () => {
+  const { tsm: _, ...noTsm } = priced;
+  assert.equal(proposeFromNews({ takeId: 't', status: 'live', holdings, autopilot: ap, allowlist: ASSETS, prices: noTsm, now: at(9), state: emptyAgentState(), suggest: addTsmc }), null);
+});
+
+test('ideas: recorded with prices, answered, then scored after two days', () => {
+  const asked = proposeFromNews({ takeId: 't', status: 'live', holdings, autopilot: ap, allowlist: ASSETS, prices: priced, now: at(9), state: emptyAgentState(), suggest: addTsmc })!.result.state;
+  assert.equal(asked.memory?.ideas?.length, 1);
+  const p = asked.pending!;
+  const no = answerProposal({ takeId: 't', holdings, prices: {}, now: at(10), state: asked }, p.id, false);
+  assert.ok(!('error' in no));
+  assert.equal(no.state.memory?.ideas?.[0].answer, 'no');
+  // TSMC up 10%, the rest flat: the new mix would have done +2.5 pts better.
+  const later = { nvda: 100, msft: 100, gold: 100, tsm: 110 };
+  assert.equal(scoreIdeas(no.state, later, new Date(at(9).getTime() + day)).memory?.ideas?.[0].edgePts, undefined);
+  const scored = scoreIdeas(no.state, later, new Date(at(9).getTime() + 3 * day));
+  assert.equal(scored.memory?.ideas?.[0].edgePts, 2.5);
+  assert.deepEqual({ scored: scored.memory?.record?.scored, helped: scored.memory?.record?.helped }, { scored: 1, helped: 1 });
+  assert.deepEqual(ideaAssetIds(no.state).sort(), ['gold', 'msft', 'nvda', 'tsm']);
 });

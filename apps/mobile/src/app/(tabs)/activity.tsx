@@ -84,9 +84,11 @@ function Activity() {
                 if (!take) return null;
                 const before = e.from ?? take.portfolio.holdings;
                 const after = e.to ?? proposalFor(take);
-                const changes = after
-                  .map((h) => ({ id: h.assetId, from: before.find((b) => b.assetId === h.assetId)?.weight ?? 0, to: h.weight }))
+                // Everything in either mix, so added and dropped holdings both show.
+                const changes = [...after, ...before.filter((b) => !after.some((h) => h.assetId === b.assetId))]
+                  .map((h) => ({ id: h.assetId, from: before.find((b) => b.assetId === h.assetId)?.weight ?? 0, to: after.find((a) => a.assetId === h.assetId)?.weight ?? 0 }))
                   .filter((c) => c.from !== c.to);
+                const label = (id: string) => (e.type === 'rebalance.approval_requested' && e.names?.[id]) || nameOf(id);
                 return (
                   <Card key={e.id} style={{ borderRadius: 20 }}>
                     <View style={{ gap: space.xs }}>
@@ -99,9 +101,9 @@ function Activity() {
                     </View>
                     <View style={{ gap: space.xs }}>
                       {changes.map((c) => (
-                        <View key={c.id} style={s.changeRow} accessible accessibilityLabel={`${nameOf(c.id)}, ${c.from}% to ${c.to}%`}>
-                          <Text style={[type.body, oneLine, { flex: 1, fontSize: 14 }]} numberOfLines={1}>{nameOf(c.id)}</Text>
-                          <Text style={[type.small, s.pct]}>{c.from}%</Text>
+                        <View key={c.id} style={s.changeRow} accessible accessibilityLabel={`${label(c.id)}, ${c.from === 0 ? 'new' : `${c.from}%`} to ${c.to}%`}>
+                          <Text style={[type.body, oneLine, { flex: 1, fontSize: 14 }]} numberOfLines={1}>{label(c.id)}</Text>
+                          <Text style={[type.small, s.pct]}>{c.from === 0 ? "New" : `${c.from}%`}</Text>
                           <Icon name="arrow-right" size={14} color={colors.faint} />
                           <Text style={[type.h3, s.pct, { fontSize: 14 }]}>{c.to}%</Text>
                         </View>

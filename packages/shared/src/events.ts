@@ -19,7 +19,7 @@ export type TakeEvent = Base &
     | { type: 'take.copied'; byUserHandle: string }
     | { type: 'rebalance.proposed'; proposalId: string; from: Holding[]; to: Holding[]; movePct: number; why: string }
     | { type: 'rebalance.blocked'; proposalId: string; violations: Violation[] }
-    | { type: 'rebalance.approval_requested'; proposalId: string; movePct: number; reasons: RuleCode[]; why?: string; from?: Holding[]; to?: Holding[]; source?: 'news' }
+    | { type: 'rebalance.approval_requested'; proposalId: string; movePct: number; reasons: RuleCode[]; why?: string; from?: Holding[]; to?: Holding[]; source?: 'news'; names?: Record<string, string> }
     | { type: 'rebalance.approved'; proposalId: string }
     | { type: 'rebalance.declined'; proposalId: string }
     | { type: 'rebalance.executed'; proposalId: string; to: Holding[]; slippageBps: number; from?: Holding[]; why?: string }

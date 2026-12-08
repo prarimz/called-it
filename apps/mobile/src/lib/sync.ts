@@ -122,6 +122,8 @@ export interface AgentStatus {
   waiting: boolean;
   baseline?: { at: string; prices: Record<string, number>; valueUsd: number } | null;
   news?: AgentNews | null;
+  /** How the agent's own ideas have done: scored = judged so far, helped = beat keeping the old mix. */
+  record?: { at: string; scored: number; helped: number } | null;
 }
 
 /** The agent's last news read: how the call is doing and what it found, with sources. */

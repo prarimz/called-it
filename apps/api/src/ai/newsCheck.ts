@@ -10,7 +10,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { KV } from '../limits.js';
 import { dailyHistory, type Series } from '../market/history.js';
 import { searchJupPredictions } from '../market/jupPredict.js';
-import { assetById } from '../shared.js';
+import { assetById, searchAssets, type Asset } from '../shared.js';
 
 const MODEL = 'claude-opus-5-5';
 /** Model turns, counting tool round trips and paused searches. */
@@ -37,16 +37,16 @@ const Check = z.object({
   /** A change to the weights, only when the evidence clearly calls for it. */
   suggest: z
     .object({
-      holdings: z.array(z.object({ assetId: z.string(), weight: z.number() })),
+      holdings: z.array(z.object({ assetId: z.string(), weight: z.number(), reason: z.string().nullable() })),
       why: z.string(),
     })
     .nullable(),
 });
-export type TakeCheck = z.infer<typeof Check> & { at: string };
+export type TakeCheck = z.infer<typeof Check> & { at: string; added: Asset[] };
 
 const SYSTEM = `You are the agent watching someone's investment call. You check whether it is playing out, and whether the mix of holdings still fits it.
 
-Tools: web_search for recent, specific news (last few weeks) about the companies, sectors and events in the call. price_history for how a holding has moved. compare_to_market for how the call has done against the S&P 500. prediction_odds for what prediction markets say about an event the call depends on. Use the ones that help; you don't need all of them.
+Tools: search_assets to find other things we offer (stocks, crypto, commodities, prediction markets) that fit the call. web_search for recent, specific news (last few weeks) about the companies, sectors and events in the call. price_history for how a holding has moved. compare_to_market for how the call has done against the S&P 500. prediction_odds for what prediction markets say about an event the call depends on. Use the ones that help; you don't need all of them.
 
 Then judge:
 - on_track: the facts mostly support the call.
@@ -57,8 +57,8 @@ Write for a non-investor: plain words, no jargon, no tickers in sentences, no pr
 summary: one short sentence, under 25 words.
 signals: 2-4 short, concrete findings (each under 18 words), mixing good and bad where honest. Mention dates or numbers when you have them. url: the web page the finding came from, copied exactly from a search result; null when it came from a tool rather than a page.
 watch: pick ONE holding and a price level that, if crossed, would be a real sign the call is going wrong (use the "wrong if" and what you found). Use the holding's id exactly as given and a level near enough to matter (roughly 5-20% from the price now; for prediction markets, prices are chances from 0 to 1). why: one plain sentence under 16 words saying what crossing it would mean. Use null if no single price fits.
-suggest: usually null. Only when what you found clearly shows one holding no longer fits the call (or clearly fits it better than its weight), give the full new mix: the same holdings by id, weights as whole numbers adding up to 100, none above 35, a holding may go to 0 to drop it. Don't add holdings that aren't listed. Don't suggest a change just because a price moved. why: one plain sentence under 25 words naming the evidence.
-You may be given your earlier reads and suggestions the owner turned down. changed: one plain sentence under 22 words on what is different from your last read (e.g. "Was on track; now mixed after Nvidia delayed its report."), or null if this is the first read or nothing important changed. Don't repeat a suggestion the owner turned down unless there is clearly new evidence, and then say what is new in why.`;
+suggest: usually null. Only when what you found clearly shows one holding no longer fits the call (or clearly fits it better than its weight), give the full new mix: every current holding by id (plus any you add), weights as whole numbers adding up to 100, none above 35, a holding may go to 0 to drop it. You may add at most 2 new holdings, only ones you found with search_assets, by their id exactly, when the evidence shows they fit the call clearly better than something already in it; give each new one a reason (one plain sentence under 16 words), null for existing holdings. Prediction markets can be at most 25% in total, and a call holds 3 to 8 things. Don't suggest a change just because a price moved. why: one plain sentence (10-25 words) naming the evidence for the change; required whenever suggest is not null.
+You may be given your earlier reads, suggestions the owner turned down, and how your past ideas did against keeping the old mix. Learn from that: if your ideas have mostly not helped, be more careful about suggesting. changed: one plain sentence under 22 words on what is different from your last read (e.g. "Was on track; now mixed after Nvidia delayed its report."), or null if this is the first read or nothing important changed. Don't repeat a suggestion the owner turned down unless there is clearly new evidence, and then say what is new in why.`;
 
 export interface CheckInput {
   title?: string;
@@ -67,11 +67,14 @@ export interface CheckInput {
   holdings: { assetId: string; weight: number; theme?: string }[];
   moves: Record<string, number>;
   prices?: Record<string, number>;
-  /** What the agent remembers: earlier reads and suggestions the owner said no to. */
+  /** What the agent remembers: earlier reads, suggestions the owner said no to, and how its ideas did. */
   memory?: {
     reads: { at: string; status: string; summary: string }[];
     declined: { at: string; to: { assetId: string; weight: number }[]; why: string }[];
+    ideas?: { at: string; why: string; answer?: 'yes' | 'no'; edgePts?: number }[];
   };
+  /** Everything we offer, for search_assets. */
+  allowlist?: Asset[];
 }
 
 const day = (iso: string) => iso.slice(0, 10);
@@ -80,7 +83,9 @@ function memoryText(m: CheckInput['memory']): string {
   if (!m || (!m.reads.length && !m.declined.length)) return '';
   const reads = m.reads.map((r) => `- ${day(r.at)}: ${r.status.replace('_', ' ')}. ${r.summary}`);
   const noes = m.declined.map((d) => `- ${day(d.at)}: you suggested ${d.to.map((h) => `${h.assetId} ${h.weight}%`).join(', ')} (${d.why}). The owner said no.`);
-  return `${reads.length ? `\n\nYour earlier reads, oldest first:\n${reads.join('\n')}` : ''}${noes.length ? `\n\nSuggestions the owner turned down:\n${noes.join('\n')}` : ''}`;
+  const scored = (m.ideas ?? []).filter((i) => i.edgePts !== undefined);
+  const ideas = scored.map((i) => `- ${day(i.at)} (${i.answer === 'yes' ? 'owner approved' : i.answer === 'no' ? 'owner said no' : 'not answered'}): ${i.why} Since then the new mix did ${i.edgePts! >= 0 ? '+' : ''}${i.edgePts!.toFixed(1)} pts against keeping the old one.`);
+  return `${reads.length ? `\n\nYour earlier reads, oldest first:\n${reads.join('\n')}` : ''}${noes.length ? `\n\nSuggestions the owner turned down:\n${noes.join('\n')}` : ''}${ideas.length ? `\n\nHow your past ideas did:\n${ideas.join('\n')}` : ''}`;
 }
 
 // Our own tools. Inputs are validated here (the model's JSON is not trusted).
@@ -88,6 +93,7 @@ const days = z.number().int().transform((d) => Math.min(365, Math.max(5, d)));
 const PriceHistory = z.object({ asset_id: z.string(), days });
 const CompareToMarket = z.object({ days });
 const PredictionOdds = z.object({ query: z.string().min(2).max(120) });
+const SearchAssets = z.object({ query: z.string().min(2).max(80) });
 
 const TOOLS: Anthropic.Beta.BetaToolUnion[] = [
   // Basic search: the dynamic-filtering version failed inside this structured-output call.
@@ -102,6 +108,12 @@ const TOOLS: Anthropic.Beta.BetaToolUnion[] = [
     name: 'compare_to_market',
     description: "How the call's current mix did over the last N days against the S&P 500, using daily closes.",
     input_schema: { type: 'object', properties: { days: { type: 'integer', description: 'Between 5 and 365.' } }, required: ['days'], additionalProperties: false },
+    strict: true,
+  },
+  {
+    name: 'search_assets',
+    description: 'Search what we offer (stocks, crypto, commodities, prediction markets) by company, theme or event. Returns ids you can use in suggest, with the price now.',
+    input_schema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false },
     strict: true,
   },
   {
@@ -135,7 +147,15 @@ function describeSeries(s: Series) {
   };
 }
 
-async function runTool(name: string, raw: unknown, input: CheckInput, store: KV): Promise<unknown> {
+async function runTool(name: string, raw: unknown, input: CheckInput, store: KV, found: Map<string, Asset>): Promise<unknown> {
+  if (name === 'search_assets') {
+    const a = SearchAssets.parse(raw);
+    const local = searchAssets(a.query, 6, input.allowlist ?? []);
+    const bets = await searchJupPredictions(a.query, 3).catch(() => []);
+    const list = [...local, ...bets].filter((x) => x.id !== 'usd');
+    for (const x of list) found.set(x.id, x);
+    return list.length ? list.map((x) => ({ id: x.id, name: x.name, kind: x.class, price: x.price || null })) : { error: 'Nothing matched.' };
+  }
   if (name === 'price_history') {
     const a = PriceHistory.parse(raw);
     if (!input.holdings.some((h) => h.assetId === a.asset_id)) return { error: `Not a holding in this call: ${a.asset_id}` };
@@ -185,6 +205,7 @@ export async function checkTake(client: Anthropic, input: CheckInput, store: KV)
     },
   ];
   const seenUrls = new Set<string>();
+  const found = new Map<string, Asset>();
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const response = await client.beta.messages.parse({
@@ -216,7 +237,7 @@ export async function checkTake(client: Anthropic, input: CheckInput, store: KV)
       const results = await Promise.all(
         uses.map(async (u): Promise<Anthropic.Beta.BetaToolResultBlockParam> => {
           try {
-            return { type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(await runTool(u.name, u.input, input, store)) };
+            return { type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(await runTool(u.name, u.input, input, store, found)) };
           } catch (e) {
             return { type: 'tool_result', tool_use_id: u.id, content: `Error: ${e instanceof Error ? e.message : 'tool failed'}`, is_error: true };
           }
@@ -227,12 +248,15 @@ export async function checkTake(client: Anthropic, input: CheckInput, store: KV)
     }
     const out = response.parsed_output;
     if (!out) throw new Error('no check');
+    const suggest = saneSuggest(out.suggest, input, found);
     return {
+      // New holdings it found, so the run can allow and price them.
+      added: suggest ? suggest.holdings.filter((h) => !input.holdings.some((x) => x.assetId === h.assetId)).map((h) => found.get(h.assetId)!) : [],
       ...out,
       // Keep a source only if it really came back from the search.
       signals: out.signals.slice(0, 4).map((s) => ({ ...s, url: s.url && seenUrls.has(s.url) ? s.url : null })),
       watch: saneWatch(out.watch, input),
-      suggest: saneSuggest(out.suggest, input),
+      suggest,
       changed: input.memory?.reads.length ? out.changed?.trim().slice(0, 180) || null : null,
       at: new Date().toISOString(),
     };
@@ -251,18 +275,28 @@ function saneWatch(w: TakeCheck['watch'], input: CheckInput): TakeCheck['watch']
   return { ...w, why: w.why.trim().slice(0, 140) };
 }
 
-/** Keep a suggestion only if it reweights the same holdings, adds up to 100, and actually changes something. */
-function saneSuggest(sg: TakeCheck['suggest'], input: CheckInput): TakeCheck['suggest'] {
+/**
+ * Keep a suggestion only if it uses current holdings or at most 2 it really found with search,
+ * adds up to 100, and actually changes something. The rules engine checks the rest.
+ */
+function saneSuggest(sg: TakeCheck['suggest'], input: CheckInput, found: Map<string, Asset>): TakeCheck['suggest'] {
   if (!sg) return null;
   const ids = new Set(input.holdings.map((h) => h.assetId));
   const seen = new Set<string>();
+  let added = 0;
   for (const h of sg.holdings) {
-    if (!ids.has(h.assetId) || seen.has(h.assetId) || !Number.isInteger(h.weight) || h.weight < 0 || h.weight > 35) return null;
+    const isNew = !ids.has(h.assetId);
+    if (isNew && (!found.has(h.assetId) || h.weight === 0)) return null;
+    if (isNew) added += 1;
+    if (seen.has(h.assetId) || !Number.isInteger(h.weight) || h.weight < 0 || h.weight > 35) return null;
     seen.add(h.assetId);
   }
+  if (added > 2) return null;
+  // A change needs a real reason in words, never a placeholder.
+  if (sg.why.trim().length < 15 || !sg.why.trim().includes(" ")) return null;
   if (sg.holdings.reduce((a, h) => a + h.weight, 0) !== 100) return null;
   const weight = (id: string) => sg.holdings.find((h) => h.assetId === id)?.weight ?? 0;
   const moved = input.holdings.reduce((a, h) => a + Math.abs(weight(h.assetId) - h.weight), 0) / 2;
   if (moved < 3) return null;
-  return { holdings: sg.holdings, why: sg.why.trim().slice(0, 200) };
+  return { holdings: sg.holdings.map((h) => ({ ...h, reason: h.reason?.trim().slice(0, 120) || null })), why: sg.why.trim().slice(0, 200) };
 }

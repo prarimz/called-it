@@ -8,7 +8,7 @@ import { guardrailSummary } from './Guardrails';
 import { LiveClock, StepRail, TimelineStrip } from './AgentTimeline';
 import { useMarkets } from '@/lib/markets';
 import { useAlerts } from '@/lib/alerts';
-import type { AgentNews } from '@/lib/sync';
+import type { AgentNews, AgentStatus } from '@/lib/sync';
 import { useStore } from '@/state/store';
 import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
 
@@ -48,7 +48,7 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
 
         <StepRail take={take} log={on ? status.log : []} current={current} />
 
-        {on && status.news && <NewsRead news={status.news} />}
+        {on && status.news && <NewsRead news={status.news} record={status.record} />}
 
         {on && status.waiting && (
           <Pressable onPress={() => router.navigate('/activity')} accessibilityRole="button" style={({ pressed }) => [s.waiting, pressed && { opacity: 0.8 }]}>
@@ -202,7 +202,7 @@ const site = (url: string) => {
 };
 
 /** What the last news read found: a verdict, one line, and each finding with where it came from. */
-function NewsRead({ news }: { news: AgentNews }) {
+function NewsRead({ news, record }: { news: AgentNews; record?: AgentStatus['record'] }) {
   const v = VERDICT[news.status];
   return (
     <View style={s.news}>
@@ -235,6 +235,11 @@ function NewsRead({ news }: { news: AgentNews }) {
           );
         })}
       </View>
+      {record && record.scored > 0 && (
+        <Text style={[type.small, { fontSize: 12 }]}>
+          Its ideas so far: {record.helped} of {record.scored} beat keeping the old mix
+        </Text>
+      )}
     </View>
   );
 }
@@ -259,7 +264,7 @@ function useAgentStatus(take: Take) {
     const every = EVERY_MIN * 60_000;
     const now = Date.now();
     const next = new Date(Math.ceil(now / every) * every).toISOString();
-    if (alerts.real) return { lastRunAt: real?.lastRunAt ?? null, nextRunAt: real?.nextRunAt ?? next, log: real?.log ?? [], waiting: Boolean(real?.waiting), news: real?.news ?? null };
+    if (alerts.real) return { lastRunAt: real?.lastRunAt ?? null, nextRunAt: real?.nextRunAt ?? next, log: real?.log ?? [], waiting: Boolean(real?.waiting), news: real?.news ?? null, record: real?.record ?? null };
     const last = Math.floor(now / every) * every;
     const hs = take.portfolio.holdings.filter((h) => !h.assetId.startsWith('pm-'));
     const log = [0, 1, 2].map((i) => {
@@ -268,7 +273,7 @@ function useAgentStatus(take: Take) {
       const nm = assetById(h?.assetId ?? '')?.name ?? 'A holding';
       return { at: new Date(last - i * every).toISOString(), text: `Checked ${take.portfolio.holdings.length} holdings. ${nm} is ${i % 2 ? '−' : '+'}${off.toFixed(1)} pts off your mix; acts at ${DRIFT_PTS}.` };
     });
-    return { lastRunAt: new Date(last).toISOString(), nextRunAt: next, log, waiting: false, news: null as AgentNews | null };
+    return { lastRunAt: new Date(last).toISOString(), nextRunAt: next, log, waiting: false, news: null as AgentNews | null, record: null as AgentStatus['record'] };
   }, [alerts.real, real, take.id, take.portfolio.holdings]);
 }
 

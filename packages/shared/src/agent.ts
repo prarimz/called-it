@@ -72,7 +72,60 @@ export interface AgentMemory {
   reads: { at: string; status: 'on_track' | 'watching' | 'at_risk'; summary: string }[];
   /** Its own suggestions the owner said no to, newest last. */
   declined: { at: string; to: { assetId: string; weight: number }[]; why: string }[];
+  /** Every suggestion it made, with prices at the time, so it can learn how its ideas did. */
+  ideas?: Idea[];
+  /** How its ideas have done so far (updated at each news read). */
+  record?: { at: string; scored: number; helped: number };
 }
+
+export interface Idea {
+  id: string;
+  at: string;
+  from: { assetId: string; weight: number }[];
+  to: { assetId: string; weight: number }[];
+  why: string;
+  /** Prices of every asset in either mix when it was suggested. */
+  prices: Record<string, number>;
+  answer?: 'yes' | 'no';
+  /** Points the new mix did better (+) or worse (−) than keeping the old one, as of the last check. */
+  edgePts?: number;
+  scoredAt?: string;
+}
+
+const MEMORY_IDEAS = 8;
+/** Ideas are judged after this long, so a day's noise doesn't count. */
+export const IDEA_SCORE_AFTER_MS = 2 * DAY;
+/** An idea "helped" if the new mix beat the old one by at least this many points. */
+const HELPED_PTS = 0.5;
+
+/** Return in percent of a mix between two sets of prices, or null if a price is missing. */
+function mixReturn(mix: { assetId: string; weight: number }[], p0: Record<string, number>, p1: Record<string, number>): number | null {
+  let r = 0;
+  for (const h of mix) {
+    if (!(p0[h.assetId] > 0) || !(p1[h.assetId] > 0)) return null;
+    r += (h.weight / 100) * (p1[h.assetId] / p0[h.assetId] - 1) * 100;
+  }
+  return r;
+}
+
+/** Score each idea old enough to judge: would the new mix have beaten keeping the old one? */
+export function scoreIdeas(state: AgentState, prices: Record<string, number>, now: Date): AgentState {
+  const m = state.memory;
+  if (!m?.ideas?.length) return state;
+  const iso = now.toISOString();
+  const ideas = m.ideas.map((idea) => {
+    if (now.getTime() - new Date(idea.at).getTime() < IDEA_SCORE_AFTER_MS) return idea;
+    const a = mixReturn(idea.to, idea.prices, prices);
+    const b = mixReturn(idea.from, idea.prices, prices);
+    return a === null || b === null ? idea : { ...idea, edgePts: round2(a - b), scoredAt: iso };
+  });
+  const scored = ideas.filter((i) => i.edgePts !== undefined);
+  const record = { at: iso, scored: scored.length, helped: scored.filter((i) => i.edgePts! >= HELPED_PTS).length };
+  return { ...state, memory: { ...m, ideas, record } };
+}
+
+/** Asset ids in remembered ideas, so the run can fetch their prices for scoring. */
+export const ideaAssetIds = (state: AgentState) => [...new Set((state.memory?.ideas ?? []).flatMap((i) => [...i.from, ...i.to].map((h) => h.assetId)))];
 
 const MEMORY_READS = 5;
 const MEMORY_DECLINED = 5;
@@ -333,7 +386,7 @@ export function answerProposal(
     if (p.source === 'news') {
       const m = st.memory ?? { reads: [], declined: [] };
       const no = { at: iso, to: p.to.map((h) => ({ assetId: h.assetId, weight: h.weight })), why: p.why };
-      st.memory = { ...m, declined: [...m.declined, no].slice(-MEMORY_DECLINED) };
+      st.memory = { ...m, declined: [...m.declined, no].slice(-MEMORY_DECLINED), ideas: m.ideas?.map((i) => (i.id === p.id ? { ...i, answer: 'no' as const } : i)) };
     }
     st.quietUntil = new Date(input.now.getTime() + QUIET_AFTER_DECLINE_MS).toISOString();
     return { state: st, events };
@@ -341,6 +394,7 @@ export function answerProposal(
   const held = input.holdings.filter((h) => h.weight > 0);
   if (held.some((h) => !(input.prices[h.assetId] > 0))) return { error: 'Prices are unavailable right now. Try again in a minute.' };
   events.push({ id: id(), takeId: input.takeId, at: iso, type: 'rebalance.approved', proposalId });
+  if (p.source === 'news' && st.memory?.ideas) st.memory = { ...st.memory, ideas: st.memory.ideas.map((i) => (i.id === p.id ? { ...i, answer: 'yes' as const } : i)) };
   events.push({ id: id(), takeId: input.takeId, at: iso, type: 'rebalance.executed', proposalId, from: p.from, to: p.to, slippageBps: 0, why: p.why });
   rebase(st, input.prices, held, st.valueUsd ?? 0, iso);
   return { state: st, events };
@@ -352,7 +406,7 @@ export function answerProposal(
  * Returns the line for the agent panel, or null when nothing was asked.
  */
 export function proposeFromNews(
-  input: Omit<AgentInput, 'entry' | 'investedUsd' | 'prices'> & { state: AgentState; suggest: { holdings: { assetId: string; weight: number }[]; why: string } },
+  input: Omit<AgentInput, 'entry' | 'investedUsd'> & { state: AgentState; suggest: { holdings: { assetId: string; weight: number; reason?: string | null }[]; why: string } },
 ): { result: AgentResult; line: string } | null {
   const st: AgentState = { ...input.state };
   const iso = input.now.toISOString();
@@ -361,7 +415,9 @@ export function proposeFromNews(
   const from = input.holdings.filter((h) => h.weight > 0);
   const to: Holding[] = input.suggest.holdings
     .filter((h) => h.weight > 0)
-    .map((h) => ({ ...(from.find((f) => f.assetId === h.assetId) ?? { reason: '' }), assetId: h.assetId, weight: h.weight }));
+    .map((h) => ({ ...(from.find((f) => f.assetId === h.assetId) ?? { reason: h.reason?.trim() || '' }), assetId: h.assetId, weight: h.weight }));
+  // Every asset needs a live price: to execute it, and to judge the idea later.
+  if ([...from, ...to].some((h) => !(input.prices[h.assetId] > 0))) return null;
   const a = input.autopilot;
   const decision = decideRebalance({
     now: input.now,
@@ -383,6 +439,12 @@ export function proposeFromNews(
   const proposalId = `${input.takeId}-p${st.seq + 1}`;
   const why = input.suggest.why;
   st.pending = { id: proposalId, at: iso, from, to, movePct: decision.movePct, why, source: 'news' };
-  const event: TakeEvent = { id: `${input.takeId}-a${++st.seq}`, takeId: input.takeId, at: iso, type: 'rebalance.approval_requested', proposalId, movePct: round2(decision.movePct), reasons: decision.violations.map((v) => v.code), why, from, to, source: 'news' };
-  return { result: { state: st, events: [event] }, line: `Suggested a new mix and asked you first. ${why}` };
+  const slim = (hs: Holding[]) => hs.map((h) => ({ assetId: h.assetId, weight: h.weight }));
+  const idea: Idea = { id: proposalId, at: iso, from: slim(from), to: slim(to), why, prices: Object.fromEntries([...from, ...to].map((h) => [h.assetId, input.prices[h.assetId]])) };
+  const m = st.memory ?? { reads: [], declined: [] };
+  st.memory = { ...m, ideas: [...(m.ideas ?? []), idea].slice(-MEMORY_IDEAS) };
+  const added = to.filter((h) => !from.some((f) => f.assetId === h.assetId));
+  const event: TakeEvent = { id: `${input.takeId}-a${++st.seq}`, takeId: input.takeId, at: iso, type: 'rebalance.approval_requested', proposalId, movePct: round2(decision.movePct), reasons: decision.violations.map((v) => v.code), why, from, to, source: 'news', names: Object.fromEntries(to.map((h) => [h.assetId, (input.name ?? ((x: string) => x))(h.assetId)])) };
+  const what = added.length ? `Suggested adding ${added.map((h) => (input.name ?? ((x: string) => x))(h.assetId)).join(' and ')}` : 'Suggested a new mix';
+  return { result: { state: st, events: [event] }, line: `${what} and asked you first. ${why}` };
 }
