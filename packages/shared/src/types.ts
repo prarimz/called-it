@@ -128,4 +128,6 @@ export interface Take {
   history: number[];
   /** The maker's own updates, oldest first. */
   updates?: TakeUpdate[];
+  /** Where the agent measures value from after its last change (from the API). Client-only. */
+  baseline?: { at: string; prices: Record<string, number>; valueUsd: number };
 }

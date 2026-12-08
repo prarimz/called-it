@@ -23,7 +23,8 @@ export default function Maker() {
   const live = trending.filter((t) => t.authorHandle === handle);
   const settled = resolved.filter((t) => t.authorHandle === handle);
   const r = makerRecord(handle);
-  const name = r.name;
+  // Real callers aren't in the sample records; use the name on their calls.
+  const name = r.name === handle ? live[0]?.authorName ?? handle : r.name;
   const total = r.called + r.missed;
   const backers = live.reduce((s, t) => s + t.copies, 0);
   const first = name.split(' ')[0];

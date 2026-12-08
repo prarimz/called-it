@@ -5,6 +5,7 @@ import { getCaller } from './auth.js';
 import type { Env } from './limits.js';
 import { addId, getTake, kv, listIds, publicTake, putTake, removeId, type SavedTake } from './store.js';
 import { dropFromAgent, syncAgentIndex } from './agentRuns.js';
+import { dropFromFeed, syncFeed } from './profile.js';
 
 const TakeBody = z.object({
   id: z.string().min(3).max(80).regex(/^[A-Za-z0-9_-]+$/),
@@ -61,6 +62,7 @@ export function registerTakeRoutes(app: Hono<{ Bindings: Env }>) {
     await putTake(store, saved);
     await addId(store, me.userId, saved.id);
     await syncAgentIndex(store, saved);
+    await syncFeed(store, saved);
     return c.json({ take: publicTake(saved) });
   });
 
@@ -70,6 +72,7 @@ export function registerTakeRoutes(app: Hono<{ Bindings: Env }>) {
     if (!me) return c.json({ error: 'Not signed in.' }, 401);
     await removeId(kv(c.env), me.userId, c.req.param('id'));
     await dropFromAgent(kv(c.env), c.req.param('id'));
+    await dropFromFeed(kv(c.env), c.req.param('id'));
     return c.json({ ok: true });
   });
 

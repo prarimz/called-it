@@ -9,6 +9,7 @@ import { registerChainRoutes } from './chain.js';
 import { registerAgentRoutes } from './agentRuns.js';
 import { registerReferralRoutes } from './referrals.js';
 import { registerCommentRoutes } from './comments.js';
+import { registerProfileRoutes } from './profile.js';
 import { clarifyTake } from './ai/clarify.js';
 import { draftFromLink, LinkError } from './ai/fromLink.js';
 import { allowedOrigin, checkTakeLimits, clientIp, type Env } from './limits.js';
@@ -40,6 +41,7 @@ registerChainRoutes(app);
 registerAgentRoutes(app);
 registerReferralRoutes(app);
 registerCommentRoutes(app);
+registerProfileRoutes(app);
 
 app.get('/health', (c) => c.json({ ok: true, ai: Boolean(process.env.ANTHROPIC_API_KEY) }));
 

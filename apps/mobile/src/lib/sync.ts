@@ -119,10 +119,32 @@ export interface AgentStatus {
   nextRunAt: string;
   log: { at: string; text: string }[];
   waiting: boolean;
+  baseline?: { at: string; prices: Record<string, number>; valueUsd: number } | null;
 }
 
 /** What the agent is doing on each of your calls (last and next check, recent log). */
 export async function loadAgentStatus(): Promise<AgentStatus[] | null> {
   const r = await call<{ calls: AgentStatus[] }>('/my/agent', {}, true);
   return r?.calls ?? null;
+}
+
+/** Claim (or read back) this account's unique handle. */
+export async function claimHandle(handle: string): Promise<string | null> {
+  const r = await call<{ handle: string }>('/my/profile', { method: 'POST', body: JSON.stringify({ handle }) }, true);
+  return r?.handle ?? null;
+}
+
+/** Practice cash saved on the server; null when there's none yet (or offline). */
+export async function loadCash(): Promise<number | null> {
+  const r = await call<{ cash: number | null }>('/my/cash', {}, true);
+  return r && typeof r.cash === 'number' ? r.cash : null;
+}
+export async function saveCash(cash: number): Promise<void> {
+  await call('/my/cash', { method: 'PUT', body: JSON.stringify({ cash }) }, true);
+}
+
+/** Real calls from everyone (live, not copies), newest first. */
+export async function loadFeed(): Promise<Take[]> {
+  const r = await call<{ takes: Take[] }>('/feed');
+  return r ? r.takes.map(fromWire) : [];
 }

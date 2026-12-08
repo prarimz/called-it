@@ -39,7 +39,9 @@ export function pickPrices(all: Record<string, number>, t: Take): Record<string,
 
 /** Re-value a take on live prices. Null when it has no entry prices to compare against. */
 export function valueOnPrices(t: Take, now: Record<string, number>): Take | null {
-  const entry = t.entry?.prices;
+  // After the agent rebalances, value is measured from its baseline (same as the server).
+  const entry = t.baseline?.prices ?? t.entry?.prices;
+  const startUsd = t.baseline?.valueUsd ?? t.investedUsd;
   if (!entry || t.status !== 'live') return null;
   let factor = 0;
   let weights = 0;
@@ -51,8 +53,8 @@ export function valueOnPrices(t: Take, now: Record<string, number>): Take | null
     factor += h.assetId === 'usd' || !p0 || !p1 ? w : w * (p1 / p0);
   }
   if (weights <= 0) return null;
-  const valueUsd = t.investedUsd * (factor / weights);
-  const spy0 = entry[BENCHMARK];
+  const valueUsd = startUsd * (factor / weights);
+  const spy0 = t.entry?.prices[BENCHMARK] ?? entry[BENCHMARK];
   const spy1 = now[BENCHMARK];
   const marketPct = spy0 && spy1 ? ((spy1 - spy0) / spy0) * 100 : t.marketPct;
   const last = t.history[t.history.length - 1];

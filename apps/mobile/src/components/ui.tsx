@@ -7,7 +7,7 @@ import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, Te
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import type { AssetClass } from '@called-it/shared';
-import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
+import { colors, fonts, isDark, radius, space, type, oneLine } from '@/lib/theme';
 import { Icon, type IconName } from './Icon';
 
 /** Room to leave under scrolling content so the floating tab bar never hides it. */
@@ -263,10 +263,10 @@ export function Toggle({ value, onChange, label, hint, icon, disabled }: { value
 
 const CLASS_COLORS: Record<AssetClass, { bg: string; fg: string }> = {
   Stock: { bg: colors.accentSoft, fg: colors.accent },
-  Crypto: { bg: '#F1E6FA', fg: '#7A2FB8' },
+  Crypto: isDark ? { bg: '#2A1E36', fg: '#C79BEE' } : { bg: '#F1E6FA', fg: '#7A2FB8' },
   Commodity: { bg: colors.warnSoft, fg: colors.warn },
   Currency: { bg: colors.gainSoft, fg: colors.gain },
-  Prediction: { bg: '#FBE3DE', fg: '#B3401E' },
+  Prediction: isDark ? { bg: '#3A1F18', fg: '#F29A7E' } : { bg: '#FBE3DE', fg: '#B3401E' },
 };
 
 export function ClassTag({ cls }: { cls: AssetClass }) {

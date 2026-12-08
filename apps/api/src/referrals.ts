@@ -34,8 +34,10 @@ export function registerReferralRoutes(app: Hono<{ Bindings: Env }>) {
     }
     const code = normalize(body.code);
     if (!code) return c.json({ error: 'No code.' }, 400);
-    if (code === normalize(body.handle)) return c.json({ ok: true, recorded: false });
     const store = kv(c.env);
+    // Codes are claimed handles (unique per account); ignore unknown codes and your own.
+    const owner = await store.get(`handle:${code}`);
+    if (!owner || owner === me.userId) return c.json({ ok: true, recorded: false });
     if (await store.get(`refby:${me.userId}`)) return c.json({ ok: true, recorded: false });
     await store.put(`refby:${me.userId}`, code);
     const ids = await readRefs(store, code);

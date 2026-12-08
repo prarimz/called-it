@@ -227,6 +227,8 @@ export function registerAgentRoutes(app: Hono<{ Bindings: Env }>) {
       nextRunAt: next,
       log: (states[i].log ?? []).slice(-6).reverse(),
       waiting: Boolean(states[i].pending),
+      // What the agent measures the call's value from (after its last change), so the app shows the same number.
+      baseline: states[i].baseline ?? null,
     }));
     return c.json({ calls, everyMinutes: RUN_EVERY_MS / 60_000 });
   });

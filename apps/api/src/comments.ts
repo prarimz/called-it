@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { getCaller } from './auth.js';
 import type { Env } from './limits.js';
 import { kv } from './store.js';
+import { claimHandle } from './profile.js';
 
 export interface Comment {
   id: string;
@@ -53,7 +54,9 @@ export function registerCommentRoutes(app: Hono<{ Bindings: Env }>) {
     const last = Number((await store.get(`cmrate:${me.userId}`)) ?? 0);
     if (Date.now() - last < 10_000) return c.json({ error: 'One comment every few seconds.' }, 429);
     await store.put(`cmrate:${me.userId}`, String(Date.now()), { expirationTtl: 60 });
-    const comment: Comment = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString(), handle: body.data.handle, text: body.data.text };
+    // The handle comes from the account, not the request, so nobody can post as someone else.
+    const handle = await claimHandle(store, me.userId, body.data.handle);
+    const comment: Comment = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString(), handle, text: body.data.text };
     await store.put(`cm:${id}`, JSON.stringify([...(await read(store, id)), comment].slice(-MAX_KEEP)));
     return c.json({ comment });
   });

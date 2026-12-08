@@ -1,5 +1,6 @@
 import { assetById, type Take } from '@called-it/shared';
 import type { IconName } from '@/components/Icon';
+import { colors, isDark } from '@/lib/theme';
 
 export interface Topic {
   key: string;
@@ -12,7 +13,7 @@ export interface Topic {
   tint: string;
 }
 
-export const TOPICS: Topic[] = [
+const TOPIC_LIST: Topic[] = [
   { key: 'ai', label: 'AI', icon: 'chip', words: ['ai', 'chips', 'data center', 'gpu', 'tech'], starter: 'AI keeps eating the world', tint: '#E2F2EF' },
   { key: 'energy', label: 'Energy', icon: 'zap', words: ['nuclear', 'power', 'energy', 'uranium', 'oil', 'electricity'], starter: 'Nuclear is back', tint: '#FFF1D6' },
   { key: 'rates', label: 'Rates', icon: 'percent', words: ['fed', 'rate', 'rates', 'inflation', 'recession'], starter: 'Rate cuts are coming', tint: '#E6F1EA' },
@@ -21,6 +22,9 @@ export const TOPICS: Topic[] = [
   { key: 'evs', label: 'EVs', icon: 'car', words: ['ev', 'evs', 'electric', 'tesla', 'cars', 'self-driving'], starter: 'EVs cross the tipping point', tint: '#E3F2F7' },
   { key: 'crypto', label: 'Crypto', icon: 'coin', words: ['bitcoin', 'ethereum', 'solana', 'crypto'], starter: 'Bitcoin hits new highs', tint: '#F1E6FA' },
 ];
+
+// Pastel tints are for light mode; dark mode uses the neutral fill so cards don't glow.
+export const TOPICS: Topic[] = isDark ? TOPIC_LIST.map((t) => ({ ...t, tint: colors.fill })) : TOPIC_LIST;
 
 export const FOR_YOU = 'for-you';
 

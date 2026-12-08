@@ -3,7 +3,8 @@ import { registerAssets, TAKE_UPDATE_MAX, type AutopilotSettings, type Holding, 
 import { DEFAULT_AUTOPILOT, TRENDING, RESOLVED, walk } from '@/lib/mockData';
 import { mockGenerate } from '@/lib/mockAi';
 import { createTake } from '@/lib/api';
-import { countCopy, removeTake, saveTake } from '@/lib/sync';
+import { claimHandle, countCopy, isSignedInSync, loadCash, loadFeed, removeTake, saveCash, saveTake } from '@/lib/sync';
+import { useAlerts } from '@/lib/alerts';
 import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib/prices';
 import { resolveDate } from '@/lib/format';
 
@@ -156,6 +157,71 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setFollowing((f) => ({ ...f, [handle]: { autoCopyUsd: usd } }));
   }, []);
   const clearNotice = useCallback(() => setNotice(null), []);
+
+  // Real calls from other people join the sample ones in Explore and Home.
+  useEffect(() => {
+    let live = true;
+    loadFeed().then((feed) => {
+      if (!live || !feed.length) return;
+      for (const t of feed) registerAssets(t.portfolio.assets);
+      setTrending((cur) => [...feed.filter((f) => !cur.some((c) => c.id === f.id)), ...cur]);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  // Signed in for real: claim a unique handle on the server (used for comments and invites)
+  // and keep it, even if sign-in later refreshes the profile.
+  const claimed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user?.privyId) {
+      claimed.current = null;
+      return;
+    }
+    if (claimed.current) {
+      if (user.handle !== claimed.current) setUser((u) => (u ? { ...u, handle: claimed.current! } : u));
+      return;
+    }
+    if (!isSignedInSync()) return;
+    claimHandle(user.handle).then((h) => {
+      if (!h) return;
+      claimed.current = h;
+      setUser((u) => (u && u.handle !== h ? { ...u, handle: h } : u));
+    });
+  }, [user?.privyId, user?.handle]);
+
+  // Practice cash on the server too, so it follows you across devices.
+  const serverCashLoaded = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user?.privyId || !isSignedInSync() || serverCashLoaded.current === user.privyId) return;
+    const id = user.privyId;
+    loadCash().then((c) => {
+      serverCashLoaded.current = id;
+      if (c !== null) setCash(c);
+    });
+  }, [user?.privyId]);
+  useEffect(() => {
+    if (!user?.privyId || serverCashLoaded.current !== user.privyId) return;
+    const t = setTimeout(() => void saveCash(cash), 800);
+    return () => clearTimeout(t);
+  }, [cash, user?.privyId]);
+
+  // The agent's baselines (after it rebalances), so values here match the server's.
+  const alerts = useAlerts();
+  useEffect(() => {
+    if (!alerts.real) return;
+    setTakes((ts) => {
+      let changed = false;
+      const next = ts.map((t) => {
+        const b = alerts.status[t.id]?.baseline;
+        if (!b || (t.baseline && t.baseline.at === b.at)) return t;
+        changed = true;
+        return { ...t, baseline: b };
+      });
+      return changed ? next : ts;
+    });
+  }, [alerts.real, alerts.status]);
 
   // Practice cash is kept per account in this browser, so a reload doesn't wipe it
   // (or the invite bonuses credited to it). Native keeps it for the session only.
