@@ -132,7 +132,7 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen tabBar gap={space.xxl + 4}>
+      <Screen tabBar gap={space.xxl}>
         {/* Who and when. */}
         <View style={s.top}>
           <View style={{ flex: 1 }}>
@@ -304,7 +304,7 @@ export default function Home() {
 
 const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: -space.md },
-  cents: { fontSize: 28, color: colors.faint, letterSpacing: -0.4 },
+  cents: { fontSize: 30, color: colors.faint, letterSpacing: -0.4 },
   change: { fontFamily: fonts.bodySemi, fontSize: 13, lineHeight: 18, marginTop: 2, fontVariant: ['tabular-nums'] },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: space.md },
   link: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.accent },

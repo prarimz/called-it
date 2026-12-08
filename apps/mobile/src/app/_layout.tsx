@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
-import { PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans';
+import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold } from '@expo-google-fonts/figtree';
 import { StatusBar } from 'expo-status-bar';
 import { StoreProvider } from '@/state/store';
 import { AuthProvider } from '@/lib/auth';
@@ -14,10 +14,10 @@ export default function RootLayout() {
   const [, theme] = useThemeMode();
   const [fontsLoaded, fontError] = useFonts({
     SpaceGrotesk_700Bold,
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
+    Figtree_400Regular,
+    Figtree_500Medium,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
   });
   // Hold the first frame until fonts are ready so text doesn't jump.
   // If loading fails, carry on with system fonts rather than a blank app.
