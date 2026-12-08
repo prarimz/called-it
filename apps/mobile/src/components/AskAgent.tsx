@@ -5,6 +5,7 @@ import { ASSETS, DRIFT_PTS, adjustBasket, assetById, type Adjustment, type Holdi
 import { Button } from './ui';
 import { Icon } from './Icon';
 import { guardrailSummary } from './Guardrails';
+import { LiveClock, StepRail, TimelineStrip } from './AgentTimeline';
 import { useMarkets } from '@/lib/markets';
 import { useAlerts } from '@/lib/alerts';
 import { useStore } from '@/state/store';
@@ -25,16 +26,21 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
   const on = take.autopilot.enabled;
   const status = useAgentStatus(take);
 
+  const holdings = take.portfolio.holdings.length;
+  const next = new Date(status.nextRunAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const current = !on
+    ? { icon: 'clock' as const, title: 'Agent is off', sub: 'Turn it on to watch this call' }
+    : status.waiting
+      ? { icon: 'check' as const, title: 'Waiting for your OK', sub: `A change is ready · next check ${next}` }
+      : { icon: 'bolt' as const, title: `Watching ${holdings} holdings`, sub: `Next check ${next}` };
+
   return (
+    <View style={{ gap: space.md }}>
+    {on && <TimelineStrip take={take} log={status.log} />}
     <View style={s.panel}>
       <View style={s.head}>
-        <Pulse on={on} />
-        <View style={{ flex: 1 }}>
-          <Text style={s.title} accessibilityRole="header">Agent</Text>
-          <Text style={[type.small, oneLine]} numberOfLines={1}>
-            {on ? (status.lastRunAt ? `Checked ${ago(status.lastRunAt)} · next in ${until(status.nextRunAt)}` : 'First check within 30 min') : 'Off'}
-          </Text>
-        </View>
+        <Text style={[s.title, { flex: 1 }]} accessibilityRole="header">Agent</Text>
+        {on ? <LiveClock /> : null}
         <Pressable
           onPress={() => setTakeAutopilot(take.id, { ...take.autopilot, enabled: !on })}
           accessibilityRole="switch"
@@ -48,16 +54,7 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
         </Pressable>
       </View>
 
-      {on && status.log.length > 0 && (
-        <View style={s.log}>
-          {status.log.slice(0, 3).map((l, i) => (
-            <View key={l.at + i} style={s.logRow}>
-              <Text style={s.logTime}>{ago(l.at, true)}</Text>
-              <Text style={s.logText}>{l.text}</Text>
-            </View>
-          ))}
-        </View>
-      )}
+      <StepRail log={on ? status.log : []} current={current} />
 
       {on && status.waiting && (
         <Pressable onPress={() => router.navigate('/activity')} accessibilityRole="button" style={({ pressed }) => [s.waiting, pressed && { opacity: 0.8 }]}>
@@ -73,6 +70,7 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
           <Text style={[type.small, { fontSize: 12 }]}>{guardrailSummary(take.autopilot)}</Text>
         </Pressable>
       )}
+    </View>
     </View>
   );
 }
