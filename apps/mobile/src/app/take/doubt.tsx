@@ -1,0 +1,103 @@
+import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
+import { Avatar, Button, Chip, EmptyState, Group, Screen, TopBar } from '@/components/ui';
+import { LogoStack } from '@/components/AssetLogo';
+import { useStore } from '@/state/store';
+import { takeTitle } from '@/lib/themes';
+import { gainPct, usd } from '@/lib/format';
+import { useRequireSignIn } from '@/lib/requireSignIn';
+import { colors, fonts, oneLine, space, type } from '@/lib/theme';
+
+const AMOUNTS = [25, 50, 100, 250];
+
+/**
+ * Doubt a call: put money against it. The position moves opposite to the call's
+ * portfolio, so it gains when the call is going wrong. It can't lose more than you put in.
+ */
+function DoubtScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { trending, resolved, remote, takes, cash, doubtTake } = useStore();
+  const [amount, setAmount] = useState(50);
+  const src = [...trending, ...resolved, ...Object.values(remote), ...takes].find((t) => t.id === id);
+
+  if (!src) return <Screen><TopBar /><EmptyState title="We couldn’t find that call" /></Screen>;
+  if (src.status !== 'live') return <Screen><TopBar /><EmptyState title="This call has ended" body="You can only doubt a call while it’s live." /></Screen>;
+
+  const g = gainPct(src.investedUsd, src.valueUsd);
+  const enough = cash >= amount;
+  const ten = amount * 0.1;
+  const confirm = () => {
+    const t = doubtTake(src, amount);
+    if (t) router.replace(`/take/${t.id}`);
+  };
+
+  return (
+    <Screen
+      footer={
+        <View style={{ gap: space.sm }}>
+          <Button label={enough ? `Doubt with ${usd(amount, { cents: false })}` : 'Not enough cash'} disabled={!enough} onPress={confirm} />
+          <Text style={[type.meta, { textAlign: 'center' }]}>{usd(cash, { cents: true })} cash to invest</Text>
+        </View>
+      }
+    >
+      <TopBar title="Doubt this call" />
+
+      <Group style={{ padding: space.lg, gap: space.md }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <Avatar name={src.authorHandle} size={34} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[type.label, oneLine, { color: colors.ink, fontFamily: fonts.bodySemi }]} numberOfLines={1}>@{src.authorHandle}</Text>
+            <Text style={type.meta}>{src.copies.toLocaleString()} backing</Text>
+          </View>
+          <Text style={[s.num, { color: g >= 0 ? colors.gain : colors.loss }]}>{g >= 0 ? '+' : '−'}{Math.abs(g).toFixed(1)}%</Text>
+        </View>
+        <Text style={type.section}>{takeTitle(src)}</Text>
+        <Text style={type.small}>“{src.text}”</Text>
+        <LogoStack ids={src.portfolio.holdings.filter((h) => h.assetId !== 'usd').map((h) => h.assetId)} size={22} max={5} ring={colors.card} />
+      </Group>
+
+      <View style={{ gap: space.md }}>
+        <Text style={type.section}>How a doubt works</Text>
+        <Group>
+          <Line icon="↓" tone={colors.gain} title={`If it falls 10%, you make ${usd(ten, { cents: true })}`} body="Your doubt moves the opposite way to the call’s holdings." first />
+          <Line icon="↑" tone={colors.loss} title={`If it rises 10%, you lose ${usd(ten, { cents: true })}`} body="If the call plays out, your doubt shrinks." />
+          <Line icon="0" tone={colors.muted} title={`The most you can lose is ${usd(amount, { cents: false })}`} body="What you put in. Sell any time before the call ends." />
+        </Group>
+      </View>
+
+      <View style={{ gap: space.md }}>
+        <Text style={type.section}>How much</Text>
+        <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
+          {AMOUNTS.map((a) => <Chip key={a} label={usd(a, { cents: false })} selected={a === amount} onPress={() => setAmount(a)} />)}
+        </View>
+      </View>
+    </Screen>
+  );
+}
+
+function Line({ icon, tone, title, body, first }: { icon: string; tone: string; title: string; body: string; first?: boolean }) {
+  return (
+    <View style={[s.line, !first && s.divider]}>
+      <View style={[s.icon, { borderColor: tone }]}><Text style={[s.iconText, { color: tone }]}>{icon}</Text></View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={s.lineTitle}>{title}</Text>
+        <Text style={type.meta}>{body}</Text>
+      </View>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  num: { fontFamily: fonts.bodySemi, fontSize: 15, fontVariant: ['tabular-nums'] },
+  line: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
+  divider: { borderTopWidth: 1, borderTopColor: colors.line },
+  icon: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  iconText: { fontFamily: fonts.bodySemi, fontSize: 13 },
+  lineTitle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
+});
+
+export default function Doubt() {
+  const gate = useRequireSignIn();
+  return gate ?? <DoubtScreen />;
+}

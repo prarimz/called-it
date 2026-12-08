@@ -17,7 +17,8 @@ import { HotNow, MoverStrip, SettledList, hotCalls } from '@/components/ExploreF
 import { CallMarketCard, FeaturedCarousel, TopicChips } from '@/components/ExploreMarket';
 import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
-import { seedText, useMarkets } from '@/lib/markets';
+import { useDoubt } from '@/lib/useDoubt';
+import { useMarkets } from '@/lib/markets';
 import { FOR_YOU, TOPICS, takeMatches } from '@/lib/topics';
 import { colors, space } from '@/lib/theme';
 import { MoverList } from '@/components/SidePanel';
@@ -80,7 +81,7 @@ export default function Explore() {
   const copy = useBelieve();
   const markets = useMarkets();
   const assets = useMemo(() => (q ? (markets?.length ? markets : ASSETS).filter((a) => a.class !== 'Prediction' && (a.name.toLowerCase().includes(q) || a.symbol.toLowerCase().includes(q))).slice(0, 4).map((a) => a.id) : []), [markets, q]);
-  const doubt = (t: Take) => startTake(`I doubt it: ${t.text}`);
+  const doubt = useDoubt();
   const open = (t: Take) => router.push(`/take/${t.id}`);
 
   return (
@@ -161,7 +162,7 @@ export default function Explore() {
 
         <View style={{ gap: space.md }}>
           <SectionHead title="Moving today" action="All markets" onAction={() => router.push('/markets')} />
-          <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line }}><MoverList assets={markets} onPick={(a) => startTake(seedText(a))} max={4} /></View>
+          <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line }}><MoverList assets={markets} onPick={(a) => router.push(`/asset/${encodeURIComponent(a.id)}`)} max={4} /></View>
         </View>
 
         {resolved.length > 0 && (

@@ -6,6 +6,7 @@ import { AssetLogo, LogoStack } from './AssetLogo';
 import { Icon } from './Icon';
 import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
+import { useDoubt } from '@/lib/useDoubt';
 import { makerRecord, recordLabel } from '@/lib/rewards';
 import { callProgress } from '@/lib/topics';
 import { takeTitle } from '@/lib/themes';
@@ -48,7 +49,7 @@ export function MyCalls({ takes }: { takes: Take[] }) {
             <Ring p={done ? 1 : p.day / p.total} color={tone} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
-              <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{done ? 'Settled' : p.label} · {usd(t.valueUsd, { cents: true })}{t.copiedFromId ? ` · backed @${t.authorHandle}` : ''}</Text>
+              <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{done ? 'Settled' : p.label} · {usd(t.valueUsd, { cents: true })}{t.side === 'short' ? ` · doubting @${t.authorHandle}` : t.copiedFromId ? ` · backed @${t.authorHandle}` : ''}</Text>
             </View>
             {done ? (
               <View style={{ alignItems: 'flex-end' }}>
@@ -92,13 +93,9 @@ export function OtherCalls({ takes }: { takes: Take[] }) {
 /** A post-sized card for one person's call, with Back and Doubt. */
 export function CallPost({ take: t, first }: { take: Take; first?: boolean }) {
   const believe = useBelieve();
-  const { resetDraft, updateDraft } = useStore();
+  const doubtIt = useDoubt();
   const tg = gainPct(t.investedUsd, t.valueUsd);
-  const doubt = () => {
-    resetDraft();
-    updateDraft({ text: `I doubt it: ${t.text}` });
-    router.push('/take/new');
-  };
+  const doubt = () => doubtIt(t);
   return (
     <View style={[s.post, !first && s.divider]}>
       <Pressable onPress={() => open(t)} accessibilityRole="button" accessibilityLabel={`@${t.authorHandle}: ${takeTitle(t)}, ${signed(tg)}`} style={({ pressed }) => pressed && { opacity: 0.7 }}>
@@ -135,7 +132,7 @@ const price = (p: number) => (p >= 1000 ? `$${p.toLocaleString('en-US', { maximu
 
 /** Markets with today's move and a star for the watchlist. Live prices when we have them. */
 export function WatchedMarkets({ ids, live }: { ids: string[]; live?: Asset[] | null }) {
-  const { toggleWatchAsset, watchingAssets, resetDraft, updateDraft } = useStore();
+  const { toggleWatchAsset, watchingAssets } = useStore();
   return (
     <Group>
       {ids.map((id, i) => {
@@ -146,13 +143,9 @@ export function WatchedMarkets({ ids, live }: { ids: string[]; live?: Asset[] | 
         return (
           <View key={id} style={[s.mrow, i > 0 && s.divider]}>
             <Pressable
-              onPress={() => {
-                resetDraft();
-                updateDraft({ text: `${a.name} ` });
-                router.push('/take/new');
-              }}
+              onPress={() => router.push(`/asset/${encodeURIComponent(a.id)}`)}
               accessibilityRole="button"
-              accessibilityLabel={`${a.name}, ${price(a.price)}. Make a call`}
+              accessibilityLabel={`${a.name}, ${price(a.price)}. Open`}
               style={({ pressed }) => [s.mmain, pressed && { opacity: 0.7 }]}
             >
               <AssetLogo id={a.id} size={32} />

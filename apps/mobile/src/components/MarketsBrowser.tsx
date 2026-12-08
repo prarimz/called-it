@@ -6,7 +6,7 @@ import { SearchField, TextTabs } from './ui';
 import { Icon } from './Icon';
 import { AssetLogo } from './AssetLogo';
 import { useStore } from '@/state/store';
-import { fetchMarkets, seedText, useMarkets, usePredictions } from '@/lib/markets';
+import { fetchMarkets, useMarkets, usePredictions } from '@/lib/markets';
 import { colors, fonts, space, type, oneLine, row as rowH } from '@/lib/theme';
 
 type Filter = 'all' | 'stocks' | 'etfs' | 'crypto' | 'predictions';
@@ -47,7 +47,7 @@ export function MarketsBrowser() {
     setRetried(l ?? []);
     setRetrying(false);
   };
-  const { resetDraft, updateDraft, watchingAssets, toggleWatchAsset } = useStore();
+  const { watchingAssets, toggleWatchAsset } = useStore();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const predictions = usePredictions(filter === 'predictions');
@@ -61,11 +61,8 @@ export function MarketsBrowser() {
       .sort((a, b) => (filter === 'predictions' ? 0 : a.name.localeCompare(b.name)));
   }, [source, filter, query]);
 
-  const start = (a: Asset) => {
-    resetDraft();
-    updateDraft({ text: seedText(a) });
-    router.push('/take/new');
-  };
+  // Each market opens its own page: chart, news, and the calls that hold it.
+  const start = (a: Asset) => router.push(`/asset/${encodeURIComponent(a.id)}`);
 
   return (
     <View style={{ gap: space.lg }}>
@@ -115,7 +112,7 @@ export function MarketsBrowser() {
                   key={a.id}
                   onPress={() => start(a)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${a.name}, ${odds}% chance. Make a call`}
+                  accessibilityLabel={`${a.name}, ${odds}% chance. Open`}
                   style={({ pressed }) => [s.row, i > 0 && s.line, pressed && { opacity: 0.7 }]}
                 >
                   <AssetLogo id={a.id} size={36} />
@@ -138,7 +135,7 @@ export function MarketsBrowser() {
               <Pressable
                 onPress={() => start(a)}
                 accessibilityRole="button"
-                accessibilityLabel={`${a.name}, ${price(a.price)}${known ? `, ${up ? 'up' : 'down'} ${Math.abs(a.change24h).toFixed(1)}% today` : ''}. Make a call`}
+                accessibilityLabel={`${a.name}, ${price(a.price)}${known ? `, ${up ? 'up' : 'down'} ${Math.abs(a.change24h).toFixed(1)}% today` : ''}. Open`}
                 style={({ pressed }) => [s.row, { flex: 1 }, pressed && { opacity: 0.7 }]}
               >
                 <AssetLogo id={a.id} size={36} />

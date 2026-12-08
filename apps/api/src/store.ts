@@ -33,6 +33,7 @@ export interface SavedTake {
   status: 'live' | 'called' | 'missed';
   copies: number;
   copiedFromId?: string;
+  side?: 'long' | 'short';
   practice?: boolean;
   entry?: { at: string; prices: Record<string, number> };
   marketPct?: number;

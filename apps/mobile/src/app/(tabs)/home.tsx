@@ -16,7 +16,7 @@ import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useCountUp } from '@/lib/useCountUp';
 import { useAlerts } from '@/lib/alerts';
 import { mockActivity } from '@/lib/mockActivity';
-import { seedText, useMarkets } from '@/lib/markets';
+import { useMarkets } from '@/lib/markets';
 import { useStore } from '@/state/store';
 import { takeTitle } from '@/lib/themes';
 import { IDEAS } from '@/lib/ideas';
@@ -252,7 +252,7 @@ export default function Home() {
         <View>
           <SectionHead title="Moving today" link="All markets" onLink={() => router.push('/markets')} />
           <Group style={{ paddingHorizontal: space.lg }}>
-            <MoverList assets={markets} onPick={(a) => startCall(seedText(a))} max={takes.length ? 3 : 4} />
+            <MoverList assets={markets} onPick={(a) => router.push(`/asset/${encodeURIComponent(a.id)}`)} max={takes.length ? 3 : 4} />
           </Group>
         </View>
       </Screen>

@@ -16,6 +16,7 @@ import { AskAgent } from '@/components/AskAgent';
 import { groupThemes, takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
+import { useDoubt } from '@/lib/useDoubt';
 import { useBelieve } from '@/lib/useBelieve';
 import { DEMO_CONTENT } from '@/lib/demo';
 import { believePct, callProgress, daysLeft, timeLeft, topicOf } from '@/lib/topics';
@@ -37,6 +38,7 @@ export default function TakeDetail() {
   const take = useMemo(() => [...takes, ...trending, ...resolved].find((t) => t.id === id) ?? remote[id], [takes, trending, resolved, remote, id]);
   const [looking, setLooking] = useState(!take);
   const believeTake = useBelieve();
+  const doubtIt = useDoubt();
   useEffect(() => {
     void refreshValues();
     const timer = setInterval(() => void refreshValues(), 60_000);
@@ -96,11 +98,7 @@ export default function TakeDetail() {
   const watched = Boolean(watching[take.id]);
 
   const believe = () => believeTake(take);
-  const doubt = () => {
-    resetDraft();
-    updateDraft({ text: `I doubt it: ${take.text}` });
-    router.push('/take/new');
-  };
+  const doubt = () => doubtIt(take);
   const sell = () => {
     setSheet(null);
     sellTake(take.id);
@@ -134,7 +132,7 @@ export default function TakeDetail() {
               const a = assetById(h.assetId);
               const name = a?.name ?? h.assetId;
               return (
-                <View key={h.assetId} style={[s.leg, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
+                <Pressable key={h.assetId} onPress={() => router.push(`/asset/${encodeURIComponent(h.assetId)}`)} accessibilityRole="button" accessibilityLabel={`${name}, ${h.weight}%`} style={({ pressed }) => [s.leg, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { opacity: 0.7 }]}>
                   <AssetLogo id={h.assetId} size={36} />
                   <View style={{ flex: 1, gap: 6 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -149,7 +147,7 @@ export default function TakeDetail() {
                     <Text style={[type.h3, tabular, { fontFamily: fonts.bodyBold }]}>{h.weight}%</Text>
                     {a && <Gain value={a.change24h} style={{ fontSize: 12 }} />}
                   </View>
-                </View>
+                </Pressable>
               );
             })}
           </Group>
@@ -162,7 +160,7 @@ export default function TakeDetail() {
         <View style={{ gap: space.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <CallLogo take={take} size={30} />
-            <Text style={[type.small, oneLine, { flexShrink: 1 }]} numberOfLines={1}>{topic?.label ?? 'Idea'} · {mine ? 'Your call' : `@${take.authorHandle}`}</Text>
+            <Text style={[type.small, oneLine, { flexShrink: 1 }]} numberOfLines={1}>{topic?.label ?? 'Idea'} · {mine && take.side === 'short' ? `Doubting @${take.authorHandle}` : mine && take.copiedFromId ? `Backing @${take.authorHandle}` : mine ? 'Your call' : `@${take.authorHandle}`}</Text>
           </View>
           <Text style={[s.title, balance]} accessibilityRole="header">{takeTitle(take)}</Text>
           {take.text.trim().toLowerCase() !== takeTitle(take).toLowerCase() && <Text style={type.quote}>“{take.text.trim()}”</Text>}

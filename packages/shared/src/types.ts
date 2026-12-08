@@ -117,6 +117,11 @@ export interface Take {
   status: TakeStatus;
   autopilot: AutopilotSettings;
   copiedFromId?: string;
+  /**
+   * 'short' means you doubt the call: the position gains when the call's portfolio falls
+   * and loses when it rises, never below zero. Missing means 'long' (you believe it).
+   */
+  side?: 'long' | 'short';
   /** Practice (paper) money rather than real money. */
   practice?: boolean;
   /** Real prices when the take was made, so it can be valued on live prices. */

@@ -20,6 +20,7 @@ const TakeBody = z.object({
   status: z.enum(['live', 'called', 'missed']),
   copies: z.number().int().min(0).optional(),
   copiedFromId: z.string().max(80).optional(),
+  side: z.enum(['long', 'short']).optional(),
   practice: z.boolean().optional(),
   entry: z.object({ at: z.string().max(40), prices: z.record(z.string().max(40), z.number()) }).optional(),
   marketPct: z.number().min(-1000).max(100000).optional(),

@@ -11,7 +11,7 @@ import { takeEarnings } from '@/lib/rewards';
 import { followersOf } from '@/lib/social';
 import { colors, fonts, oneLine, space, type } from '@/lib/theme';
 
-type Tab = 'calls' | 'backed' | 'watching';
+type Tab = 'calls' | 'backed' | 'doubted' | 'watching';
 
 /** Your public page: who you are, your record, and your calls. Settings sit behind the gear. */
 function Profile() {
@@ -21,13 +21,14 @@ function Profile() {
   if (!user) return null;
 
   const own = takes.filter((t) => !t.copiedFromId);
-  const backed = takes.filter((t) => t.copiedFromId);
+  const backed = takes.filter((t) => t.copiedFromId && t.side !== 'short');
+  const doubted = takes.filter((t) => t.side === 'short');
   const called = own.filter((t) => t.status === 'called').length;
   const missed = own.filter((t) => t.status === 'missed').length;
   const earned = own.reduce((s, t) => s + takeEarnings(t), 0);
   const followers = followersOf(user.handle).length;
   const follows = Object.keys(following).length;
-  const list = tab === 'calls' ? own : tab === 'backed' ? backed : watched;
+  const list = tab === 'calls' ? own : tab === 'backed' ? backed : tab === 'doubted' ? doubted : watched;
 
   return (
     <Screen tabBar>
@@ -70,6 +71,7 @@ function Profile() {
           options={[
             { key: 'calls' as Tab, label: 'Calls' },
             { key: 'backed' as Tab, label: 'Backed' },
+            { key: 'doubted' as Tab, label: 'Doubted' },
             { key: 'watching' as Tab, label: 'Watching' },
           ]}
           value={tab}
@@ -79,6 +81,8 @@ function Profile() {
           tab === 'watching' ? <OtherCalls takes={list} /> : <MyCalls takes={list} />
         ) : tab === 'calls' ? (
           <EmptyState title="No calls yet" body="Your calls and your record show here." action={{ label: 'Make a call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
+        ) : tab === 'doubted' ? (
+          <EmptyState title="You haven’t doubted anything" body="Think a call is wrong? Doubt it, and you gain if it falls." action={{ label: 'Explore calls', onPress: () => router.push('/discover') }} />
         ) : tab === 'backed' ? (
           <EmptyState title="You haven’t backed anyone yet" body="Back a call you believe in and it shows here." action={{ label: 'Explore calls', onPress: () => router.push('/discover') }} />
         ) : (

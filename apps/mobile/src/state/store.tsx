@@ -94,6 +94,7 @@ interface Store {
   watchingAssets: Record<string, true>;
   toggleWatchAsset: (id: string) => void;
   toggleWatch: (id: string) => void;
+  doubtTake: (src: Take, amount: number) => Take | null;
   setAutoCopy: (handle: string, usd: number) => void;
 }
 
@@ -325,6 +326,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return take;
   }, [quickCopyUsd, cash, user, stampEntry]);
 
+  /** Doubt a call: put money against it. It gains when the call's portfolio falls. */
+  const doubtTake = useCallback((src: Take, amount: number): Take | null => {
+    if (amount <= 0 || cash < amount) return null;
+    const now = new Date();
+    const take: Take = {
+      id: `me-${now.getTime()}`,
+      authorHandle: src.authorHandle,
+      authorName: src.authorName,
+      text: src.text,
+      portfolio: src.portfolio,
+      investedUsd: amount,
+      valueUsd: amount,
+      createdAt: now.toISOString(),
+      resolvesAt: src.resolvesAt,
+      status: 'live',
+      // The agent manages calls you believe in; a doubt just rides against it.
+      autopilot: { ...DEFAULT_AUTOPILOT, enabled: false },
+      copiedFromId: src.id,
+      side: 'short',
+      copies: 0,
+      practice: true,
+      history: [amount, amount],
+    };
+    setTakes((ts) => [take, ...ts]);
+    void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId));
+    void saveTake(take);
+    setNotice(`You’re doubting @${src.authorHandle} with $${amount}`);
+    return take;
+  }, [cash, stampEntry]);
+
   const addTakeUpdate = useCallback((id: string, text: string) => {
     const clean = text.trim().slice(0, TAKE_UPDATE_MAX);
     if (!clean) return;
@@ -363,8 +394,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const totalValue = cash + takes.reduce((s, t) => s + t.valueUsd, 0);
 
   const value = useMemo<Store>(
-    () => ({ user, cash, takesLoaded, takes, trending, resolved: SETTLED, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings }),
-    [user, cash, takesLoaded, takes, trending, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings],
+    () => ({ user, cash, takesLoaded, takes, trending, resolved: SETTLED, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings }),
+    [user, cash, takesLoaded, takes, trending, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

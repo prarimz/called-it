@@ -51,7 +51,9 @@ export function valueOnPrices(t: Take, now: Record<string, number>): Take | null
     factor += h.assetId === 'usd' || !p0 || !p1 ? w : w * (p1 / p0);
   }
   if (weights <= 0) return null;
-  const valueUsd = t.investedUsd * (factor / weights);
+  const move = factor / weights;
+  // A doubt gains what the call loses, and can't go below zero.
+  const valueUsd = t.side === 'short' ? Math.max(0, t.investedUsd * (2 - move)) : t.investedUsd * move;
   const spy0 = entry[BENCHMARK];
   const spy1 = now[BENCHMARK];
   const marketPct = spy0 && spy1 ? ((spy1 - spy0) / spy0) * 100 : t.marketPct;
