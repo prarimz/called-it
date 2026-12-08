@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import Constants from 'expo-constants';
+import type { Horizon, Risk } from '@called-it/shared';
+import { NOTIFY_GROUPS, setPrefs, usePrefs } from '@/lib/prefs';
+import { DEMO_CONTENT } from '@/lib/demo';
 import { useRequireSignIn } from '@/lib/requireSignIn';
 import { takeTitle } from '@/lib/themes';
 import { guardrailSummary } from '@/components/Guardrails';
@@ -38,6 +42,7 @@ function Settings() {
       // Clipboard blocked; the address is still visible.
     }
   };
+  const prefs = usePrefs();
   const earned = takes.filter((t) => !t.copiedFromId).reduce((s, t) => s + takeEarnings(t), 0);
 
   return (
@@ -95,6 +100,33 @@ function Settings() {
         <TextTabs size={15} options={[0, 25, 50, 100].map((a) => ({ key: a, label: a ? `$${a}` : 'Off' }))} value={quickCopyUsd} onChange={setQuickCopyUsd} />
       </View>
 
+      <View style={{ gap: space.sm }}>
+        <Text style={type.section}>New calls</Text>
+        <Text style={type.small}>Where a new call starts. You can change both on each call.</Text>
+        <Group style={{ paddingHorizontal: space.lg }}>
+          <View style={[s.row, { gap: space.md }]}>
+            <Text style={s.rowLabel}>Ends in</Text>
+            <TextTabs size={15} options={HORIZONS} value={prefs.horizon} onChange={(horizon) => setPrefs({ horizon })} />
+          </View>
+          <View style={[s.row, s.divider, { gap: space.md }]}>
+            <Text style={s.rowLabel}>Risk</Text>
+            <TextTabs size={15} options={RISKS.map((r) => ({ key: r, label: r }))} value={prefs.risk} onChange={(risk) => setPrefs({ risk })} />
+          </View>
+        </Group>
+      </View>
+
+      <View style={{ gap: space.sm }}>
+        <Text style={type.section}>Alerts</Text>
+        <Text style={type.small}>What gets a notification and counts on the bell. Everything still shows in Activity. Saved on this device for now.</Text>
+        <Group style={{ paddingHorizontal: space.lg }}>
+          {NOTIFY_GROUPS.map((g, i) => (
+            <View key={g.key} style={i > 0 ? s.divider : undefined}>
+              <Toggle label={g.label} hint={g.hint} value={prefs.notify[g.key]} onChange={(on) => setPrefs({ notify: { ...prefs.notify, [g.key]: on } })} />
+            </View>
+          ))}
+        </Group>
+      </View>
+
       <Invite />
 
       {takes.length > 0 && (
@@ -118,6 +150,21 @@ function Settings() {
         </View>
       )}
 
+      <View style={{ gap: space.sm }}>
+        <Text style={type.section}>Learn</Text>
+        <Group style={{ paddingHorizontal: space.lg }}>
+          <Pressable onPress={() => router.push('/how')} accessibilityRole="link" style={({ pressed }) => [s.row, pressed && s.pressed]}>
+            <Text style={s.rowLabel}>How Foresia works</Text>
+            <Icon name="chevron-right" size={16} color={colors.faint} />
+          </Pressable>
+          <Pressable onPress={() => router.push('/agent')} accessibilityRole="link" style={({ pressed }) => [s.row, s.divider, pressed && s.pressed]}>
+            <Text style={s.rowLabel}>What the agent can do</Text>
+            <Icon name="chevron-right" size={16} color={colors.faint} />
+          </Pressable>
+        </Group>
+        <Text style={type.meta}>Foresia {VERSION}{DEMO_CONTENT ? ' · preview with sample content' : ''}</Text>
+      </View>
+
       <Pressable onPress={async () => { await auth.logout(); signOut(); router.replace('/'); }} accessibilityRole="button" hitSlop={SLOP} style={({ pressed }) => [{ alignSelf: 'flex-start' }, pressed && s.pressed]}>
         <Text style={[type.body, { color: colors.loss, fontFamily: fonts.bodySemi }]}>Sign out</Text>
       </Pressable>
@@ -133,6 +180,15 @@ function Row({ label, value, divider }: { label: string; value: string; divider?
     </View>
   );
 }
+
+const HORIZONS: { key: Horizon; label: string }[] = [
+  { key: '3mo', label: '3M' },
+  { key: '6mo', label: '6M' },
+  { key: '1yr', label: '1Y' },
+  { key: '2yr', label: '2Y' },
+];
+const RISKS: Risk[] = ['Steady', 'Balanced', 'Bold'];
+const VERSION = (Constants.expoConfig?.version as string | undefined) ?? '';
 
 const APPEARANCE = ['System', 'Light', 'Dark'] as const;
 const MODE: Record<(typeof APPEARANCE)[number], ThemeMode> = { System: 'system', Light: 'light', Dark: 'dark' };

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
-import { NOTIFY_EVENTS, assetById, describeEvent, type Take, type TakeEvent } from '@called-it/shared';
+import { assetById, describeEvent, type Take, type TakeEvent } from '@called-it/shared';
+import { wantsNotify } from './prefs';
 import { isSignedInSync, loadAgentEvents, loadAgentStatus, type AgentStatus } from './sync';
 
 /** describeEvent in the app's words: backing a call is "back", not "copy". The shared text also feeds the API, so it stays as is. */
@@ -67,7 +68,7 @@ export async function refreshAlerts(): Promise<void> {
   // Notify only for events that arrived while the app was open, not the backlog.
   if (loadedOnce) {
     const known = new Set(state.events.map((e) => e.id));
-    for (const e of r.events) if (!known.has(e.id) && NOTIFY_EVENTS.has(e.type)) showNotification(e);
+    for (const e of r.events) if (!known.has(e.id) && wantsNotify(e.type)) showNotification(e);
   }
   loadedOnce = true;
   emit({ real: true, events: r.events, pending: new Set(r.pending), status: st ? Object.fromEntries(st.map((x) => [x.takeId, x])) : state.status });
@@ -96,7 +97,7 @@ function subscribe(l: () => void) {
 
 export function useAlerts() {
   const s = useSyncExternalStore(subscribe, () => state, () => state);
-  const unread = s.real ? s.events.filter((e) => NOTIFY_EVENTS.has(e.type) && (!s.seenAt || e.at > s.seenAt)).length : 0;
+  const unread = s.real ? s.events.filter((e) => wantsNotify(e.type) && (!s.seenAt || e.at > s.seenAt)).length : 0;
   return { ...s, unread };
 }
 

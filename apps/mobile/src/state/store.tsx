@@ -1,4 +1,5 @@
 import { assetById } from '@called-it/shared';
+import { getPrefs } from '@/lib/prefs';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { registerAssets, TAKE_UPDATE_MAX, type AutopilotSettings, type Holding, type Horizon, type Risk, type Take, type TakeEvent, type TakePortfolio } from '@called-it/shared';
 import { DEFAULT_AUTOPILOT, TRENDING, RESOLVED } from '@/lib/mockData';
@@ -262,7 +263,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateDraft = useCallback((patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch })), []);
-  const resetDraft = useCallback(() => setDraft(EMPTY_DRAFT), []);
+  // New calls start from your saved defaults (Settings → New calls).
+  const resetDraft = useCallback(() => setDraft({ ...EMPTY_DRAFT, horizon: getPrefs().horizon, risk: getPrefs().risk }), []);
 
   const generate = useCallback(async () => {
     // POST /takes: the AI builds the basket, the rules engine checks it.
