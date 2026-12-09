@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import type { Take, TakeUpdate } from '@called-it/shared';
 import { ago } from './Markets';
+import { TextTabs } from './ui';
 import { gainPct, usd } from '@/lib/format';
 import { colors, fonts, space, oneLine } from '@/lib/theme';
 
@@ -18,8 +19,8 @@ import { colors, fonts, space, oneLine } from '@/lib/theme';
 
 const RANGES = ['1W', '1M', 'All'] as const;
 type Range = (typeof RANGES)[number];
-const RANGE_LABEL: Record<Range, string> = { '1W': 'Past week', '1M': 'Past month', All: 'Since called' };
 const DOT_HIT = 44;
+const END_INSET = 8;
 const H = 190;
 const TOP = 30; // room for the Today / Ends labels
 const BOTTOM = 20;
@@ -65,11 +66,13 @@ export function CallChart({ take, marks = [], updates: updatesIn, maker }: { tak
   const lastT = m.shown[m.shown.length - 1].t;
   const futureLong = m.t1 > lastT;
   const split = futureLong ? Math.max(0.72, (lastT - m.t0) / Math.max(1, m.t1 - m.t0)) : 1;
+  // The drawing stops short of the right edge so the end dot sits fully on screen.
+  const w = Math.max(0, width - END_INSET);
   const x = (t: number) =>
     t <= lastT || !futureLong
-      ? (width * split * (t - m.t0)) / Math.max(1, lastT - m.t0)
-      : width * split + (width * (1 - split) * (t - lastT)) / Math.max(1, m.t1 - lastT);
-  const tAt = (px: number) => m.t0 + (Math.min(px, width * split) / Math.max(1, width * split)) * (lastT - m.t0);
+      ? (w * split * (t - m.t0)) / Math.max(1, lastT - m.t0)
+      : w * split + (w * (1 - split) * (t - lastT)) / Math.max(1, m.t1 - lastT);
+  const tAt = (px: number) => m.t0 + (Math.min(px, w * split) / Math.max(1, w * split)) * (lastT - m.t0);
   const y = (v: number) => TOP + (H - TOP - BOTTOM) * (1 - (v - m.lo) / (m.hi - m.lo));
   const first = m.shown[0];
   const last = m.shown[m.shown.length - 1];
@@ -91,7 +94,7 @@ export function CallChart({ take, marks = [], updates: updatesIn, maker }: { tak
 
   const scrubTo = (e: GestureResponderEvent) => {
     if (!width) return;
-    if (e.nativeEvent.locationX > width * split + 4) return setScrub(null); // the future: nothing to read
+    if (e.nativeEvent.locationX > w * split + 4) return setScrub(null); // the future: nothing to read
     const t = tAt(e.nativeEvent.locationX);
     setScrub(m.shown.indexOf(at(t)));
   };
@@ -155,9 +158,12 @@ export function CallChart({ take, marks = [], updates: updatesIn, maker }: { tak
             {m.market && (
               <>
                 <Line x1={x(first.t)} y1={y(m.market.from)} x2={x(last.t)} y2={y(m.market.to)} stroke={colors.faint} strokeWidth={1.5} strokeDasharray="5,4" />
-                <SvgText x={x(last.t) - 8} y={y(m.market.to) + (m.market.to > last.v ? -8 : 16)} fontSize={11} fill={colors.muted} fontFamily={fonts.bodySemi} textAnchor="end">
-                  S&amp;P 500 {signed(take.marketPct!)}
-                </SvgText>
+                {/* Above the dashed end, or below it when the call's own line is close; a halo keeps it off the strokes. */}
+                {[true, false].map((halo) => (
+                  <SvgText key={String(halo)} x={x(last.t) - 10} y={y(m.market!.to) + (y(m.market!.to) - y(last.v) > -16 && y(m.market!.to) - y(last.v) < 12 ? 16 : -6)} fontSize={11} fill={halo ? colors.bg : colors.muted} stroke={halo ? colors.bg : undefined} strokeWidth={halo ? 3 : 0} strokeLinejoin="round" fontFamily={fonts.bodySemi} textAnchor="end">
+                    S&amp;P 500 {signed(take.marketPct!)}
+                  </SvgText>
+                ))}
               </>
             )}
 
@@ -219,28 +225,14 @@ export function CallChart({ take, marks = [], updates: updatesIn, maker }: { tak
         </View>
       ) : null}
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={s.seg} accessibilityRole="tablist">
-          {RANGES.map((r) => {
-            const on = r === range;
-            return (
-              <Pressable
-                key={r}
-                onPress={() => { setRange(r); setScrub(null); }}
-                accessibilityRole="tab"
-                accessibilityLabel={RANGE_LABEL[r]}
-                accessibilityState={{ selected: on }}
-                aria-selected={on}
-                hitSlop={{ top: 8, bottom: 8 }}
-                style={({ pressed }) => [s.segItem, on ? s.segOn : pressed && s.segPressed]}
-              >
-                <Text style={[s.segText, on && { color: colors.ink, fontFamily: fonts.bodySemi }]}>{r}</Text>
-              </Pressable>
-            );
-          })}
+      {/* A settled call has nothing more to show: no ranges, the whole run. */}
+      {live && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <TextTabs options={RANGES.map((r) => ({ key: r, label: r }))} value={range} onChange={(r) => { setRange(r); setScrub(null); }} />
+          {updates.length > 0 && !pickedUpdate ? <Text style={[s.hint, oneLine]} numberOfLines={1}>Tap a dot to read</Text> : null}
         </View>
-        {updates.length > 0 && !pickedUpdate ? <Text style={[s.hint, oneLine]} numberOfLines={1}>Tap a dot to read</Text> : null}
-      </View>
+      )}
+      {!live && updates.length > 0 && !pickedUpdate ? <Text style={[s.hint, oneLine, { marginLeft: 0 }]} numberOfLines={1}>Tap a dot to read</Text> : null}
     </View>
   );
 }
@@ -249,11 +241,6 @@ const s = StyleSheet.create({
   // Holds one line even when empty, so the chart doesn't jump when a scrub starts.
   readout: { minHeight: 20, justifyContent: 'center' },
   readText: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] },
-  seg: { flexDirection: 'row', gap: 20 },
-  segItem: { height: 30, minWidth: 28, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  segOn: { borderBottomColor: colors.accent },
-  segPressed: { opacity: 0.6 },
-  segText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.muted, fontVariant: ['tabular-nums'] },
   hint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, flexShrink: 1, marginLeft: space.md },
   note: { borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: space.md, gap: 2 },
   noteHead: { fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 16, color: colors.accent },

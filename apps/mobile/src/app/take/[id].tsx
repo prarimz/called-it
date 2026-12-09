@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { checkStops } from '@called-it/shared';
-import { Avatar, Button, ChunkyButton, Gain, Group, Row, Screen, TopBar, Verdict } from '@/components/ui';
+import { Avatar, AvatarStack, Button, ChunkyButton, Gain, Group, Row, Screen, TopBar, Verdict } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { CallLogo } from '@/components/AssetLogo';
 import { WhatIf } from '@/components/WhatIf';
@@ -14,25 +14,27 @@ import { TakeUpdates } from '@/components/TakeUpdates';
 import { AskAgent } from '@/components/AskAgent';
 import { Stake } from '@/components/Markets';
 import { Sheet, SheetItem } from '@/components/Sheet';
-import { Backers, DoubleDownSheet, DoubtTop, Driving, FromMaker, History, Holdings, MoreCalls, PlayingOut, Recap, Thinking, VsMarketLine } from '@/components/CallSections';
+import { Backers, DoubleDownSheet, DoubtTop, FromMaker, History, Holdings, MoreCalls, PlayingOut, Recap, Split, Thinking, VsMarketLine } from '@/components/CallSections';
+import { ApprovalCard, useApprovals, type Ask } from '@/components/Approval';
 import { takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
 import { useStore, DOUBLE_DOWN_TAG } from '@/state/store';
 import { useDoubt } from '@/lib/useDoubt';
 import { useBelieve } from '@/lib/useBelieve';
 import { DEMO_CONTENT } from '@/lib/demo';
-import { believePct, callProgress, daysLeft, timeLeft, topicOf } from '@/lib/topics';
+import { believePct, callProgress, timeLeft, topicOf } from '@/lib/topics';
 import { makerEarnings, makerRecord, recordLabel } from '@/lib/rewards';
 import { gainPct, shortDate, usd } from '@/lib/format';
 import { fetchTake } from '@/lib/sync';
 import { useDesktop } from '@/lib/layout';
 import { TwoColumn } from '@/components/SidePanel';
-import { holdingPerf, pricesFor, SAMPLE_ENTRIES, sourceOf, verdictOf } from '@/lib/perf';
+import { holdingPerf, pricesFor, SAMPLE_ENTRIES, settlesIn, sourceOf, verdictOf, vsMarket } from '@/lib/perf';
 import { allTakes, useNewsRead } from '@/lib/newsReads';
 import { useCallEvents } from '@/lib/events';
 import { useLivePrices } from '@/lib/markets';
 import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
 
+const isLiveCall = (t: Take) => t.status === 'live';
 const BACKERS = ['mayar_', 'devonk', '0xpriya', 'samo', 'leo.m', 'anapark', 'kai.t', 'noor'];
 const balance: TextStyle = Platform.OS === 'web' ? ({ textWrap: 'balance' } as TextStyle) : {};
 const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
@@ -56,6 +58,7 @@ export default function TakeDetail() {
   const live = useLivePrices();
   const read = useNewsRead(take);
   const events = useCallEvents();
+  const { waiting } = useApprovals();
   useEffect(() => {
     void refreshValues();
     const timer = setInterval(() => void refreshValues(), 60_000);
@@ -118,6 +121,10 @@ export default function TakeDetail() {
   const watched = Boolean(watching[take.id]);
   const rows = holdingPerf(take, pricesFor(take, live));
   const myEvents = events.filter((e) => e.takeId === take.id);
+  // The agent's request on this call that still needs an answer, shown in the Agent section.
+  const ask = myEvents.find((e): e is Ask => e.type === 'rebalance.approval_requested' && waiting(e.proposalId));
+  // Double down closes a week before the end: too late for new money to mean anything.
+  const canDouble = isLiveCall(take) && settlesIn(take) > 7;
   const ddMarks = localEvents.filter((e) => e.takeId === take.id && e.id.includes(DOUBLE_DOWN_TAG) && e.type === 'take.invested').map((e) => ({ at: e.at, label: e.type === 'take.invested' ? `You doubled down ${usd(e.amountUsd, { cents: false })}` : '' }));
   const fresh = Date.now() - Date.parse(take.createdAt) < 86_400_000;
   // Faces are samples (demo only); "people you follow" among them makes the count personal.
@@ -154,11 +161,15 @@ export default function TakeDetail() {
     doubt ? (
       <Button label="Share" icon="share" onPress={share} />
     ) : (
-      // Share leads; Double down sits beside it, quieter.
-      <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Button label="Double down" variant="secondary" onPress={() => setSheet('double')} style={{ flex: 0.8 }} />
-        <Button label="Share" icon="share" onPress={share} style={{ flex: 1 }} />
-      </View>
+      // Share leads; Double down sits beside it, quieter, until the last week.
+      canDouble ? (
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <Button label="Double down" variant="secondary" onPress={() => setSheet('double')} style={{ flex: 0.8 }} />
+          <Button label="Share" icon="share" onPress={share} style={{ flex: 1 }} />
+        </View>
+      ) : (
+        <Button label="Share" icon="share" onPress={share} />
+      )
     )
   ) : (
     <View style={{ flexDirection: 'row', gap: space.sm }}>
@@ -167,22 +178,17 @@ export default function TakeDetail() {
     </View>
   );
 
-  const holdsSection = <Holdings take={take} />;
+  const holdsSection = <Holdings take={take} rows={isLive || SAMPLE_ENTRIES.has(take.id) ? rows : []} doubt={doubt} />;
   const askSection = mine && isLive && !doubt && (
     <View style={{ gap: space.md }}>
+      {ask && <ApprovalCard e={ask} take={take} showCall={false} />}
       <AskAgent take={take} onApply={(h) => setTakeHoldings(take.id, h)} />
-      <Group>
-        <Row first onPress={() => router.push(`/take/autopilot?id=${encodeURIComponent(take.id)}`)} accessibilityLabel={`Guardrails: ${guardrailSummary(take.autopilot)}. Edit`} style={{ minHeight: 52 }}>
-          <Icon name="shield" size={18} color={colors.accent} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[s.rowTitle]}>Guardrails</Text>
-            <Text style={[type.meta, oneLine]} numberOfLines={1}>{guardrailSummary(take.autopilot)}</Text>
-          </View>
-          <Text style={s.edit}>Edit</Text>
-        </Row>
-      </Group>
     </View>
   );
+  const left = settlesIn(take);
+  const vs = vsMarket(take);
+  const p = callProgress(take);
+  const wrongIf = doubt ? `@${maker} is wrong if` : `@${take.authorHandle} is wrong if`;
   const whoLine = doubt ? `Doubting @${maker}` : backed ? `Backing @${maker}` : own ? 'Your call' : `@${take.authorHandle}`;
 
   const content = (
@@ -193,12 +199,13 @@ export default function TakeDetail() {
           <Text style={[type.small, oneLine, { flexShrink: 1 }]} numberOfLines={1}>{topic?.label ?? 'Idea'} · {whoLine}</Text>
         </View>
         <Text style={[s.title, balance]} accessibilityRole="header">{takeTitle(take)}</Text>
-        {take.text.trim().toLowerCase() !== takeTitle(take).toLowerCase() && <Text style={type.quote}>“{take.text.trim()}”</Text>}
+        {take.text.trim().toLowerCase() !== takeTitle(take).toLowerCase() && <Text style={s.quote}>“{take.text.trim()}”</Text>}
         {isLive ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={s.liveDot} />
-            <Text style={[type.small, tabular, { color: daysLeft(take.resolvesAt) <= 14 ? colors.loss : colors.ink, fontFamily: fonts.bodySemi }]}>{daysLeft(take.resolvesAt) <= 60 ? timeLeft(take.resolvesAt) : `Ends ${shortDate(take.resolvesAt)}`}</Text>
-            {mine && !doubt && <Text style={type.small}>· Agent {take.autopilot.enabled ? 'on' : 'off'}</Text>}
+            {/* Amber only when time is nearly up and the call is behind; otherwise just the facts. */}
+            <Text style={[s.meta, { color: left <= 3 && vs && !vs.ahead ? colors.warn : colors.ink }]}>{left <= 14 ? timeLeft(take.resolvesAt) : `Ends ${shortDate(take.resolvesAt)} · Day ${p.day} of ${p.total}`}</Text>
+            {mine && !doubt && <Text style={s.metaQuiet}>· Agent {take.autopilot.enabled ? 'on' : 'off'}</Text>}
           </View>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -218,11 +225,12 @@ export default function TakeDetail() {
             <View style={{ flexDirection: 'row' }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={type.small}>Put in</Text>
-                <Text style={s.big}>{usd(take.investedUsd)}</Text>
+                <Text style={s.big}>{usd(take.investedUsd, { cents: false })}</Text>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[type.small, tabular, { color: up ? colors.gain : colors.loss }]}>{isLive ? 'Worth now' : 'Ended at'} {up ? '+' : '−'}{usd(Math.abs(take.valueUsd - take.investedUsd))}</Text>
-                <Text style={[s.big, { color: up ? colors.gain : colors.loss }]}>{usd(take.valueUsd)}</Text>
+                <Text style={type.small}>{isLive ? 'Worth now' : 'Ended at'}</Text>
+                <Text style={s.big}>{usd(take.valueUsd, { cents: false })}</Text>
+                <Text style={[type.small, tabular, { color: up ? colors.gain : colors.loss, fontFamily: fonts.bodySemi }]}>{up ? '+' : '−'}{usd(Math.abs(take.valueUsd - take.investedUsd), { cents: false })} ({up ? '+' : '−'}{Math.abs(g).toFixed(1)}%)</Text>
               </View>
             </View>
             {isLive && <VsMarketLine take={take} mine />}
@@ -230,7 +238,7 @@ export default function TakeDetail() {
         ) : (
           <View style={{ gap: space.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
-              <Gain value={g} style={{ fontSize: type.display.fontSize, lineHeight: type.display.lineHeight, letterSpacing: type.display.letterSpacing }} />
+              <Gain value={g} style={s.bigGain} />
               <Text style={type.small}>{isLive ? 'since called' : 'final result'}</Text>
             </View>
             {isLive && <VsMarketLine take={take} mine={false} />}
@@ -243,19 +251,6 @@ export default function TakeDetail() {
 
       {isLive ? (
         <>
-          {mine && (() => {
-            const p = callProgress(take);
-            return (
-              <View style={{ gap: 6 }} accessible accessibilityRole="progressbar" accessibilityLabel={`Day ${p.day} of ${p.total}`} accessibilityValue={{ min: 0, max: p.total, now: p.day }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={[type.label, tabular, { color: colors.ink }]}>Day {p.day}</Text>
-                  <Text style={[type.small, tabular]}>of {p.total}</Text>
-                </View>
-                <View style={s.progress}><View style={[s.progressFill, { width: `${(p.day / p.total) * 100}%` }]} /></View>
-              </View>
-            );
-          })()}
-
           {mine && !doubt && (() => {
             const stop = checkStops({
               investedUsd: take.investedUsd,
@@ -277,25 +272,28 @@ export default function TakeDetail() {
           })()}
 
           {/* The agent's daily read: the first thing a person with money in it wants. */}
-          <PlayingOut take={take} read={read} theirs={doubt} falsifierLabel={doubt ? 'They’re wrong if' : 'You’re wrong if'} fresh={own ? fresh : undefined} />
-          <Driving rows={rows} doubt={doubt} />
-          <Thinking take={take} title={doubt ? 'Their thinking' : 'The thinking'} wrongLabel={doubt ? 'They’re wrong if' : 'You’re wrong if'} />
-          <Backers take={(backed || doubt) && source ? source : take} mine={own} yes={yes} faces={faces} followed={followed} />
+          <PlayingOut take={take} read={read} theirs={doubt} falsifierLabel={doubt || !mine ? wrongIf : 'You’re wrong if'} fresh={own ? fresh : undefined} />
+          {!desktop && holdsSection}
+          <Thinking take={take} title={doubt ? 'Their thinking' : 'The thinking'} wrongLabel={mine && !doubt ? 'You’re wrong if' : wrongIf} />
 
-          {!mine && (
-            <Pressable onPress={() => router.push(`/maker/${take.authorHandle}`)} accessibilityRole="button" accessibilityLabel={`@${take.authorHandle}, ${recordLabel(rec)}`} style={({ pressed }) => [s.maker, pressed && { opacity: 0.7 }]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                <Avatar name={take.authorHandle} size={36} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[type.h3, oneLine]} numberOfLines={1}>@{take.authorHandle}</Text>
-                  <Text style={[type.small, oneLine, tabular]} numberOfLines={1}>{recordLabel(rec)}</Text>
+          {mine ? (
+            <Backers take={(backed || doubt) && source ? source : take} mine={own} yes={yes} faces={faces} followed={followed} />
+          ) : (
+            // Who's behind it, in one group: the maker, how people lean, who's backing.
+            <Group>
+              <Row first onPress={() => router.push(`/maker/${take.authorHandle}`)} accessibilityLabel={`@${take.authorHandle}, ${recordLabel(rec)}`}>
+                <Avatar name={take.authorHandle} size={34} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>@{take.authorHandle}</Text>
+                  <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{recordLabel(rec)} · {usd(makerEarnings(take.authorHandle, [take]), { cents: false })} earned</Text>
                 </View>
-                <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                  <Text style={s.makerEarned}>{usd(makerEarnings(take.authorHandle, [take]), { cents: false })}</Text>
-                  <Text style={[type.small, { fontSize: 12, lineHeight: 16 }]}>est. earned</Text>
-                </View>
-              </View>
-            </Pressable>
+                <Icon name="chevron-right" size={16} color={colors.faint} />
+              </Row>
+              {yes !== null && <View style={s.splitRow}><Split yes={yes} /></View>}
+              <Row accessibilityLabel={`${take.copies.toLocaleString()} backing`}>
+                <View style={{ flex: 1 }}><AvatarStack names={followed.length ? followed : faces} label={followed.length ? `Backing this: ${followed.map((h) => `@${h}`).join(', ')}${take.copies > followed.length ? ` and ${(take.copies - followed.length).toLocaleString()} others` : ''}` : take.copies === 0 ? 'No one backing it yet' : `${take.copies.toLocaleString()} backing`} /></View>
+              </Row>
+            </Group>
           )}
 
           {/* The maker posts updates on their own live call; backers and doubters read theirs. */}
@@ -305,10 +303,9 @@ export default function TakeDetail() {
             <TakeUpdates take={take} canPost={own} onPost={(text) => addTakeUpdate(take.id, text)} />
           )}
 
-          {!desktop && holdsSection}
           {!desktop && askSection}
           {mine && <History take={take} events={myEvents} />}
-          <WhatIf holdings={take.portfolio.holdings} />
+          {mine && <WhatIf holdings={take.portfolio.holdings} />}
           {!mine && <MoreCalls take={take} pool={others} />}
         </>
       ) : (
@@ -330,7 +327,7 @@ export default function TakeDetail() {
         <TopBar
           right={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              {!mine && (
+              {!mine && isLive && (
                 <Pressable
                   onPress={() => toggleWatch(take.id)}
                   hitSlop={6}
@@ -374,18 +371,22 @@ export default function TakeDetail() {
       {mine && isLive && (
         <>
           <Sheet visible={sheet === 'menu'} onClose={() => setSheet(null)} label="Call options">
-            <SheetItem label="Share" onPress={() => { setSheet(null); share(); }} />
-            {doubt ? (
-              <SheetItem label="Double down" hint="A doubt can’t be doubled. Doubt the call again from its page to add more." tone="muted" onPress={() => { setSheet(null); if (source) router.push(`/take/${source.id}`); }} />
-            ) : (
-              <SheetItem label="Double down" hint="Put more into the same holdings" onPress={() => setSheet('double')} />
-            )}
-            {!doubt && <SheetItem label="Edit guardrails" hint={guardrailSummary(take.autopilot)} onPress={() => { setSheet(null); router.push(`/take/autopilot?id=${encodeURIComponent(take.id)}`); }} />}
-            <SheetItem label="Sell this call" tone="loss" onPress={() => setSheet('confirm')} />
+            <Group>
+              <SheetItem first label="Share" onPress={() => { setSheet(null); share(); }} />
+              {doubt ? (
+                <SheetItem label="Double down" hint="A doubt can’t be doubled. Doubt the call again from its page to add more." tone="muted" onPress={() => { setSheet(null); if (source) router.push(`/take/${source.id}`); }} />
+              ) : canDouble ? (
+                <SheetItem label="Double down" hint="Put more into the same holdings" onPress={() => setSheet('double')} />
+              ) : (
+                <SheetItem label="Double down" hint="Closes 7 days before the end" tone="muted" onPress={() => {}} />
+              )}
+              {!doubt && <SheetItem label="Edit guardrails" hint={guardrailSummary(take.autopilot)} onPress={() => { setSheet(null); router.push(`/take/autopilot?id=${encodeURIComponent(take.id)}`); }} />}
+              <SheetItem label="Sell this call" tone="loss" onPress={() => setSheet('confirm')} />
+            </Group>
             <Button label="Cancel" variant="secondary" onPress={() => setSheet(null)} />
           </Sheet>
           <SellSheet visible={sheet === 'confirm'} take={take} onClose={() => setSheet(null)} onSell={sell} />
-          {!doubt && <DoubleDownSheet take={take} cash={cash} visible={sheet === 'double'} onClose={() => setSheet(null)} onConfirm={confirmDouble} />}
+          {!doubt && canDouble && <DoubleDownSheet take={take} cash={cash} visible={sheet === 'double'} onClose={() => setSheet(null)} onConfirm={confirmDouble} />}
         </>
       )}
     </View>
@@ -408,17 +409,17 @@ function SellSheet({ visible, take, onClose, onSell }: { visible: boolean; take:
 }
 
 const s = StyleSheet.create({
-  progress: { height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' },
-  progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.ink },
-  maker: { gap: space.sm, padding: space.lg, borderRadius: 18, borderWidth: 1, borderColor: colors.edge, backgroundColor: colors.card },
-  makerEarned: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
+  splitRow: { paddingHorizontal: space.lg, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: colors.line },
   iconBtn: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
-  title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: colors.ink },
+  title: { fontFamily: fonts.headingSemi, fontSize: 22, lineHeight: 28, letterSpacing: -0.3, color: colors.ink },
+  quote: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.muted },
+  meta: { fontFamily: fonts.bodyMedium, fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
+  metaQuiet: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.gain },
-  big: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 36, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] },
+  big: { fontFamily: fonts.headingSemi, fontSize: 26, lineHeight: 32, letterSpacing: -0.5, color: colors.ink, fontVariant: ['tabular-nums'] },
+  bigGain: { fontFamily: fonts.headingSemi, fontSize: 26, lineHeight: 32, letterSpacing: -0.5 },
   exit: { gap: space.xs, borderRadius: radius.lg, padding: space.lg },
   rowTitle: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
-  edit: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.accent },
   action: { height: 50, borderRadius: radius.md },
   pressed: { transform: [{ scale: 0.96 }] },
   watch: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 8, ...glassStyle('thin') },

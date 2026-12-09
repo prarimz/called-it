@@ -6,6 +6,12 @@ import type { Asset } from '@called-it/shared';
  * the about lines are written by hand for the curated assets.
  */
 
+/** Funds that hold many companies (an index, a trust) rather than one. */
+export const isEtf = (a: Asset) => a.tags.includes('etf') || /\b(etf|trust|fund|index)\b/i.test(a.name) || a.id === 'spy';
+
+/** The kind of thing a holding is, in plain words: "Stock", "ETF", "Crypto", "Gold"… */
+export const assetKind = (a: Asset): string => (a.class === 'Stock' && isEtf(a) ? 'ETF' : a.class);
+
 const ABOUT: Record<string, string> = {
   nvda: 'Makes the chips most AI models are trained on. Its data-center sales drive the business.',
   msft: 'Windows, Office and Azure, the cloud many AI companies run on. A big OpenAI partner.',

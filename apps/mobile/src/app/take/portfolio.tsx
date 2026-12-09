@@ -246,7 +246,7 @@ function Portfolio() {
             <View style={[s.line, { paddingHorizontal: space.lg }]}>
               <Toggle
                 label={`Use ${usd(draft.amount, { cents: false })} for quick copy`}
-                hint="Next time, tapping Believe backs a call right away"
+                hint="Next time, tapping Back puts money in right away"
                 value={quickCopyUsd > 0}
                 onChange={(on) => setQuickCopyUsd(on ? draft.amount : 0)}
               />

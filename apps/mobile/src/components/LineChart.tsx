@@ -28,7 +28,8 @@ export function LineChart({
   const [idx, setIdx] = useState<number | null>(null);
   const gid = `g${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
-  const pad = 6;
+  // Room for the end dot's halo, so it never touches the edge.
+  const pad = 8;
 
   let line = '';
   let area = '';

@@ -21,7 +21,8 @@ import { colors, fonts, oneLine, space, type } from '@/lib/theme';
 const tabular = { fontVariant: ['tabular-nums'] } as const;
 const nameOf = (id: string) => assetById(id)?.name ?? id;
 const signed = (n: number, d = 1) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(d)}%`;
-const money = (n: number) => `${n >= 0 ? '+' : '−'}${usd(Math.abs(n), { cents: Math.abs(n) < 10 })}`;
+/** Whole dollars with a sign; tiny non-zero moves read "<$1" rather than "$0". */
+const money = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n) > 0 && Math.abs(n) < 1 ? '<$1' : usd(Math.abs(n), { cents: false })}`;
 const go = (path: string) => () => router.push(path as never);
 
 function Section({ title, children, right }: { title: string; children: ReactNode; right?: { label: string; onPress: () => void } }) {
@@ -62,9 +63,19 @@ export function PlayingOut({ take, read, falsifierLabel, theirs, fresh }: { take
   );
 }
 
-/** Each holding's move since called and what it added, biggest first. Doubts read it the other way. */
-export function Driving({ rows, doubt }: { rows: HoldingPerf[]; doubt?: boolean }) {
-  if (!hasPerf(rows)) return null;
+/**
+ * What it holds: each holding's weight, its move since called and what it added, biggest
+ * first, under a one-line lead ("Nvidia did most of the work"). Doubts read it the other
+ * way. Tap a holding for its page. Before there are prices, the plain allocation.
+ */
+export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[]; doubt?: boolean }) {
+  if (!hasPerf(rows)) {
+    return (
+      <Section title="What it holds">
+        <Allocation holdings={take.portfolio.holdings} note={take.status === 'live' ? `Never more than ${RULES.maxHoldingWeight}% in one holding` : undefined} />
+      </Section>
+    );
+  }
   const sorted = byContribution(rows);
   const d = drivers(rows);
   const list = doubt ? [...sorted].reverse() : sorted;
@@ -76,7 +87,7 @@ export function Driving({ rows, doubt }: { rows: HoldingPerf[]; doubt?: boolean 
         : null
     : d.line;
   return (
-    <Section title={doubt ? 'What’s moving your doubt' : 'What’s driving it'}>
+    <Section title="What it holds">
       {line ? <Text style={[type.small, { marginTop: -space.sm, marginBottom: space.md }]}>{line}</Text> : null}
       <Group>
         {list.map((r, i) => {
@@ -88,7 +99,7 @@ export function Driving({ rows, doubt }: { rows: HoldingPerf[]; doubt?: boolean 
               <AssetLogo id={r.holding.assetId} size={32} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>{name}</Text>
-                <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{r.holding.weight}% · {r.movePct === null ? 'no price yet' : `${signed(r.movePct)}${i === 0 ? ' since called' : ''}`}</Text>
+                <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{r.holding.weight}% · {r.movePct === null ? 'no price yet' : `${signed(r.movePct)} since called`}</Text>
               </View>
               {usdNow !== null ? <Text style={[s.value, { color: usdNow >= 0 ? colors.gain : colors.loss }]}>{money(usdNow)}</Text> : <Text style={[type.meta]}>—</Text>}
             </Row>
@@ -96,16 +107,6 @@ export function Driving({ rows, doubt }: { rows: HoldingPerf[]; doubt?: boolean 
         })}
       </Group>
     </Section>
-  );
-}
-
-/** What it holds, with the AI's one-line reason for each. Tap a holding for its page. */
-export function Holdings({ take }: { take: Take }) {
-  return (
-    <View style={{ gap: space.md }}>
-      <Text style={type.section}>What it holds</Text>
-      <Allocation holdings={take.portfolio.holdings} today={take.status === 'live'} note={take.status === 'live' ? `Change is today’s · never more than ${RULES.maxHoldingWeight}% in one holding` : undefined} />
-    </View>
   );
 }
 
@@ -241,7 +242,7 @@ export function Backers({ take, mine, yes, faces, followed }: { take: Take; mine
             <Icon name="chevron-right" size={16} color={colors.faint} />
           </Pressable>
         ) : stack}
-        {mine && take.copies > 0 && <Text style={[type.small, tabular]}>You’ve earned about <Text style={{ color: colors.ink, fontFamily: fonts.bodySemi }}>{usd(earned, { cents: true })}</Text> from backers</Text>}
+        {mine && take.copies > 0 && <Text style={[type.small, tabular]}>You’ve earned about <Text style={{ color: colors.ink, fontFamily: fonts.bodySemi }}>{usd(earned, { cents: false })}</Text> from backers</Text>}
       </Group>
       <Sheet visible={open} onClose={() => setOpen(false)} title={`${take.copies.toLocaleString()} backing your call`}>
         {yes !== null && <Split yes={yes} />}
@@ -265,7 +266,8 @@ export function Backers({ take, mine, yes, faces, followed }: { take: Take; mine
   );
 }
 
-function Split({ yes }: { yes: number }) {
+/** How people lean on a call: a back / doubt bar with both numbers. */
+export function Split({ yes }: { yes: number }) {
   return (
     <View style={{ gap: space.sm }}>
       <View style={s.split} accessible accessibilityLabel={`${yes}% back, ${100 - yes}% doubt`}>
@@ -307,7 +309,7 @@ export function DoubleDownSheet({ take, cash, visible, onClose, onConfirm }: { t
             </View>
             <View style={[s.recapLine, s.topLine]}>
               <Text style={[type.small, { flex: 1 }]}>Worth</Text>
-              <Text style={[s.value]}>{usd(take.valueUsd, { cents: true })} → {usd(take.valueUsd + pick, { cents: true })}</Text>
+              <Text style={[s.value]}>{usd(take.valueUsd, { cents: false })} → {usd(take.valueUsd + pick, { cents: false })}</Text>
             </View>
             <View style={[s.recapLine, s.topLine]}>
               <Text style={[type.small, { flex: 1 }]}>Since called</Text>
@@ -316,7 +318,6 @@ export function DoubleDownSheet({ take, cash, visible, onClose, onConfirm }: { t
           </Group>
           <Text style={type.meta}>Your average entry moves toward today’s prices, so the % since called shrinks toward zero. {usd(cash, { cents: true })} cash available.</Text>
           <Button label={`Double down ${usd(pick, { cents: false })}`} onPress={() => onConfirm(pick)} />
-          <Button label="Cancel" variant="secondary" onPress={onClose} />
         </>
       )}
     </Sheet>

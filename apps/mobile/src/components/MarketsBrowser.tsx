@@ -8,6 +8,7 @@ import { AssetLogo } from './AssetLogo';
 import { useStore } from '@/state/store';
 import { fetchMarkets, useMarkets, usePredictions } from '@/lib/markets';
 import { DEMO_CONTENT } from '@/lib/demo';
+import { isEtf } from '@/lib/assetInfo';
 import { colors, fonts, space, type, oneLine, row as rowH } from '@/lib/theme';
 
 type Filter = 'all' | 'stocks' | 'etfs' | 'crypto' | 'predictions';
@@ -19,7 +20,6 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'predictions', label: 'Predictions' },
 ];
 
-const isEtf = (a: Asset) => a.tags.includes('etf') || /\b(etf|trust|fund|index)\b/i.test(a.name) || a.id === 'spy';
 
 function matches(a: Asset, f: Filter): boolean {
   if (f === 'all') return true;

@@ -380,7 +380,7 @@ export function TabHeader({ title, right }: { title: string; right?: ReactNode }
   );
 }
 
-/** Soft tinted button for quick yes/no actions (Believe / Doubt). */
+/** Soft tinted button for quick yes/no actions (Back / Doubt). */
 // believe/doubt are opinions, not gains/losses, so they never use green/red.
 export function ChunkyButton({ label, value, tone, onPress, style }: { label: string; value?: string; tone: 'gain' | 'loss' | 'accent' | 'believe' | 'doubt'; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
   const [bg, fg] = { gain: [colors.gainSoft, colors.gain], loss: [colors.lossSoft, colors.loss], accent: [colors.accentSoft, colors.accent], believe: [colors.accentSoft, colors.accent], doubt: [colors.fill, colors.ink] }[tone];

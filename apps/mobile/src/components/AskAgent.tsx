@@ -11,7 +11,6 @@ import { useStore } from '@/state/store';
 import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
 import { DEMO_CONTENT } from '@/lib/demo';
 
-const TRY = ['Less crypto', 'Add gold', 'Make it safer'];
 const EVERY_MIN = 30;
 
 type Msg = { id: number; from: 'you' | 'agent'; text: string; result?: Adjustment & { asked: string }; done?: boolean };
@@ -25,57 +24,59 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
   const { setTakeAutopilot } = useStore();
   const on = take.autopilot.enabled;
   const status = useAgentStatus(take);
+  const latest = status.log[0];
 
   return (
     <View style={s.panel}>
-      <View style={s.head}>
-        <Pulse on={on} />
-        <View style={{ flex: 1 }}>
-          <Text style={s.title} accessibilityRole="header">Agent</Text>
-          <Text style={[type.small, oneLine]} numberOfLines={1}>
-            {on ? (status.lastRunAt ? `Checked ${ago(status.lastRunAt)} · next in ${until(status.nextRunAt)}` : 'First check within 30 min') : 'Off'}
-          </Text>
+      <View style={s.body}>
+        <View style={s.head}>
+          <Pulse on={on} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.title} accessibilityRole="header">Agent</Text>
+            <Text style={[type.small, oneLine]} numberOfLines={1}>{on ? (status.lastRunAt ? `Checked ${ago(status.lastRunAt)}` : 'First check within 30 min') : 'Off'}</Text>
+          </View>
+          <Pressable
+            onPress={() => setTakeAutopilot(take.id, { ...take.autopilot, enabled: !on })}
+            accessibilityRole="switch"
+            accessibilityLabel="Agent"
+            accessibilityState={{ checked: on }}
+            aria-checked={on}
+            hitSlop={8}
+            style={[s.switch, on && s.switchOn]}
+          >
+            <View style={[s.knob, on && s.knobOn]} />
+          </Pressable>
         </View>
-        <Pressable
-          onPress={() => setTakeAutopilot(take.id, { ...take.autopilot, enabled: !on })}
-          accessibilityRole="switch"
-          accessibilityLabel="Agent"
-          accessibilityState={{ checked: on }}
-          aria-checked={on}
-          hitSlop={8}
-          style={[s.switch, on && s.switchOn]}
-        >
-          <View style={[s.knob, on && s.knobOn]} />
-        </Pressable>
+
+        {on && latest ? <Text style={type.small}>{latest.text}</Text> : null}
+
+        <Chat take={take} onApply={onApply} />
       </View>
 
-      {on && status.log.length > 0 && (
-        <View style={s.log}>
-          {status.log.slice(0, 3).map((l, i) => (
-            <View key={l.at + i} style={s.logRow}>
-              <Text style={s.logTime}>{ago(l.at, true)}</Text>
-              <Text style={s.logText}>{l.text}</Text>
-            </View>
-          ))}
+      {/* The guardrails belong to the agent: its last row, not a card of their own. */}
+      <Pressable onPress={() => router.push(`/take/autopilot?id=${encodeURIComponent(take.id)}`)} accessibilityRole="button" accessibilityLabel={`Guardrails: ${guardrailSummary(take.autopilot)}. Edit`} style={({ pressed }) => [s.guard, pressed && { backgroundColor: colors.fill }]}>
+        <Icon name="shield" size={18} color={colors.accent} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={s.guardTitle}>Guardrails</Text>
+          <Text style={[type.meta, oneLine]} numberOfLines={1}>{guardrailSummary(take.autopilot)}</Text>
         </View>
-      )}
-
-      {on && status.waiting && (
-        <Pressable onPress={() => router.navigate('/activity')} accessibilityRole="button" style={({ pressed }) => [s.waiting, pressed && { opacity: 0.8 }]}>
-          <Text style={[type.body, { flex: 1, fontSize: 14, color: colors.accent }]}>A change is waiting for your OK</Text>
-          <Icon name="chevron-right" size={16} color={colors.accent} />
-        </Pressable>
-      )}
-
-      <Chat take={take} onApply={onApply} />
-
-      {on && (
-        <Pressable onPress={() => router.push('/agent')} accessibilityRole="link" hitSlop={6}>
-          <Text style={[type.small, { fontSize: 12 }]}>{guardrailSummary(take.autopilot)}</Text>
-        </Pressable>
-      )}
+        <Text style={s.edit}>Edit</Text>
+      </Pressable>
     </View>
   );
+}
+
+/** Suggestions that fit this call: less of its crypto or its biggest holding, gold if it has little, always safer. */
+function suggestions(holdings: Holding[]): string[] {
+  const out: string[] = [];
+  const top = [...holdings].sort((a, b) => b.weight - a.weight)[0];
+  const topName = top ? assetById(top.assetId)?.symbol ?? assetById(top.assetId)?.name : undefined;
+  if (holdings.some((h) => assetById(h.assetId)?.class === 'Crypto')) out.push('Less crypto');
+  else if (topName) out.push(`Less ${assetById(top.assetId)?.name ?? topName}`);
+  const gold = holdings.find((h) => h.assetId === 'gold')?.weight ?? 0;
+  if (gold < 10) out.push('Add gold');
+  out.push('Make it safer');
+  return out.slice(0, 3);
 }
 
 function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], note: string) => void }) {
@@ -146,7 +147,7 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
           value={text}
           onChangeText={setText}
           onSubmitEditing={() => ask()}
-          placeholder="Ask the agent… less crypto, add gold"
+          placeholder="Ask the agent to change the mix"
           placeholderTextColor={colors.muted}
           returnKeyType="send"
           style={s.input}
@@ -159,7 +160,7 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
 
       {msgs.length === 0 && (
         <View style={s.tries}>
-          {TRY.map((t) => (
+          {suggestions(take.portfolio.holdings).map((t) => (
             <Pressable key={t} onPress={() => ask(t)} hitSlop={{ top: 4, bottom: 4 }} accessibilityRole="button" accessibilityLabel={`Ask: ${t}`} style={({ pressed }) => [s.try, pressed && s.tryPressed]}>
               <Text style={[s.tryText, oneLine]} numberOfLines={1}>{t}</Text>
             </Pressable>
@@ -199,7 +200,7 @@ export function Pulse({ on }: { on: boolean }) {
 }
 
 /**
- * Last check, next check and the run log. Signed in: from the API. Demo: a sample
+ * Last check and the run log. Signed in: from the API. Demo: a sample
  * built from the call's own holdings on the same half-hour schedule (demo builds only).
  */
 function useAgentStatus(take: Take) {
@@ -208,38 +209,39 @@ function useAgentStatus(take: Take) {
   return useMemo(() => {
     const every = EVERY_MIN * 60_000;
     const now = Date.now();
-    const next = new Date(Math.ceil(now / every) * every).toISOString();
-    if (alerts.real) return { lastRunAt: real?.lastRunAt ?? null, nextRunAt: real?.nextRunAt ?? next, log: real?.log ?? [], waiting: Boolean(real?.waiting) };
+    if (alerts.real) return { lastRunAt: real?.lastRunAt ?? null, log: real?.log ?? [] };
     // No server and no sample content: nothing has run yet, so show no runs.
-    if (!DEMO_CONTENT) return { lastRunAt: null, nextRunAt: next, log: [], waiting: false };
+    if (!DEMO_CONTENT) return { lastRunAt: null, log: [] };
     const last = Math.floor(now / every) * every;
     const hs = take.portfolio.holdings.filter((h) => !h.assetId.startsWith('pm-'));
     const log = [0, 1, 2].map((i) => {
       const h = hs[(i * 2) % Math.max(1, hs.length)];
       const off = ((take.id.length * 7 + i * 13) % 40) / 10;
       const nm = assetById(h?.assetId ?? '')?.name ?? 'A holding';
-      return { at: new Date(last - i * every).toISOString(), text: `Checked ${take.portfolio.holdings.length} holdings. ${nm} is ${i % 2 ? '−' : '+'}${off.toFixed(1)} pts off your mix; acts at ${DRIFT_PTS}.` };
+      const text = off >= DRIFT_PTS
+        ? `${nm} drifted ${off.toFixed(0)} pts from your mix, so it’s rebalancing.`
+        : `Everything is within ${DRIFT_PTS} pts of your mix, so no trade.`;
+      return { at: new Date(last - i * every).toISOString(), text };
     });
-    return { lastRunAt: new Date(last).toISOString(), nextRunAt: next, log, waiting: false };
+    return { lastRunAt: new Date(last).toISOString(), log };
   }, [alerts.real, real, take.id, take.portfolio.holdings]);
 }
 
-function ago(iso: string, short = false): string {
+function ago(iso: string): string {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (m < 1) return short ? 'now' : 'just now';
-  if (m < 60) return short ? `${m}m` : `${m} min ago`;
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
   const h = Math.round(m / 60);
-  if (h < 24) return short ? `${h}h` : `${h}h ago`;
-  const d = Math.round(h / 24);
-  return short ? `${d}d` : `${d}d ago`;
-}
-function until(iso: string): string {
-  const m = Math.max(1, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
-  return `${m} min`;
+  if (h < 24) return `${h}h ago`;
+  return `${Math.round(h / 24)}d ago`;
 }
 
 const s = StyleSheet.create({
-  panel: { gap: space.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space.lg },
+  panel: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, overflow: 'hidden' },
+  body: { gap: space.md, padding: space.lg },
+  guard: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingHorizontal: space.lg, borderTopWidth: 1, borderTopColor: colors.line },
+  guardTitle: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
+  edit: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.accent },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   title: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 22, color: colors.ink },
   switch: { width: 44, height: 26, borderRadius: 13, padding: 3, backgroundColor: colors.lineStrong, justifyContent: 'center' },
@@ -248,11 +250,6 @@ const s = StyleSheet.create({
   knobOn: { alignSelf: 'flex-end' },
   pulseWrap: { width: 14, height: 14, alignItems: 'center', justifyContent: 'center' },
   pulseDot: { width: 8, height: 8, borderRadius: 4 },
-  log: { gap: 6, borderLeftWidth: 2, borderLeftColor: colors.line, paddingLeft: space.md },
-  logRow: { flexDirection: 'row', gap: space.sm },
-  logTime: { width: 30, fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 18, color: colors.faint, fontVariant: ['tabular-nums'] },
-  logText: { flex: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },
-  waiting: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: colors.accentSoft },
   you: { alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: colors.ink, borderRadius: 18, borderBottomRightRadius: 6, paddingHorizontal: 14, paddingVertical: 9 },
   youText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.onPrimary },
   agent: { alignSelf: 'stretch', gap: space.sm, backgroundColor: colors.fill, borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 10 },

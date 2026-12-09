@@ -87,7 +87,7 @@ export function mockGenerate(text: string, horizon: Horizon, risk: Risk): TakePo
 
   return {
     title: theme.hits > 0 ? theme.t.title : headline(text),
-    thesis: theme.hits > 0 ? theme.t.thesis(h) : `You believe "${text.trim().replace(/\.$/, '')}". This mix owns the companies and markets that move most if you are right within ${h}.`,
+    thesis: theme.hits > 0 ? theme.t.thesis(h) : `This mix owns the companies and markets that move most if “${text.trim().replace(/\.$/, '')}” comes true within ${h}.`,
     horizon,
     risk,
     falsifier: theme.hits > 0 ? theme.t.falsifier : 'The portfolio falls 20% while the market rises, a sign the call is not playing out.',

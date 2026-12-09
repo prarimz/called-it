@@ -1,3 +1,4 @@
+import { assetKind } from '@/lib/assetInfo';
 import { Fragment } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -51,7 +52,7 @@ export function Allocation({ holdings, today = false, note }: { holdings: Holdin
               {[...g.holdings].sort((x, y) => y.weight - x.weight).map((h, hi) => {
                 const a = assetById(h.assetId);
                 const name = a?.name ?? h.assetId;
-                const kind = a ? (a.class === 'Prediction' ? `${Math.round(a.price * 100)}% chance` : a.class) : '';
+                const kind = a ? (a.class === 'Prediction' ? `${Math.round(a.price * 100)}% chance` : assetKind(a)) : '';
                 return (
                   <Row
                     key={h.assetId}
