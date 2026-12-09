@@ -214,6 +214,8 @@ function useAgentStatus(take: Take) {
     // No server and no sample content: nothing has run yet, so show no runs.
     if (!DEMO_CONTENT) return { lastRunAt: null, log: [] };
     const last = Math.floor(now / every) * every;
+    // A call made since the last half-hour run hasn't been checked yet.
+    if (last < Date.parse(take.createdAt)) return { lastRunAt: null, log: [] };
     const hs = take.portfolio.holdings.filter((h) => !h.assetId.startsWith('pm-'));
     const log = [0, 1, 2].map((i) => {
       const h = hs[(i * 2) % Math.max(1, hs.length)];
@@ -225,7 +227,7 @@ function useAgentStatus(take: Take) {
       return { at: new Date(last - i * every).toISOString(), text };
     });
     return { lastRunAt: new Date(last).toISOString(), log };
-  }, [alerts.real, real, take.id, take.portfolio.holdings]);
+  }, [alerts.real, real, take.id, take.createdAt, take.portfolio.holdings]);
 }
 
 function ago(iso: string): string {

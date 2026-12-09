@@ -19,8 +19,8 @@ import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 
 /** Shared lists of calls, people's calls and markets, used on Home, Explore, Profile and Watchlist. */
 
-/** "+8.6%", "−2.1%", and a plain "0.0%" when nothing has moved. */
-export const signed = (g: number) => (Math.abs(g) < 0.05 ? '0.0%' : `${g > 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}%`);
+/** "+8.6%", "−2.1%", and a plain "0.0%" when it rounds to nothing. `d` is decimal places. */
+export const signed = (g: number, d = 1) => (Math.abs(g) < 0.5 * 10 ** -d ? `${(0).toFixed(d)}%` : `${g > 0 ? '+' : '−'}${Math.abs(g).toFixed(d)}%`);
 const open = (t: Take) => router.push(`/take/${t.id}`);
 const ago = (iso: string) => {
   const h = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 3600000));

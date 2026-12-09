@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { signed } from './CallList';
 import { holdingName } from '@/lib/assetInfo';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -20,7 +21,6 @@ import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 
 const tabular = { fontVariant: ['tabular-nums'] } as const;
 const nameOf = holdingName;
-const signed = (n: number, d = 1) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(d)}%`;
 /** Whole dollars with a sign; tiny non-zero moves read "<$1" rather than "$0". */
 const money = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n) > 0 && Math.abs(n) < 1 ? '<$1' : usd(Math.abs(n), { cents: false })}`;
 const go = (path: string) => () => router.push(path as never);
@@ -292,6 +292,7 @@ export function DoubleDownSheet({ take, cash, visible, onClose, onConfirm }: { t
   const pick = amount ?? options[Math.min(1, options.length - 1)] ?? 0;
   const after = take.investedUsd + pick;
   const g = gainPct(take.investedUsd, take.valueUsd);
+  const moved = Math.abs(g) >= 0.05;
   return (
     <Sheet visible={visible} onClose={onClose} title="Double down">
       {options.length === 0 ? (
@@ -314,12 +315,15 @@ export function DoubleDownSheet({ take, cash, visible, onClose, onConfirm }: { t
               <Text style={[type.small, { flex: 1 }]}>Worth</Text>
               <Text style={[s.value]}>{usd(take.valueUsd, { cents: false })} → {usd(take.valueUsd + pick, { cents: false })}</Text>
             </View>
-            <View style={[s.recapLine, s.topLine]}>
-              <Text style={[type.small, { flex: 1 }]}>Since called</Text>
-              <Text style={[s.value]}>{signed(g)} → {signed(gainPct(after, take.valueUsd + pick))}</Text>
-            </View>
+            {/* Only worth a row once the call has moved: then adding money pulls the % toward zero. */}
+            {moved && (
+              <View style={[s.recapLine, s.topLine]}>
+                <Text style={[type.small, { flex: 1 }]}>Since called</Text>
+                <Text style={[s.value]}>{signed(g)} → {signed(gainPct(after, take.valueUsd + pick))}</Text>
+              </View>
+            )}
           </Group>
-          <Text style={type.meta}>Your average entry moves toward today’s prices, so the % since called shrinks toward zero. {usd(cash, { cents: true })} cash available.</Text>
+          <Text style={type.meta}>{moved ? 'Your average entry moves toward today’s prices, so the % since called shrinks toward zero. ' : ''}{usd(Math.floor(cash), { cents: false })} cash available.</Text>
           <Button label={`Double down ${usd(pick, { cents: false })}`} onPress={() => onConfirm(pick)} />
         </>
       )}
