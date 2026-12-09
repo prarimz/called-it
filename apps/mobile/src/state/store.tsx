@@ -10,9 +10,12 @@ import { countCopy, removeTake, saveTake } from '@/lib/sync';
 import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib/prices';
 import { resolveDate } from '@/lib/format';
 import { SAMPLE_ENTRIES } from '@/lib/perf';
+import { cashNow, DOUBLE_DOWN_TAG, type CashEntry } from '@/lib/ledger';
+import { demoAccount } from '@/lib/demoAccount';
 
 export type SignInMethod = 'apple' | 'google' | 'email';
-export type PayMethod = 'applepay' | 'card' | 'bank' | 'usdc';
+/** How money came in: added to your balance in the app, or USDC sent on-chain. */
+export type PayMethod = 'deposit' | 'usdc';
 
 interface User {
   name: string;
@@ -41,13 +44,15 @@ export interface Draft {
 
 const EMPTY_DRAFT: Draft = { text: '', horizon: '1yr', risk: 'Balanced', amount: 100, autopilot: DEFAULT_AUTOPILOT };
 
-/** Every account starts with this much practice money, granted at sign-in. */
-export const PRACTICE_GRANT_USD = 1000;
+/** Every account starts with this much, granted when it opens. */
+export const STARTING_BALANCE_USD = 1000;
 
 interface Store {
   user: User | null;
-  /** Practice cash: the grant, less what's in your calls, plus this session's top-ups and sell gains. */
+  /** Cash to invest: deposits, less what's in your calls, plus what settled calls and sales paid back (lib/ledger). */
   cash: number;
+  /** Every deposit and sale, oldest first. Balance history and returns are rebuilt from it. */
+  ledger: CashEntry[];
   /** False until a real account's saved calls have loaded; true right away for mock sign-in. */
   takesLoaded: boolean;
   takes: Take[];
@@ -55,11 +60,14 @@ interface Store {
   resolved: Take[];
   draft: Draft;
   totalValue: number;
-  signIn: (m: SignInMethod, profile?: Profile) => void;
+  /** `fresh` opens a brand-new account; demo builds otherwise sign in to the sample account. */
+  signIn: (m: SignInMethod, profile?: Profile, opts?: { fresh?: boolean }) => void;
+  /** Demo builds: swap the sample account for a brand-new one (Settings → Start fresh). */
+  startFresh: () => void;
   signOut: () => void;
   addMoney: (amount: number, method: PayMethod) => void;
-  /** Practice-money bonus (e.g. a friend joined through your link), with a toast. */
-  creditPractice: (amount: number, note: string) => void;
+  /** A bonus into cash (e.g. a friend joined through your link), with a toast. */
+  creditBonus: (amount: number, note: string) => void;
   updateDraft: (patch: Partial<Draft>) => void;
   resetDraft: () => void;
   generate: () => Promise<TakePortfolio>;
@@ -113,13 +121,13 @@ interface Store {
 }
 
 const Ctx = createContext<Store | null>(null);
+/** A new account's first ledger entry. */
+const opening = (): CashEntry => ({ id: 'dep-open', at: new Date().toISOString(), kind: 'deposit', amount: STARTING_BALANCE_USD, method: 'opening' });
 // Recent settled calls first; the makers' older record after, so lists that show a few stay recent.
 const SETTLED: Take[] = DEMO_CONTENT ? [...RESOLVED, ...PAST] : [];
 
 const WATCH_KEY = 'foresia.watching';
 const SEEN_SETTLED_KEY = 'foresia.seenSettled';
-/** Double-down events carry this in their id, so the timeline can word them. */
-export const DOUBLE_DOWN_TAG = ':dd:';
 // Web only for now: localStorage can be missing or throw (private mode, blocked storage).
 const WATCH_ASSETS_KEY = 'foresia.watchingAssets';
 /**
@@ -154,17 +162,15 @@ function saveWatching(w: Record<string, Watched>, key = WATCH_KEY) {
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  // The server keeps no practice balance yet, so cash is derived from your calls. This holds
-  // what that can't see (top-ups, invite bonuses, sell gains); it's lost on reload until a ledger exists.
-  const [sessionDelta, setSessionDelta] = useState(0);
+  // The server keeps no balance yet: the ledger holds deposits and sales on this device (lost on
+  // reload until there's an account ledger), and cash is worked out from it and your calls.
+  const [ledger, setLedger] = useState<CashEntry[]>([]);
   const [takesLoaded, setTakesLoaded] = useState(false);
   const [takes, setTakes] = useState<Take[]>([]);
   // Latest takes for callbacks that shouldn't re-create on every change.
   const takesRef = useRef(takes);
   takesRef.current = takes;
-  // Every call is practice today, so all of them come out of the grant; once a call settles,
-  // what it ended at is cash again. Cash and live calls add up to the balance everywhere.
-  const cash = PRACTICE_GRANT_USD - takes.reduce((s, t) => s + t.investedUsd - (t.status === 'live' ? 0 : t.valueUsd), 0) + sessionDelta;
+  const cash = cashNow(takes, ledger);
   // Sample calls only in demo builds; the real app shows only calls that exist.
   const [trending, setTrending] = useState<Take[]>(DEMO_CONTENT ? TRENDING : []);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
@@ -239,28 +245,63 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const clearNotice = useCallback(() => setNotice(null), []);
 
-  const signIn = useCallback((method: SignInMethod, profile?: Profile) => {
-    setUser((u) => ({ name: 'Alex', handle: 'alex', ...u, method, ...profile }));
-    // No server account (mock sign-in): there's nothing to load.
-    if (!profile?.privyId) setTakesLoaded(true);
+  /** A brand-new account: the starting balance and nothing else. */
+  const fresh = useCallback(() => {
+    setTakes([]);
+    setLedger([opening()]);
+    setLocalEvents([]);
+    setFollowing({});
+    setWatching({});
+    saveWatching({});
+    setWatchingAssets({});
+    saveWatching({}, WATCH_ASSETS_KEY);
   }, []);
+
+  const signIn = useCallback((method: SignInMethod, profile?: Profile, opts?: { fresh?: boolean }) => {
+    const me = { name: profile?.name ?? 'Alex', handle: profile?.handle ?? 'alex' };
+    setUser((u) => ({ ...me, ...u, method, ...profile }));
+    // Real accounts load their calls from the server; everything else is ready now.
+    if (profile?.privyId) {
+      setLedger([opening()]);
+      return;
+    }
+    setTakesLoaded(true);
+    if (!DEMO_CONTENT || opts?.fresh) return fresh();
+    // Demo builds sign in to an account that's been in use for months.
+    const demo = demoAccount(me);
+    setTakes(demo.takes);
+    setLedger(demo.ledger);
+    setLocalEvents(demo.events);
+    setFollowing(demo.following);
+    setWatching(demo.watching);
+    setWatchingAssets(demo.watchingAssets);
+  }, [fresh]);
+
+  const startFresh = useCallback(() => {
+    fresh();
+    setNotice('You’re starting fresh with a new account.');
+  }, [fresh]);
 
   const signOut = useCallback(() => {
     setUser(null);
-    setSessionDelta(0);
+    setLedger([]);
     setTakesLoaded(false);
     setTakes([]);
+    setLocalEvents([]);
     setDraft(EMPTY_DRAFT);
   }, []);
 
-  const addMoney = useCallback((amount: number, _method: PayMethod) => {
-    // Stub: on-ramp (Apple Pay / card / bank) or deposit lands instantly.
-    setSessionDelta((c) => c + amount);
+  const addMoney = useCallback((amount: number, method: PayMethod) => {
+    // Stub: the deposit lands instantly.
+    if (!(amount > 0)) return;
+    const at = new Date().toISOString();
+    setLedger((l) => [...l, { id: `dep-${at}`, at, kind: 'deposit', amount, method }]);
   }, []);
 
-  const creditPractice = useCallback((amount: number, note: string) => {
+  const creditBonus = useCallback((amount: number, note: string) => {
     if (!(amount > 0)) return;
-    setSessionDelta((c) => c + amount);
+    const at = new Date().toISOString();
+    setLedger((l) => [...l, { id: `bonus-${at}`, at, kind: 'deposit', amount, method: 'bonus' }]);
     setNotice(note);
   }, []);
 
@@ -305,6 +346,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const prices = await fetchPrices(heldPredictionIds(takesRef.current));
     if (!prices) return;
     setTakes((ts) => ts.map((t) => {
+      // Sample calls are valued on the sample price table, never on live prices.
+      if (SAMPLE_ENTRIES.has(t.id)) return t;
       const next = valueOnPrices(t, prices);
       return next ?? t;
     }));
@@ -475,8 +518,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         { ...settled, ...me, id: 'me-settled', copies: 23 },
         ...ts.filter((t) => t.id !== 'me-soon' && t.id !== 'me-settled'),
       ]);
-      // The seeded calls come with their own money, so cash doesn't go below zero.
-      setSessionDelta((d) => d + soon.investedUsd + settled.investedUsd);
+      // The seeded calls come with their own money (a deposit on the older one's day), so cash doesn't go below zero.
+      const at = new Date(Math.min(Date.parse(settled.createdAt), Date.now() - 360 * DAY)).toISOString();
+      setLedger((l) => [...l.filter((e) => e.id !== 'dep-seed'), { id: 'dep-seed', at, kind: 'deposit', amount: soon.investedUsd + settled.investedUsd, method: 'deposit' }]);
     };
   }, [user]);
 
@@ -488,8 +532,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const t = takes.find((x) => x.id === id);
     if (!t) return;
     setTakes((ts) => ts.filter((x) => x.id !== id));
-    // Dropping the call from the sum already returns its stake; only the gain or loss is new.
-    setSessionDelta((c) => c + t.valueUsd - t.investedUsd);
+    // The sale keeps the call as it was, so its history still counts in your balance over time.
+    const at = new Date().toISOString();
+    setLedger((l) => [...l, { id: `sale-${id}`, at, kind: 'sale', amount: t.valueUsd, take: t }]);
     void removeTake(id);
     setNotice(`Sold. $${t.valueUsd.toFixed(2)} is back in your balance.`);
   }, [takes]);
@@ -497,8 +542,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const totalValue = cash + takes.reduce((s, t) => s + (t.status === 'live' ? t.valueUsd : 0), 0);
 
   const value = useMemo<Store>(
-    () => ({ user, cash, takesLoaded, takes, trending, resolved: SETTLED, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings, doubleDown, localEvents, seenSettled, markSettledSeen }),
-    [user, cash, takesLoaded, takes, trending, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings, doubleDown, localEvents, seenSettled, markSettledSeen],
+    () => ({ user, cash, ledger, takesLoaded, takes, trending, resolved: SETTLED, draft, totalValue, signIn, startFresh, signOut, addMoney, creditBonus, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings, doubleDown, localEvents, seenSettled, markSettledSeen }),
+    [user, cash, ledger, takesLoaded, takes, trending, draft, totalValue, signIn, startFresh, signOut, addMoney, creditBonus, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings, doubleDown, localEvents, seenSettled, markSettledSeen],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

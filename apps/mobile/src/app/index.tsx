@@ -22,7 +22,8 @@ export default function Welcome() {
   const auth = useAuth();
   const insets = useSafeAreaInsets();
   const desktop = useDesktop();
-  const [sheet, setSheet] = useState(false);
+  // Which way in: Log in opens your account, Get started opens a new one.
+  const [sheet, setSheet] = useState<false | 'login' | 'new'>(false);
   const path = usePathname();
   // Invite links land here as /?ref=<handle>; keep it until after sign-in.
   const { ref, next } = useLocalSearchParams<{ ref?: string; next?: string }>();
@@ -53,7 +54,7 @@ export default function Welcome() {
       }
       return;
     }
-    signIn(m);
+    signIn(m, undefined, { fresh: sheet === 'new' });
   };
 
   const buttons = (
@@ -101,18 +102,18 @@ export default function Welcome() {
       </View>
 
       <View style={[s.bottom, { paddingBottom: insets.bottom + space.lg }]}>
-        <Button variant="secondary" label="Log in" onPress={() => setSheet(true)} style={{ paddingHorizontal: space.xl }} />
-        <Button variant="primary" label="Get started" onPress={() => setSheet(true)} style={{ flex: 1 }} />
+        <Button variant="secondary" label="Log in" onPress={() => setSheet('login')} style={{ paddingHorizontal: space.xl }} />
+        <Button variant="primary" label="Get started" onPress={() => setSheet('new')} style={{ flex: 1 }} />
       </View>
       </View>
 
       {/* Sign-in options in a sheet over the intro. */}
-      <Modal visible={sheet} transparent animationType="slide" onRequestClose={() => setSheet(false)}>
+      <Modal visible={sheet !== false} transparent animationType="slide" onRequestClose={() => setSheet(false)}>
         <Pressable style={s.scrim} onPress={() => setSheet(false)} accessibilityRole="button" accessibilityLabel="Close" />
         <View style={[s.sheet, { paddingBottom: insets.bottom + space.xl }]}>
           <View style={s.grab} />
-          <Text style={s.sheetTitle}>Welcome to Foresia</Text>
-          <Text style={s.sheetSub}>Sign in to make your first call. It takes a few seconds.</Text>
+          <Text style={s.sheetTitle}>{sheet === 'login' ? 'Welcome back' : 'Welcome to Foresia'}</Text>
+          <Text style={s.sheetSub}>{sheet === 'login' ? 'Log in to pick up where you left off.' : 'Sign in to make your first call. It takes a few seconds.'}</Text>
           <View style={{ gap: space.sm }}>{buttons}</View>
           <Text style={s.legal}>By continuing you agree to the Terms and Privacy Policy.</Text>
         </View>

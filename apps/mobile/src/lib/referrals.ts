@@ -6,7 +6,7 @@ import { useStore } from '@/state/store';
 
 /**
  * Invite links: `${origin}/?ref=<handle>`. The welcome screen keeps the ref; after
- * sign-in it's sent once. Inviters get $25 practice money per friend who joins,
+ * sign-in it's sent once. Inviters get $25 added to their cash per friend who joins,
  * credited on their own device when their joined count goes up. All best-effort:
  * demo mode, native and an offline API just show the link.
  */
@@ -111,7 +111,7 @@ let cache: { handle: string; joined: number; at: number } | null = null;
 
 /** Your invite link and how many friends joined. Also sends a pending ref and credits new joins. */
 export function useReferrals() {
-  const { user, creditPractice } = useStore();
+  const { user, creditBonus } = useStore();
   const handle = user?.handle ? normalize(user.handle) : '';
   const real = Boolean(user?.privyId);
   const [joined, setJoined] = useState<number | null>(cache && cache.handle === handle ? cache.joined : null);
@@ -132,14 +132,14 @@ export function useReferrals() {
       if (r.joined > before) {
         storage.set(CREDITED_KEY, JSON.stringify({ handle, count: r.joined }));
         const n = r.joined - before;
-        creditPractice(n * INVITE_BONUS, n === 1 ? `A friend joined. +$${INVITE_BONUS} added` : `${n} friends joined. +$${n * INVITE_BONUS} added`);
+        creditBonus(n * INVITE_BONUS, n === 1 ? `A friend joined. +$${INVITE_BONUS} added` : `${n} friends joined. +$${n * INVITE_BONUS} added`);
       }
       if (live) setJoined(r.joined);
     });
     return () => {
       live = false;
     };
-  }, [handle, real, creditPractice]);
+  }, [handle, real, creditBonus]);
 
   return { link: handle ? inviteLink(handle) : null, joined, earned: (joined ?? 0) * INVITE_BONUS };
 }

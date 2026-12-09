@@ -3,9 +3,10 @@ import { Text, View } from 'react-native';
 import { Group } from './ui';
 import { colors, fonts, space } from '@/lib/theme';
 
-export type DayBucket = 'Today' | 'Yesterday' | 'This week' | 'Earlier';
+/** Today / Yesterday / This week, then the month ("November", or "November 2025" in another year). */
+export type DayBucket = string;
 
-/** Which day label an ISO time falls under, in local time. */
+/** Which label an ISO time falls under, in local time. */
 export function dayBucket(iso: string, now = new Date()): DayBucket {
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
@@ -14,11 +15,12 @@ export function dayBucket(iso: string, now = new Date()): DayBucket {
   if (t >= start.getTime()) return 'Today';
   if (t >= start.getTime() - day) return 'Yesterday';
   if (t >= start.getTime() - 6 * day) return 'This week';
-  return 'Earlier';
+  const d = new Date(t);
+  return d.toLocaleDateString('en-US', d.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' });
 }
 
 /**
- * One grouped list with small day labels (Today / Yesterday / This week / Earlier).
+ * One grouped list with small day labels (Today / Yesterday / This week, then months).
  * `render` gets each item and whether it's the first under its label (no hairline on top).
  * Items should already be sorted newest first.
  */

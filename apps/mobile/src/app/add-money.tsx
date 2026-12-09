@@ -25,7 +25,7 @@ function AddMoney() {
   const { cash, addMoney, user } = useStore();
   const [amount, setAmount] = useState(100);
   const [mode, setMode] = useState<Mode>(wanted === 'usdc' ? 'usdc' : 'practice');
-  const method: PayMethod = mode === 'usdc' ? 'usdc' : 'card';
+  const method: PayMethod = mode === 'usdc' ? 'usdc' : 'deposit';
   const [copied, setCopied] = useState(false);
   // Only watch the chain while the USDC option is open.
   const { usdc, arrived, clearArrived } = useUsdcBalance(method === 'usdc' ? user?.wallet : undefined);

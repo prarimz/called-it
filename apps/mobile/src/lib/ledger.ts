@@ -1,0 +1,197 @@
+import type { Take, TakeEvent } from '@called-it/shared';
+
+/**
+ * Your money over time, from what actually happened: deposits, what you put into calls,
+ * what calls were worth day by day, what settled calls and sales paid back. Pure functions;
+ * Home, Portfolio, Activity, Profile and Settings all read their numbers from here, so
+ * they can't disagree.
+ *
+ *   cash    = deposits − everything put into calls + what settled calls and sales paid back
+ *   balance = cash + what live calls are worth now
+ */
+
+const DAY = 86_400_000;
+
+export type DepositMethod = 'opening' | 'deposit' | 'usdc' | 'bonus';
+
+export type CashEntry =
+  | { id: string; at: string; kind: 'deposit'; amount: number; method: DepositMethod; note?: string }
+  /** A call you sold before it ended. Keeps the call as it was, so its history still counts. */
+  | { id: string; at: string; kind: 'sale'; amount: number; take: Take };
+
+export const DEPOSIT_LABEL: Record<DepositMethod, string> = {
+  opening: 'Starting balance',
+  deposit: 'Deposit',
+  usdc: 'USDC deposit',
+  bonus: 'Invite bonus',
+};
+
+/** Double-down events carry this in their id, so the timeline can word them. */
+export const DOUBLE_DOWN_TAG = ':dd:';
+
+/** Double downs into a call (money added after it was made), from the event list. */
+export const topUps = (events: TakeEvent[], id: string) =>
+  events.filter((e): e is Extract<TakeEvent, { type: 'take.invested' }> => e.type === 'take.invested' && e.takeId === id && e.id.includes(DOUBLE_DOWN_TAG));
+
+/** When the account opened: its opening deposit, or its first call if that came earlier. */
+export function openedAt(ledger: CashEntry[], takes: Take[]): number {
+  const times = [...ledger.map((e) => Date.parse(e.at)), ...takes.map((t) => Date.parse(t.createdAt))];
+  return times.length ? Math.min(...times) : Date.now();
+}
+
+/** A ledger entry's time; the opening deposit always sits at the account's first moment. */
+const entryAt = (e: CashEntry, opened: number) => (e.kind === 'deposit' && e.method === 'opening' ? opened : Date.parse(e.at));
+
+/** Everything you hold or held: your calls plus the ones you sold (they ended at the sale). */
+interface Position {
+  take: Take;
+  start: number;
+  /** When it stopped being a live position: settled, sold, or never (still live). */
+  end: number | null;
+  /** What it paid back to cash at the end. */
+  payout: number;
+  /** Top-ups after the start, oldest first. */
+  adds: { at: number; amount: number }[];
+}
+
+function positions(takes: Take[], ledger: CashEntry[], events: TakeEvent[]): Position[] {
+  const live: Position[] = takes.map((t) => ({
+    take: t,
+    start: Date.parse(t.createdAt),
+    end: t.status === 'live' ? null : Date.parse(t.resolvesAt),
+    payout: t.status === 'live' ? 0 : t.valueUsd,
+    adds: topUps(events, t.id).map((e) => ({ at: Date.parse(e.at), amount: e.amountUsd })).sort((a, b) => a.at - b.at),
+  }));
+  const sold: Position[] = ledger.flatMap((e) => (e.kind === 'sale' ? [{ take: e.take, start: Date.parse(e.take.createdAt), end: Date.parse(e.at), payout: e.amount, adds: [] }] : []));
+  return [...live, ...sold];
+}
+
+/** What a position had put in by time `t` (its first amount plus top-ups so far). */
+function putInAt(p: Position, t: number): number {
+  if (t < p.start) return 0;
+  const later = p.adds.reduce((s, a) => s + a.amount, 0);
+  return p.take.investedUsd - later + p.adds.filter((a) => a.at <= t).reduce((s, a) => s + a.amount, 0);
+}
+
+/**
+ * A call's value at time `t`, read off its daily history (spread evenly from the day it
+ * was made to today, or to the day it ended). Histories are kept at the call's full size,
+ * so before a double down the value is scaled back to what was in then.
+ */
+export function valueAt(take: Take, t: number, now = Date.now(), invested = take.investedUsd): number {
+  const start = Date.parse(take.createdAt);
+  if (t < start) return 0;
+  const end = take.status === 'live' ? now : Date.parse(take.resolvesAt);
+  const h = take.history.length > 1 ? take.history : [take.investedUsd, take.valueUsd];
+  if (t >= end) return take.valueUsd * (invested / take.investedUsd);
+  const x = ((t - start) / Math.max(1, end - start)) * (h.length - 1);
+  const i = Math.floor(x);
+  const v = h[i] + (h[Math.min(h.length - 1, i + 1)] - h[i]) * (x - i);
+  // The last point is the call's value now; earlier points are history.
+  return v * (invested / take.investedUsd);
+}
+
+/** Deposits (and bonuses) up to time `t`. */
+export function depositsAt(ledger: CashEntry[], t: number, opened: number): number {
+  return ledger.reduce((s, e) => s + (e.kind === 'deposit' && entryAt(e, opened) <= t ? e.amount : 0), 0);
+}
+
+export interface MoneyAt {
+  cash: number;
+  /** What live positions are worth. */
+  inCalls: number;
+  balance: number;
+  deposits: number;
+}
+
+/** Cash, calls and balance at any moment, rebuilt from the events. */
+export function moneyAt(takes: Take[], ledger: CashEntry[], events: TakeEvent[], t: number, now = Date.now()): MoneyAt {
+  const opened = openedAt(ledger, takes);
+  const deposits = depositsAt(ledger, t, opened);
+  let cash = deposits;
+  let inCalls = 0;
+  for (const p of positions(takes, ledger, events)) {
+    const put = putInAt(p, t);
+    cash -= put;
+    if (p.end !== null && t >= p.end) cash += p.payout;
+    else if (t >= p.start) inCalls += valueAt(p.take, t, now, put);
+  }
+  return { cash, inCalls, balance: cash + inCalls, deposits };
+}
+
+export interface BalancePoint {
+  t: number;
+  balance: number;
+  deposits: number;
+}
+
+/** One point a day from the day the account opened to now (the last point is exactly now). */
+export function balanceSeries(takes: Take[], ledger: CashEntry[], events: TakeEvent[], now = Date.now()): BalancePoint[] {
+  const opened = openedAt(ledger, takes);
+  const days = Math.max(1, Math.ceil((now - opened) / DAY));
+  const out: BalancePoint[] = [];
+  for (let i = days; i >= 0; i--) {
+    const t = i === days ? opened : now - i * DAY;
+    const m = moneyAt(takes, ledger, events, t, now);
+    out.push({ t, balance: m.balance, deposits: m.deposits });
+  }
+  return out;
+}
+
+/** The chart ranges used on Home and Portfolio, and the words for each period. */
+export const RANGES = [
+  { key: '1W', days: 7, label: 'Past week' },
+  { key: '1M', days: 30, label: 'Past month' },
+  { key: '3M', days: 90, label: 'Past 3 months' },
+  { key: '1Y', days: 365, label: 'Past year' },
+  { key: 'All', days: Infinity, label: 'All time' },
+] as const;
+export type RangeKey = (typeof RANGES)[number]['key'];
+export const rangeOf = (k: RangeKey) => RANGES.find((r) => r.key === k)!;
+
+export interface RangeReturn {
+  points: BalancePoint[];
+  /** Gain or loss over the range, leaving out money you added. */
+  usd: number;
+  /** That gain on what was there at the start plus what you added. */
+  pct: number;
+}
+
+/**
+ * Return over a range: the change in balance less the deposits made during it, on the
+ * balance at the start plus those deposits. "All time" is balance less all deposits.
+ */
+export function rangeReturn(series: BalancePoint[], days: number): RangeReturn {
+  const points = days === Infinity || series.length <= days + 1 ? series : series.slice(-(days + 1));
+  const first = points[0];
+  const last = points[points.length - 1];
+  const whole = points.length === series.length;
+  const startBal = whole ? 0 : first.balance;
+  const added = last.deposits - (whole ? 0 : first.deposits);
+  const usd = last.balance - startBal - added;
+  const base = startBal + added;
+  return { points, usd, pct: base > 0 ? (usd / base) * 100 : 0 };
+}
+
+/** The gains split the way brokers do: what's locked in, and what's still moving. */
+export function gains(takes: Take[], ledger: CashEntry[]): { realised: number; unrealised: number; invested: number } {
+  let realised = 0;
+  let unrealised = 0;
+  let invested = 0;
+  for (const t of takes) {
+    if (t.status === 'live') {
+      unrealised += t.valueUsd - t.investedUsd;
+      invested += t.investedUsd;
+    } else realised += t.valueUsd - t.investedUsd;
+  }
+  for (const e of ledger) if (e.kind === 'sale') realised += e.amount - e.take.investedUsd;
+  return { realised, unrealised, invested };
+}
+
+/** Cash right now (the same sum as `moneyAt(...).cash` at the present). */
+export function cashNow(takes: Take[], ledger: CashEntry[]): number {
+  let cash = ledger.reduce((s, e) => s + e.amount, 0);
+  for (const t of takes) cash -= t.investedUsd - (t.status === 'live' ? 0 : t.valueUsd);
+  for (const e of ledger) if (e.kind === 'sale') cash -= e.take.investedUsd;
+  return cash;
+}

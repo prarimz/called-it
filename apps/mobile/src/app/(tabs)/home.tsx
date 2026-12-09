@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Take } from '@called-it/shared';
 import { Group, MiniButton, Row, Screen, TextTabs } from '@/components/ui';
 import { MyCalls, OtherCalls, SectionHead, signed, WatchedMarkets } from '@/components/CallList';
+import { usePortfolio } from '@/lib/usePortfolio';
+import { RANGES, rangeOf, rangeReturn, type RangeKey } from '@/lib/ledger';
 import { followingFeed } from '@/lib/social';
 import { Toast } from '@/components/Toast';
 import { BrandMark } from '@/components/Brand';
@@ -16,29 +17,17 @@ import { useAlerts } from '@/lib/alerts';
 import { DEMO_CONTENT } from '@/lib/demo';
 import { timeAgo } from '@/lib/mockActivity';
 import { usePendingAsks } from '@/components/Approval';
-import { useChange24h, useMarkets } from '@/lib/markets';
+import { useMarkets } from '@/lib/markets';
 import { useStore } from '@/state/store';
 import { takeTitle } from '@/lib/themes';
 import { IDEAS } from '@/lib/ideas';
-import { gainPct, usd } from '@/lib/format';
-import { todayChange, verdictOf } from '@/lib/perf';
+import { gainPct, signedUsd, usd } from '@/lib/format';
+import { verdictOf } from '@/lib/perf';
 import { featuredNews, STATUS_LABEL, useAllReads } from '@/lib/newsReads';
 import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 
-const RANGES = [
-  { key: '1W', days: 7 },
-  { key: '1M', days: 30 },
-  { key: '3M', days: 90 },
-  { key: 'All', days: Infinity },
-] as const;
-type Range = (typeof RANGES)[number]['key'];
-
-/** Balance over time: cash plus each call's value history, lined up by its last day. */
-function balanceHistory(takes: Take[], cash: number): number[] {
-  if (takes.length === 0) return [cash, cash];
-  const n = Math.max(...takes.map((t) => t.history.length));
-  return Array.from({ length: n }, (_, i) => cash + takes.reduce((s, t) => s + t.history[Math.max(0, t.history.length - (n - i))], 0));
-}
+/** A settled call's result shows on Home for two weeks, until you've seen it. */
+const PAYOFF_DAYS = 14;
 
 /** The agent's reason, cut to its first sentence so a card never ends mid-thought. */
 const firstSentence = (why = '') => { const m = why.match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : why; };
@@ -57,12 +46,13 @@ function Money({ value }: { value: number }) {
 }
 
 export default function Home() {
-  const { user, cash, takes, trending, notice, clearNotice, refreshValues, totalValue, resetDraft, updateDraft } = useStore();
+  const { user, takes, trending, notice, clearNotice, refreshValues, resetDraft, updateDraft } = useStore();
+  const money = usePortfolio();
   const markets = useMarkets();
   const alerts = useAlerts();
   useReferrals();
   const [toast, setToast] = useState<string | null>(null);
-  const [range, setRange] = useState<Range>('1M');
+  const [range, setRange] = useState<RangeKey>('All');
   const [later, setLater] = useState<string | null>(null);
   const { usdc } = useUsdcBalance(user?.wallet, { every: 30000 });
 
@@ -82,28 +72,23 @@ export default function Home() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const live = takes.filter((t) => t.status === 'live');
+  const { live } = money;
   const settled = takes.filter((t) => t.status !== 'live');
-  const invested = takes.reduce((s, t) => s + t.investedUsd, 0);
-  const worth = live.reduce((s, t) => s + t.valueUsd, 0);
-  const change = takes.reduce((s, t) => s + t.valueUsd, 0) - invested;
-  const g = gainPct(invested, invested + change);
+  const invested = takes.length > 0;
 
-  // Settled calls' proceeds are already in cash, so the line starts from cash without them.
-  const history = useMemo(() => balanceHistory(takes, cash - takes.reduce((s, t) => s + (t.status === 'live' ? 0 : t.valueUsd), 0)), [takes, cash]);
-  const days = RANGES.find((r) => r.key === range)!.days;
-  const chart = days === Infinity ? history : history.slice(-Math.max(2, days));
-  const moved = invested > 0 && Math.max(...history) - Math.min(...history) > 0.005;
-  const counted = useCountUp(totalValue);
+  // The balance over the chosen range, and what it made (money you added left out).
+  const ret = rangeReturn(money.series, rangeOf(range).days);
+  const chart = ret.points.map((p) => p.balance);
+  const moved = invested && money.series.length > 2 && Math.max(...chart) - Math.min(...chart) > 0.005;
+  const counted = useCountUp(money.balance);
   const [scrub, setScrub] = useState<number | null>(null);
-  const change24 = useChange24h();
-  const todayUsd = live.reduce((sum, t) => sum + todayChange(t, change24), 0);
+  const todayUsd = money.today;
   const reads = useAllReads();
   const myReads = reads.filter((r) => takes.some((t) => t.id === r.take.id));
 
   // The payoff: one of your calls settled since you last looked.
   const { seenSettled, markSettledSeen } = useStore();
-  const payoff = settled.find((t) => !seenSettled[t.id]);
+  const payoff = settled.find((t) => !seenSettled[t.id] && Date.now() - Date.parse(t.resolvesAt) < PAYOFF_DAYS * 86_400_000);
   // A major story that touches your calls (only when there's no payoff to show).
   const story = useMemo(() => {
     if (payoff) return null;
@@ -184,24 +169,34 @@ export default function Home() {
           <Text style={[type.h1, oneLine]} numberOfLines={1} accessibilityRole="header">{takes.length ? `${greeting()}${first ? `, ${first}` : ''}` : `Hi${first ? ` ${first}` : ''}`}</Text>
         </View>
 
-        {/* Your money. */}
+        {/* Your money. Tap through to Portfolio; add money right here. */}
         <View style={{ gap: space.md }}>
-          <View>
-            <Text style={type.small}>{invested > 0 ? 'Balance' : 'Ready to invest'}</Text>
-            <Money value={scrub !== null ? chart[scrub] : counted} />
-            {invested > 0 && scrub !== null ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
+            <Pressable onPress={() => router.push('/portfolio')} accessibilityRole="button" accessibilityLabel={`${invested ? 'Balance' : 'Ready to invest'} ${usd(money.balance, { cents: true })}. Open portfolio`} style={({ pressed }) => [{ flex: 1, minWidth: 0 }, pressed && { opacity: 0.7 }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                <Text style={type.small}>{invested ? 'Balance' : 'Ready to invest'}</Text>
+                <Icon name="chevron-right" size={13} color={colors.muted} />
+              </View>
+              <Money value={scrub !== null ? chart[scrub] : counted} />
+            </Pressable>
+            <View style={{ paddingTop: 18 }}>
+              <MiniButton tone="soft" icon="plus" label="Add money" onPress={() => router.push('/add-money')} />
+            </View>
+          </View>
+          <View style={{ marginTop: -space.md }}>
+            {invested && scrub !== null ? (
               <Text style={[s.change, { color: colors.muted, fontFamily: fonts.bodyMedium }]} accessibilityLiveRegion="polite">
-                {new Date(Date.now() - (chart.length - 1 - scrub) * 86_400_000).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                {new Date(ret.points[scrub].t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
               </Text>
-            ) : invested > 0 ? (
+            ) : invested ? (
               <Text style={s.change}>
-                <Text style={{ color: gainTone(change) }}>{`${change >= 0 ? '+' : '−'}${usd(Math.abs(change), { cents: true })} (${signed(g)})`}</Text>
-                <Text style={{ color: colors.muted, fontFamily: fonts.bodyMedium }}> since you started</Text>
+                <Text style={{ color: gainTone(ret.usd) }}>{`${signedUsd(ret.usd)} (${signed(ret.pct).replace(/^[+−]/, '')})`}</Text>
+                <Text style={{ color: colors.muted, fontFamily: fonts.bodyMedium }}> {rangeOf(range).label}</Text>
                 {Math.abs(todayUsd) >= 0.005 && (
                   <>
                     <Text style={{ color: colors.muted, fontFamily: fonts.bodyMedium }}> · </Text>
-                    <Text style={{ color: gainTone(todayUsd) }}>{`${todayUsd >= 0 ? '+' : '−'}${usd(Math.abs(todayUsd), { cents: true })}`}</Text>
-                    <Text style={{ color: colors.muted, fontFamily: fonts.bodyMedium }}> today</Text>
+                    <Text style={{ color: gainTone(todayUsd) }}>{signedUsd(todayUsd)}</Text>
+                    <Text style={{ color: colors.muted, fontFamily: fonts.bodyMedium }}> Today</Text>
                   </>
                 )}
               </Text>
@@ -218,19 +213,19 @@ export default function Home() {
             </View>
           )}
 
-          {invested > 0 && (
+          {invested && (
             <Group style={{ flexDirection: 'row' }}>
-              <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" accessibilityLabel={`Cash, ${usd(cash, { cents: true })}. Add money`} style={({ pressed }) => [s.cell, pressed && { backgroundColor: colors.fill }]}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" accessibilityLabel={`Cash, ${usd(money.cash, { cents: true })}. Add money`} style={({ pressed }) => [s.cell, pressed && { backgroundColor: colors.fill }]}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={type.meta}>Cash</Text>
-                  <Text style={s.add}>Add</Text>
+                  <View style={s.addCash}><Icon name="plus" size={12} color={colors.accent} strokeWidth={2.4} /><Text style={s.add}>Add</Text></View>
                 </View>
-                <Text style={s.cellValue}>{usd(cash, { cents: true })}</Text>
+                <Text style={s.cellValue}>{usd(money.cash, { cents: true })}</Text>
               </Pressable>
-              <View style={[s.cell, { borderLeftWidth: 1, borderLeftColor: colors.line }]}>
+              <Pressable onPress={() => router.push('/portfolio')} accessibilityRole="button" accessibilityLabel={`In ${live.length} ${live.length === 1 ? 'call' : 'calls'}, ${usd(money.inCalls, { cents: true })}. Open portfolio`} style={({ pressed }) => [s.cell, { borderLeftWidth: 1, borderLeftColor: colors.line }, pressed && { backgroundColor: colors.fill }]}>
                 <Text style={type.meta}>{live.length === 1 ? 'In 1 call' : `In ${live.length} calls`}</Text>
-                <Text style={s.cellValue}>{usd(worth, { cents: true })}</Text>
-              </View>
+                <Text style={s.cellValue}>{usd(money.inCalls, { cents: true })}</Text>
+              </Pressable>
             </Group>
           )}
         </View>
@@ -364,7 +359,8 @@ const s = StyleSheet.create({
   change: { fontFamily: fonts.bodySemi, fontSize: 13, lineHeight: 18, marginTop: 2, fontVariant: ['tabular-nums'] },
   cell: { flex: 1, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
   cellValue: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21, color: colors.ink, fontVariant: ['tabular-nums'] },
-  add: { fontFamily: fonts.bodySemi, fontSize: 13, lineHeight: 16, color: colors.accent },
+  add: { fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 16, color: colors.accent },
+  addCash: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: -12, marginRight: -12, marginBottom: -12 },
   badge: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   field: { marginTop: space.md, height: 48, borderRadius: 12, backgroundColor: colors.fill, borderWidth: 1, borderColor: 'transparent', flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 7 },

@@ -1,0 +1,55 @@
+import { useMemo } from 'react';
+import type { Take } from '@called-it/shared';
+import { useStore } from '@/state/store';
+import { useChange24h } from './markets';
+import { todayChange } from './perf';
+import { balanceSeries, gains, type BalancePoint } from './ledger';
+
+export interface PortfolioNumbers {
+  balance: number;
+  cash: number;
+  /** What your live calls are worth now. */
+  inCalls: number;
+  live: Take[];
+  /** Everything you've added: the starting balance, deposits and bonuses. */
+  deposits: number;
+  /** Balance less deposits. */
+  totalReturn: number;
+  totalReturnPct: number;
+  realised: number;
+  unrealised: number;
+  /** What's in live calls at cost. */
+  invested: number;
+  /** Today's move across live calls. */
+  today: number;
+  /** One point a day since the account opened. */
+  series: BalancePoint[];
+}
+
+/** Your money in one place, for Home, Portfolio, Profile and Settings. */
+export function usePortfolio(): PortfolioNumbers {
+  const { takes, ledger, localEvents, cash, totalValue } = useStore();
+  const change24 = useChange24h();
+  const series = useMemo(() => balanceSeries(takes, ledger, localEvents), [takes, ledger, localEvents]);
+  return useMemo(() => {
+    const live = takes.filter((t) => t.status === 'live');
+    const inCalls = live.reduce((s, t) => s + t.valueUsd, 0);
+    const deposits = ledger.reduce((s, e) => s + (e.kind === 'deposit' ? e.amount : 0), 0);
+    const g = gains(takes, ledger);
+    const totalReturn = totalValue - deposits;
+    return {
+      balance: totalValue,
+      cash,
+      inCalls,
+      live,
+      deposits,
+      totalReturn,
+      totalReturnPct: deposits > 0 ? (totalReturn / deposits) * 100 : 0,
+      realised: g.realised,
+      unrealised: g.unrealised,
+      invested: g.invested,
+      today: live.reduce((s, t) => s + todayChange(t, change24), 0),
+      series,
+    };
+  }, [takes, ledger, cash, totalValue, change24, series]);
+}

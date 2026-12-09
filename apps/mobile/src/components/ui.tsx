@@ -508,10 +508,11 @@ export function Ring({ p, color = colors.accent, size = 24 }: { p: number; color
 }
 
 /** Small button for actions inside a card: Review, Back, Doubt. */
-export function MiniButton({ label, onPress, tone = 'quiet', accessibilityLabel, selected }: { label: string; onPress?: () => void; tone?: 'primary' | 'soft' | 'quiet'; accessibilityLabel?: string; selected?: boolean }) {
+export function MiniButton({ label, onPress, tone = 'quiet', accessibilityLabel, selected, icon }: { label: string; onPress?: () => void; tone?: 'primary' | 'soft' | 'quiet'; accessibilityLabel?: string; selected?: boolean; icon?: IconName }) {
   const [bg, fg] = { primary: [colors.primary, colors.onPrimary], soft: [colors.accentSoft, colors.accent], quiet: [colors.fill, colors.ink] }[tone];
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={selected === undefined ? undefined : { selected }} hitSlop={6} style={({ pressed }) => [{ height: 32, paddingHorizontal: 12, borderRadius: 10, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={selected === undefined ? undefined : { selected }} hitSlop={6} style={({ pressed }) => [{ height: 32, paddingHorizontal: 12, borderRadius: 10, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5 }, icon && { paddingLeft: 9 }, pressed && { opacity: 0.8 }]}>
+      {icon && <Icon name={icon} size={14} color={fg} strokeWidth={2.2} />}
       <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: fg }}>{label}</Text>
     </Pressable>
   );

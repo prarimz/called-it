@@ -15,7 +15,7 @@ import { Invite } from '@/components/Invite';
 import { useStore } from '@/state/store';
 import { useAuth } from '@/lib/auth';
 import { usd } from '@/lib/format';
-import { takeEarnings } from '@/lib/rewards';
+import { usePortfolio } from '@/lib/usePortfolio';
 import { colors, fonts, space, type, oneLine } from '@/lib/theme';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
 
@@ -23,15 +23,16 @@ const SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
 /** Settings: money, account, appearance, the agent, invites and sign out. */
 function Settings() {
-  const { user, cash, takes, signOut, setTakeAutopilot, quickCopyUsd, setQuickCopyUsd } = useStore();
+  const { user, takes, signOut, startFresh, setTakeAutopilot, quickCopyUsd, setQuickCopyUsd } = useStore();
+  const money = usePortfolio();
+  // The agent runs on live calls you believe in; doubts and settled calls have nothing to manage.
+  const managed = takes.filter((t) => t.status === 'live' && t.side !== 'short');
   const [themeMode, , setThemeMode] = useThemeMode();
   const auth = useAuth();
   const [copied, setCopied] = useState(false);
   const { usdc } = useUsdcBalance(user?.wallet, { every: 30000 });
   if (!user) return null;
 
-  const live = takes.filter((t) => t.status === 'live');
-  const worth = live.reduce((s, t) => s + t.valueUsd, 0);
   const copyAccount = async () => {
     const nav = (globalThis as { navigator?: Navigator }).navigator;
     try {
@@ -43,7 +44,6 @@ function Settings() {
     }
   };
   const prefs = usePrefs();
-  const earned = takes.filter((t) => !t.copiedFromId).reduce((s, t) => s + takeEarnings(t), 0);
 
   return (
     <Screen>
@@ -70,13 +70,18 @@ function Settings() {
 
       <Section title="Money">
         <Group style={{ paddingHorizontal: space.lg }}>
-          {/* The same cash and in-calls numbers as Home. */}
-          <Row label="Cash to invest" value={usd(cash, { cents: true })} />
-          {live.length > 0 && <Row label="In calls" value={usd(worth, { cents: true })} divider />}
-          {earned >= 1 && <Row label="From backers" value={usd(earned, { cents: false })} divider />}
+          {/* The same numbers as Home and Portfolio. */}
+          <Pressable onPress={() => router.push('/portfolio')} accessibilityRole="button" accessibilityLabel={`Balance ${usd(money.balance, { cents: true })}. Open portfolio`} style={({ pressed }) => [s.row, pressed && s.pressed]}>
+            <Text style={s.rowLabel}>Balance</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <Text style={s.rowValue}>{usd(money.balance, { cents: true })}</Text>
+              <Icon name="chevron-right" size={16} color={colors.faint} />
+            </View>
+          </Pressable>
+          <Row label="Cash" value={usd(money.cash, { cents: true })} divider />
           <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.row, s.divider, pressed && s.pressed]}>
             <Text style={[s.rowLabel, { color: colors.accent, fontFamily: fonts.bodySemi }]}>Add money</Text>
-            <Icon name="chevron-right" size={16} color={colors.accent} />
+            <Icon name="plus" size={16} color={colors.accent} strokeWidth={2.4} />
           </Pressable>
         </Group>
       </Section>
@@ -128,7 +133,7 @@ function Settings() {
 
       <Invite />
 
-      {takes.length > 0 && (
+      {managed.length > 0 && (
         <View style={{ gap: space.xs }}>
           <SectionLabel
             right={
@@ -140,7 +145,7 @@ function Settings() {
             Agent
           </SectionLabel>
           <Group style={{ paddingHorizontal: space.lg }}>
-            {takes.map((t, i) => (
+            {managed.map((t, i) => (
               <View key={t.id} style={i > 0 ? s.divider : undefined}>
                 <Toggle label={takeTitle(t)} hint={guardrailSummary(t.autopilot)} value={t.autopilot.enabled} onChange={(enabled) => setTakeAutopilot(t.id, { ...t.autopilot, enabled })} />
               </View>
@@ -162,6 +167,18 @@ function Settings() {
           </Pressable>
         </Group>
       </View>
+
+      {/* Preview builds only: see the app as a brand-new account. */}
+      {DEMO_CONTENT && !user.privyId && (
+        <Section title="Preview" caption="This preview signs you in to a sample account. Start fresh to see the app as a new user.">
+          <Group>
+            <Pressable onPress={() => { startFresh(); router.replace('/home'); }} accessibilityRole="button" style={({ pressed }) => [s.row, { paddingHorizontal: space.lg }, pressed && s.pressed]}>
+              <Text style={s.rowLabel}>Start fresh</Text>
+              <Icon name="chevron-right" size={16} color={colors.faint} />
+            </Pressable>
+          </Group>
+        </Section>
+      )}
 
       <Group>
         <Pressable onPress={async () => { await auth.logout(); signOut(); router.replace('/'); }} accessibilityRole="button" style={({ pressed }) => [s.row, { justifyContent: 'center' }, pressed && s.pressed]}>

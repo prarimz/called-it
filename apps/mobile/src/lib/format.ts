@@ -43,3 +43,9 @@ export function compact(n: number): string {
 
 /** Money you can put in: whole dollars, always rounded down (you can't invest cents you don't have). */
 export const available = (n: number) => usd(Math.max(0, Math.floor(n)), { cents: false });
+
+/** "+$12.40", "−$3.10", and a plain "$0.00" when it rounds to nothing. */
+export function signedUsd(n: number, cents = true): string {
+  const r = cents ? Math.round(n * 100) / 100 : Math.round(n);
+  return r === 0 ? usd(0, { cents }) : `${r > 0 ? '+' : '−'}${usd(Math.abs(n), { cents })}`;
+}

@@ -1,10 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take, TakeEvent } from '@called-it/shared';
 import { takeTitle } from '@/lib/themes';
-import { Avatar, EmptyState, SectionLabel, Screen, TabHeader, TextTabs, Verdict } from '@/components/ui';
+import { Avatar, Button, EmptyState, SectionLabel, Screen, TabHeader, TextTabs, Verdict } from '@/components/ui';
 import { socialEvents, type SocialEvent } from '@/lib/social';
 import { Icon } from '@/components/Icon';
 import { DayGroups } from '@/components/DayGroups';
@@ -14,27 +14,36 @@ import { useStore } from '@/state/store';
 import { timeAgo } from '@/lib/mockActivity';
 import { askForNotifications, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
 import { ApprovalCard, useApprovals, usePendingAsks } from '@/components/Approval';
-import { gainPct } from '@/lib/format';
+import { gainPct, usd } from '@/lib/format';
+import { DEPOSIT_LABEL, openedAt, type CashEntry } from '@/lib/ledger';
 import { verdictOf, vsShort } from '@/lib/perf';
 import { WeeklyRecap } from '@/components/WeeklyRecap';
 import { colors, fonts, radius, space, type, oneLine, row as rowH } from '@/lib/theme';
 
-type Filter = 'all' | 'agent' | 'people';
+type Filter = 'all' | 'money' | 'agent' | 'people';
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
+  { key: 'money', label: 'Money' },
   { key: 'agent', label: 'Agent' },
   { key: 'people', label: 'People' },
 ];
+/** Rows shown at first, and added by each "Show earlier". */
+const PAGE = 40;
 
-type Item = { kind: 'agent'; e: TakeEvent; at: string } | { kind: 'people'; e: SocialEvent; at: string } | { kind: 'settled'; take: Take; at: string };
+type Item = { kind: 'agent'; e: TakeEvent; at: string } | { kind: 'people'; e: SocialEvent; at: string } | { kind: 'settled'; take: Take; at: string } | { kind: 'cash'; e: CashEntry; at: string };
 
 /** The agent's own doings, for the Agent filter: moves, requests, guardrails and news reads, not your own deposits. */
 const isAgent = (e: TakeEvent) => /^(rebalance|guard|autopilot)\./.test(e.type) || e.type === 'take.challenged';
 
 function Activity() {
-  const { takes, resetDraft, user, trending, resolved, following, watching } = useStore();
+  const { takes, ledger, resetDraft, user, trending, resolved, following, watching } = useStore();
+  const [shown, setShown] = useState(PAGE);
   const params = useLocalSearchParams<{ filter?: string; call?: string }>();
   const [filter, setFilter] = useState<Filter>(FILTERS.some((f) => f.key === params.filter) ? (params.filter as Filter) : 'all');
+  // Opened again with a filter (e.g. Portfolio → Full history): follow it.
+  useEffect(() => {
+    if (FILTERS.some((f) => f.key === params.filter)) setFilter(params.filter as Filter);
+  }, [params.filter]);
   const social = useMemo(() => socialEvents({ me: user?.handle, takes, trending, resolved, following, watching }), [user?.handle, takes, trending, resolved, following, watching]);
   const alerts = useAlerts();
   // Signed in: the real agent's events from the API, plus when each call was made and funded.
@@ -60,7 +69,18 @@ function Activity() {
   const peopleItems: Item[] = callTake ? [] : social.map((e) => ({ kind: 'people', e, at: e.at }));
   // A call of yours settling is the biggest moment; it gets its own row on the day it settled.
   const settledItems: Item[] = takes.filter((t) => t.status !== 'live' && (!callTake || t.id === callTake.id)).map((t) => ({ kind: 'settled', take: t, at: t.resolvesAt }));
-  const timeline = (filter === 'agent' ? agentItems.filter((i) => i.kind === 'agent' && isAgent(i.e)) : filter === 'people' ? peopleItems : [...agentItems, ...peopleItems, ...settledItems]).sort((a, b) => b.at.localeCompare(a.at));
+  // Money in and out: deposits and sales (the opening deposit sits on the day the account opened).
+  const opened = new Date(openedAt(ledger, takes)).toISOString();
+  const cashItems: Item[] = callTake ? [] : ledger.map((e) => ({ kind: 'cash', e, at: e.kind === 'deposit' && e.method === 'opening' ? opened : e.at }));
+  const isMoney = (i: Item) => i.kind === 'cash' || i.kind === 'settled' || (i.kind === 'agent' && i.e.type === 'take.invested');
+  const timeline = (filter === 'agent'
+    ? agentItems.filter((i) => i.kind === 'agent' && isAgent(i.e))
+    : filter === 'people'
+      ? peopleItems
+      : filter === 'money'
+        ? [...agentItems, ...settledItems, ...cashItems].filter(isMoney)
+        : [...agentItems, ...peopleItems, ...settledItems, ...cashItems]
+  ).sort((a, b) => b.at.localeCompare(a.at));
 
   return (
     <Screen tabBar>
@@ -76,10 +96,10 @@ function Activity() {
               <Icon name="x" size={14} color={colors.accent} />
             </Pressable>
           ) : (
-            <TextTabs size={15} options={FILTERS} value={filter} onChange={setFilter} />
+            <TextTabs size={15} options={FILTERS} value={filter} onChange={(f) => { setFilter(f); setShown(PAGE); }} />
           )}
 
-          {filter !== 'people' && asks.length > 0 && (
+          {(filter === 'all' || filter === 'agent') && asks.length > 0 && (
             <View style={{ gap: space.md }}>
               <SectionLabel>Needs you</SectionLabel>
               {asks.map((e) => {
@@ -102,10 +122,25 @@ function Activity() {
           )}
 
           <DayGroups
-            items={timeline}
+            items={timeline.slice(0, shown)}
             at={(item) => item.at}
-            empty={<Text style={[type.small, { padding: space.lg }]}>{filter === 'people' ? 'Follow people to see their new calls and updates here.' : 'Nothing from the agent yet.'}</Text>}
+            empty={<Text style={[type.small, { padding: space.lg }]}>{filter === 'people' ? 'Follow people to see their new calls and updates here.' : filter === 'money' ? 'Deposits, what you put in and what comes back show here.' : 'Nothing from the agent yet.'}</Text>}
             render={(item, first) => {
+              if (item.kind === 'cash') {
+                const e = item.e;
+                const line = e.kind === 'sale' ? `Sold ${takeTitle(e.take)}` : e.method === 'opening' ? 'Account opened' : e.method === 'bonus' ? 'Invite bonus' : 'Added money';
+                const sub = e.kind === 'sale' ? `${usd(e.amount, { cents: true })} back to cash` : `${usd(e.amount, { cents: false })} · ${DEPOSIT_LABEL[e.method]}`;
+                return (
+                  <Pressable key={e.id} onPress={() => router.push('/portfolio')} accessibilityRole="button" accessibilityLabel={`${line}, ${sub}, ${timeAgo(item.at)}`} style={({ pressed }) => [s.row, !first && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { backgroundColor: colors.fill }]}>
+                    <View style={s.settledDot}><Icon name={e.kind === 'sale' ? 'dollar' : 'plus-circle'} size={18} color={colors.gain} /></View>
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                      <Text style={[type.body, oneLine, { fontSize: 14, lineHeight: 20 }]} numberOfLines={1}>{line}</Text>
+                      <Text style={[type.small, oneLine, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{sub}</Text>
+                    </View>
+                    <Text style={[type.small, s.meta, oneLine]}>{timeAgo(item.at)}</Text>
+                  </Pressable>
+                );
+              }
               if (item.kind === 'people') {
                 const e = item.e;
                 const take = e.takeId ? [...takes, ...trending, ...resolved].find((t) => t.id === e.takeId) : undefined;
@@ -146,6 +181,7 @@ function Activity() {
               );
             }}
           />
+          {timeline.length > shown && <Button label="Show earlier" variant="secondary" onPress={() => setShown((n) => n + PAGE)} style={{ height: 44 }} />}
           {filter === 'all' && !callTake && <WeeklyRecap takes={takes} />}
           <EventSheet e={open} take={open ? takes.find((t) => t.id === open.takeId) : undefined} onClose={() => setOpen(null)} />
         </>

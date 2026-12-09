@@ -162,7 +162,8 @@ export function settledRecap(take: Take, rows?: HoldingPerf[]): Recap {
 
 /**
  * Roughly what a call made or lost today, from its holdings' 24h moves.
- * `change` gives an asset's 24h % (live when we have it). Doubts move the other way.
+ * `change` gives an asset's 24h % (live when we have it); sample calls use the sample
+ * table, as they do for prices. Doubts move the other way.
  */
 export function todayChange(take: Take, change: (assetId: string) => number | undefined): number {
   if (take.status !== 'live') return 0;
@@ -170,7 +171,7 @@ export function todayChange(take: Take, change: (assetId: string) => number | un
   if (Date.now() - Date.parse(take.entry?.at ?? take.createdAt) < 86_400_000) return 0;
   let f = 0;
   for (const h of take.portfolio.holdings) {
-    const c = h.assetId === 'usd' ? 0 : change(h.assetId) ?? 0;
+    const c = h.assetId === 'usd' ? 0 : (SAMPLE_ENTRIES.has(take.id) ? assetById(h.assetId)?.change24h : change(h.assetId)) ?? 0;
     f += (h.weight / 100) * (c / 100);
   }
   const before = take.valueUsd / (1 + (take.side === 'short' ? -f : f));
@@ -189,3 +190,21 @@ export function makerOf(take: Take, all: Take[]): string {
 
 /** Days until a live call settles (0 = today). The same count as "N days left" and "Day N of M". */
 export const settlesIn = (take: Take, now = Date.now()) => daysLeft(take.resolvesAt, now);
+
+export interface MyRecord {
+  called: number;
+  missed: number;
+  /** Each settled call's result, newest first (square N is call N). */
+  results: boolean[];
+  /** Average lead over the S&P on settled calls, in points; null without any. */
+  avgVs: number | null;
+}
+
+/** Your record: your own settled calls (not backs or doubts), by the "Called it" rule. Profile and Portfolio. */
+export function myRecord(takes: Take[]): MyRecord {
+  const settled = takes.filter((t) => !t.copiedFromId && t.status !== 'live').sort((a, b) => b.resolvesAt.localeCompare(a.resolvesAt));
+  const results = settled.map((t) => Boolean(verdictOf(t)));
+  const leads = settled.map((t) => vsMarket(t)?.pts).filter((x): x is number => typeof x === 'number');
+  const called = results.filter(Boolean).length;
+  return { called, missed: results.length - called, results, avgVs: leads.length ? leads.reduce((a, b) => a + b, 0) / leads.length : null };
+}

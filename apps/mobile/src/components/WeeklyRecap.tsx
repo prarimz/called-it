@@ -7,30 +7,29 @@ import { Sheet } from './Sheet';
 import type { Take } from '@called-it/shared';
 import { useAlerts } from '@/lib/alerts';
 import { takeTitle } from '@/lib/themes';
-import { usd } from '@/lib/format';
+import { signedUsd } from '@/lib/format';
+import { valueAt } from '@/lib/ledger';
 import { colors, fonts, space, type, oneLine, row, gainTone } from '@/lib/theme';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const signedPct = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`;
-const signedUsd = (n: number) => `${n >= 0 ? '+' : '−'}${usd(Math.abs(n), { cents: true })}`;
 
-/** A call's value about a week ago: the history point ~7 back (one a day), or its first. */
-function weekStart(t: Take): number {
-  const h = t.history;
-  // Made (or backed) this week: the week starts from what you put in, not from history before you owned it.
-  const since = new Date(t.entry?.at ?? t.createdAt).getTime();
-  if (h.length === 0 || Date.now() - since < 7 * 86_400_000) return t.investedUsd;
-  return h[Math.max(0, h.length - 8)];
-}
+/** A call's value a week ago (or what went in, if it's newer), read off its daily history. */
+const weekStart = (t: Take, now: number) => {
+  const from = Math.max(now - WEEK_MS, Date.parse(t.createdAt));
+  return from === Date.parse(t.createdAt) ? t.investedUsd : valueAt(t, from, now);
+};
 
 /** Activity: the last seven days across your calls as one row; best, worst and Share in a sheet. Nothing without calls. */
 export function WeeklyRecap({ takes }: { takes: Take[] }) {
   const alerts = useAlerts();
 
   const week = useMemo(() => {
-    const rows = takes.map((t) => {
-      const from = weekStart(t);
+    const now = Date.now();
+    // Live calls, and calls that settled this week (older results don't move this week).
+    const rows = takes.filter((t) => t.status === 'live' || Date.parse(t.resolvesAt) >= now - WEEK_MS).map((t) => {
+      const from = weekStart(t, now);
       return { t, from, change: t.valueUsd - from, pct: from > 0 ? (t.valueUsd / from - 1) * 100 : 0 };
     });
     const from = rows.reduce((s, r) => s + r.from, 0);

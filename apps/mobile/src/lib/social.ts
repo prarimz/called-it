@@ -21,10 +21,18 @@ export interface SocialEvent {
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
 
-/** People who follow you. Sample followers only arrive once you've made a call: nobody follows an empty profile. */
+const FOLLOWERS = ['noor', 'jess.l', 'kai.t', 'kofi.a', 'rina.w', 'leo.m', 'anapark', 'devonk'];
+/** When each sample follower followed you, newest first, in hours ago. */
+const FOLLOWED_HOURS = [6, 26, 9 * 24, 23 * 24, 41 * 24, 66 * 24, 90 * 24, 120 * 24];
+
+/**
+ * People who follow you. Sample followers only arrive once you've made a call (nobody
+ * follows an empty profile), and more come as you make more.
+ */
 export function followersOf(handle: string | undefined, takes: Take[]): string[] {
-  if (!DEMO_CONTENT || !handle || takes.length === 0) return [];
-  return ['noor', 'jess.l', 'kai.t', 'kofi.a', 'rina.w'].filter((h) => h !== handle);
+  const own = takes.filter((t) => !t.copiedFromId).length;
+  if (!DEMO_CONTENT || !handle || own === 0) return [];
+  return FOLLOWERS.filter((h) => h !== handle).slice(0, Math.min(FOLLOWERS.length, 1 + own * 2));
 }
 
 /** People you might follow: the best records you don't follow yet. */
@@ -44,7 +52,9 @@ export function socialEvents(opts: { me?: string; takes: Take[]; trending: Take[
   if (!DEMO_CONTENT) return [];
   const { me, takes, trending, resolved, following, watching } = opts;
   const out: SocialEvent[] = [];
-  followersOf(me, takes).slice(0, 2).forEach((h, i) => out.push({ id: `f-${h}`, kind: 'followed', who: h, text: 'started following you', at: hoursAgo(6 + i * 20) }));
+  // Nobody followed you before your first call.
+  const first = Math.min(...takes.map((t) => Date.parse(t.createdAt)));
+  followersOf(me, takes).forEach((h, i) => out.push({ id: `f-${h}`, kind: 'followed', who: h, text: 'started following you', at: new Date(Math.max(first + (i + 1) * 3600000, Date.parse(hoursAgo(FOLLOWED_HOURS[i])))).toISOString() }));
   takes.filter((t) => t.status === 'live' && !t.copiedFromId).slice(0, 2).forEach((t, i) => {
     const who = ['kofi.a', 'noor'][i];
     out.push({ id: `b-${t.id}`, kind: 'backed', who, text: 'backed your call', takeId: t.id, at: hoursAgo(2 + i * 11) });
@@ -57,7 +67,9 @@ export function socialEvents(opts: { me?: string; takes: Take[]; trending: Take[
       for (const u of t.updates ?? []) out.push({ id: `u-${t.id}-${u.at}`, kind: 'update', who: t.authorHandle, text: `posted an update: “${u.text}”`, takeId: t.id, at: u.at });
     }
   }
+  // Results from the last three months; older ones live on each maker's page.
   for (const t of resolved) {
+    if (Date.now() - Date.parse(t.resolvesAt) > 90 * 86400000) continue;
     if (following[t.authorHandle] || watching[t.id]) out.push({ id: `s-${t.id}`, kind: 'settled', who: t.authorHandle, text: verdictOf(t) ? 'called it' : 'missed this one', takeId: t.id, at: t.resolvesAt });
   }
   return out.sort((a, b) => b.at.localeCompare(a.at));

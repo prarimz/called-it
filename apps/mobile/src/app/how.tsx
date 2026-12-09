@@ -4,7 +4,7 @@ import { RISK_PROFILE, RULES } from '@called-it/shared';
 import { Button, Group, Row, Screen, TopBar } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { MAKER_SHARE_PCT } from '@/lib/rewards';
-import { PRACTICE_GRANT_USD, useStore } from '@/state/store';
+import { STARTING_BALANCE_USD, useStore } from '@/state/store';
 import { colors, fonts, space, type } from '@/lib/theme';
 
 /**
@@ -40,7 +40,7 @@ const SECTIONS: { title: string; lead: string; lines: string[] }[] = [
   },
   {
     title: 'Your money',
-    lead: `Every account starts with $${PRACTICE_GRANT_USD.toLocaleString('en-US')} to invest in calls.`,
+    lead: `Every account starts with $${STARTING_BALANCE_USD.toLocaleString('en-US')} to invest in calls.`,
     lines: ['Sell any time before a call ends. Only you can take money out, and you confirm it each time.'],
   },
 ];
