@@ -16,7 +16,7 @@ import { makerRecord, MAKER_SHARE_PCT, recordLabel, takeEarnings } from '@/lib/r
 import { gainPct, horizonLabel, shortDate, usd } from '@/lib/format';
 import { topicOf } from '@/lib/topics';
 import { DEMO_CONTENT } from '@/lib/demo';
-import { colors, fonts, oneLine, space, type } from '@/lib/theme';
+import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 
 const tabular = { fontVariant: ['tabular-nums'] } as const;
 const nameOf = (id: string) => assetById(id)?.name ?? id;
@@ -101,7 +101,7 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
                 <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>{name}</Text>
                 <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{r.holding.weight}% · {r.movePct === null ? 'no price yet' : `${signed(r.movePct)} since called`}</Text>
               </View>
-              {usdNow !== null ? <Text style={[s.value, { color: usdNow >= 0 ? colors.gain : colors.loss }]}>{money(usdNow)}</Text> : <Text style={[type.meta]}>—</Text>}
+              {usdNow !== null ? <Text style={[s.value, { color: gainTone(usdNow) }]}>{money(usdNow)}</Text> : <Text style={[type.meta]}>—</Text>}
             </Row>
           );
         })}
@@ -136,7 +136,7 @@ export function Recap({ take, rows, read, mine }: { take: Take; rows?: HoldingPe
       <Text style={[type.h2, { color: tone, fontSize: 17, lineHeight: 23 }]} accessibilityRole="header">{head}</Text>
       <Text style={[type.small, { marginTop: 2 }]}>{r.reason.replace(/\.$/, '')} over {r.days} days.</Text>
       <View style={[s.cells, s.topLine]}>
-        <Cell label="Final" value={signed(r.finalPct)} tone={r.finalPct >= 0 ? colors.gain : colors.loss} />
+        <Cell label="Final" value={signed(r.finalPct)} tone={gainTone(r.finalPct)} />
         <Cell label="S&P 500" value={r.marketPct === null ? '—' : signed(r.marketPct)} />
         <Cell label="Ran" value={`${r.days} days`} />
       </View>
@@ -219,7 +219,7 @@ export function DoubtTop({ take, maker }: { take: Take; maker: string }) {
     <View style={[s.note, { backgroundColor: colors.fill }]}>
       <Text style={[type.body, { fontFamily: fonts.bodySemi }]}>You gain when @{maker}’s call falls.</Text>
       <Text style={[type.small, tabular]}>
-        Yours <Text style={{ color: yours >= 0 ? colors.gain : colors.loss, fontFamily: fonts.bodySemi }}>{signed(yours)}</Text> · their call <Text style={{ color: -yours >= 0 ? colors.gain : colors.loss, fontFamily: fonts.bodySemi }}>{signed(-yours)}</Text> since you doubted it
+        Yours <Text style={{ color: gainTone(yours), fontFamily: fonts.bodySemi }}>{signed(yours)}</Text> · their call <Text style={{ color: -gainTone(yours), fontFamily: fonts.bodySemi }}>{signed(-yours)}</Text> since you doubted it
       </Text>
     </View>
   );

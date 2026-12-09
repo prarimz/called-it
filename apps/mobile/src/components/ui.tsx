@@ -5,7 +5,7 @@ import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, Te
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import type { AssetClass } from '@called-it/shared';
-import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
+import { colors, fonts, radius, space, type, oneLine, gainTone } from '@/lib/theme';
 import { Icon, type IconName } from './Icon';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -306,8 +306,8 @@ export function Badge({ label, tone = 'accent', icon }: { label: string; tone?: 
 }
 
 export function Gain({ value, style }: { value: number; style?: StyleProp<TextStyle> }) {
-  const color = value >= 0 ? colors.gain : colors.loss;
-  const s2 = `${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(1)}%`;
+  const color = gainTone(value);
+  const s2 = Math.abs(value) < 0.05 ? '0.0%' : `${value > 0 ? '+' : '−'}${Math.abs(value).toFixed(1)}%`;
   return <Text numberOfLines={1} style={[type.h3, oneLine, { fontFamily: fonts.bodySemi, color, fontVariant: ['tabular-nums'], flexShrink: 0 }, style]}>{s2}</Text>;
 }
 

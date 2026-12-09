@@ -15,7 +15,7 @@ import { AskAgent } from '@/components/AskAgent';
 import { Stake } from '@/components/Markets';
 import { Sheet, SheetItem } from '@/components/Sheet';
 import { Backers, DoubleDownSheet, DoubtTop, FromMaker, History, Holdings, MoreCalls, PlayingOut, Recap, Split, Thinking, VsMarketLine } from '@/components/CallSections';
-import { ApprovalCard, useApprovals, type Ask } from '@/components/Approval';
+import { ApprovalCard, usePendingAsks } from '@/components/Approval';
 import { takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
 import { useStore, DOUBLE_DOWN_TAG } from '@/state/store';
@@ -32,7 +32,8 @@ import { holdingPerf, pricesFor, SAMPLE_ENTRIES, settlesIn, sourceOf, verdictOf,
 import { allTakes, useNewsRead } from '@/lib/newsReads';
 import { useCallEvents } from '@/lib/events';
 import { useLivePrices } from '@/lib/markets';
-import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
+import { colors, fonts, radius, space, type, oneLine, gainTone } from '@/lib/theme';
+import { signed } from '@/components/CallList';
 
 const isLiveCall = (t: Take) => t.status === 'live';
 const BACKERS = ['mayar_', 'devonk', '0xpriya', 'samo', 'leo.m', 'anapark', 'kai.t', 'noor'];
@@ -58,7 +59,7 @@ export default function TakeDetail() {
   const live = useLivePrices();
   const read = useNewsRead(take);
   const events = useCallEvents();
-  const { waiting } = useApprovals();
+  const pending = usePendingAsks();
   useEffect(() => {
     void refreshValues();
     const timer = setInterval(() => void refreshValues(), 60_000);
@@ -122,7 +123,7 @@ export default function TakeDetail() {
   const rows = holdingPerf(take, pricesFor(take, live));
   const myEvents = events.filter((e) => e.takeId === take.id);
   // The agent's request on this call that still needs an answer, shown in the Agent section.
-  const ask = myEvents.find((e): e is Ask => e.type === 'rebalance.approval_requested' && waiting(e.proposalId));
+  const ask = pending.find((e) => e.takeId === take.id);
   // Double down closes a week before the end: too late for new money to mean anything.
   const canDouble = isLiveCall(take) && settlesIn(take) > 7;
   const ddMarks = localEvents.filter((e) => e.takeId === take.id && e.id.includes(DOUBLE_DOWN_TAG) && e.type === 'take.invested').map((e) => ({ at: e.at, label: e.type === 'take.invested' ? `You doubled down ${usd(e.amountUsd, { cents: false })}` : '' }));
@@ -230,7 +231,7 @@ export default function TakeDetail() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={type.small}>{isLive ? 'Worth now' : 'Ended at'}</Text>
                 <Text style={s.big}>{usd(take.valueUsd, { cents: false })}</Text>
-                <Text style={[type.small, tabular, { color: up ? colors.gain : colors.loss, fontFamily: fonts.bodySemi }]}>{up ? '+' : '−'}{usd(Math.abs(take.valueUsd - take.investedUsd), { cents: false })} ({up ? '+' : '−'}{Math.abs(g).toFixed(1)}%)</Text>
+                <Text style={[type.small, tabular, { color: gainTone(g), fontFamily: fonts.bodySemi }]}>{Math.abs(g) < 0.05 ? '' : up ? '+' : '−'}{usd(Math.abs(take.valueUsd - take.investedUsd), { cents: false })} ({signed(g)})</Text>
               </View>
             </View>
             {isLive && <VsMarketLine take={take} mine />}
@@ -274,6 +275,8 @@ export default function TakeDetail() {
           {/* The agent's daily read: the first thing a person with money in it wants. */}
           <PlayingOut take={take} read={read} theirs={doubt} falsifierLabel={doubt || !mine ? wrongIf : 'You’re wrong if'} fresh={own ? fresh : undefined} />
           {!desktop && holdsSection}
+          {/* Yours to manage: the agent sits right under what it manages. */}
+          {!desktop && askSection}
           <Thinking take={take} title={doubt ? 'Their thinking' : 'The thinking'} wrongLabel={mine && !doubt ? 'You’re wrong if' : wrongIf} />
 
           {mine ? (
@@ -303,7 +306,6 @@ export default function TakeDetail() {
             <TakeUpdates take={take} canPost={own} onPost={(text) => addTakeUpdate(take.id, text)} />
           )}
 
-          {!desktop && askSection}
           {mine && <History take={take} events={myEvents} />}
           {mine && <WhatIf holdings={take.portfolio.holdings} />}
           {!mine && <MoreCalls take={take} pool={others} />}

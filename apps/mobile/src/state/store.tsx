@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { registerAssets, TAKE_UPDATE_MAX, type AutopilotSettings, type Holding, type Horizon, type Risk, type Take, type TakeEvent, type TakePortfolio } from '@called-it/shared';
 import { DEFAULT_AUTOPILOT, TRENDING, RESOLVED } from '@/lib/mockData';
 import { DEMO_CONTENT } from '@/lib/demo';
-import { mockGenerate } from '@/lib/mockAi';
+import { headline, mockGenerate } from '@/lib/mockAi';
 import { createTake } from '@/lib/api';
 import { countCopy, removeTake, saveTake } from '@/lib/sync';
 import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib/prices';
@@ -276,9 +276,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       : await createTake(draft.text, draft.horizon, draft.risk, draft.chat);
     // Live prediction markets aren't in the static asset table.
     registerAssets(p.assets);
-    setDraft((d) => ({ ...d, portfolio: p, copiedFrom: undefined }));
-    return p;
-  }, [draft.text, draft.horizon, draft.risk, draft.chat]);
+    // Never hand back a name someone else's call already has: it would look copied.
+    const taken = new Set([...trending, ...SETTLED].map((t) => (t.portfolio.title ?? '').toLowerCase()));
+    const named = p.title && taken.has(p.title.toLowerCase()) ? { ...p, title: headline(draft.text) } : p;
+    setDraft((d) => ({ ...d, portfolio: named, copiedFrom: undefined }));
+    return named;
+  }, [draft.text, draft.horizon, draft.risk, draft.chat, trending]);
 
   const copyTake = useCallback((t: Take) => {
     setDraft({ ...EMPTY_DRAFT, text: t.text, horizon: t.portfolio.horizon, risk: t.portfolio.risk, portfolio: t.portfolio, copiedFrom: t });

@@ -5,7 +5,7 @@ import type { Holding } from '@called-it/shared';
 import { assetById } from '@called-it/shared';
 import { FadeIn, Gain, TextTabs } from './ui';
 import { fetchBacktest, type Backtest } from '@/lib/sync';
-import { colors, fonts, space, type, oneLine } from '@/lib/theme';
+import { colors, fonts, space, type, oneLine, gainTone } from '@/lib/theme';
 import { scrubProps } from '@/lib/scrub';
 import { LineChart } from './LineChart';
 import { shortDate } from '@/lib/format';
@@ -82,9 +82,9 @@ export function PastYear({ holdings }: { holdings: Holding[] }) {
   return (
     <View style={{ gap: space.sm }}>
       <Text style={[type.small, { fontVariant: ['tabular-nums'] }]}>
-        This mix over the last {bt.days >= 360 ? 'year' : `${bt.days} days`}: <Text style={{ color: g >= 0 ? colors.gain : colors.loss, fontFamily: fonts.bodySemi }}>{signedPct(g)}</Text> · S&amp;P {signedPct(m)}
+        This mix over the last {bt.days >= 360 ? 'year' : `${bt.days} days`}: <Text style={{ color: gainTone(g), fontFamily: fonts.bodySemi }}>{signedPct(g)}</Text> · S&amp;P {signedPct(m)}
       </Text>
-      <LineChart data={bt.points.map((p) => p.basket)} height={56} color={g >= 0 ? colors.gain : colors.loss} fill={false} baseline />
+      <LineChart data={bt.points.map((p) => p.basket)} height={56} color={gainTone(g)} fill={false} baseline />
       <Text style={type.meta}>Past performance on real prices, not a forecast.</Text>
     </View>
   );
@@ -151,7 +151,7 @@ export function WhatIf({ holdings }: { holdings: Holding[] }) {
             </View>
             <View style={{ alignItems: 'flex-end', gap: 2, flexShrink: 0 }}>
               <Text style={[type.small, oneLine]} numberOfLines={1}>S&amp;P 500</Text>
-              <Text style={[s.mkt, oneLine, { color: m >= 0 ? colors.gain : colors.loss }]} numberOfLines={1}>{signed(m)}</Text>
+              <Text style={[s.mkt, oneLine, { color: gainTone(m) }]} numberOfLines={1}>{signed(m)}</Text>
             </View>
           </View>
           <CompareChart a={basket} b={market} label={`This call ${signed(pct(basket[basket.length - 1]))}, S&P 500 ${signed(pct(market[market.length - 1]))} over ${bt.days} days`} onScrub={setScrub} />

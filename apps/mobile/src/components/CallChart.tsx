@@ -6,7 +6,7 @@ import type { Take, TakeUpdate } from '@called-it/shared';
 import { ago } from './Markets';
 import { TextTabs } from './ui';
 import { gainPct, usd } from '@/lib/format';
-import { colors, fonts, space, oneLine } from '@/lib/theme';
+import { colors, fonts, space, oneLine, gainTone } from '@/lib/theme';
 
 /**
  * A call's chart, drawn on a time axis:
@@ -77,7 +77,7 @@ export function CallChart({ take, marks = [], updates: updatesIn, maker }: { tak
   const first = m.shown[0];
   const last = m.shown[m.shown.length - 1];
   const g = gainPct(first.v, last.v);
-  const lineColor = g >= 0 ? colors.gain : colors.loss;
+  const lineColor = gainTone(g);
 
   const linePath = m.shown.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
   const areaPath = `${linePath} L${x(last.t).toFixed(1)},${H - BOTTOM} L${x(first.t).toFixed(1)},${H - BOTTOM} Z`;
@@ -108,7 +108,7 @@ export function CallChart({ take, marks = [], updates: updatesIn, maker }: { tak
       <View style={s.readout}>
         {sp ? (
           <Text style={[s.readText, oneLine]} numberOfLines={1}>
-            {shortDay(sp.t)} · {usd(sp.v, { cents: false })} · <Text style={{ color: gainPct(first.v, sp.v) >= 0 ? colors.gain : colors.loss }}>{signed(gainPct(first.v, sp.v))}</Text>
+            {shortDay(sp.t)} · {usd(sp.v, { cents: false })} · <Text style={{ color: gainTone(gainPct(first.v, sp.v)) }}>{signed(gainPct(first.v, sp.v))}</Text>
           </Text>
         ) : (
           range === 'All' ? null : (

@@ -11,7 +11,7 @@ import { useNewsRead } from '@/lib/newsReads';
 import { ReadLabel } from '@/components/NewsRead';
 import { gainPct, usd } from '@/lib/format';
 import { useRequireSignIn } from '@/lib/requireSignIn';
-import { colors, fonts, oneLine, space, type } from '@/lib/theme';
+import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 
 const AMOUNTS = [25, 50, 100, 250];
 
@@ -61,7 +61,7 @@ function DoubtScreen() {
             <Text style={[type.label, oneLine, { color: colors.ink, fontFamily: fonts.bodySemi }]} numberOfLines={1}>@{src.authorHandle}</Text>
             <Text style={[type.meta, oneLine]} numberOfLines={1}>{recordLabel(makerRecord(src.authorHandle))} · {src.copies.toLocaleString()} backing</Text>
           </View>
-          <Text style={[s.num, { color: g >= 0 ? colors.gain : colors.loss }]}>{g >= 0 ? '+' : '−'}{Math.abs(g).toFixed(1)}%</Text>
+          <Text style={[s.num, { color: gainTone(g) }]}>{g >= 0 ? '+' : '−'}{Math.abs(g).toFixed(1)}%</Text>
         </View>
         <Text style={type.section}>{takeTitle(src)}</Text>
         <Text style={type.small}>“{src.text}”</Text>

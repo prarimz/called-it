@@ -3,9 +3,9 @@ import { Avatar, Group, MiniButton } from '@/components/ui';
 import { LineChart } from '@/components/LineChart';
 import { compact, pct } from '@/lib/format';
 import type { MyStanding, SeasonStat } from '@/lib/seasons';
-import { colors, fonts, radius, space, oneLine } from '@/lib/theme';
+import { colors, fonts, radius, space, oneLine, gainTone } from '@/lib/theme';
 
-const tone = (n: number) => (n >= 0 ? colors.gain : colors.loss);
+const tone = (n: number) => (gainTone(n));
 const hit = (h: number | null) => (h === null ? '–' : `${Math.round(h * 100)}%`);
 const callsLabel = (n: number) => `${n} ${n === 1 ? 'call' : 'calls'}`;
 

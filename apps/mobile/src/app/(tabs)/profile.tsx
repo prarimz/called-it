@@ -12,7 +12,7 @@ import { useStore } from '@/state/store';
 import { usd } from '@/lib/format';
 import { takeEarnings } from '@/lib/rewards';
 import { followersOf } from '@/lib/social';
-import { colors, fonts, oneLine, space, type } from '@/lib/theme';
+import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 
 type Tab = 'calls' | 'backed' | 'doubted' | 'watching';
 
@@ -75,7 +75,7 @@ function Profile() {
       <View style={{ gap: space.sm }}>
         <Group style={{ flexDirection: 'row' }}>
           <Cell label="Called it" value={called + missed ? `${called} of ${called + missed}` : '—'} />
-          <Cell label="Avg vs S&P" value={lead === null ? '—' : `${lead >= 0 ? '+' : '−'}${Math.abs(lead).toFixed(1)} pts`} tone={lead === null ? undefined : lead >= 0 ? colors.gain : colors.loss} line />
+          <Cell label="Avg vs S&P" value={lead === null ? '—' : `${lead >= 0 ? '+' : '−'}${Math.abs(lead).toFixed(1)} pts`} tone={lead === null ? undefined : gainTone(lead)} line />
           <Cell label="From backers" value={earned >= 1 ? usd(earned, { cents: false }) : '—'} line />
         </Group>
         {called + missed > 0 ? <RecordMarks called={called} missed={missed} /> : <Text style={type.meta}>Your record starts when your first call settles.</Text>}

@@ -8,7 +8,7 @@ import { takeTitle } from '@/lib/themes';
 import { gainPct } from '@/lib/format';
 import { verdictOf, vsShort } from '@/lib/perf';
 import { believePct, FOR_YOU, timeLeft, TOPICS } from '@/lib/topics';
-import { colors, fonts, oneLine, space, type } from '@/lib/theme';
+import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 
 /**
  * Explore's lists. Every one is a grouped list of rows like Home's: the call's lead
@@ -17,7 +17,7 @@ import { colors, fonts, oneLine, space, type } from '@/lib/theme';
  */
 
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`;
-const tone = (n: number) => (n >= 0 ? colors.gain : colors.loss);
+const tone = (n: number) => (gainTone(n));
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Topic filter: soft chips in a row that scrolls to the screen edge. */

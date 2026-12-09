@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ASSETS, adjustBasket, assetById, RULES, type Adjustment, type AutopilotSettings } from '@called-it/shared';
 import { Avatar, Button, Chip, Group, Ring, Row, Screen, Toggle, TopBar } from '@/components/ui';
 import { BrandMark } from '@/components/Brand';
@@ -14,8 +14,7 @@ import { PastYear } from '@/components/WhatIf';
 import { Stake } from '@/components/Markets';
 import { makerRecord, MAKER_SHARE_PCT, recordLabel } from '@/lib/rewards';
 import { useMarkets } from '@/lib/markets';
-
-const ADJUST = ['Less crypto', 'Add gold', 'Make it safer'];
+import { suggestions } from '@/components/AskAgent';
 import { colors, fonts, space, type, oneLine } from '@/lib/theme';
 
 // What building a portfolio does, in order. Each ticks off as it passes; the last waits for the answer.
@@ -87,10 +86,9 @@ function Portfolio() {
     );
   }
 
-  const groups = groupThemes(p.holdings);
   const title = titleOf(p, draft.text);
   const count = p.holdings.filter((h) => h.assetId !== 'usd').length;
-  const cashPct = groups.find((g) => g.cash)?.weight ?? 0;
+  const cashPct = groupThemes(p.holdings).find((g) => g.cash)?.weight ?? 0;
   const enough = cash >= draft.amount && draft.amount > 0;
   const biggest = Math.max(...p.holdings.map((h) => h.weight));
   const ends = shortDate(resolveDate(new Date(), p.horizon).toISOString());
@@ -133,7 +131,7 @@ function Portfolio() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Avatar name={src.authorHandle} size={20} />
           <Text style={[type.small, s.num, { flex: 1 }]}>
-            From <Text style={{ fontFamily: fonts.bodySemi, color: colors.ink }}>@{src.authorHandle}</Text> · {recordLabel(makerRecord(src.authorHandle))} · {src.copies.toLocaleString()} others in
+            From <Text style={{ fontFamily: fonts.bodySemi, color: colors.ink }}>@{src.authorHandle}</Text> · {recordLabel(makerRecord(src.authorHandle))} · {src.copies.toLocaleString()} backing
           </Text>
         </View>
       )}
@@ -142,14 +140,9 @@ function Portfolio() {
       <View style={{ gap: space.sm }}>
         <Text style={s.take} accessibilityRole="header">{title}</Text>
         {draft.text.trim().toLowerCase() !== title.toLowerCase() ? <Text style={type.quote}>“{draft.text.trim()}”</Text> : null}
-        <Text style={[type.small, s.num]}>{horizonLabel(p.horizon)} · {p.risk} · ends {ends}</Text>
+        <Text style={[type.meta, s.num]}>{horizonLabel(p.horizon)} · {p.risk} · ends {ends}</Text>
+        <Text style={[type.meta, s.num]}>{count} holdings · biggest {biggest}% · {cashPct ? `${cashPct}% cash` : 'no cash'}</Text>
       </View>
-
-      <Group style={{ flexDirection: 'row' }}>
-        <Cell label="Holdings" value={String(count)} />
-        <Cell label="Biggest" value={`${biggest}%`} line />
-        <Cell label="Cash" value={cashPct ? `${cashPct}%` : 'None'} line />
-      </Group>
 
       {/* The idea, and what would prove it wrong: the same card as on the call page. */}
       <View style={{ gap: space.md }}>
@@ -178,7 +171,7 @@ function Portfolio() {
           <View style={{ gap: space.sm }}>
             <Text style={type.label}>Change the mix before you invest</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              {ADJUST.map((a) => <Chip key={a} label={a} selected={adjust?.ask === a} onPress={() => ask(a)} />)}
+              {suggestions(p.holdings).map((a) => <Chip key={a} label={a} selected={adjust?.ask === a} onPress={() => ask(a)} />)}
             </View>
             {adjust && (
               <Group style={{ padding: space.lg, gap: space.sm }}>
@@ -225,8 +218,11 @@ function Portfolio() {
           {cash > 0 && (
             <View style={s.moneyRow}>
               <View style={s.amountHead}>
-                <Text style={s.rowLabel}>How much</Text>
-                <Text style={[type.small, s.num, oneLine]} numberOfLines={1}>{usd(cash)} available</Text>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Text style={s.rowLabel}>How much</Text>
+                  <Text style={[type.meta, s.num, oneLine]} numberOfLines={1}>{usd(cash, { cents: false })} available</Text>
+                </View>
+                <Text style={s.amount} accessibilityLiveRegion="polite">{usd(draft.amount, { cents: false })}</Text>
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                 {amountOptions.map((a) => (
@@ -283,66 +279,18 @@ function Steps({ current }: { current: number }) {
   );
 }
 
-/** Grey placeholder rows in the shape of the holdings list, gently pulsing. */
-function Cell({ label, value, line }: { label: string; value: string; line?: boolean }) {
-  return (
-    <View style={[s.cell, line && { borderLeftWidth: 1, borderLeftColor: colors.line }]} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text style={type.meta}>{label}</Text>
-      <Text style={s.cellValue}>{value}</Text>
-    </View>
-  );
-}
-
-function Skeleton() {
-  const pulse = useRef(new Animated.Value(0.5)).current;
-  useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
-      Animated.timing(pulse, { toValue: 0.5, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
-    ]));
-    AccessibilityInfo.isReduceMotionEnabled().then((r) => { if (!r) loop.start(); }).catch(() => loop.start());
-    return () => loop.stop();
-  }, [pulse]);
-  return (
-    <Animated.View style={[s.flat, { opacity: pulse }]} accessible accessibilityRole="progressbar" accessibilityLabel="Loading portfolio">
-      {[0.62, 0.48, 0.4, 0.3].map((w, i) => (
-        <View key={i} style={[s.skRow, i > 0 && s.divider]}>
-          <View style={s.skDot} />
-          <View style={{ flex: 1, gap: 6 }}>
-            <View style={[s.skBar, { width: `${w * 100}%` }]} />
-            <View style={[s.skBar, { width: '25%', height: 8 }]} />
-          </View>
-          <View style={[s.skBar, { width: 32 }]} />
-        </View>
-      ))}
-    </Animated.View>
-  );
-}
-
 const s = StyleSheet.create({
   autoRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 60 },
   moneyRow: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.md },
   line: { borderTopWidth: 1, borderTopColor: colors.line },
   rowLabel: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
-  cell: { flex: 1, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
-  cellValue: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 23, color: colors.ink, fontVariant: ['tabular-nums'] },
   edit: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.accent },
-  step: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  stepMark: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-  stepDone: { backgroundColor: colors.accent, borderColor: colors.accent },
-  stepNow: { borderColor: colors.accent },
   buildArt: { height: 300, borderRadius: 32, backgroundColor: colors.art, borderWidth: 1, borderColor: colors.edge, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   buildTile: { width: 128, height: 128, borderRadius: 38, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge, alignItems: 'center', justifyContent: 'center', boxShadow: colors.shadowFloat },
-  skRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14 },
-  skDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.line },
-  skBar: { height: 11, borderRadius: 4, backgroundColor: colors.line },
-  take: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 30, fontWeight: '600', letterSpacing: -0.4, color: colors.ink },
-  flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
-  divider: { borderTopWidth: 1, borderTopColor: colors.line },
-  holding: { gap: 8, paddingVertical: 12 },
-  weight: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.ink, fontVariant: ['tabular-nums'] },
+  take: { fontFamily: fonts.headingSemi, fontSize: 22, lineHeight: 28, letterSpacing: -0.3, color: colors.ink },
   num: { fontVariant: ['tabular-nums'] },
-  amountHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.sm },
+  amountHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  amount: { fontFamily: fonts.headingSemi, fontSize: 22, lineHeight: 28, letterSpacing: -0.3, color: colors.ink, fontVariant: ['tabular-nums'] },
   change: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 32 },
   falsifier: { gap: 4, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.line },
 });

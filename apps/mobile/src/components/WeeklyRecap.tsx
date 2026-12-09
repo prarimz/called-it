@@ -8,7 +8,7 @@ import type { Take } from '@called-it/shared';
 import { useAlerts } from '@/lib/alerts';
 import { takeTitle } from '@/lib/themes';
 import { usd } from '@/lib/format';
-import { colors, fonts, space, type, oneLine, row } from '@/lib/theme';
+import { colors, fonts, space, type, oneLine, row, gainTone } from '@/lib/theme';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -93,7 +93,7 @@ function Line({ label, r, divider, onOpen }: { label: string; r: { t: Take; pct:
     >
       <Text style={s.label}>{label}</Text>
       <Text style={[s.title, oneLine]} numberOfLines={1}>{title}</Text>
-      <Text style={[s.pct, { color: r.pct >= 0 ? colors.gain : colors.loss }]}>{pct}</Text>
+      <Text style={[s.pct, { color: gainTone(r.pct) }]}>{pct}</Text>
     </Pressable>
   );
 }

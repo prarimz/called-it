@@ -13,7 +13,7 @@ import { useCallEvents } from '@/lib/events';
 import { useStore } from '@/state/store';
 import { timeAgo } from '@/lib/mockActivity';
 import { askForNotifications, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
-import { ApprovalCard, useApprovals, type Ask } from '@/components/Approval';
+import { ApprovalCard, useApprovals, usePendingAsks } from '@/components/Approval';
 import { gainPct } from '@/lib/format';
 import { verdictOf, vsShort } from '@/lib/perf';
 import { WeeklyRecap } from '@/components/WeeklyRecap';
@@ -55,7 +55,7 @@ function Activity() {
     }, []),
   );
 
-  const asks = events.filter((e): e is Ask => e.type === 'rebalance.approval_requested' && waiting(e.proposalId));
+  const asks = usePendingAsks();
   const agentItems: Item[] = events.filter((e) => e.type !== 'rebalance.approval_requested' || !waiting(e.proposalId)).map((e) => ({ kind: 'agent', e, at: e.at }));
   const peopleItems: Item[] = callTake ? [] : social.map((e) => ({ kind: 'people', e, at: e.at }));
   // A call of yours settling is the biggest moment; it gets its own row on the day it settled.

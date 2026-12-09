@@ -14,7 +14,8 @@ import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useCountUp } from '@/lib/useCountUp';
 import { useAlerts } from '@/lib/alerts';
 import { DEMO_CONTENT } from '@/lib/demo';
-import { mockActivity, timeAgo } from '@/lib/mockActivity';
+import { timeAgo } from '@/lib/mockActivity';
+import { usePendingAsks } from '@/components/Approval';
 import { useChange24h, useMarkets } from '@/lib/markets';
 import { useStore } from '@/state/store';
 import { takeTitle } from '@/lib/themes';
@@ -22,7 +23,7 @@ import { IDEAS } from '@/lib/ideas';
 import { gainPct, usd } from '@/lib/format';
 import { todayChange, verdictOf } from '@/lib/perf';
 import { featuredNews, STATUS_LABEL, useAllReads } from '@/lib/newsReads';
-import { colors, fonts, oneLine, space, type } from '@/lib/theme';
+import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 
 const RANGES = [
   { key: '1W', days: 7 },
@@ -125,11 +126,7 @@ export default function Home() {
     .filter((c) => c.n > 0);
 
   // The agent's newest request that's still waiting for you.
-  const ask = useMemo(() => {
-    const events = alerts.real ? alerts.events : mockActivity(takes);
-    const e = events.find((x) => x.type === 'rebalance.approval_requested' && (!alerts.real || alerts.pending.has(x.proposalId)));
-    return e && e.type === 'rebalance.approval_requested' && e.proposalId !== later ? e : null;
-  }, [alerts, takes, later]);
+  const ask = usePendingAsks().find((e) => e.proposalId !== later) ?? null;
   const askTake = ask ? takes.find((t) => t.id === ask.takeId) : undefined;
 
   // Other people's calls, most backed first.
@@ -170,7 +167,7 @@ export default function Home() {
               onDismiss={() => markSettledSeen(payoff.id)}
               body={
                 <>
-                  {takeTitle(payoff)} ended <Text style={{ color: pg >= 0 ? colors.gain : colors.loss, fontFamily: fonts.bodySemi }}>{`${pg >= 0 ? '+' : '−'}${Math.abs(pg).toFixed(1)}%`}</Text>
+                  {takeTitle(payoff)} ended <Text style={{ color: gainTone(pg), fontFamily: fonts.bodySemi }}>{`${pg >= 0 ? '+' : '−'}${Math.abs(pg).toFixed(1)}%`}</Text>
                   {v !== null ? `, ${Math.abs(v).toFixed(1)} pts ${v >= 0 ? 'ahead of' : 'behind'} the S&P.` : '.'}
                 </>
               }
@@ -198,12 +195,12 @@ export default function Home() {
               </Text>
             ) : invested > 0 ? (
               <Text style={s.change}>
-                <Text style={{ color: change >= 0 ? colors.gain : colors.loss }}>{`${change >= 0 ? '+' : '−'}${usd(Math.abs(change), { cents: true })} (${signed(g)})`}</Text>
+                <Text style={{ color: gainTone(change) }}>{`${change >= 0 ? '+' : '−'}${usd(Math.abs(change), { cents: true })} (${signed(g)})`}</Text>
                 <Text style={{ color: colors.muted, fontFamily: fonts.bodyMedium }}> since you started</Text>
                 {Math.abs(todayUsd) >= 0.005 && (
                   <>
                     <Text style={{ color: colors.muted, fontFamily: fonts.bodyMedium }}> · </Text>
-                    <Text style={{ color: todayUsd >= 0 ? colors.gain : colors.loss }}>{`${todayUsd >= 0 ? '+' : '−'}${usd(Math.abs(todayUsd), { cents: true })}`}</Text>
+                    <Text style={{ color: gainTone(todayUsd) }}>{`${todayUsd >= 0 ? '+' : '−'}${usd(Math.abs(todayUsd), { cents: true })}`}</Text>
                     <Text style={{ color: colors.muted, fontFamily: fonts.bodyMedium }}> today</Text>
                   </>
                 )}

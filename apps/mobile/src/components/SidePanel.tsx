@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { ASSETS, type Asset } from '@called-it/shared';
 import { AssetLogo } from './AssetLogo';
-import { colors, fonts, space, oneLine, row } from '@/lib/theme';
+import { colors, fonts, space, oneLine, row, gainTone } from '@/lib/theme';
 
 export const RAIL_W = 320;
 const MAIN_MAX = 680;
@@ -44,7 +44,7 @@ export function MoverList({ assets, onPick, max = 6 }: { assets?: Asset[] | null
             <Text style={[s.sym, oneLine]} numberOfLines={1}>{a.symbol}</Text>
             <Text style={[s.name, oneLine]} numberOfLines={1}>{a.name}</Text>
           </View>
-          <Text style={[s.pct, { color: a.change24h >= 0 ? colors.gain : colors.loss }]}>{signed(a.change24h)}</Text>
+          <Text style={[s.pct, { color: gainTone(a.change24h) }]}>{signed(a.change24h)}</Text>
         </Pressable>
       ))}
     </View>

@@ -140,3 +140,6 @@ export const row = {
   compact: { minHeight: 48, paddingVertical: space.md },
   twoLine: { minHeight: 56, paddingVertical: space.md },
 } as const;
+
+/** Colour for a change: green up, red down, muted when it hasn't moved (rounds to 0.0). */
+export const gainTone = (g: number) => (Math.abs(g) < 0.05 ? colors.muted : g > 0 ? colors.gain : colors.loss);

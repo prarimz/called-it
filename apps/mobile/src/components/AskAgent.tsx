@@ -67,7 +67,8 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
 }
 
 /** Suggestions that fit this call: less of its crypto or its biggest holding, gold if it has little, always safer. */
-function suggestions(holdings: Holding[]): string[] {
+/** Changes worth offering for this mix: never "Add gold" when there's plenty already. */
+export function suggestions(holdings: Holding[]): string[] {
   const out: string[] = [];
   const top = [...holdings].sort((a, b) => b.weight - a.weight)[0];
   const topName = top ? assetById(top.assetId)?.symbol ?? assetById(top.assetId)?.name : undefined;

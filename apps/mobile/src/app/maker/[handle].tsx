@@ -13,7 +13,7 @@ import { makerOf, verdictOf } from '@/lib/perf';
 import type { Take } from '@called-it/shared';
 import { allTakes } from '@/lib/newsReads';
 import { topicOf } from '@/lib/topics';
-import { colors, fonts, oneLine, space, type } from '@/lib/theme';
+import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 import { useRequireSignIn } from '@/lib/requireSignIn';
 
 type Tab = 'live' | 'settled';
@@ -91,7 +91,7 @@ function MakerScreen() {
             <Row first onPress={() => router.push(`/take/${best.id}`)} accessibilityLabel={`Best call: ${takeTitle(best)}, ${bestG >= 0 ? 'up' : 'down'} ${Math.abs(bestG).toFixed(1)}%`}>
               <Text style={[type.body, { fontSize: 15 }]}>Best call</Text>
               <Text style={[type.small, oneLine, { flex: 1, textAlign: 'right', color: colors.ink }]} numberOfLines={1}>{takeTitle(best)}</Text>
-              <Text style={[type.small, { color: bestG >= 0 ? colors.gain : colors.loss, fontFamily: fonts.bodySemi, fontVariant: ['tabular-nums'] }]}>{`${bestG >= 0 ? '+' : '−'}${Math.abs(bestG).toFixed(1)}%`}</Text>
+              <Text style={[type.small, { color: gainTone(bestG), fontFamily: fonts.bodySemi, fontVariant: ['tabular-nums'] }]}>{`${bestG >= 0 ? '+' : '−'}${Math.abs(bestG).toFixed(1)}%`}</Text>
             </Row>
           )}
           {topics.length > 0 && (

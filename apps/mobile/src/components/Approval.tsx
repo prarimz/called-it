@@ -7,6 +7,7 @@ import { Icon } from './Icon';
 import { refreshAlerts, useAlerts } from '@/lib/alerts';
 import { answerAgent } from '@/lib/sync';
 import { proposalFor, timeAgo } from '@/lib/mockActivity';
+import { useCallEvents } from '@/lib/events';
 import { takeTitle } from '@/lib/themes';
 import { colors, fonts, oneLine, radius, space, type } from '@/lib/theme';
 
@@ -47,6 +48,16 @@ export function useApprovals() {
     emit();
   };
   return { answers: state.answers, busy: state.busy, waiting, answer };
+}
+
+/**
+ * The agent's requests still waiting for your answer, newest first. The one source Home,
+ * Activity and the call page all read, so answering in one place clears it everywhere.
+ */
+export function usePendingAsks(): Ask[] {
+  const events = useCallEvents();
+  const { waiting } = useApprovals();
+  return events.filter((e): e is Ask => e.type === 'rebalance.approval_requested' && waiting(e.proposalId));
 }
 
 /** "2h ago" for the last week, a date after that. */

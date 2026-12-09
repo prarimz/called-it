@@ -15,11 +15,12 @@ import { gainPct, usd } from '@/lib/format';
 import { makerOf, settlesIn, verdictOf, vsShort } from '@/lib/perf';
 import { STATUS_LABEL, useAllReads } from '@/lib/newsReads';
 import { ReadDot } from './NewsRead';
-import { colors, fonts, oneLine, space, type } from '@/lib/theme';
+import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 
 /** Shared lists of calls, people's calls and markets, used on Home, Explore, Profile and Watchlist. */
 
-export const signed = (g: number) => `${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}%`;
+/** "+8.6%", "−2.1%", and a plain "0.0%" when nothing has moved. */
+export const signed = (g: number) => (Math.abs(g) < 0.05 ? '0.0%' : `${g > 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}%`);
 const open = (t: Take) => router.push(`/take/${t.id}`);
 const ago = (iso: string) => {
   const h = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 3600000));
@@ -65,9 +66,9 @@ export function MyCalls({ takes }: { takes: Take[] }) {
         const meta = done
           ? vsShort(t) ? `Settled, ${vsShort(t)}` : `Settled · ${usd(t.valueUsd, { cents: false })}`
           : t.side === 'short'
-            ? `Doubting @${makerOf(t, all)} · ${usd(t.valueUsd, { cents: false })} · ${endsLabel(t) ?? p.label}`
+            ? `Doubting @${makerOf(t, all)}`
             : `${endsLabel(t) ?? p.label} · ${usd(t.valueUsd, { cents: true })}${t.copiedFromId ? ` · backing @${makerOf(t, all)}` : ''}`;
-        const tone = done ? (verdictOf(t) ? colors.gain : colors.loss) : tg >= 0 ? colors.accent : colors.loss;
+        const tone = done ? (verdictOf(t) ? colors.gain : colors.loss) : Math.abs(tg) < 0.05 ? colors.muted : tg > 0 ? colors.accent : colors.loss;
         return (
           <Fragment key={t.id}>
           {firstSettled && <Text style={s.groupLabel} accessibilityRole="header">Settled</Text>}
@@ -86,7 +87,7 @@ export function MyCalls({ takes }: { takes: Take[] }) {
                 <Text style={[type.meta, s.num]}>{signed(tg)}</Text>
               </View>
             ) : (
-              <Text style={[s.value, { color: tg >= 0 ? colors.gain : colors.loss }]}>{signed(tg)}</Text>
+              <Text style={[s.value, { color: gainTone(tg) }]}>{signed(tg)}</Text>
             )}
           </Row>
           </Fragment>
@@ -117,7 +118,7 @@ export function OtherCalls({ takes, meta }: { takes: Take[]; meta?: (t: Take) =>
                 <Text style={[type.meta, s.num]}>{signed(tg)}</Text>
               </View>
             ) : (
-              <Text style={[s.value, { color: tg >= 0 ? colors.gain : colors.loss }]}>{signed(tg)}</Text>
+              <Text style={[s.value, { color: gainTone(tg) }]}>{signed(tg)}</Text>
             )}
           </Row>
         );
@@ -143,7 +144,7 @@ export function CallPost({ take: t, first }: { take: Take; first?: boolean }) {
             </Text>
             <Text style={type.meta}>{recordLabel(makerRecord(t.authorHandle))}</Text>
           </View>
-          <Text style={[s.value, { color: tg >= 0 ? colors.gain : colors.loss }]}>{signed(tg)}</Text>
+          <Text style={[s.value, { color: gainTone(tg) }]}>{signed(tg)}</Text>
         </View>
         <Text style={[s.postTitle, { marginTop: space.md }]} numberOfLines={2}>{takeTitle(t)}</Text>
         <Text style={[type.small, { marginTop: 4 }]} numberOfLines={2}>{t.portfolio.thesis}</Text>

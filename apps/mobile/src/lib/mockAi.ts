@@ -1,5 +1,5 @@
 import { aboutAsset } from './assetInfo';
-import { ASSETS, RULES, assetById, searchAssets, toCappedWeights, validateBasket, type Asset, type Horizon, type Risk, type TakePortfolio } from '@called-it/shared';
+import { ASSETS, RISK_PROFILE, RULES, assetById, searchAssets, toCappedWeights, validateBasket, type Asset, type Horizon, type Risk, type TakePortfolio } from '@called-it/shared';
 import { horizonLabel } from './format';
 
 /**
@@ -71,11 +71,21 @@ export function mockGenerate(text: string, horizon: Horizon, risk: Risk): TakePo
   // At most one prediction market, in the smallest slot; dropped if it would
   // still pass the prediction cap (small baskets give every slot a big weight).
   const isPrediction = (id: string) => assetById(id)?.class === 'Prediction';
+  // Cash is set by the risk level (the same reserve the New call screen promises), not ranked.
+  const cash = RISK_PROFILE[risk].cashPct[0];
+  ids = ids.filter((id) => id !== 'usd');
   ids = [...ids.filter((id) => !isPrediction(id)), ...ids.filter(isPrediction).slice(0, 1)];
   let weights = toCappedWeights(ids.map((_, i) => Math.pow(shape.decay, i)));
-  if (isPrediction(ids[ids.length - 1]) && weights[weights.length - 1] > RULES.maxPredictionWeight) {
+  if (isPrediction(ids[ids.length - 1]) && weights[weights.length - 1] * (100 - cash) / 100 > RULES.maxPredictionWeight) {
     ids = unique([...ids.filter((id) => !isPrediction(id)), 'spy', 'gold', 'btc']).slice(0, ids.length);
     weights = toCappedWeights(ids.map((_, i) => Math.pow(shape.decay, i)));
+  }
+  if (cash > 0) {
+    // Scale the rest down to make room, keeping whole points that still add to 100.
+    weights = weights.map((w) => Math.floor((w * (100 - cash)) / 100));
+    weights[0] += 100 - cash - weights.reduce((a, b) => a + b, 0);
+    ids = [...ids, 'usd'];
+    weights = [...weights, cash];
   }
   const holdings = ids.map((assetId, i) => {
     const a = assetById(assetId)!;

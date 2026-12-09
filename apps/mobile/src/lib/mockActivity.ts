@@ -27,7 +27,10 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
   // The agent's sample doings land in the last week (N days ago), never before the call existed.
   const recent = (created: string, days: number) => new Date(Math.max(new Date(created).getTime() + 60 * 60000, now - days * 86_400_000)).toISOString();
 
-  takes.forEach((t, i) => {
+  // The agent's one sample request goes to your newest live call it manages (never a doubt: those don't rebalance).
+  const asked = takes.filter((t) => t.status === 'live' && t.side !== 'short' && t.autopilot.enabled).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+
+  takes.forEach((t) => {
     events.push({ id: `${t.id}-c`, takeId: t.id, at: t.createdAt, type: 'take.created', text: t.text, copiedFromId: t.copiedFromId });
     events.push({ id: `${t.id}-i`, takeId: t.id, at: new Date(new Date(t.createdAt).getTime() + 1000).toISOString(), type: 'take.invested', amountUsd: t.investedUsd, holdings: t.portfolio.holdings });
 
@@ -44,7 +47,7 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
       events.push({ id: `${t.id}-rx`, takeId: t.id, at: recent(t.createdAt, 5), type: 'rebalance.executed', proposalId: `${t.id}-p0`, from: t.portfolio.holdings, to: shift(t.portfolio.holdings, 4), slippageBps: 18, why: explainMove(t.portfolio.holdings, shift(t.portfolio.holdings, 4), nameOf) });
     }
     // Newest call: the agent's first suggestion, waiting for the user.
-    if (i === 0 && t.autopilot.enabled) {
+    if (t === asked) {
       const to = proposalFor(t);
       events.push({
         id: `${t.id}-ask`,
