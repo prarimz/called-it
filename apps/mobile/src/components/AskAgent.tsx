@@ -223,6 +223,7 @@ export function Pulse({ on }: { on: boolean }) {
 function useAgentStatus(take: Take) {
   const alerts = useAlerts();
   const real = alerts.real ? alerts.status[take.id] : undefined;
+  const live = useLivePrices();
   return useMemo(() => {
     const every = EVERY_MIN * 60_000;
     const now = Date.now();
@@ -232,18 +233,19 @@ function useAgentStatus(take: Take) {
     const last = Math.floor(now / every) * every;
     // A call made since the last half-hour run hasn't been checked yet.
     if (last < Date.parse(take.createdAt)) return { lastRunAt: null, log: [] };
-    const hs = take.portfolio.holdings.filter((h) => !h.assetId.startsWith('pm-'));
-    const log = [0, 1, 2].map((i) => {
-      const h = hs[(i * 2) % Math.max(1, hs.length)];
-      const off = ((take.id.length * 7 + i * 13) % 40) / 10;
-      const nm = assetById(h?.assetId ?? '')?.name ?? 'A holding';
-      const text = off >= DRIFT_PTS
-        ? `${nm} drifted ${off.toFixed(0)} pts from your mix, so it’s rebalancing.`
-        : `Everything is within ${DRIFT_PTS} pts of your mix, so no trade.`;
-      return { at: new Date(last - i * every).toISOString(), text };
-    });
+    // The same drift What it holds shows: each holding's weight today against its target.
+    const drift = take.side === 'short' ? [] : take.portfolio.holdings
+      .filter((h) => !h.assetId.startsWith('pm-'))
+      .map((h) => ({ h, off: Math.round(currentWeight(take, h.assetId, live)) - h.weight }))
+      .sort((x, y) => Math.abs(y.off) - Math.abs(x.off));
+    const worst = drift[0];
+    const steady = `Everything is within ${DRIFT_PTS} pts of your mix, so no trade.`;
+    const latest = worst && Math.abs(worst.off) >= DRIFT_PTS
+      ? `${assetById(worst.h.assetId)?.name ?? 'A holding'} is ${Math.abs(worst.off)} pts ${worst.off > 0 ? 'over' : 'under'} its target. The agent will ${worst.off > 0 ? 'trim it' : 'top it up'} at its next check (within ${EVERY_MIN} min).`
+      : steady;
+    const log = [0, 1, 2].map((i) => ({ at: new Date(last - i * every).toISOString(), text: i === 0 ? latest : steady }));
     return { lastRunAt: new Date(last).toISOString(), log };
-  }, [alerts.real, real, take.id, take.createdAt, take.portfolio.holdings]);
+  }, [alerts.real, real, take, live]);
 }
 
 function ago(iso: string): string {
