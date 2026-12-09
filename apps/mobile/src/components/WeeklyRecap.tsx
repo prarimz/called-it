@@ -1,6 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Button, Group, Row } from './ui';
+import { Icon } from './Icon';
+import { Sheet } from './Sheet';
 import type { Take } from '@called-it/shared';
 import { useAlerts } from '@/lib/alerts';
 import { takeTitle } from '@/lib/themes';
@@ -8,7 +11,6 @@ import { usd } from '@/lib/format';
 import { colors, fonts, space, type, oneLine, row } from '@/lib/theme';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
 const signedPct = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`;
 const signedUsd = (n: number) => `${n >= 0 ? '+' : '−'}${usd(Math.abs(n), { cents: true })}`;
@@ -22,7 +24,7 @@ function weekStart(t: Take): number {
   return h[Math.max(0, h.length - 8)];
 }
 
-/** Home: the last seven days across your calls. Renders nothing without calls. */
+/** Activity: the last seven days across your calls as one row; best, worst and Share in a sheet. Nothing without calls. */
 export function WeeklyRecap({ takes }: { takes: Take[] }) {
   const alerts = useAlerts();
 
@@ -44,44 +46,47 @@ export function WeeklyRecap({ takes }: { takes: Take[] }) {
     return alerts.events.filter((e) => e.type === 'rebalance.executed' && mine.has(e.takeId) && Date.parse(e.at) >= since).length;
   }, [alerts.real, alerts.events, takes]);
 
+  const [open, setOpen] = useState(false);
   if (takes.length === 0 || !week.best) return null;
 
   const up = week.change >= 0;
+  const total = `${signedUsd(week.change)} (${signedPct(week.pct)})`;
   const share = () => {
     const text = `My week on Foresia: ${signedPct(week.pct)}. Best call: ${takeTitle(week.best!.t)} ${signedPct(week.best!.pct)}`;
     Linking.openURL(`https://x.com/intent/post?text=${encodeURIComponent(text)}`).catch(() => {});
   };
 
   return (
-    <View>
-      <View style={s.headRow}>
-        <Text style={type.section} accessibilityRole="header">Your week</Text>
-        <Pressable onPress={share} accessibilityRole="link" accessibilityLabel="Share your week on X" hitSlop={SLOP} style={({ pressed }) => pressed && { opacity: 0.6 }}>
-          <Text style={s.link}>Share</Text>
-        </Pressable>
-      </View>
-      <Text style={[s.total, { color: up ? colors.gain : colors.loss }]}>
-        {signedUsd(week.change)} <Text style={s.totalPct}>({signedPct(week.pct)})</Text>
-      </Text>
-      <View style={[s.flat, { marginTop: space.sm }]}>
-        <Line label="Best" r={week.best} />
-        {week.worst ? <Line label="Worst" r={week.worst} divider /> : null}
-      </View>
-      {agentChanges !== null ? (
-        <Text style={[type.small, s.num, { marginTop: space.sm }]}>
-          {agentChanges === 0 ? 'No agent changes' : `Agent made ${agentChanges} ${agentChanges === 1 ? 'change' : 'changes'}`}
-        </Text>
-      ) : null}
-    </View>
+    <>
+      <Group>
+        <Row first onPress={() => setOpen(true)} accessibilityLabel={`This week, ${total}. See best and worst`} style={{ minHeight: 52 }}>
+          <Text style={[s.title, { flex: 1 }]}>This week</Text>
+          <Text style={[s.pct, { fontSize: 15, color: up ? colors.gain : colors.loss }]}>{total}</Text>
+          <Icon name="chevron-right" size={16} color={colors.faint} />
+        </Row>
+      </Group>
+      <Sheet visible={open} onClose={() => setOpen(false)} title="Your week">
+        <Text style={[s.pct, { fontSize: 15, color: up ? colors.gain : colors.loss }]}>{total}</Text>
+        <View style={s.flat}>
+          <Line label="Best" r={week.best} onOpen={() => setOpen(false)} />
+          {week.worst ? <Line label="Worst" r={week.worst} divider onOpen={() => setOpen(false)} /> : null}
+        </View>
+        {agentChanges !== null ? (
+          <Text style={[type.small, s.num]}>{agentChanges === 0 ? 'No agent changes' : `Agent made ${agentChanges} ${agentChanges === 1 ? 'change' : 'changes'}`}</Text>
+        ) : null}
+        <Button label="Share on X" icon="share" onPress={share} />
+        <Button label="Close" variant="secondary" onPress={() => setOpen(false)} />
+      </Sheet>
+    </>
   );
 }
 
-function Line({ label, r, divider }: { label: string; r: { t: Take; pct: number }; divider?: boolean }) {
+function Line({ label, r, divider, onOpen }: { label: string; r: { t: Take; pct: number }; divider?: boolean; onOpen: () => void }) {
   const title = takeTitle(r.t);
   const pct = signedPct(r.pct);
   return (
     <Pressable
-      onPress={() => router.push(`/take/${r.t.id}`)}
+      onPress={() => { onOpen(); router.push(`/take/${r.t.id}`); }}
       accessibilityRole="button"
       accessibilityLabel={`${label} this week: ${title}, ${pct}`}
       style={({ pressed }) => [s.row, divider && s.divider, pressed && { opacity: 0.7 }]}
@@ -94,10 +99,6 @@ function Line({ label, r, divider }: { label: string; r: { t: Take; pct: number 
 }
 
 const s = StyleSheet.create({
-  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.xs },
-  link: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.accent },
-  total: { fontFamily: fonts.bodyBold, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
-  totalPct: { fontFamily: fonts.bodySemi, fontSize: 15, letterSpacing: 0 },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, ...row.compact },

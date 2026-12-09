@@ -1,3 +1,4 @@
+import { verdictOf } from './perf';
 import type { Take } from '@called-it/shared';
 import { DEMO_CONTENT } from './demo';
 import { makerRecord, SAMPLE_PEOPLE } from './rewards';
@@ -20,9 +21,9 @@ export interface SocialEvent {
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
 
-/** People who follow you. */
-export function followersOf(handle: string | undefined): string[] {
-  if (!DEMO_CONTENT || !handle) return [];
+/** People who follow you. Sample followers only arrive once you've made a call: nobody follows an empty profile. */
+export function followersOf(handle: string | undefined, takes: Take[]): string[] {
+  if (!DEMO_CONTENT || !handle || takes.length === 0) return [];
   return ['noor', 'jess.l', 'kai.t', 'kofi.a', 'rina.w'].filter((h) => h !== handle);
 }
 
@@ -43,7 +44,7 @@ export function socialEvents(opts: { me?: string; takes: Take[]; trending: Take[
   if (!DEMO_CONTENT) return [];
   const { me, takes, trending, resolved, following, watching } = opts;
   const out: SocialEvent[] = [];
-  followersOf(me).slice(0, 2).forEach((h, i) => out.push({ id: `f-${h}`, kind: 'followed', who: h, text: 'started following you', at: hoursAgo(6 + i * 20) }));
+  followersOf(me, takes).slice(0, 2).forEach((h, i) => out.push({ id: `f-${h}`, kind: 'followed', who: h, text: 'started following you', at: hoursAgo(6 + i * 20) }));
   takes.filter((t) => t.status === 'live' && !t.copiedFromId).slice(0, 2).forEach((t, i) => {
     const who = ['kofi.a', 'noor'][i];
     out.push({ id: `b-${t.id}`, kind: 'backed', who, text: 'backed your call', takeId: t.id, at: hoursAgo(2 + i * 11) });
@@ -57,7 +58,7 @@ export function socialEvents(opts: { me?: string; takes: Take[]; trending: Take[
     }
   }
   for (const t of resolved) {
-    if (following[t.authorHandle] || watching[t.id]) out.push({ id: `s-${t.id}`, kind: 'settled', who: t.authorHandle, text: t.status === 'called' ? 'called it' : 'missed this one', takeId: t.id, at: t.resolvesAt });
+    if (following[t.authorHandle] || watching[t.id]) out.push({ id: `s-${t.id}`, kind: 'settled', who: t.authorHandle, text: verdictOf(t) ? 'called it' : 'missed this one', takeId: t.id, at: t.resolvesAt });
   }
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }

@@ -11,9 +11,9 @@ type Tab = 'followers' | 'following';
 /** Your followers and the people you follow. */
 function PeopleScreen() {
   const params = useLocalSearchParams<{ tab?: string }>();
-  const { user, following } = useStore();
+  const { user, following, takes } = useStore();
   const [tab, setTab] = useState<Tab>(params.tab === 'following' ? 'following' : 'followers');
-  const followers = followersOf(user?.handle);
+  const followers = followersOf(user?.handle, takes);
   const follows = Object.keys(following);
   const list = tab === 'followers' ? followers : follows;
 

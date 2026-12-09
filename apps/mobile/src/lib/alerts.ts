@@ -10,6 +10,7 @@ export function eventText(e: TakeEvent, name: (assetId: string) => string, take?
   if (e.type === 'take.created' && e.copiedFromId) return 'You backed this call';
   if (e.type === 'take.invested' && e.id.includes(':dd:')) return `You doubled down: +$${e.amountUsd.toLocaleString('en-US')}`;
   if (e.type === 'take.copied') return `@${e.byUserHandle} backed your call`;
+  if (e.type === 'rebalance.approval_requested') return `Waiting for your OK: move ${e.movePct.toFixed(0)}%`;
   return describeEvent(e, name);
 }
 

@@ -5,6 +5,7 @@ import { LogoStack } from './AssetLogo';
 import { Wordmark } from './Brand';
 import { Avatar } from './ui';
 import { gainPct } from '@/lib/format';
+import { verdictOf } from '@/lib/perf';
 import { fonts, oneLine } from '@/lib/theme';
 
 export const CARD_STYLES = ['paper', 'navy', 'ink'] as const;
@@ -37,8 +38,9 @@ export function slipFacts(take: Take) {
   const g = gainPct(take.investedUsd, take.valueUsd);
   const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   // A stamp only once the call settles.
-  const stamp = take.status === 'called' ? 'CALLED IT ✓' : take.status === 'missed' ? 'MISSED' : null;
-  const stampTone: 'gain' | 'loss' = take.status === 'called' ? 'gain' : 'loss';
+  const verdict = verdictOf(take);
+  const stamp = verdict === null ? null : verdict ? 'CALLED IT ✓' : 'MISSED';
+  const stampTone: 'gain' | 'loss' = verdict ? 'gain' : 'loss';
   const fresh = take.status === 'live' && Math.abs(g) < 0.5;
   return {
     g,

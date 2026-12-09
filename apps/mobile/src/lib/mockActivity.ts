@@ -1,3 +1,4 @@
+import { topicOf } from './topics';
 import { assetById, explainMove, moveSize, type Holding, type Take, type TakeEvent } from '@called-it/shared';
 import { DEMO_CONTENT } from './demo';
 
@@ -7,6 +8,17 @@ import { DEMO_CONTENT } from './demo';
  * right after each take was made.
  */
 const nameOf = (id: string) => assetById(id)?.name ?? id;
+
+/** A plausible story against each kind of call; calls on other topics get no sample news. */
+const AGAINST: Record<string, string> = {
+  ai: 'chip export limits hit the sector',
+  energy: 'a reactor delay pushes back new nuclear power',
+  rates: 'inflation came in hotter than expected',
+  gold: 'a strong dollar pulls gold lower',
+  health: 'a pricing deal cuts weight-loss drug margins',
+  evs: 'robotaxi permits are delayed again',
+  crypto: 'new rules slow crypto fund inflows',
+};
 
 export function mockActivity(takes: Take[]): TakeEvent[] {
   const events: TakeEvent[] = [];
@@ -23,8 +35,9 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
     const age = ageMin(t.createdAt);
 
     // Only things that could have happened by now: news after ~a day, a change after the cooldown.
-    if (t.autopilot.alertOnChallenge && age > 20 * 60) {
-      events.push({ id: `${t.id}-ch`, takeId: t.id, at: at(t.createdAt, 20 * 60), type: 'take.challenged', headline: 'chip export limits hit the sector', source: 'Market news' });
+    const against = AGAINST[topicOf(t)?.key ?? ''];
+    if (t.autopilot.alertOnChallenge && against && age > 20 * 60) {
+      events.push({ id: `${t.id}-ch`, takeId: t.id, at: at(t.createdAt, 20 * 60), type: 'take.challenged', headline: against, source: 'Market news' });
     }
     if (t.autopilot.enabled && age > 26 * 60) {
       events.push({ id: `${t.id}-rx`, takeId: t.id, at: at(t.createdAt, 26 * 60), type: 'rebalance.executed', proposalId: `${t.id}-p0`, from: t.portfolio.holdings, to: shift(t.portfolio.holdings, 4), slippageBps: 18, why: explainMove(t.portfolio.holdings, shift(t.portfolio.holdings, 4), nameOf) });
@@ -35,7 +48,8 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
       events.push({
         id: `${t.id}-ask`,
         takeId: t.id,
-        at: at(t.createdAt, Math.min(Math.max(2, age - 30), 3 * 24 * 60)),
+        // Asked a couple of hours ago (or just after the call was made), so it reads as current.
+        at: new Date(Math.max(new Date(t.createdAt).getTime() + 60_000, now - 2 * 3_600_000)).toISOString(),
         type: 'rebalance.approval_requested',
         proposalId: `${t.id}-p1`,
         movePct: moveSize(t.portfolio.holdings, to),

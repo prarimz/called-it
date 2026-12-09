@@ -40,8 +40,11 @@ export function takeMatches(take: Take, topicKey: string): boolean {
 
 /** Best single topic for a take: its own words first, holdings' tags only as a fallback. */
 export function topicOf(take: Take): Topic | undefined {
-  const text = ` ${take.text.toLowerCase().replace(/[^a-z0-9-]+/g, ' ')} `;
-  return TOPICS.find((t) => t.words.some((w) => hasWord(text, w))) ?? TOPICS.find((t) => takeMatches(take, t.key));
+  // The title names what the call is about ("Nuclear Renaissance"); the words can mention more than one thing.
+  const words = (x?: string) => ` ${(x ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, ' ')} `;
+  const title = words(take.portfolio.title);
+  const text = words(take.text);
+  return TOPICS.find((t) => t.words.some((w) => hasWord(title, w))) ?? TOPICS.find((t) => t.words.some((w) => hasWord(text, w))) ?? TOPICS.find((t) => takeMatches(take, t.key));
 }
 
 /** Mock share of people who agree, steady per take; null outside demo builds, since no one has voted. */

@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { TAKE_UPDATE_MAX, type Take } from '@called-it/shared';
 import { Avatar, Group } from './ui';
 import { ago } from './Markets';
-import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
+import { colors, fonts, space, type, oneLine } from '@/lib/theme';
 
 const SLOP = { top: 12, bottom: 12, left: 6, right: 6 };
 

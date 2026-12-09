@@ -12,7 +12,6 @@ import { EventRow, EventSheet, hasDetail } from './EventRow';
 import { OtherCalls, SectionHead } from './CallList';
 import { byContribution, drivers, hasPerf, settledRecap, vsMarket, type HoldingPerf } from '@/lib/perf';
 import { STATUS_LABEL, type ReadResult } from '@/lib/newsReads';
-import { takeTitle } from '@/lib/themes';
 import { makerRecord, MAKER_SHARE_PCT, recordLabel, takeEarnings } from '@/lib/rewards';
 import { gainPct, horizonLabel, shortDate, usd } from '@/lib/format';
 import { topicOf } from '@/lib/topics';

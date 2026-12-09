@@ -15,7 +15,7 @@ export const EVENT_LOOK: Record<string, { icon: IconName; fg: string }> = {
   'take.created': { icon: 'flag', fg: colors.accent },
   'take.invested': { icon: 'dollar', fg: colors.gain },
   'rebalance.executed': { icon: 'bolt', fg: colors.accent },
-  'rebalance.approval_requested': { icon: 'check', fg: colors.gain },
+  'rebalance.approval_requested': { icon: 'clock', fg: colors.warn },
   'take.challenged': { icon: 'flag', fg: colors.loss },
   'rebalance.approved': { icon: 'check', fg: colors.accent },
   'rebalance.declined': { icon: 'x', fg: colors.muted },
@@ -32,19 +32,22 @@ export const hasDetail = (e: TakeEvent) => e.type !== 'take.created' && e.type !
 /** One event in a timeline: icon, what happened, why, which call, when. Activity and a call's History. */
 export function EventRow({ e, take, first, text, showCall = true, onPress }: { e: TakeEvent; take?: Take; first?: boolean; text?: string; showCall?: boolean; onPress?: () => void }) {
   const look = EVENT_LOOK[e.type] ?? EVENT_LOOK.default;
-  const line = text ?? eventText(e, nameOf, take);
+  // News gets a short title and its headline underneath, so every row stays one line.
+  const news = e.type === 'take.challenged' && !text;
+  const line = news ? 'News against your call' : text ?? eventText(e, nameOf, take);
+  const sub = [news ? e.headline.charAt(0).toUpperCase() + e.headline.slice(1) : null, take && showCall ? takeTitle(take) : null].filter(Boolean).join(' · ');
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${line}${take && showCall ? `, ${takeTitle(take)}` : ''}, ${timeAgo(e.at)}`}
+      accessibilityLabel={`${line}${sub ? `, ${sub}` : ''}, ${timeAgo(e.at)}`}
       style={({ pressed }) => [s.row, !first && s.divider, pressed && { backgroundColor: colors.fill }]}
     >
       <View style={s.dot}><Icon name={look.icon} size={17} color={look.fg} /></View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[type.body, { fontSize: 14, lineHeight: 20 }]}>{line}</Text>
-        {take && showCall && <Text style={[type.small, oneLine]} numberOfLines={1}>{takeTitle(take)}</Text>}
+        <Text style={[type.body, { fontSize: 14, lineHeight: 20 }]} numberOfLines={2}>{line}</Text>
+        {sub ? <Text style={[type.small, oneLine]} numberOfLines={1}>{sub}</Text> : null}
       </View>
       <Text style={[type.small, s.meta, oneLine]}>{timeAgo(e.at)}</Text>
     </Pressable>

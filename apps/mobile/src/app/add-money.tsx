@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
-import { Button, Chip, Group, Screen, TextTabs, TopBar, goBack } from '@/components/ui';
+import { Button, Chip, Group, Screen, TextTabs, TopBar } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useStore, type PayMethod } from '@/state/store';

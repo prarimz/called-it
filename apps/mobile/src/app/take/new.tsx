@@ -3,7 +3,7 @@ import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useCanGoBack } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { RISK_PROFILE, TAKE_TEXT, type Horizon, type Risk, type Take } from '@called-it/shared';
-import { Button, Group, ModalHeader, Screen, goBack } from '@/components/ui';
+import { Button, Group, ModalHeader, Screen } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { LogoStack } from '@/components/AssetLogo';
 import { useStore } from '@/state/store';

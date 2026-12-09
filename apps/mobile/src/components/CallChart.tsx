@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'r
 import { router } from 'expo-router';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import type { Take, TakeUpdate } from '@called-it/shared';
-import { glassStyle } from './Glass';
 import { ago } from './Markets';
 import { gainPct, usd } from '@/lib/format';
 import { colors, fonts, space, oneLine } from '@/lib/theme';

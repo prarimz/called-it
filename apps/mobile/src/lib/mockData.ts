@@ -115,5 +115,5 @@ export const TRENDING: Take[] = [
 export const RESOLVED: Take[] = [
   make({ id: 'r1', lead: 'nvda', authorHandle: 'leo.m', authorName: 'Leo M.', text: 'Chip stocks outrun the market this half', investedUsd: 400, createdAt: daysAgo(190), resolvesAt: daysAgo(8), status: 'called', copies: 389, horizon: '6mo', risk: 'Bold', drift: 0.34, seed: 3, days: 60, marketPct: 8.8 }),
   make({ id: 'r2', lead: 'oil', authorHandle: 'anapark', authorName: 'Ana P.', text: 'Oil spikes above $100 this winter', investedUsd: 300, createdAt: daysAgo(100), resolvesAt: daysAgo(10), status: 'missed', copies: 97, horizon: '3mo', risk: 'Bold', drift: -0.16, seed: 11, days: 60, marketPct: 3.9 }),
-  make({ id: 'r3', lead: 'gold', title: 'Gold Over Stocks', authorHandle: 'kofi.a', authorName: 'Kofi A.', text: 'Gold beats the stock market this quarter', investedUsd: 500, createdAt: daysAgo(104), resolvesAt: daysAgo(14), status: 'missed', copies: 212, horizon: '3mo', risk: 'Steady', drift: 0.04, seed: 19, days: 60, marketPct: 6.1 }),
+  make({ id: 'r3', lead: 'gold', title: 'Gold Over Stocks', authorHandle: 'kofi.a', authorName: 'Kofi A.', text: 'Gold beats the stock market this quarter', investedUsd: 500, createdAt: daysAgo(104), resolvesAt: daysAgo(14), status: 'missed', copies: 212, horizon: '3mo', risk: 'Steady', drift: 0.04, seed: 19, days: 60, marketPct: 12.6 }),
 ];

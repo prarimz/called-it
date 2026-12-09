@@ -38,7 +38,7 @@ function Profile() {
   const lead = leads.length ? leads.reduce((a, b) => a + b, 0) / leads.length : null;
   const topics = [...new Set(own.map((t) => topicOf(t)?.label).filter((x): x is string => Boolean(x)))].slice(0, 4);
   const earned = own.reduce((s, t) => s + takeEarnings(t), 0);
-  const followers = followersOf(user.handle).length;
+  const followers = followersOf(user.handle, takes).length;
   const follows = Object.keys(following).length;
   const list = tab === 'calls' ? own : tab === 'backed' ? backed : tab === 'doubted' ? doubted : watched;
 

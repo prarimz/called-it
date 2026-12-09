@@ -2,24 +2,22 @@ import { useCallback, useMemo, useState } from 'react';
 import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { RULES, assetById, type TakeEvent } from '@called-it/shared';
+import type { Take, TakeEvent } from '@called-it/shared';
 import { takeTitle } from '@/lib/themes';
-import { Avatar, Group, Button, Card, EmptyState, SectionLabel, Screen, TabHeader, TextTabs } from '@/components/ui';
+import { Avatar, EmptyState, SectionLabel, Screen, TabHeader, TextTabs, Verdict } from '@/components/ui';
 import { socialEvents, type SocialEvent } from '@/lib/social';
 import { Icon } from '@/components/Icon';
 import { DayGroups } from '@/components/DayGroups';
 import { EventRow, EventSheet, hasDetail } from '@/components/EventRow';
 import { useCallEvents } from '@/lib/events';
 import { useStore } from '@/state/store';
-import { proposalFor, timeAgo } from '@/lib/mockActivity';
-import { askForNotifications, eventText, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
-import { answerAgent } from '@/lib/sync';
+import { timeAgo } from '@/lib/mockActivity';
+import { askForNotifications, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
+import { ApprovalCard, useApprovals, type Ask } from '@/components/Approval';
+import { gainPct } from '@/lib/format';
+import { verdictOf, vsShort } from '@/lib/perf';
 import { WeeklyRecap } from '@/components/WeeklyRecap';
 import { colors, fonts, radius, space, type, oneLine, row as rowH } from '@/lib/theme';
-
-const nameOf = (id: string) => assetById(id)?.name ?? id;
-
-type Answer = 'approved' | 'declined';
 
 type Filter = 'all' | 'agent' | 'people';
 const FILTERS: { key: Filter; label: string }[] = [
@@ -28,7 +26,10 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'people', label: 'People' },
 ];
 
-type Item = { kind: 'agent'; e: TakeEvent; at: string } | { kind: 'people'; e: SocialEvent; at: string };
+type Item = { kind: 'agent'; e: TakeEvent; at: string } | { kind: 'people'; e: SocialEvent; at: string } | { kind: 'settled'; take: Take; at: string };
+
+/** The agent's own doings, for the Agent filter: moves, requests, guardrails and news reads, not your own deposits. */
+const isAgent = (e: TakeEvent) => /^(rebalance|guard|autopilot)\./.test(e.type) || e.type === 'take.challenged';
 
 function Activity() {
   const { takes, resetDraft, user, trending, resolved, following, watching } = useStore();
@@ -44,9 +45,7 @@ function Activity() {
   const callTake = callId ? takes.find((t) => t.id === callId) : undefined;
   const events = callTake ? allEvents.filter((e) => e.takeId === callTake.id) : allEvents;
   const [open, setOpen] = useState<TakeEvent | null>(null);
-  // Answers given on this screen (the API's next refresh confirms them).
-  const [answers, setAnswers] = useState<Record<string, Answer>>({});
-  const [busy, setBusy] = useState<string | null>(null);
+  const { answers, waiting } = useApprovals();
   const [perm, setPerm] = useState(notificationPermission);
 
   useFocusEffect(
@@ -56,29 +55,19 @@ function Activity() {
     }, []),
   );
 
-  const waiting = (pid: string) => (alerts.real ? alerts.pending.has(pid) : true) && !answers[pid];
-  const asks = events.filter((e): e is Extract<TakeEvent, { type: 'rebalance.approval_requested' }> => e.type === 'rebalance.approval_requested' && waiting(e.proposalId));
+  const asks = events.filter((e): e is Ask => e.type === 'rebalance.approval_requested' && waiting(e.proposalId));
   const agentItems: Item[] = events.filter((e) => e.type !== 'rebalance.approval_requested' || !waiting(e.proposalId)).map((e) => ({ kind: 'agent', e, at: e.at }));
   const peopleItems: Item[] = callTake ? [] : social.map((e) => ({ kind: 'people', e, at: e.at }));
-  const timeline = (filter === 'agent' ? agentItems : filter === 'people' ? peopleItems : [...agentItems, ...peopleItems]).sort((a, b) => b.at.localeCompare(a.at));
-
-  const answer = async (takeId: string, pid: string, approve: boolean) => {
-    if (alerts.real) {
-      setBusy(pid);
-      const ok = await answerAgent(takeId, pid, approve);
-      setBusy(null);
-      if (!ok) return;
-      void refreshAlerts();
-    }
-    setAnswers((a) => ({ ...a, [pid]: approve ? 'approved' : 'declined' }));
-  };
+  // A call of yours settling is the biggest moment; it gets its own row on the day it settled.
+  const settledItems: Item[] = takes.filter((t) => t.status !== 'live' && (!callTake || t.id === callTake.id)).map((t) => ({ kind: 'settled', take: t, at: t.resolvesAt }));
+  const timeline = (filter === 'agent' ? agentItems.filter((i) => i.kind === 'agent' && isAgent(i.e)) : filter === 'people' ? peopleItems : [...agentItems, ...peopleItems, ...settledItems]).sort((a, b) => b.at.localeCompare(a.at));
 
   return (
     <Screen tabBar>
       <TabHeader title="Activity" />
 
       {takes.length === 0 && social.length === 0 ? (
-        <EmptyState icon="bell" title="Nothing yet" body="Moves from your agent, new backers and calls from people you follow show up here." action={{ label: 'Make a call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
+        <EmptyState icon="bell" title="Nothing yet" body="When the agent acts, people back your calls or news moves them, it shows up here." action={{ label: 'Make a call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
       ) : (
         <>
           {callTake ? (
@@ -90,50 +79,12 @@ function Activity() {
             <TextTabs size={15} options={FILTERS} value={filter} onChange={setFilter} />
           )}
 
-          {filter === 'all' && !callTake && takes.length > 0 && <WeeklyRecap takes={takes} />}
-
           {filter !== 'people' && asks.length > 0 && (
             <View style={{ gap: space.md }}>
               <SectionLabel>Needs you</SectionLabel>
               {asks.map((e) => {
                 const take = takes.find((t) => t.id === e.takeId);
-                if (!take) return null;
-                const before = e.from ?? take.portfolio.holdings;
-                const after = e.to ?? proposalFor(take);
-                const changes = after
-                  .map((h) => ({ id: h.assetId, from: before.find((b) => b.assetId === h.assetId)?.weight ?? 0, to: h.weight }))
-                  .filter((c) => c.from !== c.to);
-                return (
-                  <Card key={e.id} style={{ borderColor: colors.accent, borderWidth: 1.5, borderRadius: 24 }}>
-                    <View style={{ gap: space.xs }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Icon name="bolt" size={14} color={colors.accent} />
-                        <Text style={[type.label, s.meta, { color: colors.accent }]}>Agent · {timeAgo(e.at)}</Text>
-                      </View>
-                      <Text style={type.h3} numberOfLines={2} accessibilityRole="header">Move {e.movePct.toFixed(0)}% of {takeTitle(take)}?</Text>
-                      {e.why && <Text style={[type.small, { color: colors.ink }]}>{e.why}</Text>}
-                    </View>
-                    <View style={{ gap: space.xs }}>
-                      {changes.map((c) => (
-                        <View key={c.id} style={s.changeRow} accessible accessibilityLabel={`${nameOf(c.id)}, ${c.from}% to ${c.to}%`}>
-                          <Text style={[type.body, oneLine, { flex: 1, fontSize: 14 }]} numberOfLines={1}>{nameOf(c.id)}</Text>
-                          <Text style={[type.small, s.pct]}>{c.from}%</Text>
-                          <Icon name="arrow-right" size={14} color={colors.faint} />
-                          <Text style={[type.h3, s.pct, { fontSize: 14 }]}>{c.to}%</Text>
-                        </View>
-                      ))}
-                    </View>
-                    <Text style={type.small}>
-                      {take.autopilot.askEveryChange
-                        ? 'You approve every change.'
-                        : `Over your ${take.autopilot.maxMovePct ?? RULES.askAboveMovePct}% limit.`}
-                    </Text>
-                    <View style={{ flexDirection: 'row', gap: space.sm }}>
-                      <Button label="Not now" variant="secondary" disabled={busy === e.proposalId} style={{ flex: 1, height: 46 }} onPress={() => answer(take.id, e.proposalId, false)} />
-                      <Button label={busy === e.proposalId ? 'Working…' : 'Approve'} disabled={busy === e.proposalId} style={{ flex: 1, height: 46 }} onPress={() => answer(take.id, e.proposalId, true)} />
-                    </View>
-                  </Card>
-                );
+                return take ? <ApprovalCard key={e.id} e={e} take={take} /> : null;
               })}
             </View>
           )}
@@ -170,15 +121,32 @@ function Activity() {
                   </Pressable>
                 );
               }
+              if (item.kind === 'settled') {
+                const t = item.take;
+                const called = Boolean(verdictOf(t));
+                const g = gainPct(t.investedUsd, t.valueUsd);
+                const v = vsShort(t);
+                return (
+                  <Pressable key={`settled-${t.id}`} onPress={() => router.push(`/take/${t.id}`)} accessibilityRole="button" accessibilityLabel={`${called ? 'You called it' : 'Missed'}: ${takeTitle(t)}. ${g >= 0 ? 'Up' : 'Down'} ${Math.abs(g).toFixed(1)}%${v ? `, ${v}` : ''}`} style={({ pressed }) => [s.row, !first && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { backgroundColor: colors.fill }]}>
+                    <View style={s.settledDot}><Icon name="flag" size={17} color={called ? colors.gain : colors.loss} /></View>
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                      <Text style={[type.body, oneLine, { fontSize: 14, lineHeight: 20 }]} numberOfLines={1}><Verdict called={called} style={{ fontSize: 14, lineHeight: 20 }} />{!callTake ? <Text>: {takeTitle(t)}</Text> : null}</Text>
+                      <Text style={[type.small, oneLine, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{`${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}%`}{v ? ` · ${v}` : ''}</Text>
+                    </View>
+                    <Text style={[type.small, s.meta, oneLine]}>{timeAgo(t.resolvesAt)}</Text>
+                  </Pressable>
+                );
+              }
               const e = item.e;
               const take = takes.find((t) => t.id === e.takeId);
               const answered = e.type === 'rebalance.approval_requested' ? answers[e.proposalId] : undefined;
-              const text = answered === 'approved' ? 'You approved the change' : answered === 'declined' ? 'You declined the change' : eventText(e, nameOf, take);
+              const text = answered === 'approved' ? 'You approved the change' : answered === 'declined' ? 'You declined the change' : undefined;
               return (
                 <EventRow key={e.id} e={e} take={take} first={first} text={text} showCall={!callTake} onPress={() => (hasDetail(e) ? setOpen(e) : take && router.push(`/take/${take.id}`))} />
               );
             }}
           />
+          {filter === 'all' && !callTake && <WeeklyRecap takes={takes} />}
           <EventSheet e={open} take={open ? takes.find((t) => t.id === open.takeId) : undefined} onClose={() => setOpen(null)} />
         </>
       )}
@@ -188,12 +156,11 @@ function Activity() {
 
 const s = StyleSheet.create({
   alertsRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: colors.accentSoft },
-  changeRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 8 },
+  settledDot: { width: 24, alignItems: 'center', paddingTop: 1 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: space.lg, ...rowH.twoLine },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', maxWidth: '100%', height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: colors.accentSoft },
   chipText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.accent, flexShrink: 1 },
   meta: { fontSize: 12, lineHeight: 20, fontVariant: ['tabular-nums'] },
-  pct: { minWidth: 36, textAlign: 'right', fontVariant: ['tabular-nums'] },
 });
 
 export default function ActivityScreen() {
