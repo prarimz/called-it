@@ -88,7 +88,8 @@ function NewTake() {
           style={s.input}
           accessibilityLabel="Your call"
         />
-        {draft.text.length > 0 && <Text style={s.count} accessibilityLabel={`${draft.text.length} of ${TAKE_TEXT.maxLength} characters`}>{draft.text.length.toLocaleString()}/{TAKE_TEXT.maxLength.toLocaleString()}</Text>}
+        {/* The limit only matters near it. */}
+        {draft.text.length > TAKE_TEXT.maxLength - 200 && <Text style={s.count} accessibilityLabel={`${draft.text.length} of ${TAKE_TEXT.maxLength} characters`}>{draft.text.length.toLocaleString()}/{TAKE_TEXT.maxLength.toLocaleString()}</Text>}
       </View>
 
       <Group style={{ paddingHorizontal: space.lg }}>
@@ -149,7 +150,7 @@ function NewTake() {
               {IDEAS.filter((i) => i.topic === topic).map((idea) => (
                 <Pressable key={idea.text} onPress={() => updateDraft({ text: idea.text })} accessibilityRole="button" accessibilityLabel={idea.text} accessibilityHint="Fills in your call" style={({ pressed }) => [s.idea, pressed && { opacity: 0.6 }]}>
                   <View style={{ width: 52 }}><LogoStack ids={idea.ids} size={22} max={3} ring={colors.card} /></View>
-                  <Text style={[s.ideaText, oneLine]} numberOfLines={1}>{idea.text}</Text>
+                  <Text style={s.ideaText}>{idea.text}</Text>
                 </Pressable>
               ))}
             </Fragment>
@@ -183,7 +184,7 @@ const s = StyleSheet.create({
   askQ: { ...t.h2, marginBottom: space.xs },
   askOpt: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
   askOptText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20, color: colors.ink },
-  input: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 33, letterSpacing: -0.6, color: colors.ink, minHeight: 140, padding: 0, textAlignVertical: 'top', outlineStyle: 'none' } as object,
+  input: { fontFamily: fonts.bodyMedium, fontSize: 22, lineHeight: 28, letterSpacing: -0.2, color: colors.ink, minHeight: 84, padding: 0, textAlignVertical: 'top', outlineStyle: 'none' } as object,
   count: { alignSelf: 'flex-end', fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.xs, minHeight: 60 },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
