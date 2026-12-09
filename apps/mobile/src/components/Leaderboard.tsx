@@ -108,8 +108,8 @@ export function MyRow({ me, handle, onOpen, rank }: { me: MyStanding | null; han
     return (
       <Pressable onPress={onOpen} disabled={!onOpen} accessibilityRole="button" accessibilityLabel="You're not ranked yet. Make a call to join this season" style={({ pressed }) => [s.rowMain, s.mine, pressed && { opacity: 0.7 }]}>
         <View style={s.rankBox}><Text style={s.rank}>–</Text></View>
-        <Avatar name={handle} size={32} />
-        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+        <Avatar name={handle} size={36} />
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text style={[s.handle, oneLine]} numberOfLines={1}>You</Text>
           <Text style={[s.meta, oneLine]} numberOfLines={1}>Make a call to join this season</Text>
         </View>
@@ -119,13 +119,15 @@ export function MyRow({ me, handle, onOpen, rank }: { me: MyStanding | null; han
   return (
     <Pressable onPress={onOpen} disabled={!onOpen} accessibilityRole="button" accessibilityLabel={`You, #${rank ?? me.rank}, ${pct(me.returnPct)}, ${callsLabel(me.calls)}`} style={({ pressed }) => [s.rowMain, s.mine, pressed && { opacity: 0.7 }]}>
       <View style={s.rankBox}><Text style={[s.rank, { color: colors.ink }]}>{rank ?? me.rank}</Text></View>
-      <Avatar name={handle} size={32} />
-      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+      <Avatar name={handle} size={36} />
+      {/* The same layout as everyone else's row, with nothing to follow on the right. */}
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={[s.handle, oneLine]} numberOfLines={1}>You</Text>
-        <Text style={[s.meta, oneLine]} numberOfLines={1}>{callsLabel(me.calls)}</Text>
+        <Text style={[s.meta, oneLine]} numberOfLines={1}>
+          <Text style={[s.ret, { color: tone(me.returnPct) }]}>{pct(me.returnPct)}</Text> · {callsLabel(me.calls)}
+        </Text>
       </View>
       <View style={s.sparkPhone}><LineChart data={me.series} height={28} color={tone(me.returnPct)} fill={false} /></View>
-      <Text style={[s.ret, s.myRet, { color: tone(me.returnPct) }]}>{pct(me.returnPct)}</Text>
     </Pressable>
   );
 }
@@ -133,7 +135,7 @@ export function MyRow({ me, handle, onOpen, rank }: { me: MyStanding | null; han
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 60, paddingVertical: space.md, paddingHorizontal: space.lg },
   youRow: { backgroundColor: colors.accentSoft },
-  mine: { minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md },
+  mine: { minHeight: 60, paddingHorizontal: space.lg, paddingVertical: space.md },
   rowMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   rankBox: { width: 22, alignItems: 'center' },
@@ -141,8 +143,7 @@ const s = StyleSheet.create({
   handle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   meta: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   ret: { fontFamily: fonts.bodySemi, fontVariant: ['tabular-nums'] },
-  myRet: { width: 60, textAlign: 'right', fontSize: 15 },
-  sparkPhone: { width: 52 },
+  sparkPhone: { width: 40 },
 
   // Desktop table
   table: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', boxShadow: '0 1px 2px rgba(16,24,40,0.04)' },

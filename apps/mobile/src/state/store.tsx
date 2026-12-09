@@ -13,6 +13,7 @@ import { SAMPLE_ENTRIES } from '@/lib/perf';
 import { cashNow, DOUBLE_DOWN_TAG, keepShare, payoutsDue, soldSlice, topUps, type CashEntry } from '@/lib/ledger';
 import { payoutAccount, sourceLabel, type FundingSource } from '@/lib/funding';
 import { demoAccount } from '@/lib/demoAccount';
+import { NO_AUTO_BACK, type Follow } from '@/lib/social';
 
 export type SignInMethod = 'apple' | 'google' | 'email';
 interface User {
@@ -82,13 +83,13 @@ interface Store {
   /** One-shot message for Home to show, e.g. after investing. */
   notice: string | null;
   clearNotice: () => void;
-  /** Makers you follow, by handle. autoCopyUsd > 0 means new calls get copied with that amount. Mock until the backend. */
   /** Quick copy: Believe backs a take instantly with this many dollars (0 = off). */
   quickCopyUsd: number;
   setQuickCopyUsd: (usd: number) => void;
   /** Back someone's take right away with the quick-copy amount. Null if quick copy is off or cash is short. */
   quickCopy: (t: Take) => Take | null;
-  following: Record<string, { autoCopyUsd: number }>;
+  /** Makers you follow, by handle, with their auto-back settings. Mock until the backend. */
+  following: Record<string, Follow>;
   /** Takes fetched from the server (other people's share links). */
   remote: Record<string, Take>;
   cacheTake: (t: Take) => void;
@@ -109,7 +110,8 @@ interface Store {
   toggleWatchAsset: (id: string) => void;
   toggleWatch: (id: string) => void;
   doubtTake: (src: Take, amount: number) => Take | null;
-  setAutoCopy: (handle: string, usd: number) => void;
+  /** Auto-back a maker's new calls with `usd` each, up to `monthlyCapUsd` a month (null: no limit); 0 turns it off. */
+  setAutoCopy: (handle: string, usd: number, monthlyCapUsd?: number | null) => void;
   /**
    * Double down: put more into one of your live calls (not a doubt). Same holdings and
    * weights; the new money buys at today's prices, so entry prices become the average.
@@ -202,12 +204,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
   // New accounts follow nobody: "From people you follow" should only show people you chose.
-  const [following, setFollowing] = useState<Record<string, { autoCopyUsd: number }>>({});
+  const [following, setFollowing] = useState<Record<string, Follow>>({});
   const toggleFollow = useCallback((handle: string) => {
     setFollowing((f) => {
       const next = { ...f };
       if (next[handle]) delete next[handle];
-      else next[handle] = { autoCopyUsd: 0 };
+      else next[handle] = NO_AUTO_BACK;
       return next;
     });
   }, []);
@@ -246,8 +248,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
   const [localEvents, setLocalEvents] = useState<TakeEvent[]>([]);
-  const setAutoCopy = useCallback((handle: string, usd: number) => {
-    setFollowing((f) => ({ ...f, [handle]: { autoCopyUsd: usd } }));
+  const setAutoCopy = useCallback((handle: string, autoCopyUsd: number, monthlyCapUsd: number | null = null) => {
+    setFollowing((f) => ({ ...f, [handle]: { autoCopyUsd, monthlyCapUsd } }));
   }, []);
   const clearNotice = useCallback(() => setNotice(null), []);
 

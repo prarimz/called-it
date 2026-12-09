@@ -3,6 +3,13 @@ import type { Take } from '@called-it/shared';
 import { DEMO_CONTENT } from './demo';
 import { makerRecord, SAMPLE_PEOPLE } from './rewards';
 
+/** Following a maker. autoCopyUsd > 0 backs each new call with that much, up to monthlyCapUsd a month (null: no limit). */
+export interface Follow {
+  autoCopyUsd: number;
+  monthlyCapUsd: number | null;
+}
+export const NO_AUTO_BACK: Follow = { autoCopyUsd: 0, monthlyCapUsd: null };
+
 /**
  * The social side: who follows you, who to follow, and what people did.
  * Sample data until the API has follows; real builds get empty lists.

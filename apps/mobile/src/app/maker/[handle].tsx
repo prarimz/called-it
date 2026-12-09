@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import { Avatar, EmptyState, Group, Row, Screen, TextTabs, Toggle, TopBar, TopicTags, StatCell } from '@/components/ui';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AmountPicker, Avatar, Button, EmptyState, Group, Row, Screen, TextTabs, Toggle, TopBar, TopicTags, StatCell } from '@/components/ui';
 import { OtherCalls, SectionHead } from '@/components/CallList';
 import { FollowButton } from '@/components/Leaderboard';
 import { RecordMarks } from '@/components/RecordMarks';
 import { takeTitle } from '@/lib/themes';
 import { useStore } from '@/state/store';
+import { Sheet } from '@/components/Sheet';
+import type { Follow } from '@/lib/social';
 import { makerEarnings, makerRecord } from '@/lib/rewards';
-import { gainPct, recordPct, recordPts, usd } from '@/lib/format';
-import { makerOf, verdictOf, vsMarket, vsShort } from '@/lib/perf';
+import { gainPct, recordPct, recordPts, runLength, usd } from '@/lib/format';
+import { makerOf, verdictOf, vsMarket } from '@/lib/perf';
+import type { Take } from '@called-it/shared';
 import { allTakes } from '@/lib/newsReads';
 import { topicOf } from '@/lib/topics';
 import { colors, fonts, gainTone, oneLine, space, type } from '@/lib/theme';
@@ -17,6 +20,11 @@ import { useRequireSignIn } from '@/lib/requireSignIn';
 
 type Tab = 'live' | 'settled';
 
+/** "+12 pts vs S&P", short enough for a settled row's meta line. */
+const vsPts = (t: Take) => {
+  const v = vsMarket(t);
+  return v ? `${v.ahead ? '+' : '−'}${Math.abs(v.pts).toFixed(0)} pts vs S&P` : null;
+};
 const monthYear = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 const ago = (iso: string) => {
   const h = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 3600000));
@@ -29,6 +37,7 @@ function MakerScreen() {
   const store = useStore();
   const { trending, resolved, following, toggleFollow, setAutoCopy, takes } = store;
   const [tab, setTab] = useState<Tab>('live');
+  const [autoSheet, setAutoSheet] = useState(false);
   const follow = following[handle];
   const live = trending.filter((t) => t.authorHandle === handle).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const settled = resolved.filter((t) => t.authorHandle === handle).sort((a, b) => b.resolvesAt.localeCompare(a.resolvesAt));
@@ -97,18 +106,17 @@ function MakerScreen() {
 
       {follow ? (
         <Group style={{ paddingHorizontal: space.lg }}>
+          {/* Turning it on asks how much and how far; turning it off asks nothing. */}
           <Toggle
             label={`Back ${first}’s new calls`}
-            hint={follow.autoCopyUsd
-              ? `${usd(follow.autoCopyUsd, { cents: false })} goes into each new call${perMonth > 0 ? `, about ${usd(Math.max(follow.autoCopyUsd, Math.round(perMonth * follow.autoCopyUsd)), { cents: false })} a month at ${first}’s pace` : ''}`
-              : 'Put a set amount into each new call'}
+            hint={follow.autoCopyUsd ? `On · ${usd(follow.autoCopyUsd, { cents: false })} a call · ${follow.monthlyCapUsd === null ? 'no monthly limit' : `up to ${usd(follow.monthlyCapUsd, { cents: false })} a month`}` : 'Put a set amount into each new call'}
             value={Boolean(follow.autoCopyUsd)}
-            onChange={(on) => setAutoCopy(handle, on ? 20 : 0)}
+            onChange={(on) => (on ? setAutoSheet(true) : setAutoCopy(handle, 0))}
           />
           {follow.autoCopyUsd ? (
-            <View style={{ paddingBottom: space.md }}>
-              <TextTabs size={15} options={[10, 20, 50].map((a) => ({ key: a, label: `$${a}` }))} value={follow.autoCopyUsd} onChange={(a) => setAutoCopy(handle, a)} />
-            </View>
+            <Pressable onPress={() => setAutoSheet(true)} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [{ alignSelf: 'flex-start', paddingBottom: space.md }, pressed && { opacity: 0.6 }]}>
+              <Text style={s.edit}>Edit</Text>
+            </Pressable>
           ) : null}
         </Group>
       ) : null}
@@ -123,7 +131,7 @@ function MakerScreen() {
         {tab === 'live' ? (
           live.length ? <OtherCalls takes={live} logo meta={(t) => `${t.copies.toLocaleString()} backing · ends ${monthYear(t.resolvesAt)}`} /> : <EmptyState title={`No live calls from ${first}`} />
         ) : settled.length ? (
-          <OtherCalls takes={settled} logo meta={(t) => vsShort(t) ?? `Settled ${monthYear(t.resolvesAt)}`} />
+          <OtherCalls takes={settled} logo meta={(t) => [monthYear(t.resolvesAt), runLength(t.createdAt, t.resolvesAt, true), vsPts(t)].filter(Boolean).join(' · ')} />
         ) : (
           <EmptyState title="Nothing settled yet" body={`${first}’s record fills in as calls end.`} />
         )}
@@ -144,12 +152,47 @@ function MakerScreen() {
           </Group>
         </View>
       )}
+      <AutoBackSheet visible={autoSheet} name={first} perMonth={perMonth} current={follow} onClose={() => setAutoSheet(false)} onStart={(each, cap) => { setAutoCopy(handle, each, cap); setAutoSheet(false); }} />
     </Screen>
+  );
+}
+
+const CAPS: { key: string; cap: number | null }[] = [{ key: '50', cap: 50 }, { key: '100', cap: 100 }, { key: '250', cap: 250 }, { key: 'none', cap: null }];
+
+/** Auto-back, set up with limits before any money moves: how much a call, and how much a month at most. */
+function AutoBackSheet({ visible, name, perMonth, current, onClose, onStart }: { visible: boolean; name: string; perMonth: number; current?: Follow; onClose: () => void; onStart: (each: number, cap: number | null) => void }) {
+  const [each, setEach] = useState(20);
+  const [cap, setCap] = useState('100');
+  // Editing starts from what's set.
+  useEffect(() => {
+    if (!visible) return;
+    setEach(current?.autoCopyUsd || 20);
+    setCap(current?.autoCopyUsd ? CAPS.find((c) => c.cap === current.monthlyCapUsd)?.key ?? 'none' : '100');
+  }, [visible, current]);
+  const limit = CAPS.find((c) => c.key === cap)!.cap;
+  const pace = perMonth > 0 ? Math.max(each, Math.round(perMonth * each)) : 0;
+  return (
+    <Sheet visible={visible} onClose={onClose} title={`Back ${name}’s new calls`}>
+      <View style={{ gap: space.sm }}>
+        <Text style={type.small}>Each new call</Text>
+        <AmountPicker options={[10, 20, 50]} value={each} onChange={setEach} />
+      </View>
+      <View style={{ gap: space.sm }}>
+        <Text style={type.small}>Monthly limit</Text>
+        <TextTabs size={15} options={CAPS.map((c) => ({ key: c.key, label: c.cap === null ? 'No limit' : `$${c.cap}` }))} value={cap} onChange={setCap} />
+      </View>
+      <Text style={type.meta}>
+        {pace > 0 ? `About ${usd(limit === null ? pace : Math.min(pace, limit), { cents: false })} a month at ${name}’s pace. ` : ''}Stops when your cash runs out. Turn it off any time.
+      </Text>
+      <Button label={current?.autoCopyUsd ? 'Save' : `Start backing ${name}`} disabled={!(each > 0)} onPress={() => onStart(each, limit)} />
+      <Button label="Cancel" variant="secondary" onPress={onClose} />
+    </Sheet>
   );
 }
 
 
 const s = StyleSheet.create({
+  edit: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.accent },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   count: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
   countLabel: { fontFamily: fonts.body, color: colors.muted },

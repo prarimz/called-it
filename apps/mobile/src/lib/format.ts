@@ -58,3 +58,13 @@ export const recordPct = (n: number | null) => (n === null ? '—' : `${n >= 0.0
 
 /** A lead over the S&P in points: "+11.0 pts", or "—". */
 export const recordPts = (n: number | null) => (n === null ? '—' : `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)} pts`);
+
+/** How long something ran, in the unit people say it: "3 weeks", "6 months", "2 years" (short: "3 wk", "6 mo", "2 yr"). */
+export function runLength(fromIso: string, toIso: string, short = false): string {
+  const days = Math.max(1, Math.round((Date.parse(toIso) - Date.parse(fromIso)) / 86_400_000));
+  const unit = (n: number, w: string, abbr: string) => (short ? `${n} ${abbr}` : `${n} ${w}${n === 1 ? '' : 's'}`);
+  if (days < 14) return unit(days, 'day', 'd');
+  if (days < 60) return unit(Math.round(days / 7), 'week', 'wk');
+  const months = Math.round(days / 30.44);
+  return months < 24 ? unit(months, 'month', 'mo') : unit(Math.round(months / 12), 'year', 'yr');
+}

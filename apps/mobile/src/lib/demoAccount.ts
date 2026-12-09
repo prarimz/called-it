@@ -1,5 +1,6 @@
 import { assetById, type Take, type TakeEvent } from '@called-it/shared';
 import type { Watched } from '@/state/store';
+import { NO_AUTO_BACK, type Follow } from './social';
 import { DEFAULT_AUTOPILOT, make, sampleEntry, TRENDING, walk, type SampleSpec } from './mockData';
 import { sampleSpyPct } from './benchmark';
 import { DOUBLE_DOWN_TAG, payoutsDue, valueAt, type CashEntry } from './ledger';
@@ -21,7 +22,7 @@ export interface DemoAccount {
   takes: Take[];
   /** Double downs (the store's local events). */
   events: TakeEvent[];
-  following: Record<string, { autoCopyUsd: number }>;
+  following: Record<string, Follow>;
   watching: Record<string, Watched>;
   watchingAssets: Record<string, Watched>;
 }
@@ -143,7 +144,7 @@ export function demoAccount(me: { handle: string; name: string }, now = Date.now
     ledger,
     takes,
     events,
-    following: { mayar_: { autoCopyUsd: 0 }, 'kofi.a': { autoCopyUsd: 0 }, samo: { autoCopyUsd: 0 }, noor: { autoCopyUsd: 0 } },
+    following: { mayar_: NO_AUTO_BACK, 'kofi.a': NO_AUTO_BACK, samo: NO_AUTO_BACK, noor: NO_AUTO_BACK },
     watching: { t3: markOf('t3', 26), t10: markOf('t10', 8) },
     watchingAssets: { nvda: priceMark('nvda', 34, 0.071), btc: priceMark('btc', 15, -0.032), copper: priceMark('copper', 4, 0.012) },
   };
