@@ -1,4 +1,3 @@
-import { topicOf } from './topics';
 import { holdingName } from './assetInfo';
 import { explainMove, moveSize, type Holding, type Take, type TakeEvent } from '@called-it/shared';
 import { DEMO_CONTENT } from './demo';
@@ -10,16 +9,31 @@ import { DEMO_CONTENT } from './demo';
  */
 const nameOf = holdingName;
 
-/** A plausible story against each kind of call; calls on other topics get no sample news. */
-const AGAINST: Record<string, string> = {
-  ai: 'chip export limits hit the sector',
-  energy: 'a reactor delay pushes back new nuclear power',
-  rates: 'inflation came in hotter than expected',
-  gold: 'a strong dollar pulls gold lower',
-  health: 'a pricing deal cuts weight-loss drug margins',
-  evs: 'robotaxi permits are delayed again',
-  crypto: 'new rules slow crypto fund inflows',
-};
+/** Sample stories against a holding. A call only gets one about something it holds. */
+const AGAINST: { assets: string[]; headline: string }[] = [
+  { assets: ['nvda', 'tsm'], headline: 'chip export limits hit the sector' },
+  { assets: ['ccj', 'vst'], headline: 'a reactor delay pushes back new nuclear power' },
+  { assets: ['gold', 'silver'], headline: 'a strong dollar pulls gold lower' },
+  { assets: ['lly', 'nvo'], headline: 'a pricing deal cuts weight-loss drug margins' },
+  { assets: ['tsla'], headline: 'robotaxi permits are delayed again' },
+  { assets: ['btc', 'eth', 'sol', 'coin'], headline: 'new rules slow crypto fund inflows' },
+  { assets: ['copper'], headline: 'copper orders from China cool' },
+  { assets: ['oil'], headline: 'oil supply rises as demand comes in soft' },
+];
+
+/** The story about the call's lead holding, else its biggest one that has a story, or none. */
+const storyFor = (t: Take) =>
+  [t.portfolio.holdings[0], ...[...t.portfolio.holdings].sort((a, b) => b.weight - a.weight)].map((h) => AGAINST.find((x) => x.assets.includes(h.assetId))).find(Boolean)?.headline;
+
+/** A small seeded number generator per call, so the sample timeline is the same on every load. */
+function seeded(key: string) {
+  let x = 0;
+  for (const ch of key) x = (x * 31 + ch.charCodeAt(0)) >>> 0;
+  return () => {
+    x = (x * 1664525 + 1013904223) >>> 0;
+    return x / 4294967296;
+  };
+}
 
 export function mockActivity(takes: Take[]): TakeEvent[] {
   const events: TakeEvent[] = [];
@@ -42,15 +56,27 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
 
     // Only things that could have happened by now: news after ~a day, changes after the cooldown.
     // Older calls have a few weeks of it: a trade every couple of weeks, news now and then.
-    const days = age / (24 * 60);
-    const against = AGAINST[topicOf(t)?.key ?? ''];
+    const rand = seeded(t.id);
+    // News against it: only a story about something it holds (a doubt is on the other side of it).
+    const against = t.side === 'short' ? undefined : storyFor(t);
     if (t.autopilot.alertOnChallenge && against && age > 20 * 60) {
-      events.push({ id: `${t.id}-ch`, takeId: t.id, at: recent(t.createdAt, 3 + (t.id.length % 9)), type: 'take.challenged', headline: against, source: 'Market news' });
+      events.push({ id: `${t.id}-ch`, takeId: t.id, at: recent(t.createdAt, 2 + Math.floor(rand() * 12)), type: 'take.challenged', headline: against, source: 'Market news' });
     }
-    if (t.autopilot.enabled && t.side !== 'short' && age > 26 * 60) {
-      pastTrades(t.portfolio.holdings, Math.min(4, 1 + Math.floor(days / 16))).forEach((w, j) => {
-        const at = new Date(Math.max(new Date(t.createdAt).getTime() + 26 * 3_600_000, now - (5 + j * 16) * 86_400_000)).toISOString();
-        events.push({ id: `${t.id}-rx${j}`, takeId: t.id, at, type: 'rebalance.executed', proposalId: `${t.id}-p${j + 2}`, from: w.from, to: w.to, slippageBps: 14 + j * 3, why: explainMove(w.from, w.to, nameOf) });
+    // Trades: not every call trades; those that do, at most once a week over the last six weeks,
+    // on their own days and in their own sizes (2–6 points).
+    const trades = rand() < 0.2 ? 0 : 1 + Math.floor(rand() * 4);
+    if (t.autopilot.enabled && t.side !== 'short' && age > 26 * 60 && trades > 0) {
+      const earliest = new Date(t.createdAt).getTime() + 26 * 3_600_000;
+      let ago = 1 + rand() * 9;
+      const times: number[] = [];
+      for (let j = 0; j < trades && ago < 42; j++) {
+        const at = now - ago * 86_400_000;
+        if (at < earliest) break;
+        times.push(at);
+        ago += 7 + rand() * 10;
+      }
+      pastTrades(t.portfolio.holdings, times.length, rand).forEach((w, j) => {
+        events.push({ id: `${t.id}-rx${j}`, takeId: t.id, at: new Date(times[j]).toISOString(), type: 'rebalance.executed', proposalId: `${t.id}-p${j + 2}`, from: w.from, to: w.to, slippageBps: 9 + Math.floor(rand() * 12), why: explainMove(w.from, w.to, nameOf) });
       });
     }
     // Newest call: the agent's first suggestion, waiting for the user.
@@ -77,15 +103,16 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
  * The agent's past trades on a call, newest first, chained so the last one ends at the
  * holdings the call has now. Each moves a few points between two holdings.
  */
-function pastTrades(current: Holding[], count: number): { from: Holding[]; to: Holding[] }[] {
+function pastTrades(current: Holding[], count: number, rand: () => number): { from: Holding[]; to: Holding[] }[] {
   const legs = current.filter((h) => h.assetId !== 'usd' && !h.assetId.startsWith('pm-'));
   const out: { from: Holding[]; to: Holding[] }[] = [];
   if (legs.length < 2) return out;
   let to = current;
   for (let j = 0; j < count; j++) {
-    const into = legs[j % legs.length].assetId;
-    const outOf = legs[(j + 1) % legs.length].assetId;
-    const pts = 3 + (j % 3);
+    const k = Math.floor(rand() * legs.length);
+    const into = legs[k].assetId;
+    const outOf = legs[(k + 1 + Math.floor(rand() * (legs.length - 1))) % legs.length].assetId;
+    const pts = 2 + Math.floor(rand() * 5);
     const from = to.map((h) => (h.assetId === into ? { ...h, weight: h.weight - pts } : h.assetId === outOf ? { ...h, weight: h.weight + pts } : h));
     if (from.some((h) => h.weight < 2)) break;
     out.push({ from, to });
