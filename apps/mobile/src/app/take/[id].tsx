@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { glassStyle } from '@/components/Glass';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { checkStops } from '@called-it/shared';
@@ -81,6 +81,13 @@ export default function TakeDetail() {
   }, [id, take, cacheTake]);
   const mine = takes.some((t) => t.id === id);
   const [sheet, setSheet] = useState<null | 'menu' | 'confirm' | 'double'>(null);
+  // Left Double down for Add money: open it again on the way back.
+  const resumeDouble = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (!resumeDouble.current) return;
+    resumeDouble.current = false;
+    setSheet('double');
+  }, []));
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -232,15 +239,15 @@ export default function TakeDetail() {
                 <Text style={[type.small, tabular, { color: gainTone(g), fontFamily: fonts.bodySemi }]}>{Math.abs(g) < 0.05 ? '' : up ? '+' : '−'}{usd(Math.abs(take.valueUsd - take.investedUsd), { cents: false })} ({signed(g)})</Text>
               </View>
             </View>
-            {isLive && <VsMarketLine take={take} mine />}
+            {isLive && <VsMarketLine take={take} />}
           </View>
         ) : (
           <View style={{ gap: space.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
               <Gain value={g} style={s.bigGain} />
-              <Text style={type.small}>{isLive ? 'since called' : 'final result'}</Text>
+              <Text style={type.small}>{isLive ? 'Total return' : 'Final return'}</Text>
             </View>
-            {isLive && <VsMarketLine take={take} mine={false} />}
+            {isLive && <VsMarketLine take={take} />}
             {isLive && <Stake take={take} />}
           </View>
         )}
@@ -391,7 +398,7 @@ export default function TakeDetail() {
             <Button label="Cancel" variant="secondary" onPress={() => setSheet(null)} />
           </Sheet>
           <SellSheet visible={sheet === 'confirm'} take={take} onClose={() => setSheet(null)} onSell={sell} />
-          {!doubt && canDouble && <DoubleDownSheet take={take} cash={cash} visible={sheet === 'double'} onClose={() => setSheet(null)} onConfirm={confirmDouble} />}
+          {!doubt && canDouble && <DoubleDownSheet take={take} cash={cash} visible={sheet === 'double'} onClose={() => setSheet(null)} onConfirm={confirmDouble} onAddMoney={() => { resumeDouble.current = true; setSheet(null); router.push('/add-money'); }} />}
         </>
       )}
     </View>

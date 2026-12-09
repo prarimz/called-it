@@ -12,19 +12,20 @@ import { colors, fonts, radius, space, type } from '@/lib/theme';
 const AMOUNTS = [50, 100, 250, 500];
 // A wallet address is one long token; let it break anywhere on web instead of overflowing.
 const breakAll: TextStyle = Platform.OS === 'web' ? ({ wordBreak: 'break-all' } as TextStyle) : {};
-// Two honest choices: practice money (free, no payment) or real USDC sent on-chain.
+// Two honest choices: add to your cash here, or send real USDC on-chain.
 // Card, bank and Apple Pay aren't offered until real trading ships, so they aren't shown.
-type Mode = 'practice' | 'usdc';
+type Mode = 'cash' | 'usdc';
 const MODES: { key: Mode; label: string }[] = [
-  { key: 'practice', label: 'Add to balance' },
-  { key: 'usdc', label: 'From a crypto wallet' },
+  { key: 'cash', label: 'Add to cash' },
+  { key: 'usdc', label: 'USDC wallet' },
 ];
 
 function AddMoney() {
   const { method: wanted } = useLocalSearchParams<{ method?: PayMethod }>();
   const { cash, addMoney, user } = useStore();
   const [amount, setAmount] = useState(100);
-  const [mode, setMode] = useState<Mode>(wanted === 'usdc' ? 'usdc' : 'practice');
+  const [mode, setMode] = useState<Mode>(wanted === 'usdc' ? 'usdc' : 'cash');
+  const [added, setAdded] = useState<string | null>(null);
   const method: PayMethod = mode === 'usdc' ? 'usdc' : 'deposit';
   const [copied, setCopied] = useState(false);
   // Only watch the chain while the USDC option is open.
@@ -44,17 +45,18 @@ function AddMoney() {
     }
   };
 
+  // Confirm it landed, then go back to wherever you came from (Home, Portfolio, or the call you were putting money into).
   const done = () => {
     addMoney(amount, method);
-    router.back();
+    setAdded(`${usd(amount, { cents: false })} added to your cash`);
+    setTimeout(() => router.back(), 900);
   };
 
-  // Practice money is free; the button says so rather than looking like a charge.
   const footer =
     method === 'usdc' ? (
       <Button variant="ink" label={!user?.wallet ? 'Back' : usdc ? 'Done' : 'I’ll send it later'} onPress={() => router.back()} />
     ) : (
-      <Button variant="primary" label={amount > 0 ? `Add ${usd(amount, { cents: false })}` : 'Enter an amount'} disabled={amount <= 0} onPress={done} />
+      <Button variant="primary" label={amount > 0 ? `Add ${usd(amount, { cents: false })}` : 'Enter an amount'} disabled={amount <= 0 || added !== null} onPress={done} />
     );
 
   return (
@@ -64,24 +66,22 @@ function AddMoney() {
       <TextTabs options={MODES} value={mode} onChange={setMode} size={15} />
 
       {method !== 'usdc' && (
-        <View style={s.practice}>
+        <View style={s.cash}>
           <View style={s.hero}>
             <Text style={s.amount} accessibilityLiveRegion="polite">{usd(amount, { cents: false })}</Text>
           </View>
           <AmountPicker options={AMOUNTS} value={amount} onChange={setAmount} center />
-          <Text style={[type.small, { textAlign: 'center' }]}>Free. No card needed.</Text>
           {/* Where it lands: what you have now, and after. */}
           <Group style={{ paddingHorizontal: space.lg, marginTop: space.md }}>
             <View style={s.line}>
-              <Text style={type.body}>Cash to invest now</Text>
+              <Text style={type.body}>Cash now</Text>
               <Text style={[type.body, s.num]}>{usd(cash, { cents: true })}</Text>
             </View>
             <View style={[s.line, s.divider]}>
-              <Text style={[type.body, { fontFamily: fonts.bodySemi }]}>After this</Text>
+              <Text style={[type.body, { fontFamily: fonts.bodySemi }]}>Cash after</Text>
               <Text style={[type.body, s.num, { fontFamily: fonts.bodySemi }]}>{usd(cash + amount, { cents: true })}</Text>
             </View>
           </Group>
-          <Text style={[type.meta, { textAlign: 'center' }]}>It goes to your cash. Put it into a call, or double down on one you have.</Text>
         </View>
       )}
 
@@ -110,7 +110,7 @@ function AddMoney() {
           <Text style={[type.small, { paddingTop: space.lg }]}>Sign in to get your USDC address.</Text>
         )
       ) : null}
-      <Toast message={arrived !== null ? `${usd(arrived, { cents: true })} USDC arrived` : null} />
+      <Toast message={added ?? (arrived !== null ? `${usd(arrived, { cents: true })} USDC arrived` : null)} />
     </Screen>
   );
 }
@@ -119,10 +119,9 @@ const s = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   num: { fontVariant: ['tabular-nums'] },
-  practice: { gap: space.lg, paddingTop: space.lg },
+  cash: { gap: space.lg, paddingTop: space.lg },
   hero: { alignItems: 'center', gap: space.xs },
   amount: type.money,
-  balance: { ...type.small, fontVariant: ['tabular-nums'] },
   deposit: { gap: space.sm, marginTop: space.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg + space.xs, padding: space.lg },
   address: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] },
   copy: { alignSelf: 'flex-start', marginTop: space.xs, minWidth: 124, height: 36, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },

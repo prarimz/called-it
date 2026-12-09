@@ -30,7 +30,7 @@ export function TopicChips({ value, onChange }: { value: string; onChange: (key:
   );
 }
 
-/** Every call, as rows: return since called over how many back it. Shows `page` rows, then "Show more". */
+/** Every call, as rows: total return over how many back it. Shows `page` rows, then "Show more". */
 export function CallRows({ takes, onOpen, page = 8 }: { takes: Take[]; onOpen: (t: Take) => void; page?: number }) {
   const [shown, setShown] = useState(page);
   return (
@@ -39,7 +39,7 @@ export function CallRows({ takes, onOpen, page = 8 }: { takes: Take[]; onOpen: (
         const g = gainPct(t.investedUsd, t.valueUsd);
         const back = believePct(t);
         return (
-          <Row key={t.id} first={i === 0} style={s.top} onPress={() => onOpen(t)} accessibilityLabel={`${takeTitle(t)} by @${t.authorHandle}, ${signed(g)} since called${back !== null ? `, ${back}% back it` : ''}`}>
+          <Row key={t.id} first={i === 0} style={s.top} onPress={() => onOpen(t)} accessibilityLabel={`${takeTitle(t)} by @${t.authorHandle}, ${signed(g)} total return${back !== null ? `, ${back}% back it` : ''}`}>
             <CallLogo take={t} size={32} />
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text style={s.title} numberOfLines={2}>{takeTitle(t)}</Text>

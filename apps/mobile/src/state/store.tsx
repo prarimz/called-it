@@ -8,7 +8,7 @@ import { headline, mockGenerate } from '@/lib/mockAi';
 import { createTake } from '@/lib/api';
 import { countCopy, removeTake, saveTake } from '@/lib/sync';
 import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib/prices';
-import { resolveDate } from '@/lib/format';
+import { resolveDate, usd } from '@/lib/format';
 import { SAMPLE_ENTRIES } from '@/lib/perf';
 import { cashNow, DOUBLE_DOWN_TAG, type CashEntry } from '@/lib/ledger';
 import { demoAccount } from '@/lib/demoAccount';
@@ -368,7 +368,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       investedUsd: draft.amount,
       valueUsd: draft.amount,
       createdAt: now.toISOString(),
-      resolvesAt: resolveDate(now, draft.portfolio.horizon).toISOString(),
+      // A back ends when the call it backs ends.
+      resolvesAt: draft.copiedFrom?.resolvesAt ?? resolveDate(now, draft.portfolio.horizon).toISOString(),
       status: 'live',
       autopilot: draft.autopilot,
       copiedFromId: draft.copiedFrom?.id,
@@ -406,7 +407,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       investedUsd: amount,
       valueUsd: amount,
       createdAt: now.toISOString(),
-      resolvesAt: resolveDate(now, src.portfolio.horizon).toISOString(),
+      resolvesAt: src.resolvesAt,
       status: 'live',
       autopilot: DEFAULT_AUTOPILOT,
       copiedFromId: src.id,
@@ -419,7 +420,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setTrending((ts) => ts.map((t) => (t.id === src.id ? { ...t, copies: t.copies + 1 } : t)));
     void saveTake(take);
     void countCopy(src.id);
-    setNotice(`Backed @${src.authorHandle} with $${amount}`);
+    setNotice(`Backed @${src.authorHandle} with ${usd(amount, { cents: false })}`);
     return take;
   }, [quickCopyUsd, cash, user, stampEntry]);
 
@@ -449,7 +450,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setTakes((ts) => [take, ...ts]);
     void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId));
     void saveTake(take);
-    setNotice(`You’re doubting @${src.authorHandle} with $${amount}`);
+    setNotice(`You’re doubting @${src.authorHandle} with ${usd(amount, { cents: false })}`);
     return take;
   }, [cash, stampEntry]);
 
@@ -498,7 +499,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void saveTake(next);
     const at = new Date().toISOString();
     setLocalEvents((es) => [{ id: `${id}${DOUBLE_DOWN_TAG}${at}`, takeId: id, at, type: 'take.invested', amountUsd: amount, holdings: t.portfolio.holdings }, ...es]);
-    setNotice(`Doubled down: ${amount.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })} more in ${t.portfolio.title ?? 'your call'}.`);
+    setNotice(`Doubled down: ${usd(amount, { cents: false })} more in ${t.portfolio.title ?? 'your call'}.`);
     return true;
   }, [cash]);
 
@@ -536,7 +537,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const at = new Date().toISOString();
     setLedger((l) => [...l, { id: `sale-${id}`, at, kind: 'sale', amount: t.valueUsd, take: t }]);
     void removeTake(id);
-    setNotice(`Sold. $${t.valueUsd.toFixed(2)} is back in your balance.`);
+    setNotice(`Sold for ${usd(t.valueUsd, { cents: true })}. It’s in your cash.`);
   }, [takes]);
 
   const totalValue = cash + takes.reduce((s, t) => s + (t.status === 'live' ? t.valueUsd : 0), 0);

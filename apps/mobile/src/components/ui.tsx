@@ -216,11 +216,15 @@ export function TopicTags({ topics }: { topics: string[] }) {
 }
 
 /**
- * Preset amounts as chips plus "Other", which opens a dollar field right under them.
- * `value` is the chosen amount; `max` caps what can be typed.
+ * The one way to pick an amount (Add money, Review, Back, Doubt, Double down): preset chips,
+ * "All" when there's a limit, and "Other", which opens a whole-dollar field under them.
+ * `max` is the cash you have: an amount over it shows how much you have and a link to add
+ * more (Add money returns here). Typed amounts are whole dollars; "All" rounds cash down.
  */
-export function AmountPicker({ options, value, onChange, max, center }: { options: number[]; value: number; onChange: (n: number) => void; max?: number; center?: boolean }) {
-  const [other, setOther] = useState(!options.includes(value));
+export function AmountPicker({ options, value, onChange, max, center, onAddMoney }: { options: number[]; value: number; onChange: (n: number) => void; max?: number; center?: boolean; /** Inside a sheet: close it first, then go (default: go to Add money). */ onAddMoney?: () => void }) {
+  const all = max !== undefined ? Math.floor(Math.max(0, max)) : 0;
+  const presets = options.filter((a) => max === undefined || a < all);
+  const [other, setOther] = useState(value > 0 && !presets.includes(value) && value !== all);
   const [text, setText] = useState(other ? String(value) : '');
   const field = useRef<React.ComponentRef<typeof TextInput>>(null);
   // The field opens at the bottom of the page: bring it up above any sticky footer.
@@ -230,20 +234,21 @@ export function AmountPicker({ options, value, onChange, max, center }: { option
     return () => clearTimeout(t);
   }, [other]);
   const type_ = (t: string) => {
-    const clean = t.replace(/[^0-9]/g, '').slice(0, 7);
+    const clean = t.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0, 7);
     setText(clean);
-    const n = Number(clean);
-    onChange(n > 0 ? (max ? Math.min(n, Math.floor(max)) : n) : 0);
+    onChange(Number(clean) || 0);
   };
+  const over = max !== undefined && value > all;
   return (
     <View style={{ gap: space.sm }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: center ? 'center' : 'flex-start' }}>
-        {options.map((a) => <Chip key={a} label={`$${a.toLocaleString()}`} selected={!other && a === value} onPress={() => { setOther(false); onChange(a); }} />)}
+        {presets.map((a) => <Chip key={a} label={`$${a.toLocaleString()}`} selected={!other && a === value} onPress={() => { setOther(false); onChange(a); }} />)}
+        {all > 0 && <Chip label={`All · $${all.toLocaleString()}`} selected={!other && value === all} onPress={() => { setOther(false); onChange(all); }} />}
         {/* Until something is typed, Other means no amount yet (0), so the action can say so. */}
         <Chip label="Other" selected={other} onPress={() => { setOther(true); if (text) type_(text); else onChange(0); }} />
       </View>
       {other && (
-        <View style={s.amountField}>
+        <View style={[s.amountField, over && { borderColor: colors.loss }]}>
           <Text style={s.amountSign}>$</Text>
           <TextInput
             ref={field}
@@ -254,10 +259,18 @@ export function AmountPicker({ options, value, onChange, max, center }: { option
             autoFocus
             placeholder="Amount"
             placeholderTextColor={colors.faint}
-            accessibilityLabel="Other amount in dollars"
+            accessibilityLabel="Other amount in whole dollars"
             style={s.amountInput}
           />
-          {max ? <Text style={type.meta}>up to {available(max)}</Text> : null}
+          {max !== undefined ? <Text style={type.meta}>up to {available(max)}</Text> : null}
+        </View>
+      )}
+      {max !== undefined && (over || all === 0) && (
+        <View style={s.short} accessibilityLiveRegion="polite">
+          <Text style={[type.small, { flex: 1, color: over ? colors.loss : colors.muted }]}>{all === 0 ? 'You have no cash to invest.' : `You have ${available(max)} in cash.`}</Text>
+          <Pressable onPress={onAddMoney ?? (() => router.push('/add-money'))} accessibilityRole="link" hitSlop={10}>
+            <Text style={s.shortLink}>Add money</Text>
+          </Pressable>
         </View>
       )}
     </View>
@@ -402,6 +415,8 @@ const s = StyleSheet.create({
   topicTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   topicTag: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 24, height: 24, paddingHorizontal: 9, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.fill, color: colors.ink },
   amountField: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 48, paddingHorizontal: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  short: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  shortLink: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.accent },
   amountSign: { fontFamily: fonts.bodySemi, fontSize: 17, color: colors.muted },
   amountInput: { flex: 1, minWidth: 0, fontFamily: fonts.bodySemi, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'], padding: 0, outlineStyle: 'none' } as object,
   tab: { fontFamily: fonts.bodySemi, color: colors.muted, paddingBottom: 3, borderBottomWidth: 2, borderBottomColor: 'transparent', fontVariant: ['tabular-nums'] },

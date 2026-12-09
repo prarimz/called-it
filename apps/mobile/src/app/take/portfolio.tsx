@@ -3,7 +3,7 @@ import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ASSETS, adjustBasket, assetById, RULES, type Adjustment, type AutopilotSettings } from '@called-it/shared';
-import { Avatar, Button, Chip, Group, Ring, Row, Screen, Toggle, TopBar } from '@/components/ui';
+import { AmountPicker, Avatar, Button, Chip, Group, Ring, Row, Screen, Toggle, TopBar } from '@/components/ui';
 import { BrandMark } from '@/components/Brand';
 import { Icon } from '@/components/Icon';
 import { Allocation } from '@/components/Allocation';
@@ -51,11 +51,6 @@ function Portfolio() {
     return run();
   }, [shouldGenerate, run]);
 
-  // Keep the invest amount inside what the user has.
-  useEffect(() => {
-    if (cash > 0 && draft.amount > cash) updateDraft({ amount: Math.floor(cash) });
-  }, [cash, draft.amount, updateDraft]);
-
   if (loading) {
     return (
       <Screen>
@@ -91,7 +86,8 @@ function Portfolio() {
   const cashPct = groupThemes(p.holdings).find((g) => g.cash)?.weight ?? 0;
   const enough = cash >= draft.amount && draft.amount > 0;
   const biggest = Math.max(...p.holdings.map((h) => h.weight));
-  const ends = shortDate(resolveDate(new Date(), p.horizon).toISOString());
+  // A back ends with the call it backs.
+  const ends = shortDate(draft.copiedFrom?.resolvesAt ?? resolveDate(new Date(), p.horizon).toISOString());
   const src = draft.copiedFrom;
   const ask = (request: string) => setAdjust({ ask: request, r: adjustBasket(request, p.holdings, markets?.length ? markets : ASSETS, { neverBuy: draft.autopilot.neverBuy }) });
   const apply = () => {
@@ -99,8 +95,6 @@ function Portfolio() {
     updateDraft({ portfolio: { ...p, holdings: adjust.r.holdings } });
     setAdjust(null);
   };
-  const amountOptions = [50, 100, 250].filter((a) => a <= cash);
-  if (cash > 0 && !amountOptions.includes(Math.floor(cash))) amountOptions.push(Math.floor(cash));
 
   // The one decision: invest from here, then straight to the share card.
   const investNow = () => {
@@ -116,12 +110,16 @@ function Portfolio() {
         enough ? (
           <Button label={`Invest ${usd(draft.amount, { cents: false })}`} onPress={investNow} />
         ) : (
-          <View style={{ gap: space.sm }}>
-            <Text style={[type.small, s.num, { textAlign: 'center' }]}>
-              {cash > 0 ? `You have ${usd(cash, { cents: true })}; this needs ${usd(Math.max(0, draft.amount - cash), { cents: true })} more.` : 'You have no cash to invest yet.'}
-            </Text>
-            <Button label="Add money to invest" icon="plus" onPress={() => router.push('/add-money')} />
-          </View>
+          draft.amount <= 0 ? (
+            <Button label="Enter an amount" disabled />
+          ) : (
+            <View style={{ gap: space.sm }}>
+              <Text style={[type.small, s.num, { textAlign: 'center' }]}>
+                This needs {usd(Math.max(1, draft.amount - Math.floor(cash)), { cents: false })} more than your cash.
+              </Text>
+              <Button label="Add money" icon="plus" onPress={() => router.push('/add-money')} />
+            </View>
+          )
         )
       }
     >
@@ -215,34 +213,28 @@ function Portfolio() {
       <View style={{ gap: space.md }}>
         <Text style={type.section} accessibilityRole="header">Your money</Text>
         <Group>
-          {cash > 0 && (
-            <View style={s.moneyRow}>
-              <View style={s.amountHead}>
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text style={s.rowLabel}>How much</Text>
-                  <Text style={[type.meta, s.num, oneLine]} numberOfLines={1}>{available(cash)} available</Text>
-                </View>
-                <Text style={s.amount} accessibilityLiveRegion="polite">{usd(draft.amount, { cents: false })}</Text>
+          <View style={s.moneyRow}>
+            <View style={s.amountHead}>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text style={s.rowLabel}>How much</Text>
+                <Text style={[type.meta, s.num, oneLine]} numberOfLines={1}>{available(cash)} available</Text>
               </View>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                {amountOptions.map((a) => (
-                  <Chip key={a} label={a === Math.floor(cash) && a > 250 ? `All · ${usd(a, { cents: false })}` : usd(a, { cents: false })} selected={draft.amount === a} onPress={() => updateDraft({ amount: a })} />
-                ))}
-              </View>
+              <Text style={s.amount} accessibilityLiveRegion="polite">{usd(draft.amount, { cents: false })}</Text>
             </View>
-          )}
-          <Pressable onPress={() => router.push('/take/autopilot')} accessibilityRole="button" accessibilityLabel={`${autopilotLine(draft.autopilot)}. Edit`} style={({ pressed }) => [s.autoRow, cash > 0 && s.line, pressed && { backgroundColor: colors.fill }]}>
+            <AmountPicker options={[50, 100, 250, 500]} value={draft.amount} onChange={(amount) => updateDraft({ amount })} max={cash} />
+          </View>
+          <Pressable onPress={() => router.push('/take/autopilot')} accessibilityRole="button" accessibilityLabel={`${autopilotLine(draft.autopilot)}. Edit`} style={({ pressed }) => [s.autoRow, s.line, pressed && { backgroundColor: colors.fill }]}>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text style={s.rowLabel}>Agent</Text>
               <Text style={type.small} numberOfLines={2}>{autopilotLine(draft.autopilot).replace(/^Autopilot: /, '').replace(/^on · /, 'On · ')}</Text>
             </View>
             <Text style={s.edit}>Edit</Text>
           </Pressable>
-          {draft.copiedFrom && cash > 0 ? (
+          {draft.copiedFrom && draft.amount > 0 ? (
             <View style={[s.line, { paddingHorizontal: space.lg }]}>
               <Toggle
-                label={`Use ${usd(draft.amount, { cents: false })} for quick copy`}
-                hint="Next time, tapping Back puts money in right away"
+                label="Make Back one tap"
+                hint={`Next time, Back puts in ${usd(draft.amount, { cents: false })} right away`}
                 value={quickCopyUsd > 0}
                 onChange={(on) => setQuickCopyUsd(on ? draft.amount : 0)}
               />

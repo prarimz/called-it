@@ -99,7 +99,7 @@ export function MyCalls({ takes }: { takes: Take[] }) {
 }
 
 /** Someone else's calls, compact: their picture, the call, who made it, and how it's doing. */
-/** Other people's calls as rows. `meta` replaces the second line (the Watchlist shows time left and change since watching). */
+/** Other people's calls as rows. `meta` replaces the second line (the Watchlist shows time left and the change since added). */
 export function OtherCalls({ takes, meta, logo }: { takes: Take[]; meta?: (t: Take) => string; /** Lead with the call's logo instead of the maker's face (on the maker's own page). */ logo?: boolean }) {
   return (
     <Group>
@@ -196,7 +196,7 @@ export function WatchedMarkets({ ids, live }: { ids: string[]; live?: Asset[] | 
                   const m = watchingAssets[id]?.mark;
                   if (!m || !a.price) return '';
                   const d = (a.price / m - 1) * 100;
-                  return Math.abs(d) < 0.05 ? ' · since you starred it' : ` · ${signed(d)} since you starred it`;
+                  return Math.abs(d) < 0.05 ? ' · since added' : ` · ${signed(d)} since added`;
                 })()}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>

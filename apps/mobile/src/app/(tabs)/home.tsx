@@ -78,7 +78,8 @@ export default function Home() {
 
   // The balance over the chosen range, and what it made (money you added left out).
   const ret = rangeReturn(money.series, rangeOf(range).days);
-  const chart = ret.points.map((p) => p.balance);
+  // The line is what the money made (balance less deposits), so a deposit is never a jump.
+  const chart = ret.points.map((p) => p.balance - p.deposits);
   const moved = invested && money.series.length > 2 && Math.max(...chart) - Math.min(...chart) > 0.005;
   const counted = useCountUp(money.balance);
   const [scrub, setScrub] = useState<number | null>(null);
@@ -177,7 +178,7 @@ export default function Home() {
                 <Text style={type.small}>{invested ? 'Balance' : 'Ready to invest'}</Text>
                 <Icon name="chevron-right" size={13} color={colors.muted} />
               </View>
-              <Money value={scrub !== null ? chart[scrub] : counted} />
+              <Money value={scrub !== null ? ret.points[scrub].balance : counted} />
             </Pressable>
             <View style={{ paddingTop: 18 }}>
               <MiniButton tone="soft" icon="plus" label="Add money" onPress={() => router.push('/add-money')} />
@@ -190,7 +191,7 @@ export default function Home() {
               </Text>
             ) : invested ? (
               <Text style={s.change}>
-                <Text style={{ color: gainTone(ret.usd) }}>{`${signedUsd(ret.usd)} (${signed(ret.pct).replace(/^[+−]/, '')})`}</Text>
+                <Text style={{ color: gainTone(ret.usd) }}>{`${signedUsd(ret.usd)} (${signed(ret.pct)})`}</Text>
                 <Text style={{ color: colors.muted, fontFamily: fonts.bodyMedium }}> {rangeOf(range).label}</Text>
                 {Math.abs(todayUsd) >= 0.005 && (
                   <>
@@ -209,21 +210,18 @@ export default function Home() {
               <View style={{ marginLeft: -space.xl, marginRight: -space.xs }}>
                 <LineChart data={chart} height={72} fill color={colors.accent} onScrub={setScrub} />
               </View>
-              <TextTabs options={RANGES.map((r) => ({ key: r.key, label: r.key }))} value={range} onChange={setRange} />
+              <TextTabs options={RANGES.filter((r) => r.key !== '1Y').map((r) => ({ key: r.key, label: r.key }))} value={range} onChange={setRange} />
             </View>
           )}
 
           {invested && (
             <Group style={{ flexDirection: 'row' }}>
               <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" accessibilityLabel={`Cash, ${usd(money.cash, { cents: true })}. Add money`} style={({ pressed }) => [s.cell, pressed && { backgroundColor: colors.fill }]}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={type.meta}>Cash</Text>
-                  <View style={s.addCash}><Icon name="plus" size={12} color={colors.accent} strokeWidth={2.4} /><Text style={s.add}>Add</Text></View>
-                </View>
+                <Text style={type.meta}>Cash</Text>
                 <Text style={s.cellValue}>{usd(money.cash, { cents: true })}</Text>
               </Pressable>
               <Pressable onPress={() => router.push('/portfolio')} accessibilityRole="button" accessibilityLabel={`In ${live.length} ${live.length === 1 ? 'call' : 'calls'}, ${usd(money.inCalls, { cents: true })}. Open portfolio`} style={({ pressed }) => [s.cell, { borderLeftWidth: 1, borderLeftColor: colors.line }, pressed && { backgroundColor: colors.fill }]}>
-                <Text style={type.meta}>{live.length === 1 ? 'In 1 call' : `In ${live.length} calls`}</Text>
+                <Text style={type.meta}>{live.length === 0 ? 'In calls' : live.length === 1 ? 'In 1 call' : `In ${live.length} calls`}</Text>
                 <Text style={s.cellValue}>{usd(money.inCalls, { cents: true })}</Text>
               </Pressable>
             </Group>
@@ -359,8 +357,6 @@ const s = StyleSheet.create({
   change: { fontFamily: fonts.bodySemi, fontSize: 13, lineHeight: 18, marginTop: 2, fontVariant: ['tabular-nums'] },
   cell: { flex: 1, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
   cellValue: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21, color: colors.ink, fontVariant: ['tabular-nums'] },
-  add: { fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 16, color: colors.accent },
-  addCash: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: -12, marginRight: -12, marginBottom: -12 },
   badge: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   field: { marginTop: space.md, height: 48, borderRadius: 12, backgroundColor: colors.fill, borderWidth: 1, borderColor: 'transparent', flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 7 },

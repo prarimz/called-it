@@ -81,8 +81,8 @@ export function demoAccount(me: { handle: string; name: string }, now = Date.now
     const t: Take = {
       ...src, id, ...(side ? { authorHandle: src.authorHandle, authorName: src.authorName } : who),
       investedUsd: usd, valueUsd, history, createdAt: new Date(from).toISOString(), copiedFromId: src.id, copies: 0, practice: true, updates: undefined,
-      // A back runs for the call's own length from the day you backed it; a doubt ends with the call.
-      resolvesAt: side ? src.resolvesAt : resolveDate(new Date(from), src.portfolio.horizon).toISOString(),
+      // Backs and doubts end when the call they follow ends.
+      resolvesAt: src.resolvesAt,
       side, marketPct: side ? undefined : marketPct,
       autopilot: side ? { ...DEFAULT_AUTOPILOT, enabled: false } : DEFAULT_AUTOPILOT,
       entry: sampleEntry(id, n * 13 + usd, new Date(from).toISOString(), src.portfolio.holdings, move, marketPct),

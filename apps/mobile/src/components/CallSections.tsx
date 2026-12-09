@@ -4,7 +4,7 @@ import { holdingName } from '@/lib/assetInfo';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take, TakeEvent } from '@called-it/shared';
-import { Avatar, AvatarStack, Button, Chip, Group, Row } from './ui';
+import { AmountPicker, Avatar, AvatarStack, Button, Group, Row } from './ui';
 import { AssetLogo } from './AssetLogo';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
@@ -14,7 +14,7 @@ import { OtherCalls, SectionHead } from './CallList';
 import { byContribution, drivers, hasPerf, settledRecap, vsMarket, type HoldingPerf } from '@/lib/perf';
 import { STATUS_LABEL, type ReadResult } from '@/lib/newsReads';
 import { makerRecord, MAKER_SHARE_PCT, recordLabel, takeEarnings } from '@/lib/rewards';
-import { gainPct, horizonLabel, shortDate, usd, available } from '@/lib/format';
+import { gainPct, horizonLabel, shortDate, usd } from '@/lib/format';
 import { topicOf } from '@/lib/topics';
 import { DEMO_CONTENT } from '@/lib/demo';
 import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
@@ -34,14 +34,14 @@ function Section({ title, children, right }: { title: string; children: ReactNod
   );
 }
 
-/** "Ahead of the S&P by 3.2 pts since you called it", the number softly tinted. */
-export function VsMarketLine({ take, mine }: { take: Take; mine: boolean }) {
+/** "Ahead of the S&P 500 by 3.2 pts over the same period", the number softly tinted. */
+export function VsMarketLine({ take }: { take: Take }) {
   const v = vsMarket(take);
   if (!v) return null;
   const [lead] = v.label.split(' by ');
   return (
     <Text style={[type.small, tabular]}>
-      {lead} by <Text style={{ color: v.ahead ? colors.gain : colors.loss, fontFamily: fonts.bodySemi }}>{Math.abs(v.pts).toFixed(1)} pts</Text> since {mine ? 'you called it' : 'it was called'}
+      {lead.replace('S&P', 'S&P 500')} by <Text style={{ color: v.ahead ? colors.gain : colors.loss, fontFamily: fonts.bodySemi }}>{Math.abs(v.pts).toFixed(1)} pts</Text> over the same period
     </Text>
   );
 }
@@ -112,11 +112,11 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
           const name = holdingName(r.holding.assetId);
           const usdNow = r.usd === null ? null : doubt ? -r.usd : r.usd;
           return (
-            <Row key={r.holding.assetId} first={i === 0} onPress={go(`/asset/${encodeURIComponent(r.holding.assetId)}`)} accessibilityLabel={`${name}, ${r.holding.weight}%, ${r.movePct === null ? 'no price since called' : `${signed(r.movePct)} since called, ${money(usdNow!)}${doubt ? ' for your doubt' : ''}`}`} style={{ minHeight: 56 }}>
+            <Row key={r.holding.assetId} first={i === 0} onPress={go(`/asset/${encodeURIComponent(r.holding.assetId)}`)} accessibilityLabel={`${name}, ${r.holding.weight}%, ${r.movePct === null ? 'no price yet' : `${signed(r.movePct)} return, ${money(usdNow!)}${doubt ? ' for your doubt' : ''}`}`} style={{ minHeight: 56 }}>
               <AssetLogo id={r.holding.assetId} size={32} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>{name}</Text>
-                <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{r.holding.weight}% · {r.movePct === null ? 'no price yet' : `${signed(r.movePct)} since called`}</Text>
+                <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{r.holding.weight}% · {r.movePct === null ? 'no price yet' : `${signed(r.movePct)} return`}</Text>
               </View>
               {usdNow !== null ? <Text style={[s.value, { color: gainTone(usdNow) }]}>{money(usdNow)}</Text> : <Text style={[type.meta]}>—</Text>}
             </Row>
@@ -236,12 +236,12 @@ export function FromMaker({ source, maker, doubt }: { source?: Take; maker: stri
   const open = source ? go(`/take/${source.id}`) : go(`/maker/${maker}`);
   return (
     <Group>
-      <Row first onPress={open} accessibilityLabel={`${doubt ? 'Against' : 'From'} @${maker}'s call. ${doubt ? 'You gain when it falls' : recordLabel(rec)}${g !== null ? `. ${signed(g)} since they called it` : ''}`}>
+      <Row first onPress={open} accessibilityLabel={`${doubt ? 'Against' : 'From'} @${maker}'s call. ${doubt ? 'You gain when it falls' : recordLabel(rec)}${g !== null ? `. ${signed(g)} total return` : ''}`}>
         <Avatar name={maker} size={34} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>{doubt ? 'Against' : 'From'} @{maker}’s call</Text>
           {/* A doubt says how it works in one line; backing shows the maker's record. */}
-          <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{doubt ? `You gain when it falls${g !== null ? ` · theirs ${signed(g)}` : ''}` : `${recordLabel(rec)}${g !== null ? ` · ${signed(g)} since they called it` : ''}`}</Text>
+          <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{doubt ? `You gain when it falls${g !== null ? ` · theirs ${signed(g)}` : ''}` : `${recordLabel(rec)}${g !== null ? ` · ${signed(g)} total return` : ''}`}</Text>
         </View>
         <Icon name="chevron-right" size={16} color={colors.faint} />
       </Row>
@@ -306,47 +306,41 @@ export function Split({ yes }: { yes: number }) {
   );
 }
 
-/** Double down: more money into the same holdings and weights. */
-export function DoubleDownSheet({ take, cash, visible, onClose, onConfirm }: { take: Take; cash: number; visible: boolean; onClose: () => void; onConfirm: (amount: number) => void }) {
-  const options = [50, 100, 250, 500].filter((a) => a <= cash);
-  const [amount, setAmount] = useState<number | null>(null);
-  const pick = amount ?? options[Math.min(1, options.length - 1)] ?? 0;
+/** Double down: more money into the same holdings and weights. `onAddMoney` leaves for Add money and comes back to this sheet. */
+export function DoubleDownSheet({ take, cash, visible, onClose, onConfirm, onAddMoney }: { take: Take; cash: number; visible: boolean; onClose: () => void; onConfirm: (amount: number) => void; onAddMoney: () => void }) {
+  const [pick, setPick] = useState(Math.min(100, Math.floor(Math.max(0, cash))) || 100);
   const after = take.investedUsd + pick;
   const g = gainPct(take.investedUsd, take.valueUsd);
   const moved = Math.abs(g) >= 0.05;
+  const enough = pick > 0 && pick <= cash + 0.005;
   return (
     <Sheet visible={visible} onClose={onClose} title="Double down">
-      {options.length === 0 ? (
-        <>
-          <Text style={type.body}>You have {usd(cash, { cents: true })} in cash. Add money to put more into this call.</Text>
-          <Button label="Add money" onPress={() => { onClose(); router.push('/add-money'); }} />
-        </>
-      ) : (
-        <>
-          <Text style={type.small}>Same holdings, same weights. The new money buys at today’s prices.</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {options.map((a) => <Chip key={a} label={usd(a, { cents: false })} selected={pick === a} onPress={() => setAmount(a)} />)}
+      <Text style={type.small}>Same holdings, same weights. The new money buys at today’s prices.</Text>
+      <AmountPicker options={[50, 100, 250, 500]} value={pick} onChange={setPick} max={cash} onAddMoney={onAddMoney} />
+      {pick > 0 && (
+        <Group style={{ paddingHorizontal: space.lg, paddingVertical: space.xs }}>
+          <View style={s.recapLine}>
+            <Text style={[type.small, { flex: 1 }]}>Put in</Text>
+            <Text style={[s.value]}>{usd(take.investedUsd, { cents: false })} → {usd(after, { cents: false })}</Text>
           </View>
-          <Group style={{ paddingHorizontal: space.lg, paddingVertical: space.xs }}>
-            <View style={s.recapLine}>
-              <Text style={[type.small, { flex: 1 }]}>Put in</Text>
-              <Text style={[s.value]}>{usd(take.investedUsd, { cents: false })} → {usd(after, { cents: false })}</Text>
-            </View>
+          <View style={[s.recapLine, s.topLine]}>
+            <Text style={[type.small, { flex: 1 }]}>Worth</Text>
+            <Text style={[s.value]}>{usd(take.valueUsd, { cents: false })} → {usd(take.valueUsd + pick, { cents: false })}</Text>
+          </View>
+          {/* Only worth a row once the call has moved: then adding money pulls the % toward zero. */}
+          {moved && (
             <View style={[s.recapLine, s.topLine]}>
-              <Text style={[type.small, { flex: 1 }]}>Worth</Text>
-              <Text style={[s.value]}>{usd(take.valueUsd, { cents: false })} → {usd(take.valueUsd + pick, { cents: false })}</Text>
+              <Text style={[type.small, { flex: 1 }]}>Return</Text>
+              <Text style={[s.value]}>{signed(g)} → {signed(gainPct(after, take.valueUsd + pick))}</Text>
             </View>
-            {/* Only worth a row once the call has moved: then adding money pulls the % toward zero. */}
-            {moved && (
-              <View style={[s.recapLine, s.topLine]}>
-                <Text style={[type.small, { flex: 1 }]}>Since called</Text>
-                <Text style={[s.value]}>{signed(g)} → {signed(gainPct(after, take.valueUsd + pick))}</Text>
-              </View>
-            )}
-          </Group>
-          <Text style={type.meta}>{moved ? 'Your average entry moves toward today’s prices, so the % since called shrinks toward zero. ' : ''}{available(cash)} cash available.</Text>
-          <Button label={`Double down ${usd(pick, { cents: false })}`} onPress={() => onConfirm(pick)} />
-        </>
+          )}
+        </Group>
+      )}
+      {moved && <Text style={type.meta}>Your average entry moves toward today’s prices, so the call’s % return moves toward zero.</Text>}
+      {pick > 0 && !enough ? (
+        <Button label="Add money" icon="plus" onPress={onAddMoney} />
+      ) : (
+        <Button label={pick > 0 ? `Double down ${usd(pick, { cents: false })}` : 'Enter an amount'} disabled={pick <= 0} onPress={() => onConfirm(pick)} />
       )}
     </Sheet>
   );

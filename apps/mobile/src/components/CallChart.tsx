@@ -129,7 +129,7 @@ export function CallChart({ take, marks = [], updates: updatesIn, maker }: { tak
         onResponderRelease={() => setScrub(null)}
         onResponderTerminate={() => setScrub(null)}
         accessible
-        accessibilityLabel={`Chart: ${markDots.length ? `${markDots.map((k) => k.label).join(', ')}. ` : ''}${signed(g)} ${range === 'All' ? 'since called' : `over the past ${range === '1W' ? 'week' : 'month'}`}${live && range === 'All' ? `, ends ${monthYear(end)}` : ''}`}
+        accessibilityLabel={`Chart: ${markDots.length ? `${markDots.map((k) => k.label).join(', ')}. ` : ''}${signed(g)} ${range === 'All' ? 'total return' : `over the past ${range === '1W' ? 'week' : 'month'}`}${live && range === 'All' ? `, ends ${monthYear(end)}` : ''}`}
       >
         {width > 0 && (
           <Svg width={width} height={H}>

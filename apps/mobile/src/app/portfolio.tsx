@@ -29,8 +29,8 @@ const VIEWS: { key: AllocationView; label: string }[] = [
 
 const day = (t: number) => new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 
-/** "+$12.40 (1.2%)", the % without a second sign. */
-const both = (u: number, p: number) => `${signedUsd(u)} (${signed(p).replace(/^[+−]/, '')})`;
+/** "+$12.40 (+1.2%)". */
+const both = (u: number, p: number) => `${signedUsd(u)} (${signed(p)})`;
 
 /** Your money in detail: performance over time against the S&P, what it's made of, and how your calls did. */
 function Portfolio() {
@@ -43,7 +43,8 @@ function Portfolio() {
   const [scrub, setScrub] = useState<number | null>(null);
 
   const ret = rangeReturn(money.series, rangeOf(range).days);
-  const chart = ret.points.map((p) => p.balance);
+  // The line is what the money made (balance less deposits), so a deposit is never a jump.
+  const chart = ret.points.map((p) => p.balance - p.deposits);
   const spy = useBenchmark(ret.points.length - 1);
   const spyPct = spy && spy.length > 1 ? (spy[spy.length - 1] / spy[0] - 1) * 100 : null;
   const slices = useMemo(() => allocation(takes, money.cash, live, view), [takes, money.cash, live, view]);

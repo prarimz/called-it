@@ -48,7 +48,11 @@ function DoubtScreen() {
     <Screen
       footer={
         <View style={{ gap: space.sm }}>
-          <Button label={!picked ? 'Enter an amount' : enough ? `Doubt with ${usd(amount, { cents: false })}` : 'Not enough cash'} disabled={!picked || !enough} onPress={confirm} />
+          {picked && !enough ? (
+            <Button label="Add money" icon="plus" onPress={() => router.push('/add-money')} />
+          ) : (
+            <Button label={picked ? `Doubt with ${usd(amount, { cents: false })}` : 'Enter an amount'} disabled={!picked} onPress={confirm} />
+          )}
           <Text style={[type.meta, { textAlign: 'center' }]}>{available(cash)} cash to invest</Text>
         </View>
       }
