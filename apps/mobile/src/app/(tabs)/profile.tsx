@@ -40,7 +40,8 @@ function Profile() {
   };
   const record = myRecord(takes);
   const total = record.called + record.missed;
-  const avgReturn = lists.settled.length ? lists.settled.reduce((s, t) => s + gainPct(t.investedUsd, t.valueUsd), 0) / lists.settled.length : null;
+  const ran = lists.settled.filter((t) => !t.sold);
+  const avgReturn = ran.length ? ran.reduce((s, t) => s + gainPct(t.investedUsd, t.valueUsd), 0) / ran.length : null;
   const topics = [...new Set(own.map((t) => topicOf(t)?.label).filter((x): x is string => Boolean(x)))].slice(0, 4);
   const followers = followersOf(user.handle, takes).length;
   const follows = Object.keys(following).length;

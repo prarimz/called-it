@@ -6,11 +6,11 @@ import { DEFAULT_AUTOPILOT, PAST, TRENDING, RESOLVED } from '@/lib/mockData';
 import { DEMO_CONTENT } from '@/lib/demo';
 import { headline, mockGenerate } from '@/lib/mockAi';
 import { createTake } from '@/lib/api';
-import { countCopy, removeTake, saveTake } from '@/lib/sync';
+import { countCopy, saveTake } from '@/lib/sync';
 import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib/prices';
 import { resolveDate, usd } from '@/lib/format';
 import { SAMPLE_ENTRIES } from '@/lib/perf';
-import { cashNow, DOUBLE_DOWN_TAG, payoutsDue, type CashEntry } from '@/lib/ledger';
+import { cashNow, DOUBLE_DOWN_TAG, keepShare, payoutsDue, soldSlice, topUps, type CashEntry } from '@/lib/ledger';
 import { payoutAccount, sourceLabel, type FundingSource } from '@/lib/funding';
 import { demoAccount } from '@/lib/demoAccount';
 
@@ -77,7 +77,8 @@ interface Store {
   invest: () => Take;
   setTakeAutopilot: (id: string, a: AutopilotSettings) => void;
   /** Mock sell: the take's current value goes back to cash. Step 4 does it for real. */
-  sellTake: (id: string) => void;
+  /** Sell `amount` of a live call; all of it ends the call (it stays in your record as Sold). */
+  sellTake: (id: string, amount: number) => void;
   /** One-shot message for Home to show, e.g. after investing. */
   notice: string | null;
   clearNotice: () => void;
@@ -550,16 +551,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setTakes((ts) => ts.map((t) => (t.id === id ? { ...t, autopilot: a } : t)));
   }, []);
 
-  const sellTake = useCallback((id: string) => {
-    const t = takes.find((x) => x.id === id);
-    if (!t) return;
-    setTakes((ts) => ts.filter((x) => x.id !== id));
-    // The sale keeps the call as it was, so its history still counts in your balance over time.
+  const sellTake = useCallback((id: string, amount: number) => {
+    const t = takesRef.current.find((x) => x.id === id);
+    if (!t || t.status !== 'live' || !(amount > 0)) return;
     const at = new Date().toISOString();
-    setLedger((l) => [...l, { id: `sale-${id}`, at, kind: 'sale', amount: t.valueUsd, take: t }]);
-    void removeTake(id);
-    setNotice(`Sold for ${usd(t.valueUsd, { cents: true })}. It’s in your cash.`);
-  }, [takes]);
+    // Within a cent of the whole value is all of it.
+    if (amount >= t.valueUsd - 0.005) {
+      // The call stays in your record, ended at the sale for what it paid.
+      const sold = soldSlice(t, 1, at);
+      setTakes((ts) => ts.map((x) => (x.id === id ? sold : x)));
+      void saveTake(sold);
+      setNotice(`Sold for ${usd(t.valueUsd, { cents: true })}. It’s in your cash.`);
+      return;
+    }
+    // Part of it: the sold slice is its own position that ended now; the rest stays live, smaller.
+    const share = amount / t.valueUsd;
+    const kept = keepShare(t, share);
+    const adds = topUps(localEvents, id).map((e) => ({ at: e.at, amount: e.amountUsd * share }));
+    setTakes((ts) => ts.map((x) => (x.id === id ? kept : x)));
+    setLocalEvents((es) => es.map((e) => (e.type === 'take.invested' && e.takeId === id && e.id.includes(DOUBLE_DOWN_TAG) ? { ...e, amountUsd: e.amountUsd * (1 - share) } : e)));
+    setLedger((l) => [...l, { id: `sale-${id}-${at}`, at, kind: 'sale', amount, take: soldSlice(t, share, at, `${id}:sold:${at}`), adds }]);
+    void saveTake(kept);
+    setNotice(`Sold ${usd(amount, { cents: true })}. It’s in your cash; the rest stays invested.`);
+  }, [localEvents]);
 
   const totalValue = cash + takes.reduce((s, t) => s + (t.status === 'live' ? t.valueUsd : 0), 0);
 

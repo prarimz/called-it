@@ -125,9 +125,9 @@ export function SearchField({ value, onChangeText, placeholder, accessibilityLab
   );
 }
 
-/** A settled call's outcome: colored "Called it" / "Missed" text, no pill. */
-export function Verdict({ called, style }: { called: boolean; style?: StyleProp<TextStyle> }) {
-  return <Text style={[type.label, oneLine, { color: called ? colors.gain : colors.loss, flexShrink: 0 }, style]} numberOfLines={1}>{called ? 'Called it' : 'Missed'}</Text>;
+/** A finished call's outcome: colored "Called it" / "Missed", or a plain "Sold" when you sold it before the end. No pill. */
+export function Verdict({ called, sold, style }: { called: boolean; sold?: boolean; style?: StyleProp<TextStyle> }) {
+  return <Text style={[type.label, oneLine, { color: sold ? colors.ink : called ? colors.gain : colors.loss, flexShrink: 0 }, style]} numberOfLines={1}>{sold ? 'Sold' : called ? 'Called it' : 'Missed'}</Text>;
 }
 
 /** One figure in a stat strip (hit rate, earned...): value over a small label. Profile and caller pages share it. */
@@ -230,8 +230,9 @@ export function TopicTags({ topics }: { topics: string[] }) {
  * "All" when there's a limit, and "Other", which opens a whole-dollar field under them.
  * `max` is the cash you have: an amount over it shows how much you have and a link to add
  * more (Add money returns here). Typed amounts are whole dollars; "All" rounds cash down.
+ * Selling passes `label` (chips read "25%") and `limit` (what an amount over `max` is measured against).
  */
-export function AmountPicker({ options, value, onChange, max, center, onAddMoney }: { options: number[]; value: number; onChange: (n: number) => void; max?: number; center?: boolean; /** Inside a sheet: close it first, then go (default: go to Add money; null: no link, as on Withdraw). */ onAddMoney?: (() => void) | null }) {
+export function AmountPicker({ options, value, onChange, max, center, onAddMoney, label, limit }: { options: number[]; value: number; onChange: (n: number) => void; max?: number; center?: boolean; /** Inside a sheet: close it first, then go (default: go to Add money; null: no link, as on Withdraw). */ onAddMoney?: (() => void) | null; /** A chip's words for an amount (default "$100"; "All · $1,576" for all). */ label?: (amount: number, all: boolean) => string; /** The line when an amount is over `max` (default: the cash you have). */ limit?: string }) {
   const all = max !== undefined ? wholeDollars(max) : 0;
   const presets = options.filter((a) => max === undefined || a < all);
   const [other, setOther] = useState(value > 0 && !presets.includes(value) && value !== all);
@@ -252,8 +253,8 @@ export function AmountPicker({ options, value, onChange, max, center, onAddMoney
   return (
     <View style={{ gap: space.sm }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: center ? 'center' : 'flex-start' }}>
-        {presets.map((a) => <Chip key={a} label={`$${a.toLocaleString()}`} selected={!other && a === value} onPress={() => { setOther(false); onChange(a); }} />)}
-        {all > 0 && <Chip label={`All · $${all.toLocaleString()}`} selected={!other && value === all} onPress={() => { setOther(false); onChange(all); }} />}
+        {presets.map((a) => <Chip key={a} label={label ? label(a, false) : `$${a.toLocaleString()}`} selected={!other && a === value} onPress={() => { setOther(false); onChange(a); }} />)}
+        {all > 0 && <Chip label={label ? label(all, true) : `All · $${all.toLocaleString()}`} selected={!other && value === all} onPress={() => { setOther(false); onChange(all); }} />}
         {/* Until something is typed, Other means no amount yet (0), so the action can say so. */}
         <Chip label="Other" selected={other} onPress={() => { setOther(true); if (text) type_(text); else onChange(0); }} />
       </View>
@@ -277,7 +278,7 @@ export function AmountPicker({ options, value, onChange, max, center, onAddMoney
       )}
       {max !== undefined && (over || all === 0) && (
         <View style={s.short} accessibilityLiveRegion="polite">
-          <Text style={[type.small, { flex: 1, color: over ? colors.loss : colors.muted }]}>{all === 0 ? 'You have no cash to invest.' : `You have ${available(max)} in cash.`}</Text>
+          <Text style={[type.small, { flex: 1, color: over ? colors.loss : colors.muted }]}>{limit ?? (all === 0 ? 'You have no cash to invest.' : `You have ${available(max)} in cash.`)}</Text>
           {onAddMoney !== null && (
             <Pressable onPress={onAddMoney ?? (() => router.push('/add-money'))} accessibilityRole="link" hitSlop={10}>
               <Text style={s.shortLink}>Add money</Text>

@@ -40,6 +40,7 @@ const toWire = (t: Take) => ({
   createdAt: t.createdAt,
   resolvesAt: t.resolvesAt,
   status: t.status,
+  sold: t.sold,
   copies: t.copies,
   copiedFromId: t.copiedFromId,
   practice: t.practice,
@@ -63,10 +64,6 @@ export async function saveTake(t: Take): Promise<boolean> {
 export async function loadMyTakes(): Promise<Take[] | null> {
   const r = await call<{ takes: Take[] }>('/my/takes', {}, true);
   return r ? r.takes.map(fromWire) : null;
-}
-
-export async function removeTake(id: string): Promise<void> {
-  await call(`/my/takes/${encodeURIComponent(id)}`, { method: 'DELETE' }, true);
 }
 
 export async function fetchTake(id: string): Promise<Take | null> {

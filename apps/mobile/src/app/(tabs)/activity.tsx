@@ -14,7 +14,7 @@ import { useStore } from '@/state/store';
 import { timeAgo } from '@/lib/mockActivity';
 import { askForNotifications, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
 import { ApprovalCard, useApprovals, usePendingAsks } from '@/components/Approval';
-import { gainPct, usd } from '@/lib/format';
+import { gainPct, signedUsd, usd } from '@/lib/format';
 import { DEPOSIT_LABEL, earningsMonth, type CashEntry } from '@/lib/ledger';
 import { verdictOf, vsShort } from '@/lib/perf';
 import { WeeklyRecap } from '@/components/WeeklyRecap';
@@ -130,7 +130,7 @@ function Activity() {
                 const amount = usd(e.amount, { cents: true });
                 const [line, sub] =
                   e.kind === 'sale'
-                    ? [`Sold ${takeTitle(e.take)}`, `${amount} back to cash`]
+                    ? [`Sold ${amount} of ${takeTitle(e.take)}`, `Back to cash · ${signedUsd(e.amount - e.take.investedUsd)}`]
                     : e.kind === 'withdrawal'
                       ? ['Withdrew', `${amount} to ${e.to}`]
                       : e.kind === 'earnings'
@@ -166,13 +166,14 @@ function Activity() {
                 const t = item.take;
                 const called = Boolean(verdictOf(t));
                 const g = gainPct(t.investedUsd, t.valueUsd);
-                const v = vsShort(t);
+                // Sold before the end: what it paid back, and the gain on it.
+                const v = t.sold ? `${usd(t.valueUsd, { cents: true })} back to cash · ${signedUsd(t.valueUsd - t.investedUsd)} (${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}%)` : vsShort(t);
                 return (
-                  <Pressable key={`settled-${t.id}`} onPress={() => router.push(`/take/${t.id}`)} accessibilityRole="button" accessibilityLabel={`${called ? 'You called it' : 'Missed'}: ${takeTitle(t)}. ${g >= 0 ? 'Up' : 'Down'} ${Math.abs(g).toFixed(1)}%${v ? `, ${v}` : ''}`} style={({ pressed }) => [s.row, !first && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { backgroundColor: colors.fill }]}>
-                    <View style={s.settledDot}><Icon name={called ? 'check-circle' : 'x-circle'} size={19} weight="fill" color={called ? colors.gain : colors.loss} /></View>
+                  <Pressable key={`settled-${t.id}`} onPress={() => router.push(`/take/${t.id}`)} accessibilityRole="button" accessibilityLabel={`${t.sold ? 'Sold' : called ? 'You called it' : 'Missed'}: ${takeTitle(t)}. ${g >= 0 ? 'Up' : 'Down'} ${Math.abs(g).toFixed(1)}%${v ? `, ${v}` : ''}`} style={({ pressed }) => [s.row, !first && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { backgroundColor: colors.fill }]}>
+                    <View style={s.settledDot}>{t.sold ? <Icon name="dollar" size={18} color={colors.muted} /> : <Icon name={called ? 'check-circle' : 'x-circle'} size={19} weight="fill" color={called ? colors.gain : colors.loss} />}</View>
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                      <Text style={[type.body, oneLine, { fontSize: 14, lineHeight: 20 }]} numberOfLines={1}><Verdict called={called} style={{ fontSize: 14, lineHeight: 20 }} />{!callTake ? <Text>: {takeTitle(t)}</Text> : null}</Text>
-                      <Text style={[type.small, oneLine, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{`${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}%`}{v ? ` · ${v}` : ''}</Text>
+                      <Text style={[type.body, oneLine, { fontSize: 14, lineHeight: 20 }]} numberOfLines={1}><Verdict called={called} sold={t.sold} style={{ fontSize: 14, lineHeight: 20 }} />{!callTake ? <Text>: {takeTitle(t)}</Text> : null}</Text>
+                      <Text style={[type.small, oneLine, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{t.sold ? v : `${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}%${v ? ` · ${v}` : ''}`}</Text>
                     </View>
                     <Text style={[type.small, s.meta, oneLine]}>{timeAgo(t.resolvesAt)}</Text>
                   </Pressable>

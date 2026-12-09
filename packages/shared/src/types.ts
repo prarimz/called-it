@@ -129,6 +129,8 @@ export interface Take {
   /** How the S&P 500 (SPY) has moved since the take was made, in percent. */
   marketPct?: number;
   copies: number;
+  /** Sold before it ended: `resolvesAt` is then when it was sold and `valueUsd` what it paid. */
+  sold?: boolean;
   /** Daily value points for the chart, oldest first. */
   history: number[];
   /** The maker's own updates, oldest first. */

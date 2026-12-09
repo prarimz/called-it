@@ -157,12 +157,13 @@ export function History({ take, events }: { take: Take; events: TakeEvent[] }) {
 /** A settled call in one block: verdict, final, vs S&P, how long, best and worst, last read. */
 export function Recap({ take, rows, read, mine }: { take: Take; rows?: HoldingPerf[]; read: ReadResult | null; mine: boolean }) {
   const r = settledRecap(take, rows);
-  const tone = r.called ? colors.gain : colors.loss;
-  const head = r.called ? (mine ? 'You called it' : 'Called it') : mine ? 'This one missed' : 'Missed';
+  // Sold before the end: not a verdict, so it reads plainly and leaves the record alone.
+  const tone = take.sold ? colors.ink : r.called ? colors.gain : colors.loss;
+  const head = take.sold ? (mine ? 'You sold it' : 'Sold') : r.called ? (mine ? 'You called it' : 'Called it') : mine ? 'This one missed' : 'Missed';
   return (
     <Group style={{ padding: space.lg }}>
       <Text style={[type.h2, { color: tone, fontSize: 17, lineHeight: 23 }]} accessibilityRole="header">{head}</Text>
-      <Text style={[type.small, { marginTop: 2 }]}>{r.reason.replace(/\.$/, '')} over {r.days} days.</Text>
+      <Text style={[type.small, { marginTop: 2 }]}>{take.sold ? `${r.reason.replace(/\.$/, '')} when sold, after ${r.days} days. Sold calls don’t count in your record.` : `${r.reason.replace(/\.$/, '')} over ${r.days} days.`}</Text>
       <View style={[s.cells, s.topLine]}>
         <Cell label="Final" value={signed(r.finalPct)} tone={gainTone(r.finalPct)} />
         <Cell label="S&P 500" value={r.marketPct === null ? '—' : signed(r.marketPct)} />

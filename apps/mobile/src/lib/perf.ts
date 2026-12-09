@@ -200,9 +200,10 @@ export interface MyRecord {
   avgVs: number | null;
 }
 
-/** Your record: your own settled calls (not backs or doubts), by the "Called it" rule. Profile and Portfolio. */
+/** Your record: your own settled calls (not backs, doubts or sold ones), by the "Called it" rule. Profile and Portfolio. */
 export function myRecord(takes: Take[]): MyRecord {
-  const settled = takes.filter((t) => !t.copiedFromId && t.status !== 'live').sort((a, b) => b.resolvesAt.localeCompare(a.resolvesAt));
+  // Sold calls stay on the list, but the record counts only calls that ran to the end.
+  const settled = takes.filter((t) => !t.copiedFromId && t.status !== 'live' && !t.sold).sort((a, b) => b.resolvesAt.localeCompare(a.resolvesAt));
   const results = settled.map((t) => Boolean(verdictOf(t)));
   const leads = settled.map((t) => vsMarket(t)?.pts).filter((x): x is number => typeof x === 'number');
   const called = results.filter(Boolean).length;

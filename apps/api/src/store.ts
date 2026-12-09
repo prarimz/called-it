@@ -31,6 +31,8 @@ export interface SavedTake {
   createdAt: string;
   resolvesAt: string;
   status: 'live' | 'called' | 'missed';
+  /** Sold before it ended (resolvesAt is then the sale time). */
+  sold?: boolean;
   copies: number;
   copiedFromId?: string;
   side?: 'long' | 'short';

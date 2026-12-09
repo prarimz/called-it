@@ -24,7 +24,11 @@ export type CashEntry =
   /** Money out to a bank account. */
   | { id: string; at: string; kind: 'withdrawal'; amount: number; to: string }
   /** A call you sold before it ended. Keeps the call as it was, so its history still counts. */
-  | { id: string; at: string; kind: 'sale'; amount: number; take: Take }
+  /**
+   * Part of a call sold: `take` is the slice that was sold, as its own position that ended at
+   * the sale (see `soldSlice`), with its share of any double downs in `adds`.
+   */
+  | { id: string; at: string; kind: 'sale'; amount: number; take: Take; adds?: { at: string; amount: number }[] }
   /** Backer earnings for the month before `at`, paid into cash on the 1st. A return, not a deposit. */
   | { id: string; at: string; kind: 'earnings'; amount: number };
 
@@ -69,7 +73,7 @@ function positions(takes: Take[], ledger: CashEntry[], events: TakeEvent[]): Pos
     payout: t.status === 'live' ? 0 : t.valueUsd,
     adds: topUps(events, t.id).map((e) => ({ at: Date.parse(e.at), amount: e.amountUsd })).sort((a, b) => a.at - b.at),
   }));
-  const sold: Position[] = ledger.flatMap((e) => (e.kind === 'sale' ? [{ take: e.take, start: Date.parse(e.take.createdAt), end: Date.parse(e.at), payout: e.amount, adds: [] }] : []));
+  const sold: Position[] = ledger.flatMap((e) => (e.kind === 'sale' ? [{ take: e.take, start: Date.parse(e.take.createdAt), end: Date.parse(e.at), payout: e.amount, adds: (e.adds ?? []).map((a) => ({ at: Date.parse(a.at), amount: a.amount })) }] : []));
   return [...live, ...sold];
 }
 
@@ -224,6 +228,25 @@ export function cashNow(takes: Take[], ledger: CashEntry[]): number {
   return cash;
 }
 
+/**
+ * `share` (0–1) of a call, sold at `at`: the same call at that size, ended at the sale for
+ * what it was worth, and marked sold. Selling all of it is the whole call; selling part
+ * leaves the rest live at `1 − share` (see `keepShare`).
+ */
+export function soldSlice(t: Take, share: number, at: string, id = t.id): Take {
+  const valueUsd = t.valueUsd * share;
+  const investedUsd = t.investedUsd * share;
+  const g = valueUsd / investedUsd - 1;
+  const ahead = g > 0 && (t.marketPct === undefined || g * 100 > t.marketPct);
+  return { ...t, id, investedUsd, valueUsd, history: t.history.map((v) => v * share), resolvesAt: at, status: ahead ? 'called' : 'missed', sold: true };
+}
+
+/** What stays live after selling `share` of a call: the same call, smaller by that share. */
+export function keepShare(t: Take, share: number): Take {
+  const k = 1 - share;
+  return { ...t, investedUsd: t.investedUsd * k, valueUsd: t.valueUsd * k, history: t.history.map((v) => v * k) };
+}
+
 /** Backer earnings paid so far. */
 export const backerEarnings = (ledger: CashEntry[]) => ledger.reduce((s, e) => s + (e.kind === 'earnings' ? e.amount : 0), 0);
 
@@ -234,14 +257,12 @@ export function earningsMonth(at: string): string {
 }
 
 /**
- * Backer earnings not paid yet: on the 1st of each month, what your own calls (and ones you
- * sold) earned from backers the month before. One entry per month, so it's safe to run again.
+ * Backer earnings not paid yet: on the 1st of each month, what your own calls (live, settled
+ * or sold) earned from backers the month before. One entry per month, so it's safe to run again.
  */
 export function payoutsDue(takes: Take[], ledger: CashEntry[], now = Date.now()): CashEntry[] {
-  const mine = [
-    ...takes.filter((t) => !t.copiedFromId).map((t) => ({ take: t, end: t.status === 'live' ? Infinity : Date.parse(t.resolvesAt) })),
-    ...ledger.flatMap((e) => (e.kind === 'sale' && !e.take.copiedFromId ? [{ take: e.take, end: Date.parse(e.at) }] : [])),
-  ];
+  // A part sale doesn't change what backers have in: the call that's left keeps earning.
+  const mine = takes.filter((t) => !t.copiedFromId).map((t) => ({ take: t, end: t.status === 'live' ? Infinity : Date.parse(t.resolvesAt) }));
   if (!mine.length) return [];
   const paid = new Set(ledger.filter((e) => e.kind === 'earnings').map((e) => e.id));
   const first = new Date(Math.min(...mine.map((m) => Date.parse(m.take.createdAt))));

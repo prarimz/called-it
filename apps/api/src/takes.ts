@@ -18,6 +18,7 @@ const TakeBody = z.object({
   createdAt: z.string().max(40),
   resolvesAt: z.string().max(40),
   status: z.enum(['live', 'called', 'missed']),
+  sold: z.boolean().optional(),
   copies: z.number().int().min(0).optional(),
   copiedFromId: z.string().max(80).optional(),
   side: z.enum(['long', 'short']).optional(),

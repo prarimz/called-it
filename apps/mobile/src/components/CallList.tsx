@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { assetById, type Asset, type Take } from '@called-it/shared';
-import { Avatar, Group, MiniButton, Ring, Row } from './ui';
+import { Avatar, Group, MiniButton, Ring, Row, Verdict } from './ui';
 import { AssetLogo, LogoStack, CallLogo } from './AssetLogo';
 import { Icon } from './Icon';
 import { useStore } from '@/state/store';
@@ -11,7 +11,7 @@ import { useDoubt } from '@/lib/useDoubt';
 import { makerRecord, recordLabel } from '@/lib/rewards';
 import { callProgress } from '@/lib/topics';
 import { takeTitle } from '@/lib/themes';
-import { gainPct, usd } from '@/lib/format';
+import { gainPct, shortDate, usd } from '@/lib/format';
 import { makerOf, settlesIn, verdictOf, vsShort } from '@/lib/perf';
 import { readView, useAllReads } from '@/lib/newsReads';
 import { ReadDot } from './NewsRead';
@@ -65,11 +65,11 @@ export function MyCalls({ takes, publicView }: { takes: Take[]; publicView?: boo
         const word = view?.label ?? null;
         const dotStatus = view?.dot;
         const meta = done
-          ? vsShort(t) ? `Settled, ${vsShort(t)}` : publicView ? 'Settled' : `Settled · ${usd(t.valueUsd, { cents: false })}`
+          ? t.sold ? `Sold ${shortDate(t.resolvesAt)}${publicView ? '' : ` · ${usd(t.valueUsd, { cents: false })}`}` : vsShort(t) ? `Settled, ${vsShort(t)}` : publicView ? 'Settled' : `Settled · ${usd(t.valueUsd, { cents: false })}`
           : t.side === 'short'
             ? `Doubting @${makerOf(t, all)}`
             : t.copiedFromId ? `Backing @${makerOf(t, all)} · ${endsLabel(t) ?? p.label}${publicView ? '' : ` · ${usd(t.valueUsd, { cents: true })}`}` : `${endsLabel(t) ?? p.label}${publicView ? '' : ` · ${usd(t.valueUsd, { cents: true })}`}`;
-        const tone = done ? (verdictOf(t) ? colors.gain : colors.loss) : Math.abs(tg) < 0.05 ? colors.muted : tg > 0 ? colors.accent : colors.loss;
+        const tone = done ? (t.sold ? colors.muted : verdictOf(t) ? colors.gain : colors.loss) : Math.abs(tg) < 0.05 ? colors.muted : tg > 0 ? colors.accent : colors.loss;
         return (
           <Fragment key={t.id}>
           {firstSettled && <Text style={s.groupLabel} accessibilityRole="header">Settled</Text>}
@@ -84,7 +84,7 @@ export function MyCalls({ takes, publicView }: { takes: Take[]; publicView?: boo
             </View>
             {done ? (
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={[s.value, { color: tone }]}>{verdictOf(t) ? 'Called it' : 'Missed'}</Text>
+                <Verdict called={Boolean(verdictOf(t))} sold={t.sold} style={s.value} />
                 <Text style={[type.meta, s.num]}>{signed(tg)}</Text>
               </View>
             ) : (

@@ -89,7 +89,7 @@ export default function Home() {
 
   // The payoff: one of your calls settled since you last looked.
   const { seenSettled, markSettledSeen } = useStore();
-  const payoff = settled.find((t) => !seenSettled[t.id] && Date.now() - Date.parse(t.resolvesAt) < PAYOFF_DAYS * 86_400_000);
+  const payoff = settled.find((t) => !t.sold && !seenSettled[t.id] && Date.now() - Date.parse(t.resolvesAt) < PAYOFF_DAYS * 86_400_000);
   // A major story that touches your calls (only when there's no payoff to show).
   const story = useMemo(() => {
     if (payoff) return null;
