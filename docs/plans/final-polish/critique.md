@@ -353,7 +353,7 @@ Screens: `before-r3/` (`light-`/`dark-` + `j<journey>-<step>`). Findings are gro
   - **Settled:** "Chip Stocks Outrun the Market" (yours, Jul 20 → Oct 20, $400, +18.6%, 11.2 pts ahead of the S&P → Called it) · "Gold Beats the Dollar" (yours, Aug 5 → Nov 5, $300, +2.1%, 3.4 pts behind → Missed).
   - **Sold early:** backed @kofi.a "Weight-Loss Goes Mainstream" Aug 20 with $250, sold Oct 30 at +6.0% (+$15.00 realised).
   - **From backers:** $16.40 across 3 payouts (on the Chip Stocks hit).
-  - **Agent:** 8–12 trades across the live calls over the past 6 weeks (rebalances, one "moved 5% to cash" on the rates call after a weak jobs report, one take-profit trim on Nuclear), each with its reason; one pending ask (the existing Nvidia one moves to The AI Build-Out is wrong: keep it on Nuclear only if Nuclear holds Nvidia; otherwise make it a Cameco trim).
+  - **Agent:** 8–12 trades across the live calls over the past 6 weeks (rebalances, one "moved 5% to cash" on the rates call after a weak jobs report, one take-profit trim on Nuclear), each with its reason; one pending ask on Nuclear Renaissance: "Cameco had grown to 34% of the call, so trim it to 25% and move 9% into Vistra" (over the 10% limit, so it waits for you). Every holding the agent mentions must be in that call.
   - **News:** 8–10 stories over 4 weeks across the live calls, 2 against.
   - **Watchlist:** Nvidia, Bitcoin, Cameco, Uranium (URA); watching 2 calls by others.
   - **Balance history:** a daily series from Jul 14 to today = cash + each live call's value that day. Deposits step the line up; they are never counted as gains (F142).
