@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { NeedsAccount } from '@/components/NeedsAccount';
-import { AmountPicker, Button, Group, Screen, TopBar } from '@/components/ui';
+import { AmountPicker, Button, Group, Screen, TopBar, MoneyButton } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Toast } from '@/components/Toast';
 import { payoutAccount, rails, SOURCE_ICON, sourceLabel } from '@/lib/funding';
@@ -29,7 +29,7 @@ function Withdraw() {
   };
 
   return (
-    <Screen footer={<Button label={amount > 0 ? `Withdraw ${usd(amount, { cents: false })}` : 'Enter an amount'} disabled={!ok} onPress={done} />}>
+    <Screen footer={<MoneyButton label={amount > 0 ? `Withdraw ${usd(amount, { cents: false })}` : 'Enter an amount'} disabled={!ok} onPress={done} />}>
       <TopBar title="Withdraw" />
       <View style={s.cash}>
         <View style={{ alignItems: 'center' }}>

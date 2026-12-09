@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NeedsAccount } from '@/components/NeedsAccount';
-import { Button, EmptyState, Group, Row, Screen, TextTabs, TopBar } from '@/components/ui';
+import { Button, EmptyState, Group, Row, Screen, TextTabs, TopBar, OfflineBanner } from '@/components/ui';
 import { ChartLegend, LineChart } from '@/components/LineChart';
 import { RecordMarks } from '@/components/RecordMarks';
 import { CallLogo } from '@/components/AssetLogo';
@@ -88,6 +88,7 @@ function Portfolio() {
   return (
     <Screen>
       <TopBar title="Portfolio" />
+      <OfflineBanner style={{ marginTop: -space.md }} />
 
       {/* Value, and what it made over the range. Drag the chart to read any day. */}
       <View style={{ gap: space.md }}>

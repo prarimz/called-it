@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
-import { AmountPicker, Button, Group, Screen, TopBar } from '@/components/ui';
+import { AmountPicker, Button, Group, Screen, TopBar, MoneyButton } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
 import { Toast } from '@/components/Toast';
@@ -57,7 +57,7 @@ function AddMoney() {
     method === 'usdc' ? (
       <Button variant="ink" label={!user?.wallet ? 'Back' : usdc ? 'Done' : 'I’ll send it later'} onPress={() => router.back()} />
     ) : (
-      <Button variant="primary" label={amount > 0 ? `Add ${usd(amount, { cents: false })}` : 'Enter an amount'} disabled={amount <= 0 || added !== null} onPress={done} />
+      <MoneyButton variant="primary" label={amount > 0 ? `Add ${usd(amount, { cents: false })}` : 'Enter an amount'} disabled={amount <= 0 || added !== null} onPress={done} />
     );
 
   return (

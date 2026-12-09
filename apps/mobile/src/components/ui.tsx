@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { available, wholeDollars } from '@/lib/format';
 import { CONTENT_MAX, WIDE_MAX, useDesktop } from '@/lib/layout';
+import { useConnection } from '@/lib/connection';
 import { Backdrop, Sheen, glassStyle, useReduceTransparency } from './Glass';
 import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -146,6 +147,34 @@ export function StatCell({ label, value, line, tone, small }: { label: string; v
     <View style={[s.statCell, line && { borderLeftWidth: 1, borderLeftColor: colors.line }]} accessible accessibilityLabel={`${label} ${value}`}>
       <Text style={[type.meta, oneLine]} numberOfLines={1}>{label}</Text>
       <Text style={[s.statCellValue, small && { fontSize: 15 }, tone ? { color: tone } : null]} numberOfLines={1}>{value}</Text>
+    </View>
+  );
+}
+
+/**
+ * A slim line under the header when the numbers may be old: offline, or online but prices
+ * couldn't update. Home, Portfolio, call and asset pages show it.
+ */
+export function OfflineBanner({ style }: { style?: StyleProp<ViewStyle> }) {
+  const c = useConnection();
+  if (c.online && !c.stale) return null;
+  const at = new Date(c.asOf).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return (
+    <View style={[s.offline, style]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+      <Icon name="globe" size={14} color={colors.muted} />
+      <Text style={[type.meta, oneLine, { flex: 1 }]} numberOfLines={1}>{c.online ? 'Prices couldn’t update' : 'Offline'} · prices as of {at}</Text>
+    </View>
+  );
+}
+
+/** A button that moves money: off while offline, saying so under it. */
+export function MoneyButton(props: Parameters<typeof Button>[0]) {
+  const { online } = useConnection();
+  if (online) return <Button {...props} />;
+  return (
+    <View style={[{ gap: space.xs }, props.style]}>
+      <Button {...props} style={undefined} disabled />
+      <Text style={[type.meta, { textAlign: 'center' }]}>You’re offline</Text>
     </View>
   );
 }
@@ -440,6 +469,7 @@ const s = StyleSheet.create({
   searchInput: { flex: 1, alignSelf: 'stretch', fontFamily: fonts.body, fontSize: 16, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,
   searchClear: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   statValue: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 25, letterSpacing: -0.25, color: colors.ink, fontVariant: ['tabular-nums'] },
+  offline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: colors.fill },
   statCell: { flex: 1, minWidth: 0, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
   statCellValue: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 23, color: colors.ink, fontVariant: ['tabular-nums'] },
   statLabel: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted },

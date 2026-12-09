@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ASSETS, assetById } from '@called-it/shared';
 import { fetchBacktest } from '@/lib/sync';
-import { Button, EmptyState, Group, Row, Screen, TextTabs, TopBar } from '@/components/ui';
+import { Button, EmptyState, Group, Row, Screen, TextTabs, TopBar, OfflineBanner } from '@/components/ui';
 import { AssetLogo, CallLogo } from '@/components/AssetLogo';
 import { LineChart } from '@/components/LineChart';
 import { Icon } from '@/components/Icon';
@@ -124,6 +124,7 @@ function AssetScreen() {
           </Pressable>
         }
       />
+      <OfflineBanner style={{ marginTop: -space.md }} />
 
       <View style={{ gap: space.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>

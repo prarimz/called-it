@@ -4,7 +4,7 @@ import { holdingName } from '@/lib/assetInfo';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take, TakeEvent } from '@called-it/shared';
-import { AmountPicker, Avatar, AvatarStack, Button, Group, Row } from './ui';
+import { AmountPicker, Avatar, AvatarStack, Button, Group, Row, MoneyButton } from './ui';
 import { AssetLogo } from './AssetLogo';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
@@ -350,7 +350,7 @@ export function DoubleDownSheet({ take, cash, visible, onClose, onConfirm, onAdd
       {pick > 0 && !enough ? (
         <Button label="Add money" icon="plus" onPress={onAddMoney} />
       ) : (
-        <Button label={pick > 0 ? `Double down ${usd(pick, { cents: false })}` : 'Enter an amount'} disabled={pick <= 0} onPress={() => onConfirm(pick)} />
+        <MoneyButton label={pick > 0 ? `Double down ${usd(pick, { cents: false })}` : 'Enter an amount'} disabled={pick <= 0} onPress={() => onConfirm(pick)} />
       )}
     </Sheet>
   );

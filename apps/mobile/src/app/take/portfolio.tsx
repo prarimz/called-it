@@ -3,7 +3,7 @@ import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ASSETS, adjustBasket, assetById, RULES, type Adjustment, type AutopilotSettings } from '@called-it/shared';
-import { AmountPicker, Avatar, Button, Chip, Group, Ring, Row, Screen, Toggle, TopBar } from '@/components/ui';
+import { AmountPicker, Avatar, Button, Chip, Group, Ring, Row, Screen, Toggle, TopBar, MoneyButton } from '@/components/ui';
 import { BrandMark } from '@/components/Brand';
 import { Icon } from '@/components/Icon';
 import { Allocation } from '@/components/Allocation';
@@ -108,7 +108,7 @@ function Portfolio() {
     <Screen
       footer={
         enough ? (
-          <Button label={`${src ? 'Back with' : 'Invest'} ${usd(draft.amount, { cents: false })}`} onPress={investNow} />
+          <MoneyButton label={`${src ? 'Back with' : 'Invest'} ${usd(draft.amount, { cents: false })}`} onPress={investNow} />
         ) : (
           draft.amount <= 0 ? (
             <Button label="Enter an amount" disabled />

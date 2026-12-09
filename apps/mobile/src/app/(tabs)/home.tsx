@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button, Group, MiniButton, Row, Screen, TextTabs } from '@/components/ui';
+import { Button, Group, MiniButton, Row, Screen, TextTabs, OfflineBanner } from '@/components/ui';
 import { MyCalls, OtherCalls, SectionHead, signed, WatchedMarkets } from '@/components/CallList';
 import { usePortfolio } from '@/lib/usePortfolio';
 import { RANGES, rangeOf, rangeReturn, type RangeKey } from '@/lib/ledger';
@@ -170,6 +170,7 @@ export default function Home() {
         {/* Who. */}
         <View style={{ marginBottom: -space.md }}>
           <Text style={[type.h1, oneLine]} numberOfLines={1} accessibilityRole="header">{takes.length ? `${greeting()}${first ? `, ${first}` : ''}` : `Hi${first ? ` ${first}` : ''}`}</Text>
+          <OfflineBanner style={{ marginTop: space.md }} />
         </View>
 
         {/* Your money. Tap through to Portfolio; add money right here. */}

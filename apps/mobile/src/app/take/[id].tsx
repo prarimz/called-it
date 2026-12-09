@@ -4,7 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { checkStops } from '@called-it/shared';
-import { AmountPicker, Avatar, AvatarStack, Button, ChunkyButton, Gain, Group, Row, Screen, TopBar, Verdict } from '@/components/ui';
+import { AmountPicker, Avatar, AvatarStack, Button, ChunkyButton, Gain, Group, Row, Screen, TopBar, Verdict, MoneyButton, OfflineBanner } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { CallLogo } from '@/components/AssetLogo';
 import { WhatIf } from '@/components/WhatIf';
@@ -361,6 +361,7 @@ export default function TakeDetail() {
             </View>
           }
         />
+        <OfflineBanner style={{ marginTop: -space.md }} />
 
         {desktop ? (
           <TwoColumn
@@ -435,7 +436,7 @@ function SellSheet({ visible, take, onClose, onSell }: { visible: boolean; take:
           {Math.abs(change) >= 0.005 ? `, so that’s ${change > 0 ? 'a gain' : 'a loss'} of ${usd(Math.abs(change), { cents: true })}.` : '.'} {whole ? 'The call ends and stays in your record as Sold.' : 'The rest stays invested.'}
         </Text>
       )}
-      <Button variant="danger" label={amount > 0 && !over ? `Sell ${usd(amount, { cents: true })}` : 'Choose an amount'} disabled={!(amount > 0) || over} onPress={() => onSell(amount)} />
+      <MoneyButton variant="danger" label={amount > 0 && !over ? `Sell ${usd(amount, { cents: true })}` : 'Choose an amount'} disabled={!(amount > 0) || over} onPress={() => onSell(amount)} />
       <Button label="Cancel" variant="secondary" onPress={onClose} />
     </Sheet>
   );
