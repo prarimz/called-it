@@ -33,6 +33,7 @@ function DoubtScreen() {
   const g = gainPct(src.investedUsd, src.valueUsd);
   const yes = believePct(src);
   const enough = cash >= amount;
+  const picked = amount > 0;
   const ten = amount * 0.1;
   const confirm = () => {
     const t = doubtTake(src, amount);
@@ -47,7 +48,7 @@ function DoubtScreen() {
     <Screen
       footer={
         <View style={{ gap: space.sm }}>
-          <Button label={enough ? `Doubt with ${usd(amount, { cents: false })}` : 'Not enough cash'} disabled={!enough} onPress={confirm} />
+          <Button label={!picked ? 'Enter an amount' : enough ? `Doubt with ${usd(amount, { cents: false })}` : 'Not enough cash'} disabled={!picked || !enough} onPress={confirm} />
           <Text style={[type.meta, { textAlign: 'center' }]}>{usd(cash, { cents: false })} cash to invest</Text>
         </View>
       }

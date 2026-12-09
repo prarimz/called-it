@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { Avatar, Group, Row } from './ui';
 import { DayGroups } from './DayGroups';
-import { ReadLabel } from './NewsRead';
+import { ReadDot } from './NewsRead';
 import type { CallRead, Story } from '@/lib/newsReads';
 import { STATUS_LABEL } from '@/lib/newsReads';
 import { timeAgo } from '@/lib/mockActivity';
@@ -58,15 +58,17 @@ export function ReadRows({ reads, empty }: { reads: CallRead[]; empty: string })
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                 <Text style={[{ fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink, flexShrink: 1 }, oneLine]} numberOfLines={1}>{takeTitle(take)}</Text>
-                <Text style={type.meta}>{timeAgo(read.at)}</Text>
+                <Text style={[type.meta, { marginLeft: 'auto' }]}>{timeAgo(read.at)}</Text>
               </View>
-              <ReadLabel status={read.status} />
-              <Text style={type.small} numberOfLines={2}>{read.summary}</Text>
-              {lead && (
-                <Text style={[type.meta, oneLine]} numberOfLines={1}>
-                  <Text style={{ color: lead.good ? colors.gain : colors.loss }}>{lead.good ? '↑ ' : '↓ '}</Text>{lead.text}
+              {/* One line: the status (only when it isn't the usual "on track") and the story that moved it. */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <ReadDot status={read.status} size={6} />
+                <Text style={[type.meta, oneLine, { flex: 1 }]} numberOfLines={1}>
+                  {read.status !== 'on_track' ? `${STATUS_LABEL[read.status]} · ` : ''}
+                  {lead ? <Text style={{ color: lead.good ? colors.gain : colors.loss }}>{lead.good ? '↑ ' : '↓ '}</Text> : null}
+                  {lead ? lead.text : read.summary}
                 </Text>
-              )}
+              </View>
             </View>
           </Row>
         );

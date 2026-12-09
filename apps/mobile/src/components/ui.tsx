@@ -221,22 +221,31 @@ export function TopicTags({ topics }: { topics: string[] }) {
 export function AmountPicker({ options, value, onChange, max, center }: { options: number[]; value: number; onChange: (n: number) => void; max?: number; center?: boolean }) {
   const [other, setOther] = useState(!options.includes(value));
   const [text, setText] = useState(other ? String(value) : '');
+  const field = useRef<React.ComponentRef<typeof TextInput>>(null);
+  // The field opens at the bottom of the page: bring it up above any sticky footer.
+  useEffect(() => {
+    if (!other) return;
+    const t = setTimeout(() => (field.current as unknown as { scrollIntoView?: (o: object) => void } | null)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 60);
+    return () => clearTimeout(t);
+  }, [other]);
   const type_ = (t: string) => {
     const clean = t.replace(/[^0-9]/g, '').slice(0, 7);
     setText(clean);
     const n = Number(clean);
-    if (n > 0) onChange(max ? Math.min(n, Math.floor(max)) : n);
+    onChange(n > 0 ? (max ? Math.min(n, Math.floor(max)) : n) : 0);
   };
   return (
     <View style={{ gap: space.sm }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: center ? 'center' : 'flex-start' }}>
         {options.map((a) => <Chip key={a} label={`$${a.toLocaleString()}`} selected={!other && a === value} onPress={() => { setOther(false); onChange(a); }} />)}
-        <Chip label="Other" selected={other} onPress={() => { setOther(true); if (text) type_(text); }} />
+        {/* Until something is typed, Other means no amount yet (0), so the action can say so. */}
+        <Chip label="Other" selected={other} onPress={() => { setOther(true); if (text) type_(text); else onChange(0); }} />
       </View>
       {other && (
         <View style={s.amountField}>
           <Text style={s.amountSign}>$</Text>
           <TextInput
+            ref={field}
             value={text}
             onChangeText={type_}
             keyboardType="number-pad"

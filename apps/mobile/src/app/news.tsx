@@ -5,7 +5,7 @@ import { SectionHead } from '@/components/CallList';
 import { ReadRows, StoryRows } from '@/components/NewsList';
 import { featuredNews, useAllReads } from '@/lib/newsReads';
 import { useStore } from '@/state/store';
-import { space, type } from '@/lib/theme';
+import { type } from '@/lib/theme';
 
 type Tab = 'all' | 'mine' | 'watching';
 const TABS: { key: Tab; label: string }[] = [
@@ -34,7 +34,8 @@ export default function News() {
   // One row per call: your backed copy and its source share a read, keep the source's.
   const unique = useMemo(() => reads.filter((r) => !(r.take.copiedFromId && reads.some((x) => x.take.id === r.take.copiedFromId))), [reads]);
   const shown = tab === 'mine' ? reads.filter((r) => takes.some((t) => t.id === r.take.id)) : tab === 'watching' ? unique.filter((r) => watching[r.take.id]) : unique;
-  const stories = useMemo(() => featuredNews(unique), [unique]);
+  // The tab filters everything on the page, stories included.
+  const stories = useMemo(() => featuredNews(shown), [shown]);
   const sample = reads.some((r) => r.sample);
 
   return (
@@ -44,14 +45,15 @@ export default function News() {
         <EmptyState icon="bell" title="No reads yet" body="Once a day the agent reads the news on every live call and says whether it backs the call. Reads show up here." />
       ) : (
         <>
+          <TextTabs size={15} options={TABS} value={tab} onChange={setTab} />
           {stories.length > 0 && (
             <View>
               <SectionHead title="Biggest stories" />
               <StoryRows stories={stories} mine={mine} />
             </View>
           )}
-          <View style={{ gap: space.md }}>
-            <TextTabs size={15} options={TABS} value={tab} onChange={setTab} />
+          <View>
+            <SectionHead title="Every call" />
             <ReadRows reads={shown} empty={tab === 'mine' ? 'Your calls get their first read a day after you make them.' : 'Watch a call to see its reads here.'} />
           </View>
           {sample && <Text style={type.meta}>Sample reads and news in this preview.</Text>}

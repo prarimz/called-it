@@ -54,7 +54,7 @@ function AddMoney() {
     method === 'usdc' ? (
       <Button variant="ink" label={!user?.wallet ? 'Back' : usdc ? 'Done' : 'I’ll send it later'} onPress={() => router.back()} />
     ) : (
-      <Button variant="primary" label={`Add ${usd(amount, { cents: false })}`} onPress={done} />
+      <Button variant="primary" label={amount > 0 ? `Add ${usd(amount, { cents: false })}` : 'Enter an amount'} disabled={amount <= 0} onPress={done} />
     );
 
   return (
