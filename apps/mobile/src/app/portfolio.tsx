@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NeedsAccount } from '@/components/NeedsAccount';
 import { Button, EmptyState, Group, Row, Screen, TextTabs, TopBar } from '@/components/ui';
-import { LineChart } from '@/components/LineChart';
+import { ChartLegend, LineChart } from '@/components/LineChart';
 import { RecordMarks } from '@/components/RecordMarks';
 import { CallLogo } from '@/components/AssetLogo';
 import { Icon } from '@/components/Icon';
@@ -113,9 +113,10 @@ function Portfolio() {
           <Button label="Withdraw" variant="secondary" onPress={() => router.push('/withdraw')} style={s.half} />
         </View>
         <View style={{ marginLeft: -space.xl, marginRight: -space.xs }}>
-          <LineChart data={chart} height={150} fill color={colors.accent} onScrub={setScrub} compare={spyLine} compareLabel={spyPct !== null ? `S&P 500 ${signed(spyPct)}` : undefined} />
+          <LineChart data={chart} height={150} fill color={colors.accent} onScrub={setScrub} compare={spyLine} />
         </View>
         <TextTabs options={RANGES.map((r) => ({ key: r.key, label: r.key }))} value={range} onChange={setRange} />
+        {spyPct !== null && <ChartLegend items={[{ label: 'You', value: signed(ret.pct), tone: colors.accent }, { label: 'S&P 500', value: signed(spyPct), tone: colors.faint, dashed: true }]} />}
       </View>
 
       {/* Return, today, and the S&P over the same range. */}

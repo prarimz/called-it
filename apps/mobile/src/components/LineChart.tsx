@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Stop, Circle, Line, Text as SvgText } from 'react-native-svg';
-import { colors, fonts } from '@/lib/theme';
+import { Text, View, type LayoutChangeEvent } from 'react-native';
+import Svg, { Defs, LinearGradient, Path, Stop, Circle, Line } from 'react-native-svg';
+import { colors, fonts, space, type } from '@/lib/theme';
 import { scrubProps } from '@/lib/scrub';
 
 /**
@@ -9,7 +9,7 @@ import { scrubProps } from '@/lib/scrub';
  * `onScrub` makes the chart draggable (hover on web): it gets the index under
  * the finger, or null when let go, and the chart draws a cursor there.
  * `compare` draws a second series on the same scale, dashed and quiet (the S&P 500 over
- * the same days), with `compareLabel` at its end.
+ * the same days); the screen names it in a legend (`ChartLegend`).
  */
 export function LineChart({
   data,
@@ -19,7 +19,6 @@ export function LineChart({
   baseline = false,
   onScrub,
   compare,
-  compareLabel,
 }: {
   data: number[];
   height?: number;
@@ -28,7 +27,6 @@ export function LineChart({
   baseline?: boolean;
   onScrub?: (i: number | null) => void;
   compare?: number[] | null;
-  compareLabel?: string;
 }) {
   const [width, setWidth] = useState(0);
   const [idx, setIdx] = useState<number | null>(null);
@@ -43,7 +41,6 @@ export function LineChart({
   let baseY = 0;
   let pts: { x: number; y: number }[] = [];
   let cmp = '';
-  let cmpEnd = { x: 0, y: 0 };
   // A brand-new call has one point; draw it as a flat line from day one.
   if (data.length === 1) data = [data[0], data[0]];
   if (width > 0 && data.length > 1) {
@@ -59,7 +56,6 @@ export function LineChart({
     if (other) {
       const c = other.map((v, i) => at(v, i, other.length));
       cmp = c.map((pt, i) => `${i ? 'L' : 'M'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
-      cmpEnd = c[c.length - 1];
     }
     line = pts.map((pt, i) => `${i ? 'L' : 'M'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
     area = `${line} L${pts[pts.length - 1].x},${height} L${pts[0].x},${height} Z`;
@@ -86,14 +82,6 @@ export function LineChart({
           </Defs>
           {baseline && <Line x1={0} x2={width} y1={baseY} y2={baseY} stroke={colors.line} strokeWidth={1} strokeDasharray="2 4" />}
           {cmp ? <Path d={cmp} stroke={colors.faint} strokeWidth={1.5} strokeDasharray="5 4" fill="none" strokeLinejoin="round" /> : null}
-          {cmp && compareLabel && !cursor
-            ? [true, false].map((halo) => (
-                // Above the dashed end, or below it when the main line is close; a halo keeps it off the strokes.
-                <SvgText key={String(halo)} x={cmpEnd.x - 10} y={cmpEnd.y + (cmpEnd.y - last.y > -16 && cmpEnd.y - last.y < 12 ? 16 : -6)} fontSize={11} fill={halo ? colors.bg : colors.muted} stroke={halo ? colors.bg : undefined} strokeWidth={halo ? 3 : 0} strokeLinejoin="round" fontFamily={fonts.bodySemi} textAnchor="end">
-                  {compareLabel}
-                </SvgText>
-              ))
-            : null}
           {fill && <Path d={area} fill={`url(#${gid})`} />}
           <Path d={line} stroke={color} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
           {cursor && <Line x1={cursor.x} x2={cursor.x} y1={0} y2={height} stroke={colors.faint} strokeWidth={1} />}
@@ -101,6 +89,22 @@ export function LineChart({
           {pts.length > 0 && <Circle cx={dot.x} cy={dot.y} r={3} fill={color} />}
         </Svg>
       )}
+    </View>
+  );
+}
+
+/** The key under a chart with a comparison: a solid swatch for the line, a dashed one for `compare`. */
+export function ChartLegend({ items }: { items: { label: string; value: string; tone: string; dashed?: boolean }[] }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: 4 }} accessible accessibilityLabel={items.map((i) => `${i.label} ${i.value}`).join(', ')}>
+      {items.map((i) => (
+        <View key={i.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ width: 14, height: 0, borderTopWidth: 2, borderStyle: i.dashed ? 'dashed' : 'solid', borderColor: i.dashed ? colors.faint : i.tone }} />
+          <Text style={[type.meta, { fontVariant: ['tabular-nums'] }]}>
+            {i.label} <Text style={{ color: i.dashed ? colors.muted : i.tone, fontFamily: fonts.bodySemi }}>{i.value}</Text>
+          </Text>
+        </View>
+      ))}
     </View>
   );
 }
