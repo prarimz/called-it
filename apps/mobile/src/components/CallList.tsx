@@ -11,7 +11,7 @@ import { makerRecord, recordLabel } from '@/lib/rewards';
 import { callProgress } from '@/lib/topics';
 import { takeTitle } from '@/lib/themes';
 import { gainPct, usd } from '@/lib/format';
-import { makerOf, verdictOf } from '@/lib/perf';
+import { makerOf, settlesIn, verdictOf } from '@/lib/perf';
 import { STATUS_LABEL, useAllReads } from '@/lib/newsReads';
 import { ReadDot } from './NewsRead';
 import { colors, fonts, oneLine, space, type } from '@/lib/theme';
@@ -38,6 +38,12 @@ export function SectionHead({ title, link, onLink }: { title: string; link?: str
   );
 }
 
+/** "Settles in 5 days" once a live call is within two weeks of its date. */
+const endsLabel = (t: Take) => {
+  const d = settlesIn(t);
+  return d > 14 ? null : d === 0 ? 'Settles today' : d === 1 ? 'Settles tomorrow' : `Settles in ${d} days`;
+};
+
 /** Your own calls: a progress ring, the title, and how it's doing. */
 export function MyCalls({ takes }: { takes: Take[] }) {
   const store = useStore();
@@ -57,7 +63,7 @@ export function MyCalls({ takes }: { takes: Take[] }) {
               <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               {!done && reads.get(t.id) ? <ReadDot status={reads.get(t.id)!} size={6} /> : null}
-              <Text style={[type.meta, oneLine, s.num, { flexShrink: 1 }]} numberOfLines={1} accessibilityLabel={undefined}>{!done && reads.get(t.id) ? `${STATUS_LABEL[reads.get(t.id)!]} · ` : ''}{done ? 'Settled' : p.label} · {usd(t.valueUsd, { cents: true })}{t.side === 'short' ? ` · doubting @${makerOf(t, all)}` : t.copiedFromId ? ` · backing @${makerOf(t, all)}` : ''}</Text>
+              <Text style={[type.meta, oneLine, s.num, { flexShrink: 1 }]} numberOfLines={1} accessibilityLabel={undefined}>{!done && reads.get(t.id) ? `${STATUS_LABEL[reads.get(t.id)!]} · ` : ''}{done ? 'Settled' : endsLabel(t) ?? p.label} · {usd(t.valueUsd, { cents: true })}{t.side === 'short' ? ` · doubting @${makerOf(t, all)}` : t.copiedFromId ? ` · backing @${makerOf(t, all)}` : ''}</Text>
               </View>
             </View>
             {done ? (

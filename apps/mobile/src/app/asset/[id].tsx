@@ -208,7 +208,7 @@ const s = StyleSheet.create({
   watch: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.fill },
   watching: { backgroundColor: colors.accentSoft },
   watchText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-  price: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] },
+  price: type.money,
   move: { fontFamily: fonts.bodySemi, fontSize: 14, marginTop: 2, fontVariant: ['tabular-nums'] },
   cell: { flex: 1, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
   cellValue: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 23, color: colors.ink, fontVariant: ['tabular-nums'] },

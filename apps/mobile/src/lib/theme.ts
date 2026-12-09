@@ -114,7 +114,7 @@ export const fonts = {
 export const radius = { sm: 10, md: 14, lg: 18, pill: 999 } as const;
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const;
 
-// One scale, about x1.15 a step: Figtree. 12 · 13 · 15 · 16 · 19 · 21 · 27 · 48 (balance).
+// One scale, about x1.15 a step: Figtree. 12 · 13 · 15 · 16 · 19 · 21 · 27 · 36 (balance).
 export const type = {
   display: { fontFamily: fonts.heading, fontSize: 27, lineHeight: 32, fontWeight: '600', letterSpacing: -0.6, color: colors.ink },
   h1: { fontFamily: fonts.heading, fontSize: 21, lineHeight: 27, fontWeight: '600', letterSpacing: -0.3, color: colors.ink },
@@ -126,7 +126,7 @@ export const type = {
   meta: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted },
   /** Section title, e.g. "Your calls". */
   section: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 22, fontWeight: '600', letterSpacing: -0.1, color: colors.ink },
-  money: { fontFamily: fonts.heading, fontSize: 48, lineHeight: 54, fontWeight: '600', letterSpacing: -1.4, color: colors.ink, fontVariant: ['tabular-nums'] },
+  money: { fontFamily: fonts.heading, fontSize: 36, lineHeight: 42, fontWeight: '600', letterSpacing: -0.8, color: colors.ink, fontVariant: ['tabular-nums'] },
   /** The words of a call. */
   quote: { fontFamily: fonts.bodyMedium, fontSize: 17, lineHeight: 24, color: colors.ink },
 } as const;

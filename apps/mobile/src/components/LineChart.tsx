@@ -72,7 +72,8 @@ export function LineChart({
           {fill && <Path d={area} fill={`url(#${gid})`} />}
           <Path d={line} stroke={color} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
           {cursor && <Line x1={cursor.x} x2={cursor.x} y1={0} y2={height} stroke={colors.faint} strokeWidth={1} />}
-          {pts.length > 0 && <Circle cx={dot.x} cy={dot.y} r={4.5} fill={color} stroke={colors.card} strokeWidth={2} />}
+          {pts.length > 0 && !cursor && <Circle cx={dot.x} cy={dot.y} r={6} fill={color} opacity={0.2} />}
+          {pts.length > 0 && <Circle cx={dot.x} cy={dot.y} r={3} fill={color} />}
         </Svg>
       )}
     </View>
