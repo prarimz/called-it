@@ -100,7 +100,7 @@ export function MyCalls({ takes, publicView }: { takes: Take[]; publicView?: boo
 
 /** Someone else's calls, compact: their picture, the call, who made it, and how it's doing. */
 /** Other people's calls as rows. `meta` replaces the second line (the Watchlist shows time left and the change since added). */
-export function OtherCalls({ takes, meta, logo }: { takes: Take[]; meta?: (t: Take) => string; /** Lead with the call's logo instead of the maker's face (on the maker's own page). */ logo?: boolean }) {
+export function OtherCalls({ takes, meta, logo, caption }: { takes: Take[]; meta?: (t: Take) => string; /** Lead with the call's logo instead of the maker's face (on the maker's own page). */ logo?: boolean; /** What a live call's % is measured from, under it ("since called"). */ caption?: string }) {
   return (
     <Group>
       {takes.map((t, i) => {
@@ -119,7 +119,10 @@ export function OtherCalls({ takes, meta, logo }: { takes: Take[]; meta?: (t: Ta
                 <Text style={[type.meta, s.num]}>{signed(tg)}</Text>
               </View>
             ) : (
-              <Text style={[s.value, { color: gainTone(tg) }]}>{signed(tg)}</Text>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={[s.value, { color: gainTone(tg) }]}>{signed(tg)}</Text>
+                {caption ? <Text style={type.meta}>{caption}</Text> : null}
+              </View>
             )}
           </Row>
         );

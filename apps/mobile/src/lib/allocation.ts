@@ -27,8 +27,8 @@ export interface Slice {
 
 export type AllocationView = 'call' | 'asset' | 'class';
 
-/** A live long call's value per holding (cash legs under 'usd'). */
-function split(take: Take, live: Record<string, number>): Record<string, number> {
+/** A live long call's value per holding (cash legs under 'usd'). They add up to the call's value. */
+export function holdingValues(take: Take, live: Record<string, number>): Record<string, number> {
   const prices = pricesFor(take, live);
   const entry = take.entry?.prices ?? {};
   const raw: Record<string, number> = {};
@@ -66,7 +66,7 @@ export function allocation(takes: Take[], cash: number, live: Record<string, num
       add('doubts', 'Doubts', t.valueUsd, { quiet: true });
       continue;
     }
-    for (const [id, v] of Object.entries(split(t, live))) {
+    for (const [id, v] of Object.entries(holdingValues(t, live))) {
       if (id === 'usd') add('callcash', 'Cash kept in calls', v, { quiet: true });
       else if (view === 'asset') {
         holders.set(id, (holders.get(id) ?? 0) + 1);

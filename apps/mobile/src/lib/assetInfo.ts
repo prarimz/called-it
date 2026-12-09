@@ -44,8 +44,12 @@ export function aboutAsset(a: Asset): string {
   return `${a.name} (${a.symbol}).`;
 }
 
-/** A seeded random walk that ends at today's price, so charts look the same on every visit. */
-export function priceHistory(a: Asset, points: number, volPct: number, salt = ''): number[] {
+/**
+ * A seeded random walk that ends at today's price, so charts look the same on every visit.
+ * With `endPct` the walk starts exactly that far below today (1D: the day's own change),
+ * so the line, the % under the price and the day's range all agree.
+ */
+export function priceHistory(a: Asset, points: number, volPct: number, salt = '', endPct?: number): number[] {
   let seed = 0;
   for (const ch of a.id + salt) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
   const rand = () => {
@@ -56,16 +60,95 @@ export function priceHistory(a: Asset, points: number, volPct: number, salt = ''
   const steps = Array.from({ length: points - 1 }, () => drift + (rand() - 0.5) * (volPct / 100));
   const out = [a.price];
   for (let i = steps.length - 1; i >= 0; i--) out.unshift(out[0] / (1 + steps[i]));
-  return out;
+  if (endPct === undefined) return out;
+  // Tilt the walk so it opens at price / (1 + endPct), keeping today's price as the last point.
+  const open = a.price / (1 + endPct / 100);
+  const k = open / out[0];
+  return out.map((v, i) => v * (k + ((1 - k) * i) / (out.length - 1)));
 }
 
+/** Chart ranges on the asset page: sample points and noise, days of real history, and the words under the price. */
 export const RANGES = [
-  { key: '1D', points: 48, vol: 0.5 },
-  { key: '1W', points: 56, vol: 1.2 },
-  { key: '1M', points: 60, vol: 2.2 },
-  { key: '1Y', points: 120, vol: 6 },
+  { key: '1D', points: 48, vol: 0.5, days: null, label: 'Today' },
+  { key: '1W', points: 56, vol: 1.2, days: 7, label: 'Past week' },
+  { key: '1M', points: 60, vol: 2.2, days: 30, label: 'Past month' },
+  { key: '3M', points: 90, vol: 3.2, days: 90, label: 'Past 3 months' },
+  { key: '1Y', points: 120, vol: 6, days: 365, label: 'Past year' },
+  { key: 'All', points: 160, vol: 9, days: 1825, label: 'Past 5 years' },
 ] as const;
 export type RangeKey = (typeof RANGES)[number]['key'];
+
+/**
+ * Key statistics for an asset page: sample figures sized to each asset (demo only, until
+ * the API serves them). Stocks: shares out, P/E, average volume, dividend yield. ETFs:
+ * assets, expense ratio. Crypto: circulating supply and 24h volume.
+ */
+const STOCK_STATS: Record<string, { shares: number; pe: number | null; avgVol: number; div: number | null }> = {
+  nvda: { shares: 24.4e9, pe: 52.1, avgVol: 180e6, div: 0.02 },
+  msft: { shares: 7.43e9, pe: 37.6, avgVol: 21e6, div: 0.65 },
+  googl: { shares: 12.1e9, pe: 25.8, avgVol: 32e6, div: 0.35 },
+  tsm: { shares: 5.19e9, pe: 26.4, avgVol: 14e6, div: 1.15 },
+  tsla: { shares: 3.22e9, pe: 210, avgVol: 105e6, div: null },
+  aapl: { shares: 14.8e9, pe: 35.2, avgVol: 52e6, div: 0.45 },
+  ccj: { shares: 0.435e9, pe: 82.4, avgVol: 5.4e6, div: 0.15 },
+  vst: { shares: 0.338e9, pe: 26.9, avgVol: 6.8e6, div: 0.55 },
+  lly: { shares: 0.898e9, pe: 52.7, avgVol: 3.6e6, div: 0.74 },
+  nvo: { shares: 4.44e9, pe: 16.8, avgVol: 9.2e6, div: 2.6 },
+  coin: { shares: 0.254e9, pe: 31.5, avgVol: 9.8e6, div: null },
+};
+const ETF_STATS: Record<string, { aum: number; expense: number; avgVol: number; div: number }> = {
+  spy: { aum: 655e9, expense: 0.09, avgVol: 70e6, div: 1.1 },
+};
+const CRYPTO_STATS: Record<string, { supply: number; vol24: number }> = {
+  btc: { supply: 19.95e6, vol24: 38e9 },
+  eth: { supply: 120.7e6, vol24: 19e9 },
+  sol: { supply: 541e6, vol24: 4.1e9 },
+};
+
+/** "$34.1B", "6.2M", "19.95M". */
+export function big(n: number, dollars = true): string {
+  const [v, u] = n >= 1e12 ? [n / 1e12, 'T'] : n >= 1e9 ? [n / 1e9, 'B'] : n >= 1e6 ? [n / 1e6, 'M'] : n >= 1e3 ? [n / 1e3, 'K'] : [n, ''];
+  return `${dollars ? '$' : ''}${v >= 100 ? v.toFixed(0) : v.toFixed(v >= 10 ? 1 : 2)}${u}`;
+}
+
+export interface KeyStat {
+  label: string;
+  value: string;
+}
+
+/** The asset's key statistics, without the 52-week range (the page adds that from its own history). */
+export function keyStats(a: Asset): KeyStat[] {
+  const st = STOCK_STATS[a.id];
+  // Today's volume runs with the size of today's move.
+  const today = (avg: number) => avg * (0.85 + Math.min(0.6, Math.abs(a.change24h ?? 0) / 8));
+  if (st) {
+    return [
+      { label: 'Market cap', value: big(st.shares * a.price) },
+      { label: 'P/E ratio', value: st.pe === null ? '—' : st.pe.toFixed(1) },
+      { label: 'Volume today', value: big(today(st.avgVol), false) },
+      { label: 'Avg volume', value: big(st.avgVol, false) },
+      { label: 'Dividend yield', value: st.div === null ? 'None' : `${st.div.toFixed(2)}%` },
+    ];
+  }
+  const etf = ETF_STATS[a.id];
+  if (etf) {
+    return [
+      { label: 'Fund assets', value: big(etf.aum) },
+      { label: 'Expense ratio', value: `${etf.expense.toFixed(2)}%` },
+      { label: 'Volume today', value: big(today(etf.avgVol), false) },
+      { label: 'Dividend yield', value: `${etf.div.toFixed(2)}%` },
+    ];
+  }
+  const c = CRYPTO_STATS[a.id];
+  if (c) {
+    return [
+      { label: 'Market cap', value: big(c.supply * a.price) },
+      { label: '24h volume', value: big(c.vol24) },
+      { label: 'Circulating supply', value: `${big(c.supply, false)} ${a.symbol}` },
+    ];
+  }
+  return [];
+}
 
 export interface NewsItem {
   title: string;
