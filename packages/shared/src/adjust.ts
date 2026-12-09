@@ -15,6 +15,8 @@ export interface Adjustment {
   changed: boolean;
   /** Share of the basket that would move (0-100). */
   movePct: number;
+  /** A follow-up the user can send with one tap, when the reply offers one ("Add gold"). */
+  offer?: string;
 }
 
 const CLASS_WORDS: [RegExp, AssetClass, string][] = [
@@ -29,6 +31,8 @@ const UP = /\b(more|add|increase|boost|buy|raise|bigger|grow|include)\b/;
 const SAFER = /\b(safer|safe|less risk|less risky|lower risk|conservative|calmer|defensive|protect)\b/;
 const BOLDER = /\b(bolder|riskier|more risk|aggressive|spicier|go big)\b/;
 const STEP = 10;
+/** "…into gold", "…for gold", "put it in gold", "swap Cameco for gold": where freed money should go. */
+const INTO = /\b(into|in|to|for|with|buy|add)\s+([a-z0-9-]+(?:\s+[a-z0-9-]+)?)/;
 
 type W = { assetId: string; weight: number; reason: string };
 
@@ -52,6 +56,7 @@ export function adjustBasket(
   const klass = CLASS_WORDS.find(([re]) => re.test(text));
   const blocked = (a: Asset) => opts.neverBuy?.includes(a.class);
   let said = '';
+  let offer: string | undefined;
 
   const addTo = (a: Asset, pts: number): string | null => {
     const held = w.find((h) => h.assetId === a.id);
@@ -84,16 +89,29 @@ export function adjustBasket(
     if (!growth.length) return same('Nothing here to lean into. Name something to add.');
     growth.forEach((h) => (h.weight += taken / growth.length));
     said = `Halved ${list(calm.map((h) => name(h.assetId)))} and spread it across the rest.`;
-  } else if (asset && REMOVE.test(text)) {
+  } else if (asset && (REMOVE.test(text) || DOWN.test(text))) {
     const held = w.find((h) => h.assetId === asset.id);
     if (!held) return same(`This call doesn’t hold ${asset.name}.`);
-    held.weight = 0;
-    said = `Sold ${asset.name} and spread it across the rest.`;
-  } else if (asset && DOWN.test(text)) {
-    const held = w.find((h) => h.assetId === asset.id);
-    if (!held) return same(`This call doesn’t hold ${asset.name}.`);
-    held.weight /= 2;
-    said = `Halved ${asset.name}.`;
+    const all = REMOVE.test(text);
+    const freed = all ? held.weight : held.weight / 2;
+    // Selling frees its slot before anything new comes in.
+    if (all) w.splice(w.indexOf(held), 1);
+    else held.weight -= freed;
+    const did = all ? `sold ${asset.name}` : `halved ${asset.name}`;
+    const spread = `${did} and spread it across the rest`;
+    // "…and put it in gold": the money goes where they asked. When it can't, the reply's
+    // first words say why, never a quiet change of plan.
+    const into = destination(text, asset, allowlist);
+    if (into?.asset) {
+      const err = addTo(into.asset, freed);
+      if (err) {
+        said = `${err.replace(/\.$/, '')}, so I ${spread}.`;
+        // Too many holdings: offer the other way to make room. Never-buy is their own rule, so no offer.
+        if (!blocked(into.asset)) offer = `Sell ${name(w.reduce((a, b) => (b.weight < a.weight ? b : a)).assetId)} and put it in ${into.asset.name}`;
+      } else said = `${cap(did)} and put it in ${into.asset.name}.`;
+    } else if (into) {
+      said = `I can’t buy “${into.word}” in a call, so I ${spread}.`;
+    } else said = all ? `${cap(spread)}.` : `${cap(did)}.`;
   } else if (asset && (UP.test(text) || !klass)) {
     const err = addTo(asset, STEP);
     if (err) return same(err);
@@ -129,7 +147,19 @@ export function adjustBasket(
   if (!check.ok) return same(`That would break a rule: ${check.violations[0].message}.`);
   const movePct = moveSize(current, next);
   if (movePct === 0) return same('That’s already how it is. Nothing to change.');
-  return { holdings: next, reply: said, changed: true, movePct };
+  return { holdings: next, reply: said, changed: true, movePct, ...(offer && { offer }) };
+}
+
+/** Where the request moves money to ("…and put it in gold"): the asset named after "into", "in", "for"…, or the word it couldn't place. */
+function destination(text: string, from: Asset, allowlist: Asset[]): { asset?: Asset; word: string } | undefined {
+  // Only what comes after the sold asset is named: "I want to sell Cameco" has no destination.
+  const named = [from.name, from.symbol].map((x) => text.indexOf(` ${x.toLowerCase()} `)).filter((i) => i >= 0);
+  const m = INTO.exec(named.length ? text.slice(Math.min(...named) + 1) : text);
+  if (!m) return undefined;
+  const asset = findAsset(` ${m[2]} `, allowlist.filter((a) => a.id !== from.id), []);
+  // "sell Tesla in this call" names no destination: only a word that isn't filler counts.
+  if (!asset && /^(it|this|the|a|my|cash|here|there|call|full|all)\b/.test(m[2])) return undefined;
+  return { asset, word: m[2].split(/\s+/)[0] };
 }
 
 /**

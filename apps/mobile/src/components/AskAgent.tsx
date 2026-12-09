@@ -120,6 +120,12 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
           <View key={m.id} style={s.agent} accessibilityLiveRegion="polite">
             <Text style={type.body}>{m.text}</Text>
             {m.result?.changed && <Changes before={take.portfolio.holdings} after={m.result.holdings} name={name} />}
+            {/* When it couldn't do exactly what was asked, the other way to get there, one tap away. */}
+            {m.result?.offer && !m.done && (
+              <Pressable onPress={() => { close(m.id); ask(m.result!.offer); }} accessibilityRole="button" accessibilityLabel={`Ask: ${m.result.offer}`} style={({ pressed }) => [s.try, { alignSelf: 'flex-start' }, pressed && s.tryPressed]}>
+                <Text style={s.tryText}>{m.result.offer}</Text>
+              </Pressable>
+            )}
             {m.result?.changed && !m.done && (
               <View style={s.actions}>
                 <Button label="Not now" variant="secondary" style={s.action} onPress={() => close(m.id)} />
