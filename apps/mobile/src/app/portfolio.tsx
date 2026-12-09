@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NeedsAccount } from '@/components/NeedsAccount';
+import { useConnection } from '@/lib/connection';
 import { Button, EmptyState, Group, Row, Screen, TextTabs, TopBar, OfflineBanner } from '@/components/ui';
 import { ChartLegend, LineChart } from '@/components/LineChart';
 import { RecordMarks } from '@/components/RecordMarks';
@@ -36,6 +37,7 @@ const both = (u: number, p: number) => `${signedUsd(u)} (${signed(p)})`;
 /** Your money in detail: performance over time against the S&P, what it's made of, and how your calls did. */
 function Portfolio() {
   const store = useStore();
+  const { online } = useConnection();
   const { takes } = store;
   const money = usePortfolio();
   const live = useLivePrices();
@@ -109,9 +111,13 @@ function Portfolio() {
             </>
           )}
         </Text>
-        <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Button label="Add money" icon="plus" onPress={() => router.push('/add-money')} style={s.half} />
-          <Button label="Withdraw" variant="secondary" onPress={() => router.push('/withdraw')} style={s.half} />
+        <View style={{ gap: space.sm }}>
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Button label="Add money" icon="plus" disabled={!online} onPress={() => router.push('/add-money')} style={s.half} />
+            <Button label="Withdraw" variant="secondary" disabled={!online} onPress={() => router.push('/withdraw')} style={s.half} />
+          </View>
+          {/* One line for the pair: money doesn't move offline. */}
+          {!online && <Text style={[type.meta, { textAlign: 'center' }]}>You’re offline</Text>}
         </View>
         <View style={{ marginLeft: -space.xl, marginRight: -space.xs }}>
           <LineChart data={chart} height={150} fill color={colors.accent} onScrub={setScrub} compare={spyLine} />

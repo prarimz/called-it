@@ -19,6 +19,7 @@ import { usePendingAsks } from '@/components/Approval';
 import { takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
+import { useConnection } from '@/lib/connection';
 import { DOUBLE_DOWN_TAG } from '@/lib/ledger';
 import { useDoubt } from '@/lib/useDoubt';
 import { useBelieve } from '@/lib/useBelieve';
@@ -89,6 +90,7 @@ export default function TakeDetail() {
     setSheet('double');
   }, []));
   const [toast, setToast] = useState<string | null>(null);
+  const connection = useConnection();
 
   useEffect(() => {
     if (!toast) return;
@@ -140,6 +142,8 @@ export default function TakeDetail() {
   const faces = DEMO_CONTENT && take.copies > 0 ? BACKERS.filter((h) => h !== take.authorHandle && hash(h + take.id) % 3 !== 0) : [];
   const followed = mine ? [] : faces.filter((h) => following[h]).slice(0, 2);
   const settledCalled = verdictOf(take);
+  // Money doesn't move offline: the bar says so.
+  const { online } = connection;
   // Other people's calls only, for More from / Similar.
   const others = all.filter((t) => !takes.some((m) => m.id === t.id));
 
@@ -167,21 +171,27 @@ export default function TakeDetail() {
     )
   ) : mine ? (
     doubt ? (
-      <Button label="Sell" variant="secondary" onPress={() => setSheet('confirm')} />
+      <View style={{ gap: space.sm }}>
+        <Button label="Sell" variant="secondary" disabled={!online} onPress={() => setSheet('confirm')} />
+        {!online && <Text style={[type.meta, { textAlign: 'center' }]}>You’re offline</Text>}
+      </View>
     ) : (
       // How to get money out, and how to put more in. Double down closes in the last week, and says so.
       <View style={{ gap: space.sm }}>
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Button label="Sell" variant="secondary" onPress={() => setSheet('confirm')} style={{ flex: 1 }} />
-          <Button label="Double down" disabled={!canDouble} onPress={() => setSheet('double')} style={{ flex: 1 }} accessibilityHint={canDouble ? undefined : 'Double down closes 7 days before the end'} />
+          <Button label="Sell" variant="secondary" disabled={!online} onPress={() => setSheet('confirm')} style={{ flex: 1 }} />
+          <Button label="Double down" disabled={!canDouble || !online} onPress={() => setSheet('double')} style={{ flex: 1 }} accessibilityHint={canDouble ? undefined : 'Double down closes 7 days before the end'} />
         </View>
-        {!canDouble && <Text style={[type.meta, { textAlign: 'center' }]}>Double down closes 7 days before the end</Text>}
+        {!online ? <Text style={[type.meta, { textAlign: 'center' }]}>You’re offline</Text> : !canDouble ? <Text style={[type.meta, { textAlign: 'center' }]}>Double down closes 7 days before the end</Text> : null}
       </View>
     )
   ) : (
-    <View style={{ flexDirection: 'row', gap: space.sm }}>
-      <ChunkyButton tone="believe" label="Back" onPress={believe} style={s.action} />
-      <ChunkyButton tone="doubt" label="Doubt" onPress={doubtThis} style={s.action} />
+    <View style={{ gap: space.sm }}>
+      <View style={{ flexDirection: 'row', gap: space.sm, opacity: online ? 1 : 0.45 }} pointerEvents={online ? 'auto' : 'none'} accessibilityState={{ disabled: !online }}>
+        <ChunkyButton tone="believe" label="Back" onPress={believe} style={s.action} />
+        <ChunkyButton tone="doubt" label="Doubt" onPress={doubtThis} style={s.action} />
+      </View>
+      {!online && <Text style={[type.meta, { textAlign: 'center' }]}>You’re offline</Text>}
     </View>
   );
 
