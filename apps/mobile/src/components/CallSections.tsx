@@ -25,6 +25,14 @@ const nameOf = holdingName;
 const money = (n: number) => signedUsd(n, Math.abs(n) < 1);
 const go = (path: string) => () => router.push(path as never);
 
+/** A holding's weight now (its value ÷ the call's), with its target when the two have drifted 2 pts or more ("26% · target 24%"). */
+function weightLine(take: Take, r: HoldingPerf): string {
+  const w = r.holding.weight;
+  // A doubt holds the call short, so its mix is the call's own (shown as set).
+  const now = r.movePct === null || take.valueUsd <= 0 || take.side === 'short' ? w : Math.round(((w / 100) * take.investedUsd * (1 + r.movePct / 100) * 100) / take.valueUsd);
+  return Math.abs(now - w) >= 2 ? `${now}% · target ${w}%` : `${now}%`;
+}
+
 function Section({ title, children, right }: { title: string; children: ReactNode; right?: { label: string; onPress: () => void } }) {
   return (
     <View>
@@ -117,7 +125,7 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
               <AssetLogo id={r.holding.assetId} size={32} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>{name}</Text>
-                <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{r.holding.weight}% · {r.movePct === null ? 'no price yet' : `${signed(r.movePct)} return`}</Text>
+                <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{weightLine(take, r)} · {r.movePct === null ? 'no price yet' : `${signed(r.movePct)} return`}</Text>
               </View>
               {usdNow !== null ? <Text style={[s.value, { color: gainTone(usdNow) }]}>{money(usdNow)}</Text> : <Text style={[type.meta]}>—</Text>}
             </Row>

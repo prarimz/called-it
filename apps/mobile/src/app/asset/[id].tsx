@@ -11,7 +11,7 @@ import { OtherCalls, SectionHead, WatchedMarkets } from '@/components/CallList';
 import { useStore } from '@/state/store';
 import { seedText, useLivePrices, useMarkets } from '@/lib/markets';
 import { aboutAsset, assetKind, keyStats, newsFor, priceHistory, RANGES, type RangeKey } from '@/lib/assetInfo';
-import { holdingValues } from '@/lib/allocation';
+import { currentWeight, holdingValues } from '@/lib/allocation';
 import { holdingPerf, pricesFor } from '@/lib/perf';
 import { takeTitle } from '@/lib/themes';
 import { DEMO_CONTENT } from '@/lib/demo';
@@ -161,7 +161,8 @@ function AssetScreen() {
           <Group style={{ paddingHorizontal: space.lg }}>
             {[
               ...(day.length > 0 ? [{ label: 'Today’s range', value: priceRange(Math.min(...day), Math.max(...day)) }] : []),
-              ...(year.length > 0 ? [{ label: '52-week range', value: priceRange(Math.min(...year), Math.max(...year)) }] : []),
+              // The past year includes today, so today's high and low sit inside it.
+              ...(year.length > 0 ? [{ label: '52-week range', value: priceRange(Math.min(...year, ...day), Math.max(...year, ...day)) }] : []),
               ...stats,
             ].map((k, i) => (
               <View key={k.label} style={[s.stat, i > 0 && s.statLine]} accessible accessibilityLabel={`${k.label}, ${k.value}`}>
@@ -214,7 +215,7 @@ function AssetScreen() {
             {holding.length + ownCalls} live {holding.length + ownCalls === 1 ? 'call holds' : 'calls hold'} it{ownCalls ? `, including ${ownCalls} of yours` : ''}{holding.length > 1 ? `. On average ${avgW}% of the call, with ${backers.toLocaleString()} people backing them.` : '.'}
           </Text>
         )}
-        {holding.length ? <OtherCalls takes={holding} caption="since called" meta={(t) => `@${t.authorHandle} · ${t.portfolio.holdings.find((h) => h.assetId === a.id)?.weight ?? 0}% of the call`} /> : <EmptyState title={ownCalls ? 'No one else’s calls hold it yet' : `No calls hold ${a.name} yet`} body="Make the first one." />}
+        {holding.length ? <OtherCalls takes={holding} caption="since called" meta={(t) => `@${t.authorHandle} · ${Math.round(currentWeight(t, a.id, liveMap))}% of the call`} /> : <EmptyState title={ownCalls ? 'No one else’s calls hold it yet' : `No calls hold ${a.name} yet`} body="Make the first one." />}
       </View>
       <View>
         {DEMO_CONTENT && <SectionHead title="News" />}

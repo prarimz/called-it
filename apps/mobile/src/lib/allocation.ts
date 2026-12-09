@@ -42,6 +42,11 @@ export function holdingValues(take: Take, live: Record<string, number>): Record<
   return Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, (v / sum) * take.valueUsd]));
 }
 
+/** A holding's share of the call now (its value ÷ the call's value), in %: what the call holds today, not its target. */
+export function currentWeight(take: Take, assetId: string, live: Record<string, number> | null): number {
+  return take.valueUsd > 0 ? ((holdingValues(take, live ?? {})[assetId] ?? 0) / take.valueUsd) * 100 : 0;
+}
+
 /** `known` is every call the app has, so a back or doubt can name the maker. */
 export function allocation(takes: Take[], cash: number, live: Record<string, number>, view: AllocationView, known: Take[] = takes): Slice[] {
   const open = takes.filter((t) => t.status === 'live');
