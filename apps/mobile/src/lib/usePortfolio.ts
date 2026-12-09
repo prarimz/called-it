@@ -3,7 +3,7 @@ import type { Take } from '@called-it/shared';
 import { useStore } from '@/state/store';
 import { useChange24h } from './markets';
 import { soldToday, todayChange } from './perf';
-import { balanceSeries, flows, gains, type BalancePoint } from './ledger';
+import { balanceSeries, flows, gains, topUps, type BalancePoint } from './ledger';
 
 export interface PortfolioNumbers {
   balance: number;
@@ -55,8 +55,8 @@ export function usePortfolio(): PortfolioNumbers {
       // Everything held at the start of the day, including what was sold since (up to the sale).
       today: [...takes, ...ledger.flatMap((e) => (e.kind === 'sale' ? [e.take] : []))]
         .filter((t) => t.status === 'live' || soldToday(t))
-        .reduce((s, t) => s + todayChange(t, change24), 0),
+        .reduce((s, t) => s + todayChange(t, change24, topUps(localEvents, t.id).filter((e) => Date.now() - Date.parse(e.at) < 86_400_000).reduce((m, e) => m + e.amountUsd, 0)), 0),
       series,
     };
-  }, [takes, ledger, cash, totalValue, change24, series]);
+  }, [takes, ledger, localEvents, cash, totalValue, change24, series]);
 }

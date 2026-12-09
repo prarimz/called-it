@@ -165,7 +165,7 @@ export function settledRecap(take: Take, rows?: HoldingPerf[]): Recap {
  * `change` gives an asset's 24h % (live when we have it); sample calls use the sample
  * table, as they do for prices. Doubts move the other way.
  */
-export function todayChange(take: Take, change: (assetId: string) => number | undefined): number {
+export function todayChange(take: Take, change: (assetId: string) => number | undefined, /** Money put in during the last day (a double down): bought at today's price, it adds nothing to Today. */ newMoney = 0): number {
   // A position sold in the last day still had today's move up to the sale.
   if (take.status !== 'live' && !soldToday(take)) return 0;
   // A call made in the last day didn't hold anything yesterday: its whole move is "since called".
@@ -175,8 +175,9 @@ export function todayChange(take: Take, change: (assetId: string) => number | un
     const c = h.assetId === 'usd' ? 0 : (SAMPLE_ENTRIES.has(take.id) ? assetById(h.assetId)?.change24h : change(h.assetId)) ?? 0;
     f += (h.weight / 100) * (c / 100);
   }
-  const before = take.valueUsd / (1 + (take.side === 'short' ? -f : f));
-  return take.valueUsd - before;
+  const held = take.valueUsd - newMoney;
+  const before = held / (1 + (take.side === 'short' ? -f : f));
+  return held - before;
 }
 
 /** Sold within the last day: its move today still counts in Today, so a sale never changes it. */
