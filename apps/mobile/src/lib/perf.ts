@@ -1,7 +1,7 @@
 import { assetById, type Holding, type Take } from '@called-it/shared';
 import { gainPct } from './format';
 import { BENCHMARK } from './prices';
-import { callProgress } from './topics';
+import { daysLeft } from './topics';
 
 /**
  * How a call is doing, piece by piece. Pure functions: screens pass in the take and a
@@ -186,8 +186,5 @@ export function makerOf(take: Take, all: Take[]): string {
   return sourceOf(take, all)?.authorHandle ?? take.authorHandle;
 }
 
-/** Days until a live call settles (0 = today). Counted from the same days as "Day N of M", so the two always agree. */
-export const settlesIn = (take: Take, now = Date.now()) => {
-  const { day, total } = callProgress(take, now);
-  return Math.max(0, total - day);
-};
+/** Days until a live call settles (0 = today). The same count as "N days left" and "Day N of M". */
+export const settlesIn = (take: Take, now = Date.now()) => daysLeft(take.resolvesAt, now);

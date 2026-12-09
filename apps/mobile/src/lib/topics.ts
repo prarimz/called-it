@@ -51,8 +51,8 @@ export function believePct(take: Take): number | null {
   return Math.max(18, Math.min(88, 52 + ((seed * 7) % 30) - 10));
 }
 
-export function daysLeft(iso: string): number {
-  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000));
+export function daysLeft(iso: string, now = Date.now()): number {
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - now) / 86400000));
 }
 
 /** "3 days left", "5 weeks left", or "Ends Oct 2028" for anything far off. */
@@ -69,7 +69,8 @@ export function callProgress(t: Take, now = Date.now()) {
   const DAY = 86400000;
   const start = new Date(t.createdAt).getTime();
   const total = Math.max(1, Math.round((new Date(t.resolvesAt).getTime() - start) / DAY));
-  const day = Math.min(total, Math.max(1, Math.ceil((now - start) / DAY)));
+  // Counted back from the days left, so "Day N of M", "Settles in N days" and "N days left" always agree.
+  const day = Math.min(total, Math.max(1, total - daysLeft(t.resolvesAt, now)));
   return { day, total, label: `Day ${day} of ${total}` };
 }
 
