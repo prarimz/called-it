@@ -204,6 +204,16 @@ export function TextTabs<T extends string | number>({ options, value, onChange, 
   );
 }
 
+/** Small topic tags under a name ("AI", "Energy"): what someone makes calls about. */
+export function TopicTags({ topics }: { topics: string[] }) {
+  if (!topics.length) return null;
+  return (
+    <View style={s.topicTags} accessible accessibilityLabel={`Calls on ${topics.join(', ')}`}>
+      {topics.map((t) => <Text key={t} style={s.topicTag}>{t}</Text>)}
+    </View>
+  );
+}
+
 /**
  * Preset amounts as chips plus "Other", which opens a dollar field right under them.
  * `value` is the chosen amount; `max` caps what can be typed.
@@ -379,6 +389,8 @@ export function SectionLabel({ children, right }: { children: string; right?: Re
 }
 
 const s = StyleSheet.create({
+  topicTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  topicTag: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 24, height: 24, paddingHorizontal: 9, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.fill, color: colors.ink },
   amountField: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 48, paddingHorizontal: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
   amountSign: { fontFamily: fonts.bodySemi, fontSize: 17, color: colors.muted },
   amountInput: { flex: 1, minWidth: 0, fontFamily: fonts.bodySemi, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'], padding: 0, outlineStyle: 'none' } as object,

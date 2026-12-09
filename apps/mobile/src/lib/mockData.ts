@@ -50,11 +50,12 @@ function daysAhead(d: number): string {
   return new Date(Date.now() + d * 86400000).toISOString();
 }
 
-function make(p: Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> & { horizon: Take['portfolio']['horizon']; risk: Take['portfolio']['risk']; drift: number; seed: number; days: number; lead: string; title?: string }): Take {
+function make(p: Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> & { horizon: Take['portfolio']['horizon']; risk: Take['portfolio']['risk']; drift: number; seed: number; days: number; lead: string; title?: string; thesis?: string; falsifier?: string }): Take {
   const history = walk(p.seed, p.days, p.investedUsd, p.drift);
-  const { horizon, risk, drift: _d, seed: _s, days: _n, lead, title, ...rest } = p;
+  const { horizon, risk, drift: _d, seed: _s, days: _n, lead, title, thesis, falsifier, ...rest } = p;
   const generated = mockGenerate(p.text, horizon, risk);
-  const portfolio = title ? { ...generated, title } : generated;
+  // Two calls on one theme would share the generator's words; their own thesis keeps them apart.
+  const portfolio = { ...generated, ...(title && { title }), ...(thesis && { thesis }), ...(falsifier && { falsifier }) };
   // Put the most obvious play first, so its logo stands for the take.
   const holdings = portfolio.holdings.filter((h) => h.assetId !== lead);
   const top = portfolio.holdings.find((h) => h.assetId === lead) ?? { ...holdings.shift()!, assetId: lead, reason: assetById(lead) ? aboutAsset(assetById(lead)!) : '' };
@@ -102,7 +103,7 @@ export const TRENDING: Take[] = [
   make({ id: 't4', lead: 'btc', authorHandle: 'samo', authorName: 'Sam O.', text: 'Bitcoin becomes a normal part of every portfolio', investedUsd: 2000, createdAt: daysAgo(40), resolvesAt: daysAhead(690), status: 'live', copies: 2210, horizon: '2yr', risk: 'Bold', drift: 0.27, seed: 13, days: 40, marketPct: 3.3, updates: [
     { at: daysAgo(2), text: 'Another pension fund added a Bitcoin ETF. This is the slow part of the call, and it’s working.' },
   ] }),
-  make({ id: 't5', title: 'Chips Stay Scarce', lead: 'nvda', authorHandle: 'mayar_', authorName: 'Maya R.', text: 'AI chip demand stays ahead of supply through 2027', investedUsd: 800, createdAt: hoursAgo(9), resolvesAt: daysAhead(380), status: 'live', copies: 211, horizon: '1yr', risk: 'Balanced', drift: 0.04, seed: 31, days: 6, marketPct: 2.2 }),
+  make({ id: 't5', title: 'Chips Stay Scarce', lead: 'nvda', authorHandle: 'mayar_', authorName: 'Maya R.', text: 'AI chip demand stays ahead of supply through 2027', thesis: 'Chipmakers can’t build fast enough. Through 2027, AI chip orders keep outrunning factory output, so prices and margins stay high.', falsifier: 'Chip lead times fall under 12 weeks, or a big cloud company cancels orders.', investedUsd: 800, createdAt: hoursAgo(9), resolvesAt: daysAhead(380), status: 'live', copies: 211, horizon: '1yr', risk: 'Balanced', drift: 0.04, seed: 31, days: 6, marketPct: 2.2 }),
   make({ id: 't6', lead: 'gold', authorHandle: 'kofi.a', authorName: 'Kofi A.', text: 'Gold hits a new record before summer', investedUsd: 600, createdAt: daysAgo(12), resolvesAt: daysAhead(170), status: 'live', copies: 905, horizon: '6mo', risk: 'Steady', drift: 0.11, seed: 17, days: 12, marketPct: 1.1, updates: [
     { at: hoursAgo(3), text: 'Central banks bought more gold again last month. Adding a little silver.' },
   ] }),

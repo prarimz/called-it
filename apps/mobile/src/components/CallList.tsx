@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { assetById, type Asset, type Take } from '@called-it/shared';
 import { Avatar, Group, MiniButton, Ring, Row } from './ui';
-import { AssetLogo, LogoStack } from './AssetLogo';
+import { AssetLogo, LogoStack, CallLogo } from './AssetLogo';
 import { Icon } from './Icon';
 import { useStore } from '@/state/store';
 import { useBelieve } from '@/lib/useBelieve';
@@ -100,7 +100,7 @@ export function MyCalls({ takes }: { takes: Take[] }) {
 
 /** Someone else's calls, compact: their picture, the call, who made it, and how it's doing. */
 /** Other people's calls as rows. `meta` replaces the second line (the Watchlist shows time left and change since watching). */
-export function OtherCalls({ takes, meta }: { takes: Take[]; meta?: (t: Take) => string }) {
+export function OtherCalls({ takes, meta, logo }: { takes: Take[]; meta?: (t: Take) => string; /** Lead with the call's logo instead of the maker's face (on the maker's own page). */ logo?: boolean }) {
   return (
     <Group>
       {takes.map((t, i) => {
@@ -108,7 +108,7 @@ export function OtherCalls({ takes, meta }: { takes: Take[]; meta?: (t: Take) =>
         const done = t.status !== 'live';
         return (
           <Row key={t.id} first={i === 0} onPress={() => open(t)} accessibilityLabel={`@${t.authorHandle}: ${takeTitle(t)}, ${signed(tg)}`}>
-            <Avatar name={t.authorHandle} size={34} />
+            {logo ? <CallLogo take={t} size={34} /> : <Avatar name={t.authorHandle} size={34} />}
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
               <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{meta ? meta(t) : done && vsShort(t) ? `@${t.authorHandle} · ${vsShort(t)}` : `@${t.authorHandle} · ${t.copies.toLocaleString()} backing`}</Text>

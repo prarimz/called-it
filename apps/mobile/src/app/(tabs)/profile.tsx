@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NeedsAccount } from '@/components/NeedsAccount';
-import { Avatar, EmptyState, Group, Screen, TabHeader, TextTabs } from '@/components/ui';
+import { Avatar, EmptyState, Group, Screen, TabHeader, TextTabs, TopicTags } from '@/components/ui';
 import { RecordMarks } from '@/components/RecordMarks';
 import { verdictOf, vsMarket } from '@/lib/perf';
 import { topicOf } from '@/lib/topics';
@@ -55,11 +55,7 @@ function Profile() {
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[type.h2, oneLine]} numberOfLines={1}>{user.name}</Text>
             <Text style={[type.small, oneLine]} numberOfLines={1}>@{user.handle}</Text>
-            {topics.length > 0 && (
-              <View style={s.topics} accessible accessibilityLabel={`Calls on ${topics.join(', ')}`}>
-                {topics.map((t) => <Text key={t} style={s.topic}>{t}</Text>)}
-              </View>
-            )}
+            <TopicTags topics={topics} />
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: space.lg }}>
@@ -126,8 +122,6 @@ const s = StyleSheet.create({
   num: { fontVariant: ['tabular-nums'] },
   gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  topics: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  topic: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 24, height: 24, paddingHorizontal: 9, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.fill, color: colors.ink },
   count: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
   countLabel: { fontFamily: fonts.body, color: colors.muted },
   cell: { flex: 1, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },

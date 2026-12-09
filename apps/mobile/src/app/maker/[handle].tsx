@@ -1,23 +1,23 @@
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import { Avatar, EmptyState, Group, Row, Screen, TextTabs, Toggle, TopBar } from '@/components/ui';
-import { CallPosts, OtherCalls, SectionHead } from '@/components/CallList';
+import { Avatar, EmptyState, Group, Row, Screen, TextTabs, Toggle, TopBar, TopicTags } from '@/components/ui';
+import { OtherCalls, SectionHead } from '@/components/CallList';
 import { FollowButton } from '@/components/Leaderboard';
 import { RecordMarks } from '@/components/RecordMarks';
 import { takeTitle } from '@/lib/themes';
 import { useStore } from '@/state/store';
 import { makerEarnings, makerRecord } from '@/lib/rewards';
-import { gainPct, usd } from '@/lib/format';
-import { makerOf, verdictOf } from '@/lib/perf';
-import type { Take } from '@called-it/shared';
+import { usd } from '@/lib/format';
+import { makerOf } from '@/lib/perf';
 import { allTakes } from '@/lib/newsReads';
 import { topicOf } from '@/lib/topics';
-import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
+import { colors, fonts, oneLine, space, type } from '@/lib/theme';
 import { useRequireSignIn } from '@/lib/requireSignIn';
 
 type Tab = 'live' | 'settled';
 
+const monthYear = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 const ago = (iso: string) => {
   const h = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 3600000));
   return h < 24 ? `${h}h` : `${Math.round(h / 24)}d`;
@@ -38,11 +38,6 @@ function MakerScreen() {
   const first = r.name.split(' ')[0];
   const all = allTakes(store);
   const theirs = [...live, ...settled];
-  // Best call so far: the biggest move, live or settled.
-  // A settled call that missed isn't anyone's best, even if it went up: called ones first, then live.
-  const byGain = (a: Take, b: Take) => gainPct(b.investedUsd, b.valueUsd) - gainPct(a.investedUsd, a.valueUsd);
-  const best = settled.filter((t) => verdictOf(t)).sort(byGain)[0] ?? live.filter((t) => t.valueUsd > t.investedUsd).sort(byGain)[0];
-  const bestG = best ? gainPct(best.investedUsd, best.valueUsd) : 0;
   const topics = [...new Set(theirs.map((t) => topicOf(t)?.label).filter((x): x is string => Boolean(x)))].slice(0, 3);
   // You and them: calls of theirs you back or doubt.
   const backing = takes.filter((t) => t.copiedFromId && t.side !== 'short' && makerOf(t, all) === handle).length;
@@ -66,48 +61,33 @@ function MakerScreen() {
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[type.h2, oneLine]} numberOfLines={1} accessibilityRole="header">{r.name}</Text>
             <Text style={[type.small, oneLine]} numberOfLines={1}>@{handle}</Text>
+            <TopicTags topics={topics} />
           </View>
           <FollowButton handle={handle} on={Boolean(follow)} onPress={() => toggleFollow(handle)} />
         </View>
         <Text style={s.count}>
           {(r.followers + (follow ? 1 : 0)).toLocaleString()} <Text style={s.countLabel}>followers</Text>
-          {'   '}
-          {backers.toLocaleString()} <Text style={s.countLabel}>backing their calls</Text>
         </Text>
       </View>
 
-      <Group style={{ flexDirection: 'row' }}>
-        <Cell label="Called it" value={total ? `${r.called} of ${total}` : '—'} />
-        <Cell label="Live calls" value={String(live.length)} line />
-        <Cell label="Earned" value={usd(makerEarnings(handle, live), { cents: false })} line />
-      </Group>
-
-      {/* The record, one mark per settled call, so "9 of 13" can be seen as well as read. */}
-      {total > 0 && <View style={{ marginTop: -space.sm }}><RecordMarks called={r.called} missed={r.missed} /></View>}
-
-      {(best || topics.length > 0 || you) && (
-        <Group>
-          {best && (
-            <Row first onPress={() => router.push(`/take/${best.id}`)} accessibilityLabel={`Best call: ${takeTitle(best)}, ${bestG >= 0 ? 'up' : 'down'} ${Math.abs(bestG).toFixed(1)}%`}>
-              <Text style={[type.body, { fontSize: 15 }]}>Best call</Text>
-              <Text style={[type.small, oneLine, { flex: 1, textAlign: 'right', color: colors.ink }]} numberOfLines={1}>{takeTitle(best)}</Text>
-              <Text style={[type.small, { color: gainTone(bestG), fontFamily: fonts.bodySemi, fontVariant: ['tabular-nums'] }]}>{`${bestG >= 0 ? '+' : '−'}${Math.abs(bestG).toFixed(1)}%`}</Text>
-            </Row>
-          )}
-          {topics.length > 0 && (
-            <Row first={!best} accessibilityLabel={`${first} calls ${topics.join(', ')}`}>
-              <Text style={[type.body, { fontSize: 15 }]}>Calls</Text>
-              <Text style={[type.small, oneLine, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>{topics.join(' · ')}</Text>
-            </Row>
-          )}
-          {you ? (
-            <Row first={!best && !topics.length} accessibilityLabel={`You and ${first}: ${you}`}>
-              <Text style={[type.body, { fontSize: 15 }]}>You and {first}</Text>
-              <Text style={[type.small, oneLine, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>{you}</Text>
-            </Row>
-          ) : null}
+      <View style={{ gap: space.sm }}>
+        <Group style={{ flexDirection: 'row' }}>
+          <Cell label="Called it" value={total ? `${r.called} of ${total}` : '—'} />
+          <Cell label="Backing" value={backers.toLocaleString()} line />
+          <Cell label="From backers" value={usd(makerEarnings(handle, live), { cents: false })} line />
         </Group>
-      )}
+        {/* The record, one mark per settled call, so "9 of 13" can be seen as well as read. */}
+        {total > 0 && <RecordMarks called={r.called} missed={r.missed} />}
+      </View>
+
+      {you ? (
+        <Group>
+          <Row first accessibilityLabel={`You and ${first}: ${you}`}>
+            <Text style={[type.body, { fontSize: 15 }]}>You and {first}</Text>
+            <Text style={[type.small, oneLine, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>{you}</Text>
+          </Row>
+        </Group>
+      ) : null}
 
       {follow ? (
         <Group style={{ paddingHorizontal: space.lg }}>
@@ -127,6 +107,22 @@ function MakerScreen() {
         </Group>
       ) : null}
 
+      <View style={{ gap: space.md }}>
+        <TextTabs
+          size={15}
+          options={[{ key: 'live' as Tab, label: `Live · ${live.length}` }, { key: 'settled' as Tab, label: `Settled · ${settled.length}` }]}
+          value={tab}
+          onChange={setTab}
+        />
+        {tab === 'live' ? (
+          live.length ? <OtherCalls takes={live} logo meta={(t) => `${t.copies.toLocaleString()} backing · ends ${monthYear(t.resolvesAt)}`} /> : <EmptyState title={`No live calls from ${first}`} />
+        ) : settled.length ? (
+          <OtherCalls takes={settled} logo />
+        ) : (
+          <EmptyState title="Nothing settled yet" body={`${first}’s record fills in as calls end.`} />
+        )}
+      </View>
+
       {notes.length > 0 && (
         <View>
           <SectionHead title="Latest updates" />
@@ -142,22 +138,6 @@ function MakerScreen() {
           </Group>
         </View>
       )}
-
-      <View style={{ gap: space.md }}>
-        <TextTabs
-          size={15}
-          options={[{ key: 'live' as Tab, label: `Live · ${live.length}` }, { key: 'settled' as Tab, label: `Settled · ${settled.length}` }]}
-          value={tab}
-          onChange={setTab}
-        />
-        {tab === 'live' ? (
-          live.length ? <CallPosts takes={live} /> : <EmptyState title={`No live calls from ${first}`} />
-        ) : settled.length ? (
-          <OtherCalls takes={settled} />
-        ) : (
-          <EmptyState title="Nothing settled yet" body={`${first}’s record fills in as calls end.`} />
-        )}
-      </View>
     </Screen>
   );
 }
