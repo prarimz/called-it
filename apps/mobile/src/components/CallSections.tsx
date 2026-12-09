@@ -93,6 +93,8 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
   }
   const sorted = byContribution(rows);
   const cash = take.portfolio.holdings.find((h) => h.assetId === 'usd' && h.weight > 0);
+  // The agent stops when a call ends, so the reserve only has a reason while it's live.
+  const live = take.status === 'live';
   const d = drivers(rows);
   const list = doubt ? [...sorted].reverse() : sorted;
   const line = doubt
@@ -122,11 +124,11 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
         })}
         {/* The cash reserve isn't priced, but it's part of the mix the agent moves. */}
         {cash && !list.some((r) => r.holding.assetId === 'usd') && (
-          <Row accessibilityLabel={`Cash, ${cash.weight}%, kept for the agent`} style={{ minHeight: 56 }}>
+          <Row accessibilityLabel={`Cash, ${cash.weight}%${live ? ', kept for the agent' : ''}`} style={{ minHeight: 56 }}>
             <AssetLogo id="usd" size={32} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>Cash</Text>
-              <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{cash.weight}% · kept for the agent</Text>
+              <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{cash.weight}%{live ? ' · kept for the agent' : ''}</Text>
             </View>
           </Row>
         )}
@@ -201,12 +203,21 @@ function Line({ label, name, value, tone }: { label: string; name: string; value
 }
 
 /** The original thinking and its "wrong if", for judging a call (yours or theirs). */
+/**
+ * The thinking in words worth reading. The offline builder's fallback sentence only wraps
+ * the call's own words, so show those words, in curly quotes, instead.
+ */
+function thesisText(take: Take): string {
+  const t = take.portfolio.idea ?? take.portfolio.thesis ?? '';
+  return /^(You believe|This mix owns the companies and markets)/.test(t) ? `“${take.text.trim().replace(/\.$/, '')}”` : t;
+}
+
 export function Thinking({ take, title = 'The thinking', wrongLabel = 'You’re wrong if' }: { take: Take; title?: string; wrongLabel?: string }) {
   return (
     <View style={{ gap: space.md }}>
       <Text style={type.section}>{title}</Text>
       <Group style={{ padding: space.lg, gap: space.md }}>
-        <Text style={[type.body, { color: colors.ink }]}>{take.portfolio.idea ?? take.portfolio.thesis}</Text>
+        <Text style={[type.body, { color: colors.ink }]}>{thesisText(take)}</Text>
         {take.portfolio.chat ? <Text style={type.small}>Built after asking: {take.portfolio.chat.question} · {take.portfolio.chat.answer}</Text> : null}
         <View style={s.falsifier}>
           <Text style={[type.label, { color: colors.loss, fontFamily: fonts.bodySemi }]}>{wrongLabel}</Text>

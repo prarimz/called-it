@@ -16,6 +16,8 @@ import { usd } from '@/lib/format';
 import { useRequireSignIn } from '@/lib/requireSignIn';
 import { colors, fonts, oneLine, space, type } from '@/lib/theme';
 
+/** A low – high range that fits one cell: big prices in thousands ("$94.9k – $104.2k"). */
+const priceRange = (lo: number, hi: number) => (hi >= 10_000 ? `$${(lo / 1000).toFixed(1)}k – $${(hi / 1000).toFixed(1)}k` : `${price(lo)} – ${price(hi)}`);
 const price = (p: number) => (p >= 1000 ? `$${p.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : p >= 1 ? `$${p.toFixed(2)}` : `$${p.toPrecision(3)}`);
 const pct = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`;
 const DAYS: Record<RangeKey, number | null> = { '1D': null, '1W': 7, '1M': 30, '1Y': 365 };
@@ -149,8 +151,8 @@ function AssetScreen() {
 
       {!prediction && day.length > 0 && year.length > 0 && (
         <Group style={{ flexDirection: 'row' }}>
-          <Cell label="Today’s range" value={`${price(Math.min(...day))} – ${price(Math.max(...day))}`} />
-          <Cell label="1-year range" value={`${price(Math.min(...year))} – ${price(Math.max(...year))}`} line />
+          <Cell label="Today’s range" value={priceRange(Math.min(...day), Math.max(...day))} />
+          <Cell label="1-year range" value={priceRange(Math.min(...year), Math.max(...year))} line />
         </Group>
       )}
 

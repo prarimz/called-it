@@ -129,7 +129,7 @@ export function verdictReason(take: Take): string {
   if (m === undefined || m === null) return g > 0 ? `${up} on what was put in.` : `${up}, so it ended below what was put in.`;
   const pts = Math.abs(g - m).toFixed(1);
   if (g > 0 && g > m) return `${up} and ${pts} pts ahead of the S&P.`;
-  if (g > 0) return `${up}, but ${pts} pts behind the S&P over the same time.`;
+  if (g > 0) return `${up}, but ${pts} pts behind the S&P.`;
   return `${up}, below what was put in.`;
 }
 
