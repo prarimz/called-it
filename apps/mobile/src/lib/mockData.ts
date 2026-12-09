@@ -51,9 +51,22 @@ function daysAhead(d: number): string {
   return new Date(Date.now() + d * 86400000).toISOString();
 }
 
-function make(p: Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> & { horizon: Take['portfolio']['horizon']; risk: Take['portfolio']['risk']; drift: number; seed: number; days: number; lead: string; title?: string; thesis?: string; falsifier?: string }): Take {
-  const history = walk(p.seed, p.days, p.investedUsd, p.drift);
-  const { horizon, risk, drift: _d, seed: _s, days: _n, lead, title, thesis, falsifier, ...rest } = p;
+export type SampleSpec = Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> & {
+  horizon: Take['portfolio']['horizon'];
+  risk: Take['portfolio']['risk'];
+  lead: string;
+  title?: string;
+  thesis?: string;
+  falsifier?: string;
+  autopilot?: AutopilotSettings;
+} & ({ drift: number; seed: number; days: number } | { history: number[] });
+
+/** A sample call: its portfolio from the call's words, a daily history, and entry prices that add up. */
+export function make(p: SampleSpec): Take {
+  const history = 'history' in p ? p.history : walk(p.seed, p.days, p.investedUsd, p.drift);
+  const seed = 'seed' in p ? p.seed : p.id.length * 31 + p.investedUsd;
+  const { horizon, risk, lead, title, thesis, falsifier, autopilot, ...all } = p;
+  const rest = Object.fromEntries(Object.entries(all).filter(([k]) => !['drift', 'seed', 'days', 'history'].includes(k))) as Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'>;
   const generated = mockGenerate(p.text, horizon, risk);
   // Two calls on one theme would share the generator's words; their own thesis keeps them apart.
   const portfolio = { ...generated, ...(title && { title }), ...(thesis && { thesis }), ...(falsifier && { falsifier }) };
@@ -61,8 +74,8 @@ function make(p: Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> 
   const holdings = portfolio.holdings.filter((h) => h.assetId !== lead);
   const top = portfolio.holdings.find((h) => h.assetId === lead) ?? { ...holdings.shift()!, assetId: lead, reason: assetById(lead) ? aboutAsset(assetById(lead)!) : '' };
   const valueUsd = history[history.length - 1];
-  const all = [top, ...holdings];
-  return { ...rest, portfolio: { ...portfolio, holdings: all }, autopilot: DEFAULT_AUTOPILOT, history, valueUsd, entry: sampleEntry(p.id, p.seed, p.createdAt, all, valueUsd / p.investedUsd - 1, rest.marketPct) };
+  const lineup = [top, ...holdings];
+  return { ...rest, portfolio: { ...portfolio, holdings: lineup }, autopilot: autopilot ?? DEFAULT_AUTOPILOT, history, valueUsd, entry: sampleEntry(p.id, seed, p.createdAt, lineup, valueUsd / p.investedUsd - 1, rest.marketPct) };
 }
 
 /**
@@ -70,7 +83,7 @@ function make(p: Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> 
  * has its own move since the call was made and the moves add up to the call's own change.
  * Demo data only: sample calls never reach the real app.
  */
-function sampleEntry(id: string, seed: number, at: string, holdings: Holding[], callMove: number, marketPct?: number): Take['entry'] {
+export function sampleEntry(id: string, seed: number, at: string, holdings: Holding[], callMove: number, marketPct?: number): Take['entry'] {
   let x = seed * 7919 + 17;
   const rand = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
   const legs = holdings.filter((h) => h.assetId !== 'usd' && assetById(h.assetId));

@@ -18,7 +18,8 @@ import { Backers, DoubleDownSheet, FromMaker, History, Holdings, MoreCalls, Play
 import { usePendingAsks } from '@/components/Approval';
 import { takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
-import { useStore, DOUBLE_DOWN_TAG } from '@/state/store';
+import { useStore } from '@/state/store';
+import { DOUBLE_DOWN_TAG } from '@/lib/ledger';
 import { useDoubt } from '@/lib/useDoubt';
 import { useBelieve } from '@/lib/useBelieve';
 import { DEMO_CONTENT } from '@/lib/demo';

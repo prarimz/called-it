@@ -40,13 +40,18 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
     if (!DEMO_CONTENT || t.status !== 'live') return;
     const age = ageMin(t.createdAt);
 
-    // Only things that could have happened by now: news after ~a day, a change after the cooldown.
+    // Only things that could have happened by now: news after ~a day, changes after the cooldown.
+    // Older calls have a few weeks of it: a trade every couple of weeks, news now and then.
+    const days = age / (24 * 60);
     const against = AGAINST[topicOf(t)?.key ?? ''];
     if (t.autopilot.alertOnChallenge && against && age > 20 * 60) {
-      events.push({ id: `${t.id}-ch`, takeId: t.id, at: recent(t.createdAt, 3), type: 'take.challenged', headline: against, source: 'Market news' });
+      events.push({ id: `${t.id}-ch`, takeId: t.id, at: recent(t.createdAt, 3 + (t.id.length % 9)), type: 'take.challenged', headline: against, source: 'Market news' });
     }
-    if (t.autopilot.enabled && age > 26 * 60) {
-      events.push({ id: `${t.id}-rx`, takeId: t.id, at: recent(t.createdAt, 5), type: 'rebalance.executed', proposalId: `${t.id}-p0`, from: t.portfolio.holdings, to: shift(t.portfolio.holdings, 4), slippageBps: 18, why: explainMove(t.portfolio.holdings, shift(t.portfolio.holdings, 4), nameOf) });
+    if (t.autopilot.enabled && t.side !== 'short' && age > 26 * 60) {
+      pastTrades(t.portfolio.holdings, Math.min(4, 1 + Math.floor(days / 16))).forEach((w, j) => {
+        const at = new Date(Math.max(new Date(t.createdAt).getTime() + 26 * 3_600_000, now - (5 + j * 16) * 86_400_000)).toISOString();
+        events.push({ id: `${t.id}-rx${j}`, takeId: t.id, at, type: 'rebalance.executed', proposalId: `${t.id}-p${j + 2}`, from: w.from, to: w.to, slippageBps: 14 + j * 3, why: explainMove(w.from, w.to, nameOf) });
+      });
     }
     // Newest call: the agent's first suggestion, waiting for the user.
     if (t === asked) {
@@ -66,6 +71,27 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
   });
 
   return events.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/**
+ * The agent's past trades on a call, newest first, chained so the last one ends at the
+ * holdings the call has now. Each moves a few points between two holdings.
+ */
+function pastTrades(current: Holding[], count: number): { from: Holding[]; to: Holding[] }[] {
+  const legs = current.filter((h) => h.assetId !== 'usd' && !h.assetId.startsWith('pm-'));
+  const out: { from: Holding[]; to: Holding[] }[] = [];
+  if (legs.length < 2) return out;
+  let to = current;
+  for (let j = 0; j < count; j++) {
+    const into = legs[j % legs.length].assetId;
+    const outOf = legs[(j + 1) % legs.length].assetId;
+    const pts = 3 + (j % 3);
+    const from = to.map((h) => (h.assetId === into ? { ...h, weight: h.weight - pts } : h.assetId === outOf ? { ...h, weight: h.weight + pts } : h));
+    if (from.some((h) => h.weight < 2)) break;
+    out.push({ from, to });
+    to = from;
+  }
+  return out;
 }
 
 /** The proposed basket behind an approval request, for showing before → after. */
