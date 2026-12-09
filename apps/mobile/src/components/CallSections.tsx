@@ -91,11 +91,7 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
       </Section>
     );
   }
-  // Each row's dollars are its share of the call's actual change, so the rows add up to it.
-  const raw = rows.reduce((t, r) => t + (r.usd ?? 0), 0) * (doubt ? -1 : 1);
-  const change = take.valueUsd - take.investedUsd;
-  const k = Math.abs(raw) > 0.005 && change / raw > 0 ? change / raw : 1;
-  const sorted = byContribution(rows).map((r) => (r.usd === null ? r : { ...r, usd: r.usd * k }));
+  const sorted = byContribution(rows);
   const cash = take.portfolio.holdings.find((h) => h.assetId === 'usd' && h.weight > 0);
   // The agent stops when a call ends, so the reserve only has a reason while it's live.
   const live = take.status === 'live';

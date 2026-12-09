@@ -86,21 +86,26 @@ export function make(p: SampleSpec): Take {
 export function sampleEntry(id: string, seed: number, at: string, holdings: Holding[], callMove: number, marketPct?: number): Take['entry'] {
   let x = seed * 7919 + 17;
   const rand = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+  const spy = assetById('spy');
+  // The S&P leg moves with the market (one entry price per asset); the other legs make up the rest.
+  const market = spy && marketPct !== undefined ? marketPct / 100 : undefined;
   const legs = holdings.filter((h) => h.assetId !== 'usd' && assetById(h.assetId));
-  const w = legs.reduce((s, h) => s + h.weight / 100, 0) || 1;
+  const fixed = legs.filter((h) => h.assetId === 'spy' && market !== undefined);
+  const free = legs.filter((h) => !fixed.includes(h));
+  const target = callMove - fixed.reduce((s, h) => s + (h.weight / 100) * market!, 0);
+  const w = free.reduce((s, h) => s + h.weight / 100, 0) || 1;
   // A spread of moves around the call's own, then shifted so the weighted sum matches it.
-  const base = legs.map(() => (rand() - 0.45) * 0.5);
-  const shift = (callMove - legs.reduce((s, h, i) => s + (h.weight / 100) * base[i], 0)) / w;
+  const base = free.map(() => (rand() - 0.45) * 0.5);
+  const shift = (target - free.reduce((s, h, i) => s + (h.weight / 100) * base[i], 0)) / w;
   const prices: Record<string, number> = {};
   const now: Record<string, number> = {};
-  legs.forEach((h, i) => {
+  free.forEach((h, i) => {
     const move = Math.max(-0.85, base[i] + shift);
     now[h.assetId] = assetById(h.assetId)!.price;
     prices[h.assetId] = now[h.assetId] / (1 + move);
   });
-  const spy = assetById('spy');
   if (spy) now.spy = spy.price;
-  if (spy && marketPct !== undefined) prices.spy = spy.price / (1 + marketPct / 100);
+  if (spy && market !== undefined) prices.spy = spy.price / (1 + market);
   SAMPLE_ENTRIES.set(id, now);
   return { at, prices };
 }
