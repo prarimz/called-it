@@ -128,18 +128,38 @@ function unique<T>(xs: T[]): T[] {
   return [...new Set(xs)];
 }
 
-/** First few words of a take, in Title Case, as a fallback headline. */
+/** Words a title can do without when it's too long: articles, "will", intensifiers. */
+const FILLER = /^(the|a|an|will|would|major|big|biggest|many|most|some|all|very|really|finally|actually|long-term|short-term)$/i;
+/** Verbs a call's claim usually turns on: the title keeps the words from here on. */
+const VERB = /^(is|are|be|becomes?|beats?|breaks?|buys?|cross(es)?|crash(es)?|cuts?|doubles?|drops?|falls?|gets?|goes|go|grows?|hits?|keeps?|launch(es)?|lose|loses|makes?|needs?|outruns?|overtakes?|pass(es)?|reach(es)?|replaces?|returns?|rises?|sells?|signs?|spikes?|stays?|takes?|tops?|wins?)$/i;
+/** Never the last word of a title ("Oil Spikes Above $100 This"). */
+const TAIL = /^(this|that|the|a|an|of|to|in|on|by|for|and|or|with|next|than|as|at|is|are|will|get|gets|be|every|each|its|their|our|your|my)$/i;
+/** Joining words a title keeps lower case. */
+const MINOR = /^(a|an|the|and|or|but|of|in|on|at|to|for|by|with|as)$/i;
+const TITLE_MAX = 37;
+
+/**
+ * A title from the call's own words: subject, verb and object, in Title Case, at most about
+ * 37 characters. A leading period ("Within the next eighteen months") is the call's end, not
+ * its subject. When it's too long: drop filler, then the subject's leading words (never the
+ * verb), then cut at a word.
+ */
 export function headline(text: string): string {
-  // About 32 characters, cut at a word, never ending on a word that needs the next one
-  // ("Oil Spikes Above $100 This"). A leading period ("Within the next eighteen months,") is
-  // the call's end, not its subject.
-  const TAIL = /^(this|that|the|a|an|of|to|in|on|by|for|and|or|with|by|next|than|as|at|is|are|will|get|gets|be)$/i;
-  const body = text.trim().replace(/^(within|over|in|by|before|during)\s+(the\s+)?(next\s+)?[\w-]+(\s+[\w-]+)?\s+(days?|weeks?|months?|years?)\s*,?\s*/i, '').replace(/[.?!,;:]+$/, '');
-  const words: string[] = [];
-  for (const w of body.split(/\s+/)) {
-    if (words.length >= 2 && [...words, w].join(' ').length > 32) break;
-    words.push(w.replace(/[,;:]$/, ''));
+  const body = text.trim()
+    .replace(/^(within|over|in|by|before|during)\s+(the\s+)?(next\s+)?[\w-]+(\s+[\w-]+)?\s+(days?|weeks?|months?|years?)\s*,?\s*/i, '')
+    .split(/[.;:!?…—]|,\s/)[0]
+    .trim();
+  let words = body.split(/\s+/).filter(Boolean);
+  const fits = () => words.join(' ').length <= TITLE_MAX;
+  if (!fits()) {
+    words = words.filter((w) => !FILLER.test(w));
+    // "power purchase agreements" are deals.
+    words = words.join(' ').replace(/\b(power\s+)?purchase\s+agreements?\b|\bagreements?\b|\bcontracts?\b/gi, 'deals').split(' ');
   }
+  const verb = words.findIndex((w, i) => i > 0 && VERB.test(w));
+  while (!fits() && verb > 1 && words.findIndex((w, i) => i > 0 && VERB.test(w)) > 1) words.shift();
+  while (!fits() && words.length > 2) words.pop();
   while (words.length > 2 && TAIL.test(words[words.length - 1])) words.pop();
-  return words.map((w) => (w.length > 3 || words.indexOf(w) === 0 ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
+  // Title Case, with short joining words lower and words typed with capitals (iPhone, US) as typed.
+  return words.map((w, i) => (/[A-Z]/.test(w) || (i > 0 && MINOR.test(w)) ? w : w[0].toUpperCase() + w.slice(1))).join(' ');
 }
