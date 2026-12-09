@@ -10,7 +10,7 @@ import { Icon } from '@/components/Icon';
 import { OtherCalls, SectionHead, WatchedMarkets } from '@/components/CallList';
 import { useStore } from '@/state/store';
 import { seedText, useLivePrices, useMarkets } from '@/lib/markets';
-import { aboutAsset, assetKind, keyStats, newsFor, priceHistory, RANGES, type RangeKey } from '@/lib/assetInfo';
+import { aboutAsset, assetKind, keyStats, newsFor, dailyPrices, rangePrices, RANGES, type RangeKey } from '@/lib/assetInfo';
 import { currentWeight, holdingValues } from '@/lib/allocation';
 import { holdingPerf, pricesFor } from '@/lib/perf';
 import { takeTitle } from '@/lib/themes';
@@ -62,14 +62,14 @@ function AssetScreen() {
     if (!a) return [];
     if (realSeries) return realSeries;
     if (!DEMO_CONTENT) return [];
-    return priceHistory(a, rangeInfo.points, rangeInfo.vol, rangeInfo.key, rangeInfo.key === '1D' ? a.change24h : undefined);
+    return rangePrices(a, rangeInfo.key);
   }, [a, rangeInfo, realSeries]);
   // Today's range comes from the same day the 1D chart draws.
-  const day = useMemo(() => (a && DEMO_CONTENT ? priceHistory(a, 48, 0.5, '1D', a.change24h) : []), [a]);
+  const day = useMemo(() => (a && DEMO_CONTENT ? rangePrices(a, '1D') : []), [a]);
   const year = useMemo(() => {
     const y = a ? real[`${a.id}:365`] : undefined;
     if (Array.isArray(y)) return y;
-    return a && DEMO_CONTENT ? priceHistory(a, 120, 6, '1Y') : [];
+    return a && DEMO_CONTENT ? dailyPrices(a).slice(-366) : [];
   }, [a, real]);
   const [scrub, setScrub] = useState<number | null>(null);
 

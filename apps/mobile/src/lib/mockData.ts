@@ -1,6 +1,6 @@
 import { assetById, type AutopilotSettings, type Holding, type Take } from '@called-it/shared';
 import { mockGenerate } from './mockAi';
-import { aboutAsset } from './assetInfo';
+import { aboutAsset, anchorPrice, dailyPrices, rangePrices } from './assetInfo';
 import { SAMPLE_ENTRIES } from './perf';
 import { SAMPLE_PEOPLE, makerRecord } from './rewards';
 
@@ -73,9 +73,45 @@ export function make(p: SampleSpec): Take {
   // Put the most obvious play first, so its logo stands for the take.
   const holdings = portfolio.holdings.filter((h) => h.assetId !== lead);
   const top = portfolio.holdings.find((h) => h.assetId === lead) ?? { ...holdings.shift()!, assetId: lead, reason: assetById(lead) ? aboutAsset(assetById(lead)!) : '' };
-  const valueUsd = history[history.length - 1];
   const lineup = [top, ...holdings];
+  // A call made in the last two days bought at its assets' prices then (read off their charts),
+  // and is worth what those holdings are worth now.
+  const young = youngEntry(p.id, p.createdAt, lineup);
+  if (young) {
+    const move = lineup.reduce((t, h) => t + (h.weight / 100) * (young.prices[h.assetId] ? assetById(h.assetId)!.price / young.prices[h.assetId] - 1 : 0), 0);
+    const end = p.investedUsd * (1 + move);
+    const last = history[history.length - 1];
+    const tilted = history.map((v, i) => v * (1 + (end / last - 1) * (i / Math.max(1, history.length - 1))));
+    const spy = young.prices.spy ? (assetById('spy')!.price / young.prices.spy - 1) * 100 : rest.marketPct;
+    return { ...rest, marketPct: spy, portfolio: { ...portfolio, holdings: lineup }, autopilot: autopilot ?? DEFAULT_AUTOPILOT, history: tilted, valueUsd: end, entry: young };
+  }
+  const valueUsd = history[history.length - 1];
   return { ...rest, portfolio: { ...portfolio, holdings: lineup }, autopilot: autopilot ?? DEFAULT_AUTOPILOT, history, valueUsd, entry: sampleEntry(p.id, seed, p.createdAt, lineup, valueUsd / p.investedUsd - 1, rest.marketPct) };
+}
+
+/** Entry prices for a call made under two days ago, from the same charts the asset pages draw (demo only). */
+function youngEntry(id: string, at: string, holdings: Holding[]): Take['entry'] | null {
+  const hours = (Date.now() - Date.parse(at)) / 3_600_000;
+  if (!(hours >= 0 && hours < 48)) return null;
+  const prices: Record<string, number> = {};
+  const now: Record<string, number> = {};
+  for (const h of [...holdings, { assetId: 'spy' } as Holding]) {
+    const a = assetById(h.assetId);
+    if (!a || h.assetId === 'usd') continue;
+    now[a.id] = a.price;
+    if (hours <= 24) {
+      // The 1D chart: 48 points over the past day, today's price last.
+      const day = rangePrices(a, '1D');
+      prices[a.id] = day[Math.max(0, Math.round(day.length - 1 - (hours / 24) * (day.length - 1)))];
+    } else {
+      const d = dailyPrices(a);
+      const y1 = d[d.length - 2];
+      const y2 = d[d.length - 3];
+      prices[a.id] = y1 + (y2 - y1) * (hours / 24 - 1);
+    }
+  }
+  SAMPLE_ENTRIES.set(id, now);
+  return { at, prices };
 }
 
 /**
@@ -108,6 +144,7 @@ export function sampleEntry(id: string, seed: number, at: string, holdings: Hold
       prices[h.assetId] = now[h.assetId] / (k * src(h));
     });
     SAMPLE_ENTRIES.set(id, now);
+    for (const [k, p] of Object.entries(prices)) anchorPrice(k, at, p);
     return { at, prices };
   }
   free.forEach((h, i) => {
@@ -118,6 +155,8 @@ export function sampleEntry(id: string, seed: number, at: string, holdings: Hold
   if (spy) now.spy = spy.price;
   if (spy && market !== undefined) prices.spy = spy.price / (1 + market);
   SAMPLE_ENTRIES.set(id, now);
+  // The asset charts pass through what this call paid.
+  for (const [k, p] of Object.entries(prices)) anchorPrice(k, at, p);
   return { at, prices };
 }
 

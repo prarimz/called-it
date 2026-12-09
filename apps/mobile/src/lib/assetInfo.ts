@@ -67,6 +67,72 @@ export function priceHistory(a: Asset, points: number, volPct: number, salt = ''
   return out.map((v, i) => v * (k + ((1 - k) * i) / (out.length - 1)));
 }
 
+const DAY = 86_400_000;
+const YEARS5 = 1826;
+/** Daily moves for the sample series, in %: how much each kind of asset swings in a day. */
+const DAILY_VOL: Record<string, number> = { Crypto: 3.4, Commodity: 1.3, Currency: 0.4, Stock: 1.9 };
+
+/** Prices demo calls bought at, by asset and days ago: the sample series passes through each. */
+const anchors = new Map<string, Map<number, number>>();
+const daily = new Map<string, number[]>();
+
+/** A sample call bought `assetId` at `price` on `at`: its chart must agree (demo only). */
+export function anchorPrice(assetId: string, at: string, price: number) {
+  const ago = Math.round((Date.now() - Date.parse(at)) / DAY);
+  if (ago < 2 || ago >= YEARS5) return;
+  const m = anchors.get(assetId) ?? new Map<number, number>();
+  // One price a day: the first call to buy it that day sets it.
+  if (!m.has(ago)) m.set(ago, price);
+  anchors.set(assetId, m);
+  daily.delete(assetId);
+}
+
+/**
+ * One sample close a day for five years (oldest first), ending at today's price. It opens
+ * today at yesterday's close (today's change) and passes through every price a sample call
+ * bought at, so a holding's return since called matches the asset's own chart.
+ */
+export function dailyPrices(a: Asset): number[] {
+  const hit = daily.get(a.id);
+  if (hit) return hit;
+  let seed = 0;
+  for (const ch of `${a.id}:daily`) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const vol = (DAILY_VOL[a.class] ?? 1.9) / 100;
+  const out = new Array<number>(YEARS5);
+  out[YEARS5 - 1] = a.price;
+  for (let i = YEARS5 - 2; i >= 0; i--) out[i] = out[i + 1] / (1 + 0.0003 + (rand() - 0.5) * 2 * vol);
+  // Bend the walk through the known points, smoothly (log-linear between them).
+  const at = (ago: number) => out[YEARS5 - 1 - ago];
+  const pts: [number, number][] = [[0, 0]];
+  if (a.change24h) pts.push([1, Math.log(a.price / (1 + a.change24h / 100) / at(1))]);
+  for (const [ago, p] of anchors.get(a.id) ?? []) pts.push([ago, Math.log(p / at(ago))]);
+  pts.sort((x, y) => x[0] - y[0]);
+  const fixed = out.map((v, i) => {
+    const ago = YEARS5 - 1 - i;
+    const j = pts.findIndex(([d]) => d >= ago);
+    if (j === -1) return v * Math.exp(pts[pts.length - 1][1]);
+    if (pts[j][0] === ago || j === 0) return v * Math.exp(pts[j][1]);
+    const [d0, f0] = pts[j - 1];
+    const [d1, f1] = pts[j];
+    return v * Math.exp(f0 + ((f1 - f0) * (ago - d0)) / (d1 - d0));
+  });
+  daily.set(a.id, fixed);
+  return fixed;
+}
+
+/** The sample chart for a range: today's intraday walk, or the daily closes over its days. */
+export function rangePrices(a: Asset, key: RangeKey): number[] {
+  const r = RANGES.find((x) => x.key === key)!;
+  if (r.days === null) return priceHistory(a, r.points, r.vol, r.key, a.change24h);
+  const d = dailyPrices(a).slice(-(r.days + 1));
+  const n = Math.min(r.points, d.length);
+  return Array.from({ length: n }, (_, i) => d[Math.round((i * (d.length - 1)) / (n - 1))]);
+}
+
 /** Chart ranges on the asset page: sample points and noise, days of real history, and the words under the price. */
 export const RANGES = [
   { key: '1D', points: 48, vol: 0.5, days: null, label: 'Today' },
