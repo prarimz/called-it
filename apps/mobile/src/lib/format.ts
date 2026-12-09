@@ -20,6 +20,41 @@ export function gainPct(invested: number, value: number): number {
 
 const HORIZON_MONTHS = { '3mo': 3, '6mo': 6, '1yr': 12, '2yr': 24 } as const;
 
+const COUNT: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, eighteen: 18, 'twenty-four': 24, thirty: 30 };
+
+/**
+ * When a call says it ends ("within eighteen months", "in 2 years", "by the end of 2027",
+ * "next year"): that date, or null when it names no period (or one too short or long for a call).
+ */
+export function statedEnd(text: string, now = new Date()): Date | null {
+  const t = text.toLowerCase().replace(/twenty four/g, 'twenty-four');
+  const d = new Date(now);
+  const n = t.match(/\b(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|eighteen|twenty-four|thirty)\s+(week|month|year)s?\b/);
+  const y = t.match(/\b(?:by|before|in|end of|until)\s+(?:the\s+end\s+of\s+)?(20\d\d)\b/);
+  if (n) {
+    const k = /^\d+$/.test(n[1]) ? Number(n[1]) : COUNT[n[1]];
+    if (n[2] === 'week') d.setDate(d.getDate() + 7 * k);
+    else d.setMonth(d.getMonth() + (n[2] === 'year' ? 12 * k : k));
+  } else if (y) d.setFullYear(Number(y[1]), 11, 31);
+  else if (/\bnext year\b/.test(t)) d.setFullYear(now.getFullYear() + 1, 11, 31);
+  else if (/\bthis year\b/.test(t)) d.setFullYear(now.getFullYear(), 11, 31);
+  else return null;
+  const months = (d.getTime() - now.getTime()) / (30.44 * 86_400_000);
+  return months >= 1.5 && months <= 36 ? d : null;
+}
+
+/** The end option closest to a stated end ("eighteen months" → 2Y). */
+export function nearestHorizon(end: Date, now = new Date()): keyof typeof HORIZON_MONTHS {
+  const months = (end.getTime() - now.getTime()) / (30.44 * 86_400_000);
+  return (Object.keys(HORIZON_MONTHS) as (keyof typeof HORIZON_MONTHS)[]).reduce((a, b) => (Math.abs(HORIZON_MONTHS[b] - months) < Math.abs(HORIZON_MONTHS[a] - months) ? b : a));
+}
+
+/** A call's period in words, for "over the next …": "6 months", "year", "18 months", "2 years". */
+export function periodWords(months: number): string {
+  const m = Math.round(months);
+  return m === 12 ? 'year' : m % 12 === 0 ? `${m / 12} years` : `${m} months`;
+}
+
 export function resolveDate(from: Date, horizon: keyof typeof HORIZON_MONTHS): Date {
   const d = new Date(from);
   d.setMonth(d.getMonth() + HORIZON_MONTHS[horizon]);

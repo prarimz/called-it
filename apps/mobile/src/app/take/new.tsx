@@ -7,14 +7,13 @@ import { Button, Group, ModalHeader, Screen } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { LogoStack } from '@/components/AssetLogo';
 import { useStore } from '@/state/store';
-import { resolveDate } from '@/lib/format';
+import { gainPct, nearestHorizon, resolveDate, statedEnd } from '@/lib/format';
 import { clarifyTake } from '@/lib/api';
 import { colors, fonts, radius, space, type as t, oneLine, row } from '@/lib/theme';
 import { IDEAS, IDEA_TOPICS } from '@/lib/ideas';
 import { Avatar } from '@/components/ui';
 import { similarCall } from '@/lib/topics';
 import { useBelieve } from '@/lib/useBelieve';
-import { gainPct } from '@/lib/format';
 import { takeTitle } from '@/lib/themes';
 import { Fragment } from 'react';
 
@@ -44,7 +43,17 @@ function NewTake() {
   }, [draft.text, trending]);
   const canGoBack = useCanGoBack();
   const ready = draft.text.trim().length >= TAKE_TEXT.minLength;
-  const ends = resolveDate(new Date(), draft.horizon).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  // A period in the words ("within eighteen months") sets the end: the nearest option, and its date.
+  useEffect(() => {
+    if (draft.endsAt === null) return;
+    const end = statedEnd(draft.text);
+    if (end) {
+      if (draft.endsAt?.slice(0, 10) !== end.toISOString().slice(0, 10)) updateDraft({ endsAt: end.toISOString(), horizon: nearestHorizon(end) });
+    } else if (draft.endsAt) updateDraft({ endsAt: undefined });
+  }, [draft.text, draft.endsAt, updateDraft]);
+  const ends = draft.endsAt
+    ? `${new Date(draft.endsAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}, as you said`
+    : resolveDate(new Date(), draft.horizon).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const [asking, setAsking] = useState(false);
   const [q, setQ] = useState<{ question: string; options: string[] } | null>(null);
 
@@ -98,7 +107,7 @@ function NewTake() {
             <Text style={s.setLabel}>Ends</Text>
             <Text style={s.setHint}>{ends}</Text>
           </View>
-          <Seg label="Ends" options={HORIZONS} value={draft.horizon} onChange={(horizon) => updateDraft({ horizon })} />
+          <Seg label="Ends" options={HORIZONS} value={draft.horizon} onChange={(horizon) => updateDraft({ horizon, endsAt: null })} />
         </View>
         <View style={s.divider}>
           <View style={s.setRow}>

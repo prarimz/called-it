@@ -87,7 +87,7 @@ function Portfolio() {
   const enough = cash >= draft.amount && draft.amount > 0;
   const biggest = Math.max(...p.holdings.map((h) => h.weight));
   // A back ends with the call it backs.
-  const ends = shortDate(draft.copiedFrom?.resolvesAt ?? resolveDate(new Date(), p.horizon).toISOString());
+  const ends = shortDate(draft.copiedFrom?.resolvesAt ?? (draft.endsAt || resolveDate(new Date(), p.horizon).toISOString()));
   const src = draft.copiedFrom;
   const ask = (request: string) => setAdjust({ ask: request, r: adjustBasket(request, p.holdings, markets?.length ? markets : ASSETS, { neverBuy: draft.autopilot.neverBuy }) });
   const apply = () => {
@@ -137,7 +137,7 @@ function Portfolio() {
       <View style={{ gap: space.sm }}>
         <Text style={s.take} accessibilityRole="header">{title}</Text>
         {draft.text.trim().toLowerCase() !== title.toLowerCase() ? <Text style={type.quote}>“{draft.text.trim()}”</Text> : null}
-        <Text style={[type.meta, s.num]}>{horizonLabel(p.horizon)} · {p.risk} · ends {ends}</Text>
+        <Text style={[type.meta, s.num]}>{draft.endsAt ? '' : `${horizonLabel(p.horizon)} · `}{p.risk} · ends {ends}</Text>
         <Text style={[type.meta, s.num]}>{count} holdings · biggest {biggest}% · {cashPct ? `${cashPct}% cash` : 'no cash'}</Text>
       </View>
 

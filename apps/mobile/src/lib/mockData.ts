@@ -1,5 +1,5 @@
 import { assetById, type AutopilotSettings, type Holding, type Take } from '@called-it/shared';
-import { mockGenerate } from './mockAi';
+import { mockGenerate, themeTitle } from './mockAi';
 import { aboutAsset, anchorPrice, dailyPrices, rangePrices } from './assetInfo';
 import { SAMPLE_ENTRIES } from './perf';
 import { SAMPLE_PEOPLE, makerRecord } from './rewards';
@@ -69,7 +69,7 @@ export function make(p: SampleSpec): Take {
   const rest = Object.fromEntries(Object.entries(all).filter(([k]) => !['drift', 'seed', 'days', 'history'].includes(k))) as Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'>;
   const generated = mockGenerate(p.text, horizon, risk);
   // Two calls on one theme would share the generator's words; their own thesis keeps them apart.
-  const portfolio = { ...generated, ...(title && { title }), ...(thesis && { thesis }), ...(falsifier && { falsifier }) };
+  const portfolio = { ...generated, title: title ?? themeTitle(p.text), ...(thesis && { thesis }), ...(falsifier && { falsifier }) };
   // Put the most obvious play first, so its logo stands for the take.
   const holdings = portfolio.holdings.filter((h) => h.assetId !== lead);
   const top = portfolio.holdings.find((h) => h.assetId === lead) ?? { ...holdings.shift()!, assetId: lead, reason: assetById(lead) ? aboutAsset(assetById(lead)!) : '' };

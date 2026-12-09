@@ -1,6 +1,8 @@
 import { aboutAsset } from './assetInfo';
 import { ASSETS, RISK_PROFILE, RULES, assetById, searchAssets, toCappedWeights, validateBasket, type Asset, type Horizon, type Risk, type TakePortfolio } from '@called-it/shared';
-import { horizonLabel } from './format';
+import { periodWords } from './format';
+
+const HORIZON_MONTHS: Record<Horizon, number> = { '3mo': 3, '6mo': 6, '1yr': 12, '2yr': 24 };
 
 /**
  * Stand-in for POST /takes for offline demos (EXPO_PUBLIC_USE_MOCK_AI=1). Same output shape,
@@ -49,15 +51,10 @@ const REASONS: Record<Asset['class'], (a: Asset) => string> = {
   Prediction: (a) => `Pays out if "${a.name}" happens. A direct bet on the call.`,
 };
 
-export function mockGenerate(text: string, horizon: Horizon, risk: Risk): TakePortfolio {
-  // Hyphens become spaces on both sides, so "weight-loss" matches "weight".
-  const lower = ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
-  // Whole-word (or plural) hits per theme, so "ev" never matches "every".
-  const ranked = THEMES.map((t) => ({ t, hits: t.match.map((m) => m.replace(/-/g, ' ')).filter((m) => lower.includes(` ${m} `) || lower.includes(` ${m}s `)).length }))
-    .filter((x) => x.hits > 0)
-    .sort((a, b) => b.hits - a.hits);
+export function mockGenerate(text: string, horizon: Horizon, risk: Risk, /** The period the call names, when it names one (months). */ months?: number): TakePortfolio {
+  const ranked = rankThemes(text);
   const theme = ranked[0] ?? { t: THEMES[0], hits: 0 };
-  const h = horizonLabel(horizon);
+  const h = periodWords(months ?? HORIZON_MONTHS[horizon]);
   const shape = SHAPE[risk];
 
   // Blend picks from every matching theme, strongest first.
@@ -96,13 +93,30 @@ export function mockGenerate(text: string, horizon: Horizon, risk: Risk): TakePo
   if (!check.ok) throw new Error(check.errors.join('; '));
 
   return {
-    title: theme.hits > 0 ? theme.t.title : headline(text),
-    thesis: theme.hits > 0 ? theme.t.thesis(h) : `This mix owns the companies and markets that move most if “${text.trim().replace(/\.$/, '')}” comes true within ${h}.`,
+    // The title is always the call's own words; a theme only lends its thesis.
+    title: headline(text),
+    // "within year" reads "within a year"; "the next year" stays as it is.
+    thesis: (theme.hits > 0 ? theme.t.thesis(h) : `This mix owns the companies and markets that move most if “${text.trim().replace(/\.$/, '')}” comes true within ${h}.`).replace(/\b(within|Within) year\b/, '$1 a year'),
     horizon,
     risk,
     falsifier: theme.hits > 0 ? theme.t.falsifier : 'The portfolio falls 20% while the market rises, a sign the call is not playing out.',
     holdings,
   };
+}
+
+/** Themes the words touch, strongest first. */
+function rankThemes(text: string) {
+  // Hyphens become spaces on both sides, so "weight-loss" matches "weight".
+  const lower = ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
+  // Whole-word (or plural) hits per theme, so "ev" never matches "every".
+  return THEMES.map((t) => ({ t, hits: t.match.map((m) => m.replace(/-/g, ' ')).filter((m) => lower.includes(` ${m} `) || lower.includes(` ${m}s `)).length }))
+    .filter((x) => x.hits > 0)
+    .sort((a, b) => b.hits - a.hits);
+}
+
+/** A sample call's name: its theme's ("The AI Build-Out"), else its own words. */
+export function themeTitle(text: string): string {
+  return rankThemes(text)[0]?.t.title ?? headline(text);
 }
 
 function boldness(id: string): number {
@@ -116,9 +130,16 @@ function unique<T>(xs: T[]): T[] {
 
 /** First few words of a take, in Title Case, as a fallback headline. */
 export function headline(text: string): string {
-  // Up to five words, never ending on a word that needs the next one ("Oil Spikes Above $100 This").
-  const TAIL = /^(this|that|the|a|an|of|to|in|on|by|for|and|or|with|by|next|than|as|at|is|are|will)$/i;
-  const words = text.trim().replace(/[.?!]+$/, '').split(/\s+/).slice(0, 5);
+  // About 32 characters, cut at a word, never ending on a word that needs the next one
+  // ("Oil Spikes Above $100 This"). A leading period ("Within the next eighteen months,") is
+  // the call's end, not its subject.
+  const TAIL = /^(this|that|the|a|an|of|to|in|on|by|for|and|or|with|by|next|than|as|at|is|are|will|get|gets|be)$/i;
+  const body = text.trim().replace(/^(within|over|in|by|before|during)\s+(the\s+)?(next\s+)?[\w-]+(\s+[\w-]+)?\s+(days?|weeks?|months?|years?)\s*,?\s*/i, '').replace(/[.?!,;:]+$/, '');
+  const words: string[] = [];
+  for (const w of body.split(/\s+/)) {
+    if (words.length >= 2 && [...words, w].join(' ').length > 32) break;
+    words.push(w.replace(/[,;:]$/, ''));
+  }
   while (words.length > 2 && TAIL.test(words[words.length - 1])) words.pop();
   return words.map((w) => (w.length > 3 || words.indexOf(w) === 0 ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
 }

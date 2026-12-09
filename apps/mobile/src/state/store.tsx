@@ -41,6 +41,8 @@ export interface Draft {
   copiedFrom?: Take;
   /** The clarifying question asked before building, and the answer picked. */
   chat?: { question: string; answer: string };
+  /** The end the call's words name ("eighteen months"); null once you pick an end yourself. */
+  endsAt?: string | null;
   amount: number;
   autopilot: AutopilotSettings;
 }
@@ -343,7 +345,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // EXPO_PUBLIC_USE_MOCK_AI=1 skips the API (offline demos).
     // The mock waits a few seconds, like the real build, so the building steps show in demos.
     const p = process.env.EXPO_PUBLIC_USE_MOCK_AI === '1'
-      ? await new Promise<TakePortfolio>((done) => setTimeout(() => done(mockGenerate(draft.text, draft.horizon, draft.risk)), 5000))
+      ? await new Promise<TakePortfolio>((done) => setTimeout(() => done(mockGenerate(draft.text, draft.horizon, draft.risk, draft.endsAt ? (Date.parse(draft.endsAt) - Date.now()) / (30.44 * 86_400_000) : undefined)), 5000))
       : await createTake(draft.text, draft.horizon, draft.risk, draft.chat);
     // Live prediction markets aren't in the static asset table.
     registerAssets(p.assets);
@@ -403,7 +405,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       valueUsd: draft.amount,
       createdAt: now.toISOString(),
       // A back ends when the call it backs ends.
-      resolvesAt: draft.copiedFrom?.resolvesAt ?? resolveDate(now, draft.portfolio.horizon).toISOString(),
+      resolvesAt: draft.copiedFrom?.resolvesAt ?? (draft.endsAt || resolveDate(now, draft.portfolio.horizon).toISOString()),
       status: 'live',
       autopilot: draft.autopilot,
       copiedFromId: draft.copiedFrom?.id,
