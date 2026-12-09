@@ -96,7 +96,7 @@ function Settings() {
 
       <View style={{ gap: space.sm }}>
         <Text style={type.section}>One-tap backing</Text>
-        <Text style={type.small}>{quickCopyUsd ? `Believe puts $${quickCopyUsd} in right away.` : 'Believe opens the call first.'}</Text>
+        <Text style={type.small}>{quickCopyUsd ? `Back puts $${quickCopyUsd} in right away.` : 'Back opens the call first.'}</Text>
         <TextTabs size={15} options={[0, 25, 50, 100].map((a) => ({ key: a, label: a ? `$${a}` : 'Off' }))} value={quickCopyUsd} onChange={setQuickCopyUsd} />
       </View>
 

@@ -162,7 +162,7 @@ export default function TakeDetail() {
     )
   ) : (
     <View style={{ flexDirection: 'row', gap: space.sm }}>
-      <ChunkyButton tone="believe" label="Believe" onPress={believe} style={s.action} />
+      <ChunkyButton tone="believe" label="Back" onPress={believe} style={s.action} />
       <ChunkyButton tone="doubt" label="Doubt" onPress={doubtThis} style={s.action} />
     </View>
   );

@@ -11,7 +11,7 @@ import { makerRecord, recordLabel } from '@/lib/rewards';
 import { callProgress } from '@/lib/topics';
 import { takeTitle } from '@/lib/themes';
 import { gainPct, usd } from '@/lib/format';
-import { makerOf, settlesIn, verdictOf } from '@/lib/perf';
+import { makerOf, settlesIn, verdictOf, vsShort } from '@/lib/perf';
 import { STATUS_LABEL, useAllReads } from '@/lib/newsReads';
 import { ReadDot } from './NewsRead';
 import { colors, fonts, oneLine, space, type } from '@/lib/theme';
@@ -63,7 +63,7 @@ export function MyCalls({ takes }: { takes: Take[] }) {
               <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               {!done && reads.get(t.id) ? <ReadDot status={reads.get(t.id)!} size={6} /> : null}
-              <Text style={[type.meta, oneLine, s.num, { flexShrink: 1 }]} numberOfLines={1} accessibilityLabel={undefined}>{!done && reads.get(t.id) ? `${STATUS_LABEL[reads.get(t.id)!]} · ` : ''}{done ? 'Settled' : endsLabel(t) ?? p.label} · {usd(t.valueUsd, { cents: true })}{t.side === 'short' ? ` · doubting @${makerOf(t, all)}` : t.copiedFromId ? ` · backing @${makerOf(t, all)}` : ''}</Text>
+              <Text style={[type.meta, oneLine, s.num, { flexShrink: 1 }]} numberOfLines={1} accessibilityLabel={undefined}>{!done && reads.get(t.id) ? `${STATUS_LABEL[reads.get(t.id)!]} · ` : ''}{done ? (vsShort(t) ? `Settled, ${vsShort(t)}` : `Settled · ${usd(t.valueUsd, { cents: true })}`) : `${endsLabel(t) ?? p.label} · ${usd(t.valueUsd, { cents: true })}`}{t.side === 'short' ? ` · doubting @${makerOf(t, all)}` : t.copiedFromId ? ` · backing @${makerOf(t, all)}` : ''}</Text>
               </View>
             </View>
             {done ? (
@@ -94,11 +94,16 @@ export function OtherCalls({ takes, meta }: { takes: Take[]; meta?: (t: Take) =>
             <Avatar name={t.authorHandle} size={34} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
-              <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{meta ? meta(t) : `@${t.authorHandle} · ${t.copies.toLocaleString()} backing`}</Text>
+              <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{meta ? meta(t) : done && vsShort(t) ? `@${t.authorHandle} · ${vsShort(t)}` : `@${t.authorHandle} · ${t.copies.toLocaleString()} backing`}</Text>
             </View>
-            <Text style={[s.value, { color: done ? (verdictOf(t) ? colors.gain : colors.loss) : tg >= 0 ? colors.gain : colors.loss }]}>
-              {done ? (verdictOf(t) ? 'Called it' : 'Missed') : signed(tg)}
-            </Text>
+            {done ? (
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={[s.value, { color: verdictOf(t) ? colors.gain : colors.loss }]}>{verdictOf(t) ? 'Called it' : 'Missed'}</Text>
+                <Text style={[type.meta, s.num]}>{signed(tg)}</Text>
+              </View>
+            ) : (
+              <Text style={[s.value, { color: tg >= 0 ? colors.gain : colors.loss }]}>{signed(tg)}</Text>
+            )}
           </Row>
         );
       })}

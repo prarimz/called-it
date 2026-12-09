@@ -15,20 +15,24 @@ import { colors, fonts, oneLine, space, type } from '@/lib/theme';
  */
 export function StoryRows({ stories, mine }: { stories: Story[]; mine?: Set<string> }) {
   if (!stories.length) return null;
+  // A dot only helps when good and bad stories sit together; the meta line says which either way.
+  const mixed = stories.some((st) => st.good) && stories.some((st) => !st.good);
   return (
     <Group>
       {stories.map((st, i) => {
         const yours = mine ? st.takeIds.filter((id) => mine.has(id)).length : 0;
-        const where = `${st.takeIds.length} calls${yours ? `, ${yours} of yours` : ''}`;
+        const where = `${st.good ? 'Good' : 'Bad'} for ${st.takeIds.length} ${st.takeIds.length === 1 ? 'call' : 'calls'}${yours ? `, ${yours} of yours` : ''}`;
         return (
-          <Row key={st.key} first={i === 0} onPress={() => router.push(`/take/${st.takeIds[0]}`)} accessibilityLabel={`${st.good ? 'Good' : 'Bad'} news: ${st.headline}. Touches ${where}`} style={{ alignItems: 'flex-start' }}>
-            <View style={{ paddingTop: 7 }}>
-              <View aria-hidden style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: st.good ? colors.gain : colors.loss }} />
-            </View>
+          <Row key={st.key} first={i === 0} onPress={() => router.push(`/take/${st.takeIds[0]}`)} accessibilityLabel={`${st.headline}. ${where}`} style={{ alignItems: 'flex-start' }}>
+            {mixed && (
+              <View style={{ paddingTop: 7 }}>
+                <View aria-hidden style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: st.good ? colors.gain : colors.loss }} />
+              </View>
+            )}
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text style={{ fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink }} numberOfLines={2}>{st.headline}</Text>
               <Text style={[type.meta, oneLine]} numberOfLines={1}>
-                {st.source ? `${st.source} · ` : ''}{st.at ? `${timeAgo(st.at)} · ` : ''}touches {where}
+                {st.source ? `${st.source} · ` : ''}{st.at ? `${timeAgo(st.at)} · ` : ''}{where}
               </Text>
             </View>
           </Row>

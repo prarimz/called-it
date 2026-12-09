@@ -248,7 +248,8 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
 export function EmptyState({ icon, title, body, action, style }: { icon?: IconName; title: string; body?: string; action?: { label: string; onPress: () => void }; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[s.card, s.empty, style]}>
-      <Text style={[type.h2, { textAlign: 'center' }]}>{title}</Text>
+      {icon && <View style={s.emptyIcon}><Icon name={icon} size={20} color={colors.accent} /></View>}
+      <Text style={[type.section, { textAlign: 'center' }]}>{title}</Text>
       {body ? <Text style={[type.small, { textAlign: 'center' }]}>{body}</Text> : null}
       {action && <Button label={action.label} variant="secondary" onPress={action.onPress} style={{ alignSelf: 'center', marginTop: space.sm, height: 40, paddingHorizontal: space.lg }} />}
     </View>
@@ -358,7 +359,8 @@ const s = StyleSheet.create({
   segment: { flexDirection: 'row', gap: space.sm },
   segmentItem: { flex: 1, minHeight: 48, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill, paddingVertical: 8 },
   segmentOn: { backgroundColor: colors.accentSoft },
-  empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
+  empty: { alignItems: 'center', gap: space.xs, padding: space.xxl - 4 },
+  emptyIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
   card: { backgroundColor: Platform.OS === 'web' ? colors.cardGlass : colors.card, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: colors.edge, gap: space.md, boxShadow: colors.shadowCard, ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px) saturate(140%)', WebkitBackdropFilter: 'blur(18px) saturate(140%)' } as object) : null) },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 52 },
   toggleIcon: { width: 22, alignItems: 'center', justifyContent: 'center' },
@@ -441,10 +443,10 @@ export function Ring({ p, color = colors.accent, size = 24 }: { p: number; color
 }
 
 /** Small button for actions inside a card: Review, Back, Doubt. */
-export function MiniButton({ label, onPress, tone = 'quiet' }: { label: string; onPress?: () => void; tone?: 'primary' | 'soft' | 'quiet' }) {
+export function MiniButton({ label, onPress, tone = 'quiet', accessibilityLabel, selected }: { label: string; onPress?: () => void; tone?: 'primary' | 'soft' | 'quiet'; accessibilityLabel?: string; selected?: boolean }) {
   const [bg, fg] = { primary: [colors.primary, colors.onPrimary], soft: [colors.accentSoft, colors.accent], quiet: [colors.fill, colors.ink] }[tone];
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [{ height: 32, paddingHorizontal: 12, borderRadius: 10, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={selected === undefined ? undefined : { selected }} hitSlop={6} style={({ pressed }) => [{ height: 32, paddingHorizontal: 12, borderRadius: 10, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
       <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: fg }}>{label}</Text>
     </Pressable>
   );

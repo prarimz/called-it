@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { EmptyState, Screen, TextTabs, TopBar } from '@/components/ui';
-import { SectionHead } from '@/components/Markets';
+import { SectionHead } from '@/components/CallList';
 import { ReadRows, StoryRows } from '@/components/NewsList';
 import { featuredNews, useAllReads } from '@/lib/newsReads';
 import { useStore } from '@/state/store';
@@ -45,7 +45,7 @@ export default function News() {
       ) : (
         <>
           {stories.length > 0 && (
-            <View style={{ gap: space.md }}>
+            <View>
               <SectionHead title="Biggest stories" />
               <StoryRows stories={stories} mine={mine} />
             </View>

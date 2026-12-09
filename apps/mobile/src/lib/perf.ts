@@ -102,6 +102,12 @@ export function vsMarket(take: Take): VsMarket | null {
   return { pts, ahead, label: `${ahead ? 'Ahead of' : 'Behind'} the S&P by ${Math.abs(pts).toFixed(1)} pts` };
 }
 
+/** Short form for list rows: "beat the S&P by 35 pts", or null without a market figure. */
+export function vsShort(take: Take): string | null {
+  const v = vsMarket(take);
+  return v ? `${v.ahead ? 'beat' : 'trailed'} the S&P by ${Math.abs(v.pts).toFixed(0)} pts` : null;
+}
+
 /**
  * "Called it": the call ended above what was put in and beat the S&P 500 over the same
  * time (user decision, 2026-12-09). Without a market figure, ending up is enough.

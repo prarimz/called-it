@@ -269,12 +269,12 @@ export function Backers({ take, mine, yes, faces, followed }: { take: Take; mine
 function Split({ yes }: { yes: number }) {
   return (
     <View style={{ gap: space.sm }}>
-      <View style={s.split} accessible accessibilityLabel={`${yes}% believe, ${100 - yes}% doubt`}>
+      <View style={s.split} accessible accessibilityLabel={`${yes}% back, ${100 - yes}% doubt`}>
         <View style={{ flex: yes, backgroundColor: colors.accent }} />
         <View style={{ flex: 100 - yes, backgroundColor: colors.line }} />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} aria-hidden importantForAccessibility="no-hide-descendants">
-        <Text style={[type.small, tabular, { color: colors.accent, fontFamily: fonts.bodySemi }]}>{yes}% believe</Text>
+        <Text style={[type.small, tabular, { color: colors.accent, fontFamily: fonts.bodySemi }]}>{yes}% back</Text>
         <Text style={[type.small, tabular, { color: colors.muted, fontFamily: fonts.bodySemi }]}>{100 - yes}% doubt</Text>
       </View>
     </View>
