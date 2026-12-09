@@ -85,11 +85,12 @@ function Portfolio() {
       <View style={{ gap: space.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={type.small}>Value</Text>
+            <Text style={type.small}>Balance</Text>
             <Text style={type.money} accessibilityLabel={usd(at ? at.balance : money.balance, { cents: true })}>{usd(at ? at.balance : money.balance, { cents: true })}</Text>
           </View>
-          <View style={{ paddingTop: 18 }}>
+          <View style={{ paddingTop: 18, gap: space.sm, alignItems: 'flex-end' }}>
             <MiniButton tone="soft" icon="plus" label="Add money" onPress={() => router.push('/add-money')} />
+            <MiniButton label="Withdraw" onPress={() => router.push('/withdraw')} />
           </View>
         </View>
         <Text style={[s.change, { marginTop: -space.md }]} accessibilityLiveRegion="polite">
@@ -190,7 +191,7 @@ function Portfolio() {
   );
 }
 
-/** Value and where it came from: cash, invested, deposits, realised and unrealised. They add up. */
+/** Balance and where it came from: cash, invested, net deposits, realised and unrealised. They add up. */
 function MoneyRows({ money }: { money: ReturnType<typeof usePortfolio> }) {
   const { takes } = useStore();
   // What backers' money has earned you: an estimate, not in your cash until payouts start.
@@ -198,15 +199,19 @@ function MoneyRows({ money }: { money: ReturnType<typeof usePortfolio> }) {
   return (
     <Section title="Summary">
       <Group style={{ paddingHorizontal: space.lg }}>
-        <Line label="Value" value={usd(money.balance, { cents: true })} first strong />
+        <Line label="Balance" value={usd(money.balance, { cents: true })} first strong />
         <Line label="Cash" value={usd(money.cash, { cents: true })} />
         <Line label="Invested" hint="In live calls, at cost" value={usd(money.invested, { cents: true })} />
-        <Line label="Deposits" hint="Everything you’ve added" value={usd(money.deposits, { cents: true })} />
+        <Line label="Net deposits" hint={money.withdrawals > 0 ? `Added ${usd(money.added, { cents: false })} · Withdrew ${usd(money.withdrawals, { cents: false })}` : 'Everything you’ve added'} value={usd(money.deposits, { cents: true })} />
         <Line label="Realised return" hint="Settled and sold calls" value={signedUsd(money.realised)} tone={gainTone(money.realised)} />
         <Line label="Unrealised return" hint="Live calls" value={signedUsd(money.unrealised)} tone={gainTone(money.unrealised)} />
         <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.line, s.divider, pressed && { opacity: 0.6 }]}>
           <Text style={[s.rowText, { color: colors.accent, fontFamily: fonts.bodySemi, flex: 1 }]}>Add money</Text>
           <Icon name="plus" size={16} color={colors.accent} strokeWidth={2.4} />
+        </Pressable>
+        <Pressable onPress={() => router.push('/withdraw')} accessibilityRole="button" style={({ pressed }) => [s.line, s.divider, pressed && { opacity: 0.6 }]}>
+          <Text style={[s.rowText, { flex: 1 }]}>Withdraw</Text>
+          <Icon name="chevron-right" size={16} color={colors.faint} />
         </Pressable>
       </Group>
       {earned >= 1 && <Text style={type.meta}>From backers: about {usd(earned, { cents: false })} so far, an estimate until payouts start. It isn’t in your cash yet.</Text>}

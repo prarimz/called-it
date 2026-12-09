@@ -4,7 +4,7 @@ import { RISK_PROFILE, RULES } from '@called-it/shared';
 import { Button, Group, Row, Screen, TopBar } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { MAKER_SHARE_PCT } from '@/lib/rewards';
-import { STARTING_BALANCE_USD, useStore } from '@/state/store';
+import { useStore } from '@/state/store';
 import { colors, fonts, space, type } from '@/lib/theme';
 
 /**
@@ -40,8 +40,8 @@ const SECTIONS: { title: string; lead: string; lines: string[] }[] = [
   },
   {
     title: 'Your money',
-    lead: `Every account starts with $${STARTING_BALANCE_USD.toLocaleString('en-US')} to invest in calls.`,
-    lines: ['Sell any time before a call ends. Only you can take money out, and you confirm it each time.'],
+    lead: 'Add money from your bank, a debit card, Apple Pay or a USDC wallet. It lands in your cash, ready to put into calls.',
+    lines: ['Sell any time before a call ends; the money goes back to your cash.', 'Withdraw cash to your bank any time. It arrives in 1–2 business days.'],
   },
 ];
 

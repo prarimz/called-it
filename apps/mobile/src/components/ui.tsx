@@ -221,7 +221,7 @@ export function TopicTags({ topics }: { topics: string[] }) {
  * `max` is the cash you have: an amount over it shows how much you have and a link to add
  * more (Add money returns here). Typed amounts are whole dollars; "All" rounds cash down.
  */
-export function AmountPicker({ options, value, onChange, max, center, onAddMoney }: { options: number[]; value: number; onChange: (n: number) => void; max?: number; center?: boolean; /** Inside a sheet: close it first, then go (default: go to Add money). */ onAddMoney?: () => void }) {
+export function AmountPicker({ options, value, onChange, max, center, onAddMoney }: { options: number[]; value: number; onChange: (n: number) => void; max?: number; center?: boolean; /** Inside a sheet: close it first, then go (default: go to Add money; null: no link, as on Withdraw). */ onAddMoney?: (() => void) | null }) {
   const all = max !== undefined ? wholeDollars(max) : 0;
   const presets = options.filter((a) => max === undefined || a < all);
   const [other, setOther] = useState(value > 0 && !presets.includes(value) && value !== all);
@@ -268,9 +268,11 @@ export function AmountPicker({ options, value, onChange, max, center, onAddMoney
       {max !== undefined && (over || all === 0) && (
         <View style={s.short} accessibilityLiveRegion="polite">
           <Text style={[type.small, { flex: 1, color: over ? colors.loss : colors.muted }]}>{all === 0 ? 'You have no cash to invest.' : `You have ${available(max)} in cash.`}</Text>
-          <Pressable onPress={onAddMoney ?? (() => router.push('/add-money'))} accessibilityRole="link" hitSlop={10}>
-            <Text style={s.shortLink}>Add money</Text>
-          </Pressable>
+          {onAddMoney !== null && (
+            <Pressable onPress={onAddMoney ?? (() => router.push('/add-money'))} accessibilityRole="link" hitSlop={10}>
+              <Text style={s.shortLink}>Add money</Text>
+            </Pressable>
+          )}
         </View>
       )}
     </View>

@@ -38,7 +38,7 @@ export default function Welcome() {
     landed.current = true;
     // Google comes back without our query string if Privy drops it, so fall back to the held one.
     const held = takeHeldNext();
-    goToLanding(landingPath(takes.length > 0, goingTo ?? held));
+    goToLanding(landingPath(goingTo ?? held));
   }, [user, takesLoaded, takes.length, goingTo]);
   if (user) return <View style={s.bg} />;
   // Desktop opens straight into the app; signing in happens at /join when it's needed.

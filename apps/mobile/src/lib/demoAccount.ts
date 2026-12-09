@@ -112,14 +112,16 @@ export function demoAccount(me: { handle: string; name: string }, now = Date.now
     own({ id: 'me-tech', text: 'Big tech rallies into the new year', lead: 'msft', title: 'Big Tech Rally', horizon: '3mo', risk: 'Balanced', made: 112, ends: 22, usd: 200, pct: Math.max(11.8, techMkt + 4), seed: 163, copies: 23 }),
   ];
 
-  // Money in: the starting balance, then top-ups every month or so.
+  // Money in from the bank most months (one top-up by Apple Pay), and one withdrawal.
+  const bank = 'Chase checking ••4821';
   const ledger: CashEntry[] = [
-    { id: 'dep-open', at: ago(154), kind: 'deposit', amount: 1000, method: 'opening' },
-    { id: 'dep-1', at: ago(131), kind: 'deposit', amount: 500, method: 'deposit' },
-    { id: 'dep-2', at: ago(96), kind: 'deposit', amount: 250, method: 'deposit' },
-    { id: 'dep-3', at: ago(60), kind: 'deposit', amount: 500, method: 'deposit' },
-    { id: 'dep-4', at: ago(30), kind: 'deposit', amount: 250, method: 'deposit' },
-    { id: 'dep-5', at: ago(6), kind: 'deposit', amount: 100, method: 'deposit' },
+    { id: 'dep-open', at: ago(154), kind: 'deposit', amount: 1200, method: 'bank', from: bank },
+    { id: 'dep-1', at: ago(131), kind: 'deposit', amount: 500, method: 'bank', from: bank },
+    { id: 'dep-2', at: ago(96), kind: 'deposit', amount: 250, method: 'bank', from: bank },
+    { id: 'wd-1', at: ago(75), kind: 'withdrawal', amount: 200, to: bank },
+    { id: 'dep-3', at: ago(60), kind: 'deposit', amount: 500, method: 'bank', from: bank },
+    { id: 'dep-4', at: ago(30), kind: 'deposit', amount: 250, method: 'bank', from: bank },
+    { id: 'dep-5', at: ago(6), kind: 'deposit', amount: 100, method: 'apple_pay', from: 'Apple Pay' },
   ];
 
   // The double down on Power for AI, 64 days ago: $400 at the start, $150 more then.

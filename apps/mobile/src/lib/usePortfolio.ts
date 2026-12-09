@@ -3,7 +3,7 @@ import type { Take } from '@called-it/shared';
 import { useStore } from '@/state/store';
 import { useChange24h } from './markets';
 import { todayChange } from './perf';
-import { balanceSeries, gains, type BalancePoint } from './ledger';
+import { balanceSeries, flows, gains, type BalancePoint } from './ledger';
 
 export interface PortfolioNumbers {
   balance: number;
@@ -11,9 +11,11 @@ export interface PortfolioNumbers {
   /** What your live calls are worth now. */
   inCalls: number;
   live: Take[];
-  /** Everything you've added: the starting balance, deposits and bonuses. */
+  /** Net deposits: what you added (deposits and bonuses) less what you withdrew. */
   deposits: number;
-  /** Balance less deposits. */
+  added: number;
+  withdrawals: number;
+  /** Balance less net deposits. */
   totalReturn: number;
   totalReturnPct: number;
   realised: number;
@@ -34,7 +36,7 @@ export function usePortfolio(): PortfolioNumbers {
   return useMemo(() => {
     const live = takes.filter((t) => t.status === 'live');
     const inCalls = live.reduce((s, t) => s + t.valueUsd, 0);
-    const deposits = ledger.reduce((s, e) => s + (e.kind === 'deposit' ? e.amount : 0), 0);
+    const { deposits: added, withdrawals, net: deposits } = flows(ledger);
     const g = gains(takes, ledger);
     const totalReturn = totalValue - deposits;
     return {
@@ -43,6 +45,8 @@ export function usePortfolio(): PortfolioNumbers {
       inCalls,
       live,
       deposits,
+      added,
+      withdrawals,
       totalReturn,
       totalReturnPct: deposits > 0 ? (totalReturn / deposits) * 100 : 0,
       realised: g.realised,

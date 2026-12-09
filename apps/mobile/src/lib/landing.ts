@@ -10,9 +10,9 @@ export function safeNext(next: unknown): string | null {
   return next;
 }
 
-/** Where a just-signed-in user goes: where they were headed, else their first call if they have none, else Home. */
-export function landingPath(hasCalls: boolean, next?: unknown): string {
-  return safeNext(next) ?? (hasCalls ? '/home' : '/take/new');
+/** Where a just-signed-in user goes: where they were headed, else Home. */
+export function landingPath(next?: unknown): string {
+  return safeNext(next) ?? '/home';
 }
 
 // Google sign-in leaves the app and comes back; keep `next` for the round trip (web only).

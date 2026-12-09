@@ -83,6 +83,10 @@ function Settings() {
             <Text style={[s.rowLabel, { color: colors.accent, fontFamily: fonts.bodySemi }]}>Add money</Text>
             <Icon name="plus" size={16} color={colors.accent} strokeWidth={2.4} />
           </Pressable>
+          <Pressable onPress={() => router.push('/withdraw')} accessibilityRole="button" style={({ pressed }) => [s.row, s.divider, pressed && s.pressed]}>
+            <Text style={s.rowLabel}>Withdraw</Text>
+            <Icon name="chevron-right" size={16} color={colors.faint} />
+          </Pressable>
         </Group>
       </Section>
 

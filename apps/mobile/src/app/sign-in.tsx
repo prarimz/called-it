@@ -36,7 +36,7 @@ export default function SignIn() {
   useEffect(() => {
     if (!user || !takesLoaded || landed.current) return;
     landed.current = true;
-    goToLanding(landingPath(takes.length > 0, next));
+    goToLanding(landingPath(next));
   }, [user, takesLoaded, takes.length, next]);
 
   const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());

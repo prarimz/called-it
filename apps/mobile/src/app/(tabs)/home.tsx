@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Group, MiniButton, Row, Screen, TextTabs } from '@/components/ui';
+import { Button, Group, MiniButton, Row, Screen, TextTabs } from '@/components/ui';
 import { MyCalls, OtherCalls, SectionHead, signed, WatchedMarkets } from '@/components/CallList';
 import { usePortfolio } from '@/lib/usePortfolio';
 import { RANGES, rangeOf, rangeReturn, type RangeKey } from '@/lib/ledger';
@@ -175,16 +175,19 @@ export default function Home() {
         {/* Your money. Tap through to Portfolio; add money right here. */}
         <View style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
-            <Pressable onPress={() => router.push('/portfolio')} accessibilityRole="button" accessibilityLabel={`${invested ? 'Balance' : 'Ready to invest'} ${usd(money.balance, { cents: true })}. Open portfolio`} style={({ pressed }) => [{ flex: 1, minWidth: 0 }, pressed && { opacity: 0.7 }]}>
+            <Pressable onPress={() => router.push('/portfolio')} accessibilityRole="button" accessibilityLabel={`Balance ${usd(money.balance, { cents: true })}. Open portfolio`} style={({ pressed }) => [{ flex: 1, minWidth: 0 }, pressed && { opacity: 0.7 }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                <Text style={type.small}>{invested ? 'Balance' : 'Ready to invest'}</Text>
+                <Text style={type.small}>Balance</Text>
                 <Icon name="chevron-right" size={13} color={colors.muted} />
               </View>
               <Money value={scrub !== null ? ret.points[scrub].balance : counted} />
             </Pressable>
-            <View style={{ paddingTop: 18 }}>
-              <MiniButton tone="soft" icon="plus" label="Add money" onPress={() => router.push('/add-money')} />
-            </View>
+            {/* A new, empty account has the bigger Add money card below instead. */}
+            {(takes.length > 0 || money.cash >= 1) && (
+              <View style={{ paddingTop: 18 }}>
+                <MiniButton tone="soft" icon="plus" label="Add money" onPress={() => router.push('/add-money')} />
+              </View>
+            )}
           </View>
           <View style={{ marginTop: -space.md }}>
             {invested && scrub !== null ? (
@@ -280,6 +283,17 @@ export default function Home() {
             <MyCalls takes={mineSorted.slice(0, 4)} />
           </View>
         ) : (
+          <>
+          {/* A new account starts at $0: money first, then the first call. */}
+          {money.cash < 1 && (
+            <Group style={{ padding: space.lg, gap: space.md }}>
+              <View style={{ gap: space.xs }}>
+                <Text style={type.h2}>Add money to make your first call</Text>
+                <Text style={type.small}>From your bank, a debit card, Apple Pay or a USDC wallet. It lands in your cash right away.</Text>
+              </View>
+              <Button label="Add money" icon="plus" onPress={() => router.push('/add-money')} />
+            </Group>
+          )}
           <Group style={{ padding: space.lg }}>
             <Text style={type.h2}>What do you think will happen this year?</Text>
             <Pressable onPress={() => startCall()} accessibilityRole="button" accessibilityLabel="Write your first call" style={({ pressed }) => [s.field, pressed && { borderColor: colors.accent }]}>
@@ -294,6 +308,7 @@ export default function Home() {
               ))}
             </View>
           </Group>
+          </>
         )}
 
         {/* What you keep an eye on. */}

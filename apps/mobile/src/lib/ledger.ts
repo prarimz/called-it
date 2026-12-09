@@ -6,22 +6,28 @@ import type { Take, TakeEvent } from '@called-it/shared';
  * Home, Portfolio, Activity, Profile and Settings all read their numbers from here, so
  * they can't disagree.
  *
- *   cash    = deposits − everything put into calls + what settled calls and sales paid back
+ *   cash    = deposits − withdrawals − everything put into calls + what settled calls and sales paid back
  *   balance = cash + what live calls are worth now
  */
 
 const DAY = 86_400_000;
 
-export type DepositMethod = 'opening' | 'deposit' | 'usdc' | 'bonus';
+import type { SourceKind } from './funding';
+
+export type DepositMethod = SourceKind | 'bonus';
 
 export type CashEntry =
-  | { id: string; at: string; kind: 'deposit'; amount: number; method: DepositMethod; note?: string }
+  /** Money in; `from` names the account it came from ("Chase checking ••4821"). */
+  | { id: string; at: string; kind: 'deposit'; amount: number; method: DepositMethod; from?: string }
+  /** Money out to a bank account. */
+  | { id: string; at: string; kind: 'withdrawal'; amount: number; to: string }
   /** A call you sold before it ended. Keeps the call as it was, so its history still counts. */
   | { id: string; at: string; kind: 'sale'; amount: number; take: Take };
 
 export const DEPOSIT_LABEL: Record<DepositMethod, string> = {
-  opening: 'Starting balance',
-  deposit: 'Deposit',
+  bank: 'Bank transfer',
+  card: 'Debit card',
+  apple_pay: 'Apple Pay',
   usdc: 'USDC deposit',
   bonus: 'Invite bonus',
 };
@@ -33,14 +39,11 @@ export const DOUBLE_DOWN_TAG = ':dd:';
 export const topUps = (events: TakeEvent[], id: string) =>
   events.filter((e): e is Extract<TakeEvent, { type: 'take.invested' }> => e.type === 'take.invested' && e.takeId === id && e.id.includes(DOUBLE_DOWN_TAG));
 
-/** When the account opened: its opening deposit, or its first call if that came earlier. */
+/** When the account opened: its first deposit, or its first call if that came earlier. */
 export function openedAt(ledger: CashEntry[], takes: Take[]): number {
   const times = [...ledger.map((e) => Date.parse(e.at)), ...takes.map((t) => Date.parse(t.createdAt))];
   return times.length ? Math.min(...times) : Date.now();
 }
-
-/** A ledger entry's time; the opening deposit always sits at the account's first moment. */
-const entryAt = (e: CashEntry, opened: number) => (e.kind === 'deposit' && e.method === 'opening' ? opened : Date.parse(e.at));
 
 /** Everything you hold or held: your calls plus the ones you sold (they ended at the sale). */
 interface Position {
@@ -91,9 +94,19 @@ export function valueAt(take: Take, t: number, now = Date.now(), invested = take
   return v * (invested / take.investedUsd);
 }
 
-/** Deposits (and bonuses) up to time `t`. */
-export function depositsAt(ledger: CashEntry[], t: number, opened: number): number {
-  return ledger.reduce((s, e) => s + (e.kind === 'deposit' && entryAt(e, opened) <= t ? e.amount : 0), 0);
+/** Money moved in, less money moved out: the amount a return is measured against. */
+export const flowOf = (e: CashEntry) => (e.kind === 'deposit' ? e.amount : e.kind === 'withdrawal' ? -e.amount : 0);
+
+/** Net deposits (deposits and bonuses, less withdrawals) up to time `t`. */
+export function depositsAt(ledger: CashEntry[], t: number): number {
+  return ledger.reduce((s, e) => s + (Date.parse(e.at) <= t ? flowOf(e) : 0), 0);
+}
+
+/** Deposits and withdrawals so far, for the Portfolio summary. */
+export function flows(ledger: CashEntry[]): { deposits: number; withdrawals: number; net: number } {
+  const deposits = ledger.reduce((s, e) => s + (e.kind === 'deposit' ? e.amount : 0), 0);
+  const withdrawals = ledger.reduce((s, e) => s + (e.kind === 'withdrawal' ? e.amount : 0), 0);
+  return { deposits, withdrawals, net: deposits - withdrawals };
 }
 
 export interface MoneyAt {
@@ -106,8 +119,7 @@ export interface MoneyAt {
 
 /** Cash, calls and balance at any moment, rebuilt from the events. */
 export function moneyAt(takes: Take[], ledger: CashEntry[], events: TakeEvent[], t: number, now = Date.now()): MoneyAt {
-  const opened = openedAt(ledger, takes);
-  const deposits = depositsAt(ledger, t, opened);
+  const deposits = depositsAt(ledger, t);
   let cash = deposits;
   let inCalls = 0;
   for (const p of positions(takes, ledger, events)) {
@@ -190,7 +202,7 @@ export function gains(takes: Take[], ledger: CashEntry[]): { realised: number; u
 
 /** Cash right now (the same sum as `moneyAt(...).cash` at the present). */
 export function cashNow(takes: Take[], ledger: CashEntry[]): number {
-  let cash = ledger.reduce((s, e) => s + e.amount, 0);
+  let cash = ledger.reduce((s, e) => s + (e.kind === 'sale' ? e.amount : flowOf(e)), 0);
   for (const t of takes) cash -= t.investedUsd - (t.status === 'live' ? 0 : t.valueUsd);
   for (const e of ledger) if (e.kind === 'sale') cash -= e.take.investedUsd;
   return cash;

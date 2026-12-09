@@ -15,7 +15,7 @@ import { timeAgo } from '@/lib/mockActivity';
 import { askForNotifications, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
 import { ApprovalCard, useApprovals, usePendingAsks } from '@/components/Approval';
 import { gainPct, usd } from '@/lib/format';
-import { DEPOSIT_LABEL, openedAt, type CashEntry } from '@/lib/ledger';
+import { DEPOSIT_LABEL, type CashEntry } from '@/lib/ledger';
 import { verdictOf, vsShort } from '@/lib/perf';
 import { WeeklyRecap } from '@/components/WeeklyRecap';
 import { colors, fonts, radius, space, type, oneLine, row as rowH } from '@/lib/theme';
@@ -69,9 +69,8 @@ function Activity() {
   const peopleItems: Item[] = callTake ? [] : social.map((e) => ({ kind: 'people', e, at: e.at }));
   // A call of yours settling is the biggest moment; it gets its own row on the day it settled.
   const settledItems: Item[] = takes.filter((t) => t.status !== 'live' && (!callTake || t.id === callTake.id)).map((t) => ({ kind: 'settled', take: t, at: t.resolvesAt }));
-  // Money in and out: deposits and sales (the opening deposit sits on the day the account opened).
-  const opened = new Date(openedAt(ledger, takes)).toISOString();
-  const cashItems: Item[] = callTake ? [] : ledger.map((e) => ({ kind: 'cash', e, at: e.kind === 'deposit' && e.method === 'opening' ? opened : e.at }));
+  // Money in and out: deposits, withdrawals and sales.
+  const cashItems: Item[] = callTake ? [] : ledger.map((e) => ({ kind: 'cash', e, at: e.at }));
   const isMoney = (i: Item) => i.kind === 'cash' || i.kind === 'settled' || (i.kind === 'agent' && i.e.type === 'take.invested');
   const timeline = (filter === 'agent'
     ? agentItems.filter((i) => i.kind === 'agent' && isAgent(i.e))
@@ -128,11 +127,16 @@ function Activity() {
             render={(item, first) => {
               if (item.kind === 'cash') {
                 const e = item.e;
-                const line = e.kind === 'sale' ? `Sold ${takeTitle(e.take)}` : e.method === 'opening' ? 'Account opened' : e.method === 'bonus' ? 'Invite bonus' : 'Added money';
-                const sub = e.kind === 'sale' ? `${usd(e.amount, { cents: true })} back to cash` : `${usd(e.amount, { cents: false })} · ${DEPOSIT_LABEL[e.method]}`;
+                const line = e.kind === 'sale' ? `Sold ${takeTitle(e.take)}` : e.kind === 'withdrawal' ? 'Withdrew' : e.method === 'bonus' ? 'Invite bonus' : 'Added money';
+                const sub =
+                  e.kind === 'sale'
+                    ? `${usd(e.amount, { cents: true })} back to cash`
+                    : e.kind === 'withdrawal'
+                      ? `${usd(e.amount, { cents: true })} to ${e.to}`
+                      : `${usd(e.amount, { cents: true })} · ${e.from ? `from ${e.from}` : DEPOSIT_LABEL[e.method]}`;
                 return (
                   <Pressable key={e.id} onPress={() => router.push('/portfolio')} accessibilityRole="button" accessibilityLabel={`${line}, ${sub}, ${timeAgo(item.at)}`} style={({ pressed }) => [s.row, !first && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { backgroundColor: colors.fill }]}>
-                    <View style={s.settledDot}><Icon name={e.kind === 'sale' ? 'dollar' : 'plus-circle'} size={18} color={colors.gain} /></View>
+                    <View style={s.settledDot}><Icon name={e.kind === 'sale' ? 'dollar' : e.kind === 'withdrawal' ? 'bank' : 'plus-circle'} size={18} color={e.kind === 'withdrawal' ? colors.muted : colors.gain} /></View>
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                       <Text style={[type.body, oneLine, { fontSize: 14, lineHeight: 20 }]} numberOfLines={1}>{line}</Text>
                       <Text style={[type.small, oneLine, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{sub}</Text>
