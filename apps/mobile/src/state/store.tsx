@@ -26,9 +26,11 @@ interface User {
   /** The user's Solana account address, created at sign-in. */
   wallet?: string;
   privyId?: string;
+  /** A line about you, shown on your profile. */
+  bio?: string;
 }
 
-export type Profile = Partial<Pick<User, 'name' | 'handle' | 'email' | 'wallet' | 'privyId'>>;
+export type Profile = Partial<Pick<User, 'name' | 'handle' | 'email' | 'wallet' | 'privyId' | 'bio'>>;
 
 export interface Draft {
   text: string;
@@ -64,6 +66,8 @@ interface Store {
   signIn: (m: SignInMethod, profile?: Profile, opts?: { fresh?: boolean }) => void;
   /** Demo builds: swap the sample account for a brand-new one (Settings → Start fresh). */
   startFresh: () => void;
+  /** Change your name, handle or bio (this device only until the API stores profiles). */
+  updateProfile: (p: Pick<Profile, 'name' | 'handle' | 'bio'>) => void;
   signOut: () => void;
   addMoney: (amount: number, method: PayMethod) => void;
   /** A bonus into cash (e.g. a friend joined through your link), with a toast. */
@@ -269,6 +273,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!DEMO_CONTENT || opts?.fresh) return fresh();
     // Demo builds sign in to an account that's been in use for months.
     const demo = demoAccount(me);
+    setUser((u) => (u ? { ...u, bio: u.bio ?? demo.bio } : u));
     setTakes(demo.takes);
     setLedger(demo.ledger);
     setLocalEvents(demo.events);
@@ -277,8 +282,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setWatchingAssets(demo.watchingAssets);
   }, [fresh]);
 
+  const updateProfile = useCallback((p: Pick<Profile, 'name' | 'handle' | 'bio'>) => {
+    const old = user?.handle;
+    setUser((u) => (u ? { ...u, ...p } : u));
+    // Your own calls and backs carry your name; doubts carry the maker's.
+    setTakes((ts) => ts.map((t) => (t.authorHandle === old && t.side !== 'short' ? { ...t, authorHandle: p.handle ?? t.authorHandle, authorName: p.name ?? t.authorName } : t)));
+  }, [user?.handle]);
+
   const startFresh = useCallback(() => {
     fresh();
+    setUser((u) => (u ? { ...u, bio: undefined } : u));
     setNotice('You’re starting fresh with a new account.');
   }, [fresh]);
 
@@ -543,8 +556,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const totalValue = cash + takes.reduce((s, t) => s + (t.status === 'live' ? t.valueUsd : 0), 0);
 
   const value = useMemo<Store>(
-    () => ({ user, cash, ledger, takesLoaded, takes, trending, resolved: SETTLED, draft, totalValue, signIn, startFresh, signOut, addMoney, creditBonus, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings, doubleDown, localEvents, seenSettled, markSettledSeen }),
-    [user, cash, ledger, takesLoaded, takes, trending, draft, totalValue, signIn, startFresh, signOut, addMoney, creditBonus, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings, doubleDown, localEvents, seenSettled, markSettledSeen],
+    () => ({ user, cash, ledger, takesLoaded, takes, trending, resolved: SETTLED, draft, totalValue, signIn, startFresh, updateProfile, signOut, addMoney, creditBonus, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings, doubleDown, localEvents, seenSettled, markSettledSeen }),
+    [user, cash, ledger, takesLoaded, takes, trending, draft, totalValue, signIn, startFresh, updateProfile, signOut, addMoney, creditBonus, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings, doubleDown, localEvents, seenSettled, markSettledSeen],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -18,6 +18,7 @@ import { CalendarBlank } from 'phosphor-react-native/src/icons/CalendarBlank';
 import { CheckCircle } from 'phosphor-react-native/src/icons/CheckCircle';
 import { XCircle } from 'phosphor-react-native/src/icons/XCircle';
 import { Info } from 'phosphor-react-native/src/icons/Info';
+import { LockSimple } from 'phosphor-react-native/src/icons/LockSimple';
 import { MagnifyingGlass } from 'phosphor-react-native/src/icons/MagnifyingGlass';
 import { Coins } from 'phosphor-react-native/src/icons/Coins';
 import { Compass } from 'phosphor-react-native/src/icons/Compass';
@@ -54,7 +55,7 @@ import { Star } from 'phosphor-react-native/src/icons/Star';
 import { DotsThree } from 'phosphor-react-native/src/icons/DotsThree';
 import { colors } from '@/lib/theme';
 
-export type IconName = 'home' | 'compass' | 'plus' | 'user' | 'mail' | 'card' | 'bank' | 'dollar' | 'arrow-left' | 'arrow-right' | 'share' | 'copy' | 'bolt' | 'check' | 'x' | 'shield' | 'bell' | 'sparkle' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'flag' | 'plus-circle' | 'chip' | 'zap' | 'bar' | 'percent' | 'pill' | 'car' | 'coin' | 'globe' | 'clock' | 'users' | 'bank-columns' | 'trend-down' | 'robot' | 'eur' | 'jpy' | 'usd' | 'drop' | 'flame' | 'cube' | 'chart-up' | 'search' | 'apple' | 'google' | 'more' | 'gear' | 'star' | 'info' | 'check-circle' | 'x-circle' | 'scale' | 'hand' | 'pause' | 'calendar';
+export type IconName = 'home' | 'compass' | 'plus' | 'user' | 'mail' | 'card' | 'bank' | 'dollar' | 'arrow-left' | 'arrow-right' | 'share' | 'copy' | 'bolt' | 'check' | 'x' | 'shield' | 'bell' | 'sparkle' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'flag' | 'plus-circle' | 'chip' | 'zap' | 'bar' | 'percent' | 'pill' | 'car' | 'coin' | 'globe' | 'clock' | 'users' | 'bank-columns' | 'trend-down' | 'robot' | 'eur' | 'jpy' | 'usd' | 'drop' | 'flame' | 'cube' | 'chart-up' | 'search' | 'apple' | 'google' | 'more' | 'gear' | 'star' | 'info' | 'check-circle' | 'x-circle' | 'scale' | 'hand' | 'pause' | 'calendar' | 'lock';
 export type { IconWeight };
 
 // Phosphor icons (phosphor-react-native), imported one by one so the bundle
@@ -86,6 +87,7 @@ const MAP: Record<Exclude<IconName, 'apple' | 'google'>, React.FC<IconProps>> = 
   'hand': Hand,
   'pause': Pause,
   'calendar': CalendarBlank,
+  'lock': LockSimple,
   'shield': ShieldCheck,
   'bell': Bell,
   'sparkle': Sparkle,

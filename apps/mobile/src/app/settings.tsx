@@ -51,8 +51,8 @@ function Settings() {
 
       <Section title="Account">
         <Group style={{ paddingHorizontal: space.lg }}>
-          <Row label="Name" value={user.name} />
-          <Row label="Handle" value={`@${user.handle}`} divider />
+          <Row label="Name" value={user.name} onPress={() => router.push('/edit-profile')} />
+          <Row label="Handle" value={`@${user.handle}`} divider onPress={() => router.push('/edit-profile')} />
           {user.email ? <Row label="Email" value={user.email} divider /> : null}
           {user.wallet ? (
             <Pressable onPress={copyAccount} accessibilityRole="button" accessibilityLabel={copied ? 'Account address copied' : 'Copy account address'} style={({ pressed }) => [s.row, s.divider, pressed && s.pressed]}>
@@ -201,13 +201,18 @@ function Section({ title, caption, children }: { title: string; caption?: string
   );
 }
 
-function Row({ label, value, divider }: { label: string; value: string; divider?: boolean }) {
-  return (
-    <View style={[s.row, divider && s.divider]}>
+function Row({ label, value, divider, onPress }: { label: string; value: string; divider?: boolean; onPress?: () => void }) {
+  const body = (
+    <>
       <Text style={[s.rowLabel, oneLine]} numberOfLines={1}>{label}</Text>
-      <Text style={[s.rowValue, oneLine]} numberOfLines={1}>{value}</Text>
-    </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 }}>
+        <Text style={[s.rowValue, oneLine]} numberOfLines={1}>{value}</Text>
+        {onPress && <Icon name="chevron-right" size={16} color={colors.faint} />}
+      </View>
+    </>
   );
+  if (!onPress) return <View style={[s.row, divider && s.divider]}>{body}</View>;
+  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}. Edit profile`} style={({ pressed }) => [s.row, divider && s.divider, pressed && s.pressed]}>{body}</Pressable>;
 }
 
 const HORIZONS: { key: Horizon; label: string }[] = [

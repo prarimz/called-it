@@ -17,6 +17,7 @@ import { useThemeMode } from '@/lib/themeMode';
 import { allocation, type AllocationView } from '@/lib/allocation';
 import { RANGES, rangeOf, rangeReturn, type RangeKey } from '@/lib/ledger';
 import { myRecord } from '@/lib/perf';
+import { takeEarnings } from '@/lib/rewards';
 import { takeTitle } from '@/lib/themes';
 import { gainPct, signedUsd, usd } from '@/lib/format';
 import { colors, fonts, gainTone, oneLine, space, type } from '@/lib/theme';
@@ -191,6 +192,9 @@ function Portfolio() {
 
 /** Value and where it came from: cash, invested, deposits, realised and unrealised. They add up. */
 function MoneyRows({ money }: { money: ReturnType<typeof usePortfolio> }) {
+  const { takes } = useStore();
+  // What backers' money has earned you: an estimate, not in your cash until payouts start.
+  const earned = takes.filter((t) => !t.copiedFromId).reduce((s, t) => s + takeEarnings(t), 0);
   return (
     <Section title="Summary">
       <Group style={{ paddingHorizontal: space.lg }}>
@@ -205,6 +209,7 @@ function MoneyRows({ money }: { money: ReturnType<typeof usePortfolio> }) {
           <Icon name="plus" size={16} color={colors.accent} strokeWidth={2.4} />
         </Pressable>
       </Group>
+      {earned >= 1 && <Text style={type.meta}>From backers: about {usd(earned, { cents: false })} so far, an estimate until payouts start. It isn’t in your cash yet.</Text>}
     </Section>
   );
 }

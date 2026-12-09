@@ -46,8 +46,8 @@ const endsLabel = (t: Take) => {
   return d > 14 ? null : d === 0 ? 'Settles today' : d === 1 ? 'Settles tomorrow' : `Settles in ${d} days`;
 };
 
-/** Your own calls: a progress ring, the title, and how it's doing. */
-export function MyCalls({ takes }: { takes: Take[] }) {
+/** Your own calls: a progress ring, the title, and how it's doing. `publicView` leaves out dollar amounts (Profile: what others see). */
+export function MyCalls({ takes, publicView }: { takes: Take[]; publicView?: boolean }) {
   const store = useStore();
   const all = [...store.takes, ...store.trending, ...store.resolved, ...Object.values(store.remote)];
   const reads = new Map(useAllReads().map((r) => [r.take.id, r.read.status]));
@@ -65,15 +65,15 @@ export function MyCalls({ takes }: { takes: Take[] }) {
         const word = view?.label ?? null;
         const dotStatus = view?.dot;
         const meta = done
-          ? vsShort(t) ? `Settled, ${vsShort(t)}` : `Settled · ${usd(t.valueUsd, { cents: false })}`
+          ? vsShort(t) ? `Settled, ${vsShort(t)}` : publicView ? 'Settled' : `Settled · ${usd(t.valueUsd, { cents: false })}`
           : t.side === 'short'
             ? `Doubting @${makerOf(t, all)}`
-            : `${endsLabel(t) ?? p.label} · ${usd(t.valueUsd, { cents: true })}${t.copiedFromId ? ` · backing @${makerOf(t, all)}` : ''}`;
+            : t.copiedFromId ? `Backing @${makerOf(t, all)} · ${endsLabel(t) ?? p.label}${publicView ? '' : ` · ${usd(t.valueUsd, { cents: true })}`}` : `${endsLabel(t) ?? p.label}${publicView ? '' : ` · ${usd(t.valueUsd, { cents: true })}`}`;
         const tone = done ? (verdictOf(t) ? colors.gain : colors.loss) : Math.abs(tg) < 0.05 ? colors.muted : tg > 0 ? colors.accent : colors.loss;
         return (
           <Fragment key={t.id}>
           {firstSettled && <Text style={s.groupLabel} accessibilityRole="header">Settled</Text>}
-          <Row first={i === 0 || firstSettled} onPress={() => open(t)} accessibilityLabel={`${takeTitle(t)}, ${usd(t.valueUsd, { cents: true })}, ${signed(tg)}${word ? `, ${word}` : ''}`}>
+          <Row first={i === 0 || firstSettled} onPress={() => open(t)} accessibilityLabel={`${takeTitle(t)}, ${publicView ? '' : `${usd(t.valueUsd, { cents: true })}, `}${signed(tg)}${word ? `, ${word}` : ''}`}>
             <Ring p={done ? 1 : p.day / p.total} color={tone} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={s.title} numberOfLines={1}>{takeTitle(t)}</Text>

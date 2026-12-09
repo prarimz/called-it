@@ -16,6 +16,7 @@ import { todayChange } from './perf';
 const DAY = 86_400_000;
 
 export interface DemoAccount {
+  bio: string;
   ledger: CashEntry[];
   takes: Take[];
   /** Double downs (the store's local events). */
@@ -134,6 +135,7 @@ export function demoAccount(me: { handle: string; name: string }, now = Date.now
   const priceMark = (id: string, d: number, move: number) => ({ at: ago(d), mark: (assetById(id)?.price ?? 1) / (1 + move) });
 
   return {
+    bio: 'Energy and AI, mostly. Long nuclear.',
     ledger,
     takes,
     events,
