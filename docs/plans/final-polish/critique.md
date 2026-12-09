@@ -324,3 +324,16 @@ What changed, in short:
 - **Call page** has one holdings list (cash included), one Agent card that holds its own request, an honest day-1 state, and correct wording for others' calls and doubts. Settled recaps agree with every other screen.
 - **Numbers** follow one set of rules: whole dollars outside balances and transactions, zero shown as zero, one rounding for money you can put in, one verdict rule, and one day count.
 - **Type** is within the owner's limits (title 22, balance 36, no display-size inputs), and Welcome uses sentence case.
+
+---
+
+# Round 3: owner's manual pass (2026-12-09)
+
+The owner tried the app by hand and found these. They go first and are not optional.
+
+- [ ] O1 · Home / Settings · blocker · Add money is hard to find: the owner first found it buried in Settings. → Adding money must be obvious wherever money comes up: balance, cash, not-enough-cash moments, and Profile/Portfolio. It should never be only in Settings.
+- [ ] O2 · Back flow · blocker · Backing a call doesn't let you enter your own amount. → Preset amounts plus a custom amount, the same pattern as Doubt and Double down (one shared amount picker).
+- [ ] O3 · Portfolio · blocker · There's no proper place to see your own performance in detail. → A real portfolio screen: performance chart with ranges, return vs the S&P, a breakdown by call, by asset and by asset class, realised vs unrealised, deposits, cash, best and worst calls, and record. It must be reachable from the Home balance and from Profile.
+- [ ] O4 · Copy, everywhere · major · "since you started" doesn't sound professional. → Use standard investing language: "All time", "Total return", "Today", with the period shown on chart ranges.
+- [ ] O5 · Profile · major · Profile needs to be a better place. → Rethink it as your identity and track record (how others see you, your record, your calls, followers), with clear links to Portfolio and Settings. Avoid duplicating Home.
+- [ ] O6 · Demo data · blocker · The demo doesn't feel like real life. → The demo account should feel lived-in: signed up months ago, with deposits over time, a balance history that matches them, several live calls at different ages (some up, some down), settled hits and misses, calls you've backed and doubted, followers and following, agent activity and news over the past weeks, and watchlist items. All the numbers must reconcile: balance = cash + calls, and history matches events. Keep a way to see the new-user state in demo builds (e.g. a demo-only "Start fresh" in Settings).
