@@ -197,7 +197,7 @@ export default function TakeDetail() {
 
   const holdsSection = <Holdings take={take} rows={isLive || SAMPLE_ENTRIES.has(take.id) ? rows : []} doubt={doubt} />;
   const askSection = mine && isLive && !doubt && (
-    <AskAgent take={take} ask={ask} onApply={(h) => setTakeHoldings(take.id, h)} />
+    <AskAgent take={take} ask={ask} onApply={(h, done) => setTakeHoldings(take.id, h, pricesFor({ ...take, portfolio: { ...take.portfolio, holdings: h } }, live), done)} />
   );
   const left = settlesIn(take);
   const young = isLive && take.history.length < 3 && Date.now() - Date.parse(take.createdAt) < 2 * 86_400_000;

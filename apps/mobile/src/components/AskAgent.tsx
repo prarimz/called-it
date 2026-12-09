@@ -119,7 +119,7 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
         ) : (
           <View key={m.id} style={s.agent} accessibilityLiveRegion="polite">
             <Text style={type.body}>{m.text}</Text>
-            {m.result?.changed && <Changes before={take.portfolio.holdings} after={m.result.holdings} name={name} />}
+            {m.result?.changed && !m.done && <Changes before={take.portfolio.holdings} after={m.result.holdings} name={name} />}
             {/* When it couldn't do exactly what was asked, the other way to get there, one tap away. */}
             {m.result?.offer && !m.done && (
               <Pressable onPress={() => { close(m.id); ask(m.result!.offer); }} accessibilityRole="button" accessibilityLabel={`Ask: ${m.result.offer}`} style={({ pressed }) => [s.try, { alignSelf: 'flex-start' }, pressed && s.tryPressed]}>
@@ -133,7 +133,7 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
                   label="Apply"
                   style={s.action}
                   onPress={() => {
-                    onApply(m.result!.holdings, m.result!.asked);
+                    onApply(m.result!.holdings, m.result!.done ?? m.result!.asked);
                     close(m.id);
                     setMsgs((x) => [...x, { id: ++seq.current, from: 'agent', text: 'Done. I’ll keep it at the new mix.', done: true }]);
                   }}

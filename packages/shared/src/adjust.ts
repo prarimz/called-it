@@ -11,7 +11,10 @@ export interface Adjustment {
   /** The proposed basket, or the current one when nothing changed. */
   holdings: Holding[];
   /** One or two sentences back to the user. */
+  /** The proposal, as a question until it's applied ("Sell Cameco (24%) and buy Gold with it?"). */
   reply: string;
+  /** What was done, once applied: the History line ("Sold Cameco, bought Gold · 24%"). */
+  done?: string;
   changed: boolean;
   /** Share of the basket that would move (0-100). */
   movePct: number;
@@ -56,7 +59,10 @@ export function adjustBasket(
   const klass = CLASS_WORDS.find(([re]) => re.test(text));
   const blocked = (a: Asset) => opts.neverBuy?.includes(a.class);
   let said = '';
+  let log = '';
   let offer: string | undefined;
+  let settle: ((next: Holding[]) => void) | undefined;
+  const pct = (n: number) => `${Math.round(n)}%`;
 
   const addTo = (a: Asset, pts: number): string | null => {
     const held = w.find((h) => h.assetId === a.id);
@@ -79,7 +85,9 @@ export function adjustBasket(
     const gold = byId.get('gold');
     const err = gold ? addTo(gold, taken) : 'Gold isn’t available right now.';
     if (err) return same(err);
-    said = risky.length ? `Took some out of ${list(risky.map((h) => name(h.assetId)))} and put it in gold.` : `Trimmed ${name(from[0].assetId)} and put it in gold.`;
+    const names = list(from.map((h) => name(h.assetId)));
+    said = `Move ${pct(taken)} from ${names} into gold?`;
+    log = `Moved ${pct(taken)} from ${names} into gold`;
   } else if (BOLDER.test(text)) {
     const calm = w.filter((h) => ['Commodity', 'Currency'].includes(cls(h.assetId) ?? ''));
     if (!calm.length) return same('It’s already all in stocks and crypto. Name something to add, like “add Solana”.');
@@ -88,7 +96,9 @@ export function adjustBasket(
     const growth = w.filter((h) => !calm.includes(h) && cls(h.assetId) !== 'Prediction');
     if (!growth.length) return same('Nothing here to lean into. Name something to add.');
     growth.forEach((h) => (h.weight += taken / growth.length));
-    said = `Halved ${list(calm.map((h) => name(h.assetId)))} and spread it across the rest.`;
+    const names = list(calm.map((h) => name(h.assetId)));
+    said = `Halve ${names} and spread ${pct(taken)} across the rest?`;
+    log = `Halved ${names}, spread across the rest · ${pct(taken)}`;
   } else if (asset && (REMOVE.test(text) || DOWN.test(text))) {
     const held = w.find((h) => h.assetId === asset.id);
     if (!held) return same(`This call doesn’t hold ${asset.name}.`);
@@ -97,31 +107,45 @@ export function adjustBasket(
     // Selling frees its slot before anything new comes in.
     if (all) w.splice(w.indexOf(held), 1);
     else held.weight -= freed;
-    const did = all ? `sold ${asset.name}` : `halved ${asset.name}`;
-    const spread = `${did} and spread it across the rest`;
+    const sell = `${all ? 'Sell' : 'Sell half of'} ${asset.name} (${pct(freed)})`;
+    const sold = `${all ? 'Sold' : 'Sold half of'} ${asset.name}`;
+    const spread = (why = '') => {
+      said = `${why}${sell} and spread it across the rest${why ? ' instead' : ''}?`;
+      log = `${sold}, spread across the rest · ${pct(freed)}`;
+    };
     // "…and put it in gold": the money goes where they asked. When it can't, the reply's
     // first words say why, never a quiet change of plan.
     const into = destination(text, asset, allowlist);
     if (into?.asset) {
       const err = addTo(into.asset, freed);
       if (err) {
-        said = `${err.replace(/\.$/, '')}, so I ${spread}.`;
         // Too many holdings: offer the other way to make room. Never-buy is their own rule, so no offer.
         if (!blocked(into.asset)) offer = `Sell ${name(w.reduce((a, b) => (b.weight < a.weight ? b : a)).assetId)} and put it in ${into.asset.name}`;
-      } else said = `${cap(did)} and put it in ${into.asset.name}.`;
-    } else if (into) {
-      said = `I can’t buy “${into.word}” in a call, so I ${spread}.`;
-    } else said = all ? `${cap(spread)}.` : `${cap(did)}.`;
+        spread(`${err} `);
+      } else {
+        said = `${sell} and buy ${into.asset.name} with it?`;
+        log = `${sold}, bought ${into.asset.name} · ${pct(freed)}`;
+      }
+    } else if (into) spread(`I can’t buy “${into.word}” in a call. `);
+    else spread();
   } else if (asset && (UP.test(text) || !klass)) {
     const err = addTo(asset, STEP);
     if (err) return same(err);
-    said = current.some((h) => h.assetId === asset.id) ? `Raised ${asset.name}.` : `Added ${asset.name}.`;
+    // Worded once the weights settle (caps can make the step smaller than asked).
+    settle = (n) => {
+      const from = current.find((h) => h.assetId === asset.id)?.weight ?? 0;
+      const to = n.find((h) => h.assetId === asset.id)?.weight ?? 0;
+      said = from ? `Raise ${asset.name} from ${pct(from)} to ${pct(to)}?` : `Add ${asset.name} at ${pct(to)}?`;
+      log = from ? `Raised ${asset.name} · ${pct(from)} → ${pct(to)}` : `Added ${asset.name} · ${pct(to)}`;
+    };
   } else if (klass && (REMOVE.test(text) || DOWN.test(text))) {
     const [, c, word] = klass;
     const held = w.filter((h) => cls(h.assetId) === c);
     if (!held.length) return same(`There’s no ${word} in this call.`);
+    const out = held.reduce((t, h) => t + h.weight, 0) * (REMOVE.test(text) ? 1 : 0.5);
     scale((h) => held.includes(h), REMOVE.test(text) ? 0 : 0.5);
-    said = REMOVE.test(text) ? `Sold the ${word} and spread it across the rest.` : `Halved the ${word}.`;
+    said = REMOVE.test(text) ? `Sell the ${word} (${pct(out)}) and spread it across the rest?` : `Halve the ${word} (${pct(out)} out)?`;
+    log = `${REMOVE.test(text) ? `Sold the ${word}` : `Halved the ${word}`} · ${pct(out)}`;
   } else if (klass && UP.test(text)) {
     const [, c, word] = klass;
     if (opts.neverBuy?.includes(c)) return same(`${cap(word)} is on your never-buy list.`);
@@ -133,7 +157,8 @@ export function adjustBasket(
       const err = addTo(pick, STEP);
       if (err) return same(err);
     }
-    said = `Added more ${word}.`;
+    said = `Add more ${word}?`;
+    log = `Added more ${word}`;
   } else {
     return same('I can do things like “less crypto”, “add gold”, “sell Tesla” or “make it safer”. Try one of those.');
   }
@@ -145,9 +170,10 @@ export function adjustBasket(
 
   const check = validateBasket(next, allowlist);
   if (!check.ok) return same(`That would break a rule: ${check.violations[0].message}.`);
+  settle?.(next);
   const movePct = moveSize(current, next);
   if (movePct === 0) return same('That’s already how it is. Nothing to change.');
-  return { holdings: next, reply: said, changed: true, movePct, ...(offer && { offer }) };
+  return { holdings: next, reply: said, done: log, changed: true, movePct, ...(offer && { offer }) };
 }
 
 /** Where the request moves money to ("…and put it in gold"): the asset named after "into", "in", "for"…, or the word it couldn't place. */

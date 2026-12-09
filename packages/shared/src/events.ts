@@ -22,7 +22,7 @@ export type TakeEvent = Base &
     | { type: 'rebalance.approval_requested'; proposalId: string; movePct: number; reasons: RuleCode[]; why?: string; from?: Holding[]; to?: Holding[] }
     | { type: 'rebalance.approved'; proposalId: string }
     | { type: 'rebalance.declined'; proposalId: string }
-    | { type: 'rebalance.executed'; proposalId: string; to: Holding[]; slippageBps: number; from?: Holding[]; why?: string }
+    | { type: 'rebalance.executed'; proposalId: string; to: Holding[]; slippageBps: number; from?: Holding[]; why?: string; /** A change you asked for, in your words once done ("Sold Cameco, bought Gold · 24%"). */ said?: string }
     | { type: 'rebalance.failed'; proposalId: string; error: string }
     | { type: 'autopilot.paused'; by: 'user' | 'guard'; reason?: RuleCode }
     | { type: 'autopilot.resumed' }
@@ -83,7 +83,7 @@ export function describeEvent(e: TakeEvent, name: (assetId: string) => string = 
     case 'rebalance.approval_requested': return `The agent wants to move ${e.movePct.toFixed(0)}% and needs your OK`;
     case 'rebalance.approved': return 'You approved the change';
     case 'rebalance.declined': return 'You said no to the change';
-    case 'rebalance.executed': return e.from ? moved(e.from, e.to, name) : `Rebalanced: ${summarize(e.to, name)}`;
+    case 'rebalance.executed': return e.said ?? (e.from ? moved(e.from, e.to, name) : `Rebalanced: ${summarize(e.to, name)}`);
     case 'rebalance.failed': return 'A change didn’t go through. Nothing was lost; the agent will try again later';
     case 'autopilot.paused': return e.by === 'user' ? 'You paused the agent' : `The agent paused because ${e.reason ? REASON_TEXT[e.reason] : 'a safety rule tripped'}`;
     case 'autopilot.resumed': return 'The agent is back on';

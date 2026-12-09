@@ -25,15 +25,15 @@ export const SAMPLE_ENTRIES = new Map<string, Record<string, number>>();
  */
 export function pricesFor(take: Take, live: Record<string, number> | null | undefined): Record<string, number> {
   const sample = SAMPLE_ENTRIES.get(take.id);
-  if (sample) return sample;
   const out: Record<string, number> = {};
   for (const h of take.portfolio.holdings) {
-    const p = live?.[h.assetId] || assetById(h.assetId)?.price;
+    // A holding added to a sample call later is valued on the table too.
+    const p = (sample ? undefined : live?.[h.assetId]) || assetById(h.assetId)?.price;
     if (p) out[h.assetId] = p;
   }
   const spy = live?.[BENCHMARK] || assetById(BENCHMARK)?.price;
   if (spy) out[BENCHMARK] = spy;
-  return out;
+  return sample ? { ...out, ...sample } : out;
 }
 
 export interface HoldingPerf {

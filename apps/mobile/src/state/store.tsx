@@ -102,7 +102,8 @@ interface Store {
   /** Post a short update on one of your own calls. */
   addTakeUpdate: (id: string, text: string) => void;
   /** Apply a basket change you approved (from Ask the agent). */
-  setTakeHoldings: (id: string, holdings: Holding[]) => void;
+  /** A change you asked the agent for; `said` is its History line. */
+  setTakeHoldings: (id: string, holdings: Holding[], prices: Record<string, number>, said?: string) => void;
   toggleFollow: (handle: string) => void;
   /** Calls you follow without backing, by id. Kept on this device. */
   watching: Record<string, Watched>;
@@ -492,10 +493,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const setTakeHoldings = useCallback((id: string, holdings: Holding[]) => {
+  const setTakeHoldings = useCallback((id: string, holdings: Holding[], prices: Record<string, number>, said?: string) => {
+    const before = takesRef.current.find((t) => t.id === id)?.portfolio.holdings;
+    const at = new Date().toISOString();
+    if (before) setLocalEvents((es) => [{ id: `${id}-ask-${at}`, takeId: id, at, type: 'rebalance.executed', proposalId: `ask-${at}`, from: before, to: holdings, slippageBps: 0, why: 'You asked the agent', ...(said && { said }) }, ...es]);
     setTakes((ts) => ts.map((t) => {
       if (t.id !== id) return t;
-      const next = { ...t, portfolio: { ...t.portfolio, holdings } };
+      // Anything new is bought at today's price: that's its entry.
+      const added = holdings.filter((h) => t.entry && !(h.assetId in t.entry.prices) && prices[h.assetId]);
+      const entry = t.entry && added.length ? { ...t.entry, prices: { ...t.entry.prices, ...Object.fromEntries(added.map((h) => [h.assetId, prices[h.assetId]])) } } : t.entry;
+      const next = { ...t, entry, portfolio: { ...t.portfolio, holdings } };
       void saveTake(next);
       return next;
     }));
