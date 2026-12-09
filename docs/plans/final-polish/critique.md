@@ -450,3 +450,10 @@ Screens: `before-r3/` (`light-`/`dark-` + `j<journey>-<step>`). Findings are gro
 
 - [ ] F189 · Share profile · major · `before-r3/light-v5-share.png`: on web, Share profile copies the **invite** link and shows it raw in the toast: "https://called-it.starboydotsolutions.workers.dev/?ref=alex". It's a referral link (not your profile), on a domain that isn't Foresia, printed in full. → Share profile shares the profile URL (`/maker/alex` on the app's own domain) via the share sheet; where only copy is possible, the toast reads "Profile link copied". Never print a raw URL in a toast. The invite link stays in Settings → Invite friends.
 - [ ] F190 · Edit profile · minor · `before-r3/light-v5-edit.png`: the avatar isn't tappable and topics can't be changed. → "Change photo" link under the avatar (photo library on device; on web, pick from 8 soft colour avatars). Below Bio a "Topics" row: chips, pick up to 4.
+
+### More from journeys 6 and 7 (on 54c3e05)
+
+- [ ] F191 · Watchlist → Markets · minor · `before-r3/light-j7-watch-markets.png`: an asset added a moment ago reads "AAPL · since added" with no number. → "AAPL · added today" until a day has passed, then "+0.4% since added".
+- [ ] F192 · Ask the agent · major · Asking "Sell all Cameco and put it in gold" returns "Sold Cameco and spread it across the rest" (Vistra 35%, TSMC 27%, S&P 23%, cash 15%): the agent silently ignored half the instruction. An agent that does something other than what you asked, without saying so, is the fastest way to lose trust. → Do what was asked when it's allowed (Cameco 24% → 0%, Gold 0% → 24%); when it can't, say why in the reply's first line: "Gold isn't in this call's universe, so I spread Cameco across the rest. Add gold instead?" with an "Add gold" chip.
+- [ ] F193 · Ask the agent · minor · The proposal lists "US dollar (cash)" while What it holds and every other screen says "Cash". → "Cash".
+- [ ] F194 · Call page · minor · Two different "Checked" times on one page: "How it's playing out · Checked 6h ago" and "Agent · Checked 13 min ago". → The news read says "Read 6h ago"; the agent keeps "Checked 13 min ago".
