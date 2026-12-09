@@ -1,3 +1,4 @@
+import { aboutAsset } from './assetInfo';
 import { ASSETS, RULES, assetById, searchAssets, toCappedWeights, validateBasket, type Asset, type Horizon, type Risk, type TakePortfolio } from '@called-it/shared';
 import { horizonLabel } from './format';
 
@@ -78,7 +79,7 @@ export function mockGenerate(text: string, horizon: Horizon, risk: Risk): TakePo
   }
   const holdings = ids.map((assetId, i) => {
     const a = assetById(assetId)!;
-    return { assetId, weight: weights[i], reason: REASONS[a.class](a), theme: assetId === 'usd' ? 'Cash' : GROUPS[a.class] };
+    return { assetId, weight: weights[i], reason: a.class === 'Prediction' ? REASONS.Prediction(a) : aboutAsset(a), theme: assetId === 'usd' ? 'Cash' : GROUPS[a.class] };
   }).sort((a, b) => b.weight - a.weight);
 
   const check = validateBasket(holdings, ASSETS);

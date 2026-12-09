@@ -1,5 +1,6 @@
 import { assetById, type AutopilotSettings, type Holding, type Take } from '@called-it/shared';
 import { mockGenerate } from './mockAi';
+import { aboutAsset } from './assetInfo';
 import { SAMPLE_ENTRIES } from './perf';
 
 export const DEFAULT_AUTOPILOT: AutopilotSettings = {
@@ -56,7 +57,7 @@ function make(p: Omit<Take, 'portfolio' | 'autopilot' | 'history' | 'valueUsd'> 
   const portfolio = title ? { ...generated, title } : generated;
   // Put the most obvious play first, so its logo stands for the take.
   const holdings = portfolio.holdings.filter((h) => h.assetId !== lead);
-  const top = portfolio.holdings.find((h) => h.assetId === lead) ?? { ...holdings.shift()!, assetId: lead, reason: `${assetById(lead)?.name ?? 'It'} is the most direct way to own this call.` };
+  const top = portfolio.holdings.find((h) => h.assetId === lead) ?? { ...holdings.shift()!, assetId: lead, reason: assetById(lead) ? aboutAsset(assetById(lead)!) : '' };
   const valueUsd = history[history.length - 1];
   const all = [top, ...holdings];
   return { ...rest, portfolio: { ...portfolio, holdings: all }, autopilot: DEFAULT_AUTOPILOT, history, valueUsd, entry: sampleEntry(p.id, p.seed, p.createdAt, all, valueUsd / p.investedUsd - 1, rest.marketPct) };

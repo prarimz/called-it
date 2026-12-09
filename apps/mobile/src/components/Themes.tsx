@@ -3,18 +3,22 @@ import { assetById } from '@called-it/shared';
 import { AssetLogo } from './AssetLogo';
 import { THEME_SHADES, type ThemeGroup } from '@/lib/themes';
 import { colors, fonts, space, oneLine } from '@/lib/theme';
+import { useThemeMode } from '@/lib/themeMode';
 
 // On dark cards the ramp runs light to mid, so the biggest theme still stands out.
 const DARK_SHADES = ['#DDF3EF', '#B3E3DB', '#7FD0C3', '#4DBCAB', '#1AAA96', '#0B7366'];
 // Cash is an outlined box, not a fill.
 const cashBorder = (onDark: boolean) => (onDark ? 'rgba(255,255,255,0.45)' : colors.lineStrong);
-const shade = (i: number, onDark = false) => {
+export const shade = (i: number, onDark = false) => {
   const ramp = onDark ? DARK_SHADES : THEME_SHADES;
   return ramp[Math.min(i, ramp.length - 1)];
 };
 
 /** One stacked bar: a deep-to-light blue block per theme, cash as an empty box. */
-export function ThemeBar({ groups, height = 14, gap = 3, onDark = false }: { groups: ThemeGroup[]; height?: number; gap?: number; onDark?: boolean }) {
+export function ThemeBar({ groups, height = 14, gap = 3, onDark: forced }: { groups: ThemeGroup[]; height?: number; gap?: number; onDark?: boolean }) {
+  // On a dark card or in dark mode the ramp runs light to mid, or the deep blocks vanish.
+  const [, scheme] = useThemeMode();
+  const onDark = forced ?? scheme === 'dark';
   let i = 0;
   return (
     // Decorative: ThemeList beside it carries the same numbers for screen readers.

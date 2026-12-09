@@ -1,10 +1,10 @@
+import { Allocation } from './Allocation';
 import { useState, type ReactNode } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RULES, assetById, type Take, type TakeEvent } from '@called-it/shared';
-import { Avatar, AvatarStack, Button, Chip, Gain, Group, Row } from './ui';
+import { Avatar, AvatarStack, Button, Chip, Group, Row } from './ui';
 import { AssetLogo } from './AssetLogo';
-import { ThemeBar, ThemeList } from './Themes';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import { NewsReadCard, NoReadYet, ReadDot } from './NewsRead';
@@ -12,7 +12,7 @@ import { EventRow, EventSheet, hasDetail } from './EventRow';
 import { OtherCalls, SectionHead } from './CallList';
 import { byContribution, drivers, hasPerf, settledRecap, vsMarket, type HoldingPerf } from '@/lib/perf';
 import { STATUS_LABEL, type ReadResult } from '@/lib/newsReads';
-import { groupThemes, takeTitle } from '@/lib/themes';
+import { takeTitle } from '@/lib/themes';
 import { makerRecord, MAKER_SHARE_PCT, recordLabel, takeEarnings } from '@/lib/rewards';
 import { gainPct, horizonLabel, shortDate, usd } from '@/lib/format';
 import { topicOf } from '@/lib/topics';
@@ -102,39 +102,10 @@ export function Driving({ rows, doubt }: { rows: HoldingPerf[]; doubt?: boolean 
 
 /** What it holds, with the AI's one-line reason for each. Tap a holding for its page. */
 export function Holdings({ take }: { take: Take }) {
-  const themes = groupThemes(take.portfolio.holdings);
   return (
     <View style={{ gap: space.md }}>
       <Text style={type.section}>What it holds</Text>
-      {themes.length > 1 && (
-        <>
-          <ThemeBar groups={themes} />
-          <ThemeList groups={themes} />
-        </>
-      )}
-      <Group>
-        {take.portfolio.holdings.map((h, i) => {
-          const a = assetById(h.assetId);
-          const name = a?.name ?? h.assetId;
-          return (
-            <Row key={h.assetId} first={i === 0} onPress={go(`/asset/${encodeURIComponent(h.assetId)}`)} accessibilityLabel={`${name}, ${h.weight}%. ${h.reason}`} style={{ alignItems: 'flex-start' }}>
-              <AssetLogo id={h.assetId} size={32} />
-              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
-                  <Text style={[s.rowTitle, oneLine, { flexShrink: 1 }]} numberOfLines={1}>{name}</Text>
-                  {a && <Text style={[type.meta, oneLine, tabular, { flexShrink: 0 }]} numberOfLines={1}>{a.class === 'Prediction' ? `${Math.round(a.price * 100)}% chance` : a.class}</Text>}
-                </View>
-                {h.reason ? <Text style={[type.small]} numberOfLines={2}>{h.reason}</Text> : null}
-              </View>
-              <View style={{ alignItems: 'flex-end', gap: 2, minWidth: 48 }}>
-                <Text style={[type.h3, tabular]}>{h.weight}%</Text>
-                {a && h.assetId !== 'usd' && <Gain value={a.change24h} style={{ fontSize: 12, lineHeight: 16 }} />}
-              </View>
-            </Row>
-          );
-        })}
-      </Group>
-      <Text style={type.meta}>Change is today’s · max {RULES.maxHoldingWeight}% each</Text>
+      <Allocation holdings={take.portfolio.holdings} today={take.status === 'live'} note={take.status === 'live' ? `Change is today’s · never more than ${RULES.maxHoldingWeight}% in one holding` : undefined} />
     </View>
   );
 }

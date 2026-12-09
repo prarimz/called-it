@@ -7,7 +7,7 @@ import { Avatar, Button, Chip, Group, Ring, Row, Screen, Toggle, TopBar, goBack 
 import { BrandMark } from '@/components/Brand';
 import { AssetLogo } from '@/components/AssetLogo';
 import { Icon } from '@/components/Icon';
-import { ThemeBar, ThemeList } from '@/components/Themes';
+import { Allocation } from '@/components/Allocation';
 import { groupThemes, titleOf } from '@/lib/themes';
 import { useStore } from '@/state/store';
 import { horizonLabel, resolveDate, shortDate, usd } from '@/lib/format';
@@ -139,26 +139,78 @@ function Portfolio() {
         </View>
       )}
 
+      {/* What it is: title, your words, the shape at a glance. */}
       <View style={{ gap: space.sm }}>
         <Text style={s.take} accessibilityRole="header">{title}</Text>
         {draft.text.trim().toLowerCase() !== title.toLowerCase() ? <Text style={type.quote}>“{draft.text.trim()}”</Text> : null}
-        <Text style={[type.label, s.num]}>{count} {count === 1 ? 'holding' : 'holdings'} · biggest {biggest}%{cashPct > 0 ? ` · ${cashPct}% cash` : ''} · ends {ends}</Text>
-        <Text style={[type.meta]}>{horizonLabel(p.horizon)} · {p.risk}</Text>
-        <Text style={[type.body, { marginTop: space.xs }]}>{p.thesis}</Text>
-        {p.chat ? (
-          <Text style={type.small}>
-            {p.chat.question} <Text style={{ fontFamily: fonts.bodySemi, color: colors.ink }}>You said: {p.chat.answer}</Text>
-          </Text>
-        ) : null}
+        <Text style={[type.small, s.num]}>{horizonLabel(p.horizon)} · {p.risk} · ends {ends}</Text>
       </View>
 
-      <View style={s.falsifier}>
-        <Text style={[type.label, { color: colors.loss, fontFamily: fonts.bodySemi }]}>You’re wrong if</Text>
-        <Text style={type.body}>{p.falsifier}</Text>
+      <Group style={{ flexDirection: 'row' }}>
+        <Cell label="Holdings" value={String(count)} />
+        <Cell label="Biggest" value={`${biggest}%`} line />
+        <Cell label="Cash" value={cashPct ? `${cashPct}%` : 'None'} line />
+      </Group>
+
+      {/* The idea, and what would prove it wrong: the same card as on the call page. */}
+      <View style={{ gap: space.md }}>
+        <Text style={type.section}>{src ? 'Their thinking' : 'The thinking'}</Text>
+        <Group style={{ padding: space.lg, gap: space.md }}>
+          <Text style={type.body}>{p.thesis}</Text>
+          {p.idea ? <Text style={type.small}>{p.idea}</Text> : null}
+          {p.chat ? (
+            <Text style={type.small}>
+              {p.chat.question} <Text style={{ fontFamily: fonts.bodySemi, color: colors.ink }}>You said: {p.chat.answer}</Text>
+            </Text>
+          ) : null}
+          <View style={s.falsifier}>
+            <Text style={[type.label, { color: colors.loss, fontFamily: fonts.bodySemi }]}>{src ? 'They’re wrong if' : 'You’re wrong if'}</Text>
+            <Text style={type.body}>{p.falsifier}</Text>
+          </View>
+        </Group>
       </View>
+
+      <View style={{ gap: space.md }}>
+        <Text style={type.section}>What you’d own</Text>
+        <Allocation holdings={p.holdings} />
+
+        {/* Change the mix before any money goes in. Rule-based, so you see exactly what moves. Not when backing: the holdings are the maker's. */}
+        {!src && (
+          <View style={{ gap: space.sm }}>
+            <Text style={type.label}>Change the mix before you invest</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {ADJUST.map((a) => <Chip key={a} label={a} selected={adjust?.ask === a} onPress={() => ask(a)} />)}
+            </View>
+            {adjust && (
+              <Group style={{ padding: space.lg, gap: space.sm }}>
+                <Text style={type.small}>{adjust.r.reply}</Text>
+                {adjust.r.changed && (() => {
+                  const ids = [...new Set([...p.holdings, ...adjust.r.holdings].map((h) => h.assetId))];
+                  const rows = ids.map((id) => ({ id, from: p.holdings.find((h) => h.assetId === id)?.weight ?? 0, to: adjust.r.holdings.find((h) => h.assetId === id)?.weight ?? 0 })).filter((c) => c.from !== c.to);
+                  return rows.map((c) => (
+                    <View key={c.id} style={s.change} accessible accessibilityLabel={`${assetById(c.id)?.name ?? c.id}, ${c.from}% to ${c.to}%`}>
+                      <Text style={[type.body, oneLine, { flex: 1, fontSize: 14 }]} numberOfLines={1}>{assetById(c.id)?.name ?? c.id}</Text>
+                      <Text style={[type.small, s.num, { minWidth: 32, textAlign: 'right' }]}>{c.from}%</Text>
+                      <Icon name="arrow-right" size={14} color={colors.faint} />
+                      <Text style={[type.h3, s.num, { minWidth: 32, textAlign: 'right', fontSize: 14 }]}>{c.to}%</Text>
+                    </View>
+                  ));
+                })()}
+                <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}>
+                  <Button label="Keep it" variant="secondary" onPress={() => setAdjust(null)} style={{ flex: 1, height: 42 }} />
+                  {adjust.r.changed && <Button label="Apply" onPress={apply} style={{ flex: 1, height: 42 }} />}
+                </View>
+              </Group>
+            )}
+          </View>
+        )}
+      </View>
+
+      <PastYear holdings={p.holdings} />
 
       {src && (
         <View style={{ gap: space.sm }}>
+          <Text style={type.section}>Backing @{src.authorHandle}</Text>
           <Stake take={src} />
           <Text style={type.small}>@{src.authorHandle} earns {MAKER_SHARE_PCT}% a year of what you put in. The holdings are theirs; the agent keeps your copy on track.</Text>
           <Pressable onPress={() => router.push('/how')} accessibilityRole="link" hitSlop={8} style={({ pressed }) => [{ alignSelf: 'flex-start' }, pressed && { opacity: 0.6 }]}>
@@ -167,102 +219,42 @@ function Portfolio() {
         </View>
       )}
 
-      {cash > 0 && (
-        <View style={{ gap: space.sm }}>
-          <View style={s.amountHead}>
-            <Text style={type.section} accessibilityRole="header">How much</Text>
-            <Text style={[type.label, s.num, oneLine]} numberOfLines={1}>{usd(cash)} available</Text>
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {amountOptions.map((a) => (
-              <Chip key={a} label={a === Math.floor(cash) && a > 250 ? `All · ${usd(a, { cents: false })}` : usd(a, { cents: false })} selected={draft.amount === a} onPress={() => updateDraft({ amount: a })} />
-            ))}
-          </View>
-          {draft.copiedFrom ? (
-            <Toggle
-              label={`Use ${usd(draft.amount, { cents: false })} for quick copy`}
-              hint="Next time, tapping Believe backs a call right away"
-              value={quickCopyUsd > 0}
-              onChange={(on) => setQuickCopyUsd(on ? draft.amount : 0)}
-            />
-          ) : null}
-        </View>
-      )}
-
-      {/* The agent's settings in one line; Edit opens them and comes back here. */}
-      <Pressable onPress={() => router.push('/take/autopilot')} accessibilityRole="button" accessibilityLabel={`${autopilotLine(draft.autopilot)}. Edit`} style={({ pressed }) => [s.autoRow, pressed && { opacity: 0.7 }]}>
-        <Text style={[type.body, { flex: 1 }]} numberOfLines={2}>{autopilotLine(draft.autopilot)}</Text>
-        <Text style={s.edit}>Edit</Text>
-      </Pressable>
-
-      <View style={{ gap: space.sm }}>
-        <Text style={type.section}>What you’d own</Text>
-        {/* One segment says nothing a list doesn't. */}
-        {groups.filter((g) => !g.cash).length > 1 && <ThemeBar groups={groups} />}
-        <ThemeList groups={groups} />
-        {groups.filter((g) => !g.cash).map((g) => (
-          <View key={g.name} style={{ marginTop: space.sm }}>
-            <Text style={[type.label, s.num, { color: colors.ink, marginBottom: 2 }]} accessibilityRole="header">{g.name} · {g.weight}%</Text>
-            <View style={s.flat}>
-              {g.holdings.map((h, i) => {
-                const a = assetById(h.assetId)!;
-                return (
-                  <View key={h.assetId} style={[s.holding, i > 0 && s.divider]} accessible accessibilityLabel={`${a.name}, ${h.weight}%. ${h.reason}`}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                      <AssetLogo id={a.id} size={32} />
-                      <Text style={[type.h3, oneLine, { flex: 1 }]} numberOfLines={1}>{a.name}</Text>
-                      <Text style={s.weight}>{h.weight}%</Text>
-                    </View>
-                    <Text style={[type.small, { paddingLeft: 32 + space.md }]}>{h.reason}</Text>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        ))}
-        {cashPct > 0 && <Text style={type.small}>{cashPct}% stays in cash so the agent can buy dips.</Text>}
-        <Text style={[type.small, s.num]}>Max {RULES.maxHoldingWeight}% in any one holding.</Text>
-      </View>
-
-      {/* Change the mix before any money goes in. Rule-based, so you see exactly what moves. Not when backing: the holdings are the maker's. */}
-      {!src && (
-        <View style={{ gap: space.sm }}>
-          <Text style={type.section}>Adjust it</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {ADJUST.map((a) => <Chip key={a} label={a} selected={adjust?.ask === a} onPress={() => ask(a)} />)}
-          </View>
-          {adjust && (
-            <Group style={{ padding: space.lg, gap: space.sm }}>
-              <Text style={type.small}>{adjust.r.reply}</Text>
-              {adjust.r.changed && (() => {
-                const ids = [...new Set([...p.holdings, ...adjust.r.holdings].map((h) => h.assetId))];
-                const rows = ids.map((id) => ({ id, from: p.holdings.find((h) => h.assetId === id)?.weight ?? 0, to: adjust.r.holdings.find((h) => h.assetId === id)?.weight ?? 0 })).filter((c) => c.from !== c.to);
-                return rows.map((c) => (
-                  <View key={c.id} style={s.change} accessible accessibilityLabel={`${assetById(c.id)?.name ?? c.id}, ${c.from}% to ${c.to}%`}>
-                    <Text style={[type.body, oneLine, { flex: 1, fontSize: 14 }]} numberOfLines={1}>{assetById(c.id)?.name ?? c.id}</Text>
-                    <Text style={[type.small, s.num, { minWidth: 32, textAlign: 'right' }]}>{c.from}%</Text>
-                    <Icon name="arrow-right" size={14} color={colors.faint} />
-                    <Text style={[type.h3, s.num, { minWidth: 32, textAlign: 'right', fontSize: 14 }]}>{c.to}%</Text>
-                  </View>
-                ));
-              })()}
-              <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}>
-                <Button label="Keep it" variant="secondary" onPress={() => setAdjust(null)} style={{ flex: 1, height: 42 }} />
-                {adjust.r.changed && <Button label="Apply" onPress={apply} style={{ flex: 1, height: 42 }} />}
+      {/* The decision: how much, and how the agent looks after it. */}
+      <View style={{ gap: space.md }}>
+        <Text style={type.section} accessibilityRole="header">Your money</Text>
+        <Group>
+          {cash > 0 && (
+            <View style={s.moneyRow}>
+              <View style={s.amountHead}>
+                <Text style={s.rowLabel}>How much</Text>
+                <Text style={[type.small, s.num, oneLine]} numberOfLines={1}>{usd(cash)} available</Text>
               </View>
-            </Group>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                {amountOptions.map((a) => (
+                  <Chip key={a} label={a === Math.floor(cash) && a > 250 ? `All · ${usd(a, { cents: false })}` : usd(a, { cents: false })} selected={draft.amount === a} onPress={() => updateDraft({ amount: a })} />
+                ))}
+              </View>
+            </View>
           )}
-        </View>
-      )}
-
-      <PastYear holdings={p.holdings} />
-
-      {p.idea ? (
-        <View style={{ gap: 4, marginTop: space.sm }}>
-          <Text style={type.section}>Why this portfolio</Text>
-          <Text style={type.body}>{p.idea}</Text>
-        </View>
-      ) : null}
+          <Pressable onPress={() => router.push('/take/autopilot')} accessibilityRole="button" accessibilityLabel={`${autopilotLine(draft.autopilot)}. Edit`} style={({ pressed }) => [s.autoRow, cash > 0 && s.line, pressed && { backgroundColor: colors.fill }]}>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text style={s.rowLabel}>Agent</Text>
+              <Text style={type.small} numberOfLines={2}>{autopilotLine(draft.autopilot).replace(/^Autopilot: /, '').replace(/^on · /, 'On · ')}</Text>
+            </View>
+            <Text style={s.edit}>Edit</Text>
+          </Pressable>
+          {draft.copiedFrom && cash > 0 ? (
+            <View style={[s.line, { paddingHorizontal: space.lg }]}>
+              <Toggle
+                label={`Use ${usd(draft.amount, { cents: false })} for quick copy`}
+                hint="Next time, tapping Believe backs a call right away"
+                value={quickCopyUsd > 0}
+                onChange={(on) => setQuickCopyUsd(on ? draft.amount : 0)}
+              />
+            </View>
+          ) : null}
+        </Group>
+      </View>
 
     </Screen>
   );
@@ -293,6 +285,15 @@ function Steps({ current }: { current: number }) {
 }
 
 /** Grey placeholder rows in the shape of the holdings list, gently pulsing. */
+function Cell({ label, value, line }: { label: string; value: string; line?: boolean }) {
+  return (
+    <View style={[s.cell, line && { borderLeftWidth: 1, borderLeftColor: colors.line }]} accessible accessibilityLabel={`${label}: ${value}`}>
+      <Text style={type.meta}>{label}</Text>
+      <Text style={s.cellValue}>{value}</Text>
+    </View>
+  );
+}
+
 function Skeleton() {
   const pulse = useRef(new Animated.Value(0.5)).current;
   useEffect(() => {
@@ -320,7 +321,12 @@ function Skeleton() {
 }
 
 const s = StyleSheet.create({
-  autoRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
+  autoRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 60 },
+  moneyRow: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.md },
+  line: { borderTopWidth: 1, borderTopColor: colors.line },
+  rowLabel: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
+  cell: { flex: 1, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
+  cellValue: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 23, color: colors.ink, fontVariant: ['tabular-nums'] },
   edit: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.accent },
   step: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   stepMark: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
@@ -331,7 +337,7 @@ const s = StyleSheet.create({
   skRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14 },
   skDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.line },
   skBar: { height: 11, borderRadius: 4, backgroundColor: colors.line },
-  take: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 35, letterSpacing: -0.5, color: colors.ink },
+  take: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 30, fontWeight: '600', letterSpacing: -0.4, color: colors.ink },
   flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   holding: { gap: 8, paddingVertical: 12 },
