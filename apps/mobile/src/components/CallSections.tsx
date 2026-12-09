@@ -3,7 +3,7 @@ import { signed } from './CallList';
 import { holdingName } from '@/lib/assetInfo';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { assetById, type Take, type TakeEvent } from '@called-it/shared';
+import type { Take, TakeEvent } from '@called-it/shared';
 import { Avatar, AvatarStack, Button, Chip, Group, Row } from './ui';
 import { AssetLogo } from './AssetLogo';
 import { Icon } from './Icon';
@@ -76,7 +76,7 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
       <Section title="What it holds">
         <Group>
           {[...take.portfolio.holdings].sort((a, b) => b.weight - a.weight).map((h, i) => {
-            const name = assetById(h.assetId)?.name ?? h.assetId;
+            const name = holdingName(h.assetId);
             return (
               <Row key={h.assetId} first={i === 0} onPress={go(`/asset/${encodeURIComponent(h.assetId)}`)} accessibilityLabel={`${name}, ${h.weight}%`} style={{ minHeight: 56 }}>
                 <AssetLogo id={h.assetId} size={32} />
@@ -92,6 +92,7 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
     );
   }
   const sorted = byContribution(rows);
+  const cash = take.portfolio.holdings.find((h) => h.assetId === 'usd' && h.weight > 0);
   const d = drivers(rows);
   const list = doubt ? [...sorted].reverse() : sorted;
   const line = doubt
@@ -106,8 +107,7 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
       {line ? <Text style={[type.small, { marginTop: -space.sm, marginBottom: space.md }]}>{line}</Text> : null}
       <Group>
         {list.map((r, i) => {
-          const a = assetById(r.holding.assetId);
-          const name = a?.name ?? r.holding.assetId;
+          const name = holdingName(r.holding.assetId);
           const usdNow = r.usd === null ? null : doubt ? -r.usd : r.usd;
           return (
             <Row key={r.holding.assetId} first={i === 0} onPress={go(`/asset/${encodeURIComponent(r.holding.assetId)}`)} accessibilityLabel={`${name}, ${r.holding.weight}%, ${r.movePct === null ? 'no price since called' : `${signed(r.movePct)} since called, ${money(usdNow!)}${doubt ? ' for your doubt' : ''}`}`} style={{ minHeight: 56 }}>
@@ -120,6 +120,16 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
             </Row>
           );
         })}
+        {/* The cash reserve isn't priced, but it's part of the mix the agent moves. */}
+        {cash && !list.some((r) => r.holding.assetId === 'usd') && (
+          <Row accessibilityLabel={`Cash, ${cash.weight}%, kept for the agent`} style={{ minHeight: 56 }}>
+            <AssetLogo id="usd" size={32} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>Cash</Text>
+              <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{cash.weight}% · kept for the agent</Text>
+            </View>
+          </Row>
+        )}
       </Group>
     </Section>
   );
