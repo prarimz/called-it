@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
-import { Button, Chip, Group, Screen, TextTabs, TopBar } from '@/components/ui';
+import { AmountPicker, Button, Group, Screen, TextTabs, TopBar } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useStore, type PayMethod } from '@/state/store';
@@ -17,7 +17,7 @@ const breakAll: TextStyle = Platform.OS === 'web' ? ({ wordBreak: 'break-all' } 
 type Mode = 'practice' | 'usdc';
 const MODES: { key: Mode; label: string }[] = [
   { key: 'practice', label: 'Add to balance' },
-  { key: 'usdc', label: 'Send USDC' },
+  { key: 'usdc', label: 'From a crypto wallet' },
 ];
 
 function AddMoney() {
@@ -68,11 +68,7 @@ function AddMoney() {
           <View style={s.hero}>
             <Text style={s.amount} accessibilityLiveRegion="polite">{usd(amount, { cents: false })}</Text>
           </View>
-          <View style={s.chips}>
-            {AMOUNTS.map((a) => (
-              <Chip key={a} label={`$${a}`} selected={a === amount} onPress={() => setAmount(a)} />
-            ))}
-          </View>
+          <AmountPicker options={AMOUNTS} value={amount} onChange={setAmount} center />
           <Text style={[type.small, { textAlign: 'center' }]}>Free. No card needed.</Text>
           {/* Where it lands: what you have now, and after. */}
           <Group style={{ paddingHorizontal: space.lg, marginTop: space.md }}>
@@ -125,9 +121,8 @@ const s = StyleSheet.create({
   num: { fontVariant: ['tabular-nums'] },
   practice: { gap: space.lg, paddingTop: space.lg },
   hero: { alignItems: 'center', gap: space.xs },
-  amount: { ...type.money, fontSize: 56, lineHeight: 62, letterSpacing: -1.4 },
+  amount: type.money,
   balance: { ...type.small, fontVariant: ['tabular-nums'] },
-  chips: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: space.sm },
   deposit: { gap: space.sm, marginTop: space.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg + space.xs, padding: space.lg },
   address: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] },
   copy: { alignSelf: 'flex-start', marginTop: space.xs, minWidth: 124, height: 36, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },

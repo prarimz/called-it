@@ -178,6 +178,9 @@ export function WatchedMarkets({ ids, live }: { ids: string[]; live?: Asset[] | 
         if (!a) return null;
         const known = typeof a.change24h === 'number' && Number.isFinite(a.change24h);
         const up = known && a.change24h >= 0;
+        // A yes/no market reads as a chance, not a price: 71% chance, +0.6 pts today.
+        const market = a.class === 'Prediction';
+        const pts = known ? a.price * a.change24h : 0;
         return (
           <View key={id} style={[s.mrow, i > 0 && s.divider]}>
             <Pressable
@@ -188,7 +191,7 @@ export function WatchedMarkets({ ids, live }: { ids: string[]; live?: Asset[] | 
             >
               <AssetLogo id={a.id} size={32} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[s.title, oneLine]} numberOfLines={1}>{a.name}</Text>
+                <Text style={[s.title, !market && oneLine]} numberOfLines={market ? 2 : 1}>{a.name}</Text>
                 <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{a.symbol}{(() => {
                   const m = watchingAssets[id]?.mark;
                   if (!m || !a.price) return '';
@@ -197,8 +200,8 @@ export function WatchedMarkets({ ids, live }: { ids: string[]; live?: Asset[] | 
                 })()}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={[s.value, { color: colors.ink }]}>{price(a.price)}</Text>
-                <Text style={[type.meta, s.num, { color: !known ? colors.muted : up ? colors.gain : colors.loss }]}>{known ? signed(a.change24h) : '—'}</Text>
+                <Text style={[s.value, { color: colors.ink }]}>{market ? `${Math.round(a.price * 100)}% chance` : price(a.price)}</Text>
+                <Text style={[type.meta, s.num, { color: !known ? colors.muted : market ? gainTone(pts) : up ? colors.gain : colors.loss }]}>{!known ? '—' : market ? `${Math.abs(pts) < 0.05 ? '0.0' : `${pts > 0 ? '+' : '−'}${Math.abs(pts).toFixed(1)}`} pts today` : signed(a.change24h)}</Text>
               </View>
             </Pressable>
             <Pressable onPress={() => toggleWatchAsset(id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={watchingAssets[id] ? `Remove ${a.name} from watchlist` : `Add ${a.name} to watchlist`} accessibilityState={{ selected: Boolean(watchingAssets[id]) }} style={({ pressed }) => [s.star, pressed && { opacity: 0.6 }]}>

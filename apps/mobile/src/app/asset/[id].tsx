@@ -127,7 +127,7 @@ function AssetScreen() {
 
       {!prediction && (series.length > 1 || got === undefined) && (
         <View style={{ gap: space.sm }}>
-          <View style={{ marginHorizontal: -space.xl, height: 150 }}>
+          <View style={{ marginLeft: -space.xl, marginRight: -space.xs, height: 150 }}>
             {series.length > 1 && <LineChart data={series} height={150} color={up ? colors.gain : colors.loss} fill onScrub={setScrub} />}
           </View>
           <TextTabs options={RANGES.filter((r) => DEMO_CONTENT || r.key !== '1D').map((r) => ({ key: r.key, label: r.key }))} value={range} onChange={(k) => { setScrub(null); setRange(k); }} />
@@ -162,6 +162,15 @@ function AssetScreen() {
       </View>
 
       <View>
+        <SectionHead title={holding.length ? `In ${holding.length} ${holding.length === 1 ? 'call' : 'calls'} on Foresia` : 'Calls on Foresia'} />
+        {holding.length > 1 && (
+          <Text style={[type.small, { marginBottom: space.md }]}>
+            {holding.length} live calls hold it, at {avgW}% on average, with {backers.toLocaleString()} people backing them.
+          </Text>
+        )}
+        {holding.length ? <OtherCalls takes={holding} /> : <EmptyState title={`No calls hold ${a.name} yet`} body="Make the first one." />}
+      </View>
+      <View>
         {DEMO_CONTENT && <SectionHead title="News" />}
         {DEMO_CONTENT && <Group>
           {newsFor(a).map((n, i) => (
@@ -176,15 +185,6 @@ function AssetScreen() {
         {DEMO_CONTENT && <Text style={[type.meta, { marginTop: space.sm }]}>Sample headlines in this preview.</Text>}
       </View>
 
-      <View>
-        <SectionHead title={holding.length ? `In ${holding.length} ${holding.length === 1 ? 'call' : 'calls'} on Foresia` : 'Calls on Foresia'} />
-        {holding.length > 1 && (
-          <Text style={[type.small, { marginBottom: space.md }]}>
-            {holding.length} live calls hold it, at {avgW}% on average, with {backers.toLocaleString()} people backing them.
-          </Text>
-        )}
-        {holding.length ? <OtherCalls takes={holding} /> : <EmptyState title={`No calls hold ${a.name} yet`} body="Make the first one." />}
-      </View>
       {related.length > 0 && (
         <View>
           <SectionHead title={prediction ? 'Related markets' : 'Prediction markets'} />

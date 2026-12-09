@@ -204,6 +204,46 @@ export function TextTabs<T extends string | number>({ options, value, onChange, 
   );
 }
 
+/**
+ * Preset amounts as chips plus "Other", which opens a dollar field right under them.
+ * `value` is the chosen amount; `max` caps what can be typed.
+ */
+export function AmountPicker({ options, value, onChange, max, center }: { options: number[]; value: number; onChange: (n: number) => void; max?: number; center?: boolean }) {
+  const [other, setOther] = useState(!options.includes(value));
+  const [text, setText] = useState(other ? String(value) : '');
+  const type_ = (t: string) => {
+    const clean = t.replace(/[^0-9]/g, '').slice(0, 7);
+    setText(clean);
+    const n = Number(clean);
+    if (n > 0) onChange(max ? Math.min(n, Math.floor(max)) : n);
+  };
+  return (
+    <View style={{ gap: space.sm }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: center ? 'center' : 'flex-start' }}>
+        {options.map((a) => <Chip key={a} label={`$${a.toLocaleString()}`} selected={!other && a === value} onPress={() => { setOther(false); onChange(a); }} />)}
+        <Chip label="Other" selected={other} onPress={() => { setOther(true); if (text) type_(text); }} />
+      </View>
+      {other && (
+        <View style={s.amountField}>
+          <Text style={s.amountSign}>$</Text>
+          <TextInput
+            value={text}
+            onChangeText={type_}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            autoFocus
+            placeholder="Amount"
+            placeholderTextColor={colors.faint}
+            accessibilityLabel="Other amount in dollars"
+            style={s.amountInput}
+          />
+          {max ? <Text style={type.meta}>up to ${Math.floor(max).toLocaleString()}</Text> : null}
+        </View>
+      )}
+    </View>
+  );
+}
+
 export function Chip({ label, selected, onPress, icon }: { label: string; selected?: boolean; onPress?: () => void; icon?: IconName }) {
   return (
     <Pressable
@@ -339,6 +379,9 @@ export function SectionLabel({ children, right }: { children: string; right?: Re
 }
 
 const s = StyleSheet.create({
+  amountField: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 48, paddingHorizontal: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  amountSign: { fontFamily: fonts.bodySemi, fontSize: 17, color: colors.muted },
+  amountInput: { flex: 1, minWidth: 0, fontFamily: fonts.bodySemi, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'], padding: 0, outlineStyle: 'none' } as object,
   tab: { fontFamily: fonts.bodySemi, color: colors.muted, paddingBottom: 3, borderBottomWidth: 2, borderBottomColor: 'transparent', fontVariant: ['tabular-nums'] },
   tabOn: { color: colors.ink, borderBottomColor: 'transparent' },
   topBar: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },

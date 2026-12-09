@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Avatar, Button, Chip, EmptyState, Group, Screen, TopBar } from '@/components/ui';
+import { AmountPicker, Avatar, Button, EmptyState, Group, Screen, TopBar } from '@/components/ui';
 import { LogoStack } from '@/components/AssetLogo';
 import { useStore } from '@/state/store';
 import { takeTitle } from '@/lib/themes';
@@ -48,7 +48,7 @@ function DoubtScreen() {
       footer={
         <View style={{ gap: space.sm }}>
           <Button label={enough ? `Doubt with ${usd(amount, { cents: false })}` : 'Not enough cash'} disabled={!enough} onPress={confirm} />
-          <Text style={[type.meta, { textAlign: 'center' }]}>{usd(cash, { cents: true })} cash to invest</Text>
+          <Text style={[type.meta, { textAlign: 'center' }]}>{usd(cash, { cents: false })} cash to invest</Text>
         </View>
       }
     >
@@ -66,7 +66,7 @@ function DoubtScreen() {
         <Text style={type.section}>{takeTitle(src)}</Text>
         <Text style={type.small}>“{src.text}”</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <LogoStack ids={src.portfolio.holdings.filter((h) => h.assetId !== 'usd').map((h) => h.assetId)} size={22} max={5} ring={colors.card} />
+          <LogoStack ids={src.portfolio.holdings.filter((h) => h.assetId !== 'usd').map((h) => h.assetId)} size={22} ring={colors.card} />
           <Text style={[type.meta, { marginLeft: 'auto' }]}>{timeLeft(src.resolvesAt)}</Text>
         </View>
         {yes !== null && (
@@ -104,17 +104,15 @@ function DoubtScreen() {
           </Pressable>
         </View>
         <Group>
-          <Line icon="↓" tone={colors.gain} title={`If it falls 10%, you make ${usd(ten, { cents: true })}`} body="Your doubt moves the opposite way to the call’s holdings." first />
-          <Line icon="↑" tone={colors.loss} title={`If it rises 10%, you lose ${usd(ten, { cents: true })}`} body="If the call plays out, your doubt shrinks." />
+          <Line icon="↓" tone={colors.gain} title={`If it falls 10%, you make ${usd(ten, { cents: false })}`} body="Your doubt moves the opposite way to the call’s holdings." first />
+          <Line icon="↑" tone={colors.loss} title={`If it rises 10%, you lose ${usd(ten, { cents: false })}`} body="If the call plays out, your doubt shrinks." />
           <Line icon="0" tone={colors.muted} title={`The most you can lose is ${usd(amount, { cents: false })}`} body="What you put in. Sell any time before the call ends." />
         </Group>
       </View>
 
       <View style={{ gap: space.md }}>
         <Text style={type.section}>How much</Text>
-        <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
-          {AMOUNTS.map((a) => <Chip key={a} label={usd(a, { cents: false })} selected={a === amount} onPress={() => setAmount(a)} />)}
-        </View>
+        <AmountPicker options={AMOUNTS} value={amount} onChange={setAmount} max={cash} />
       </View>
     </Screen>
   );

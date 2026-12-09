@@ -167,9 +167,18 @@ export function CallLogo({ take, size = 40 }: { take: Take; size?: number }) {
 }
 
 /** Overlapping logos for a basket, biggest holding first. */
-export function LogoStack({ ids, size = 24, max = 4, ring = colors.card }: { ids: string[]; size?: number; max?: number; ring?: string }) {
-  const shown = ids.slice(0, max);
-  const extra = ids.length - shown.length;
+export function LogoStack({ ids, size = 24, max = 3, ring = colors.card }: { ids: string[]; size?: number; max?: number; ring?: string }) {
+  // Two holdings can wear the same logo (Bitcoin and a Bitcoin market): show it once.
+  const seen = new Set<string>();
+  const unique = ids.filter((id) => {
+    const look = LOOKS[id];
+    const key = look?.kind === 'brand' ? `brand:${look.brand}` : id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const shown = unique.slice(0, max);
+  const extra = unique.length - shown.length;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       {shown.map((id, i) => (
