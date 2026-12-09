@@ -52,3 +52,9 @@ export function signedUsd(n: number, cents = true): string {
   const r = cents ? Math.round(n * 100) / 100 : Math.round(n);
   return r === 0 ? usd(0, { cents }) : `${r > 0 ? '+' : '−'}${usd(Math.abs(n), { cents })}`;
 }
+
+/** An average for a record strip: "+17.0%", or "—" when there's nothing settled. */
+export const recordPct = (n: number | null) => (n === null ? '—' : `${n >= 0.05 ? '+' : n <= -0.05 ? '−' : ''}${Math.abs(n).toFixed(1)}%`);
+
+/** A lead over the S&P in points: "+11.0 pts", or "—". */
+export const recordPts = (n: number | null) => (n === null ? '—' : `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)} pts`);

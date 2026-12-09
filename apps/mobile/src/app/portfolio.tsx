@@ -15,9 +15,8 @@ import { useBenchmark } from '@/lib/benchmark';
 import { useLivePrices } from '@/lib/markets';
 import { useThemeMode } from '@/lib/themeMode';
 import { allocation, type AllocationView } from '@/lib/allocation';
-import { RANGES, rangeOf, rangeReturn, type RangeKey } from '@/lib/ledger';
+import { backerEarnings, RANGES, rangeOf, rangeReturn, type RangeKey } from '@/lib/ledger';
 import { myRecord } from '@/lib/perf';
-import { takeEarnings } from '@/lib/rewards';
 import { allTakes } from '@/lib/newsReads';
 import { takeTitle } from '@/lib/themes';
 import { gainPct, signedUsd, usd } from '@/lib/format';
@@ -198,9 +197,9 @@ function Portfolio() {
 
 /** Balance and where it came from: cash, invested, net deposits, realised and unrealised. They add up. */
 function MoneyRows({ money }: { money: ReturnType<typeof usePortfolio> }) {
-  const { takes } = useStore();
-  // What backers' money has earned you: an estimate, not in your cash until payouts start.
-  const earned = takes.filter((t) => !t.copiedFromId).reduce((s, t) => s + takeEarnings(t), 0);
+  const { ledger } = useStore();
+  // Backer earnings are paid into cash monthly, so they're part of the realised return.
+  const earned = backerEarnings(ledger);
   return (
     <Section title="Summary">
       <Group style={{ paddingHorizontal: space.lg }}>
@@ -208,7 +207,7 @@ function MoneyRows({ money }: { money: ReturnType<typeof usePortfolio> }) {
         <Line label="Cash" value={usd(money.cash, { cents: true })} />
         <Line label="Invested" hint="In live calls, at cost" value={usd(money.invested, { cents: true })} />
         <Line label="Net deposits" hint={money.withdrawals > 0 ? `Added ${usd(money.added, { cents: false })} · Withdrew ${usd(money.withdrawals, { cents: false })}` : 'Everything you’ve added'} value={usd(money.deposits, { cents: true })} />
-        <Line label="Realised return" hint="Settled and sold calls" value={signedUsd(money.realised)} tone={gainTone(money.realised)} />
+        <Line label="Realised return" hint={earned > 0 ? `Settled and sold calls · ${usd(earned, { cents: true })} from backers` : 'Settled and sold calls'} value={signedUsd(money.realised)} tone={gainTone(money.realised)} />
         <Line label="Unrealised return" hint="Live calls" value={signedUsd(money.unrealised)} tone={gainTone(money.unrealised)} />
         <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.line, s.divider, pressed && { opacity: 0.6 }]}>
           <Text style={[s.rowText, { color: colors.accent, fontFamily: fonts.bodySemi, flex: 1 }]}>Add money</Text>
@@ -219,7 +218,6 @@ function MoneyRows({ money }: { money: ReturnType<typeof usePortfolio> }) {
           <Icon name="chevron-right" size={16} color={colors.faint} />
         </Pressable>
       </Group>
-      {earned >= 1 && <Text style={type.meta}>From backers: about {usd(earned, { cents: false })} so far, an estimate until payouts start. It isn’t in your cash yet.</Text>}
     </Section>
   );
 }

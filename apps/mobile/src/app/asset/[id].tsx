@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ASSETS, assetById } from '@called-it/shared';
 import { fetchBacktest } from '@/lib/sync';
-import { Button, EmptyState, Group, Row, Screen, TextTabs, TopBar } from '@/components/ui';
+import { Button, EmptyState, Group, Row, Screen, TextTabs, TopBar, StatCell } from '@/components/ui';
 import { AssetLogo } from '@/components/AssetLogo';
 import { LineChart } from '@/components/LineChart';
 import { Icon } from '@/components/Icon';
@@ -151,8 +151,8 @@ function AssetScreen() {
 
       {!prediction && day.length > 0 && year.length > 0 && (
         <Group style={{ flexDirection: 'row' }}>
-          <Cell label="Today’s range" value={priceRange(Math.min(...day), Math.max(...day))} />
-          <Cell label="1-year range" value={priceRange(Math.min(...year), Math.max(...year))} line />
+          <StatCell small label="Today’s range" value={priceRange(Math.min(...day), Math.max(...day))} />
+          <StatCell small label="1-year range" value={priceRange(Math.min(...year), Math.max(...year))} line />
         </Group>
       )}
 
@@ -197,14 +197,6 @@ function AssetScreen() {
   );
 }
 
-function Cell({ label, value, line }: { label: string; value: string; line?: boolean }) {
-  return (
-    <View style={[s.cell, line && { borderLeftWidth: 1, borderLeftColor: colors.line }]}>
-      <Text style={type.meta}>{label}</Text>
-      <Text style={[s.cellValue, { fontSize: 15 }]} numberOfLines={1}>{value}</Text>
-    </View>
-  );
-}
 
 const s = StyleSheet.create({
   watch: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.fill },
@@ -212,7 +204,6 @@ const s = StyleSheet.create({
   watchText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
   price: type.money,
   move: { fontFamily: fonts.bodySemi, fontSize: 14, marginTop: 2, fontVariant: ['tabular-nums'] },
-  cell: { flex: 1, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
   cellValue: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 23, color: colors.ink, fontVariant: ['tabular-nums'] },
   news: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
 });

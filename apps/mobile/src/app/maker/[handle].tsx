@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import { Avatar, EmptyState, Group, Row, Screen, TextTabs, Toggle, TopBar, TopicTags } from '@/components/ui';
+import { Avatar, EmptyState, Group, Row, Screen, TextTabs, Toggle, TopBar, TopicTags, StatCell } from '@/components/ui';
 import { OtherCalls, SectionHead } from '@/components/CallList';
 import { FollowButton } from '@/components/Leaderboard';
 import { RecordMarks } from '@/components/RecordMarks';
 import { takeTitle } from '@/lib/themes';
 import { useStore } from '@/state/store';
 import { makerEarnings, makerRecord } from '@/lib/rewards';
-import { usd } from '@/lib/format';
-import { makerOf, verdictOf, vsShort } from '@/lib/perf';
+import { gainPct, recordPct, recordPts, usd } from '@/lib/format';
+import { makerOf, verdictOf, vsMarket, vsShort } from '@/lib/perf';
 import { allTakes } from '@/lib/newsReads';
 import { topicOf } from '@/lib/topics';
-import { colors, fonts, oneLine, space, type } from '@/lib/theme';
+import { colors, fonts, gainTone, oneLine, space, type } from '@/lib/theme';
 import { useRequireSignIn } from '@/lib/requireSignIn';
 
 type Tab = 'live' | 'settled';
@@ -35,6 +35,10 @@ function MakerScreen() {
   const r = makerRecord(handle);
   const total = r.called + r.missed;
   const backers = live.reduce((s, t) => s + t.copies, 0);
+  // How their calls actually did, from the settled list.
+  const avgReturn = settled.length ? settled.reduce((s, t) => s + gainPct(t.investedUsd, t.valueUsd), 0) / settled.length : null;
+  const leads = settled.map((t) => vsMarket(t)?.pts).filter((x): x is number => typeof x === 'number');
+  const avgVs = leads.length ? leads.reduce((a, b) => a + b, 0) / leads.length : null;
   const first = r.name.split(' ')[0];
   const all = allTakes(store);
   const theirs = [...live, ...settled];
@@ -65,16 +69,18 @@ function MakerScreen() {
           </View>
           <FollowButton handle={handle} on={Boolean(follow)} onPress={() => toggleFollow(handle)} />
         </View>
-        <Text style={s.count}>
-          {(r.followers + (follow ? 1 : 0)).toLocaleString()} <Text style={s.countLabel}>followers</Text>
-        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: 4 }}>
+          <Text style={s.count}>{(r.followers + (follow ? 1 : 0)).toLocaleString()} <Text style={s.countLabel}>followers</Text></Text>
+          <Text style={s.count}>{backers.toLocaleString()} <Text style={s.countLabel}>backing</Text></Text>
+          <Text style={s.count}>{usd(makerEarnings(handle, live), { cents: false })} <Text style={s.countLabel}>from backers</Text></Text>
+        </View>
       </View>
 
       <View style={{ gap: space.sm }}>
         <Group style={{ flexDirection: 'row' }}>
-          <Cell label="Called it" value={total ? `${r.called} of ${total}` : '—'} />
-          <Cell label="Backing" value={backers.toLocaleString()} line />
-          <Cell label="From backers" value={usd(makerEarnings(handle, live), { cents: false })} line />
+          <StatCell label="Called it" value={total ? `${r.called} of ${total}` : '—'} />
+          <StatCell label="Avg return" value={recordPct(avgReturn)} tone={avgReturn === null ? undefined : gainTone(avgReturn)} line />
+          <StatCell label="Avg vs S&P" value={recordPts(avgVs)} tone={avgVs === null ? undefined : gainTone(avgVs)} line />
         </Group>
         {/* The record, one mark per settled call, so "9 of 13" can be seen as well as read. */}
         {total > 0 && <RecordMarks called={r.called} missed={r.missed} results={settled.map((t) => Boolean(verdictOf(t)))} />}
@@ -142,21 +148,11 @@ function MakerScreen() {
   );
 }
 
-function Cell({ label, value, line }: { label: string; value: string; line?: boolean }) {
-  return (
-    <View style={[s.cell, line && { borderLeftWidth: 1, borderLeftColor: colors.line }]}>
-      <Text style={type.meta}>{label}</Text>
-      <Text style={s.cellValue}>{value}</Text>
-    </View>
-  );
-}
 
 const s = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   count: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
   countLabel: { fontFamily: fonts.body, color: colors.muted },
-  cell: { flex: 1, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
-  cellValue: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 23, color: colors.ink, fontVariant: ['tabular-nums'] },
   noteHead: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.accent },
   noteText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
 });

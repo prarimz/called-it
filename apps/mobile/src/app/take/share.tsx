@@ -15,8 +15,8 @@ import { isSignedInSync, saveTake, uploadCardImage } from '@/lib/sync';
 import { renderCardPng, saveCardImage } from '@/lib/cardImage';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 import { useRequireSignIn } from '@/lib/requireSignIn';
+import { siteOrigin } from '@/lib/site';
 
-const SITE = 'https://called-it.starboydotsolutions.workers.dev';
 const pressedScale = { transform: [{ scale: 0.96 }] };
 
 /** Share a call: a designed card, a link, and one tap to post it. */
@@ -62,7 +62,7 @@ function ShareTakeScreen() {
     );
   }
 
-  const origin = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : SITE;
+  const origin = siteOrigin();
   const mine = takes.some((t) => t.id === take.id);
   // Your own call, signed in: a /t/ link with a preview image. Samples open in the app directly.
   const canPublish = mine && isSignedInSync();

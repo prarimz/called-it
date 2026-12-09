@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { API_URL } from './api';
 import { getAuthToken } from './sync';
+import { siteOrigin } from './site';
 import { useStore } from '@/state/store';
 
 /**
@@ -11,7 +12,6 @@ import { useStore } from '@/state/store';
  * demo mode, native and an offline API just show the link.
  */
 export const INVITE_BONUS = 25;
-const SITE = 'https://called-it.starboydotsolutions.workers.dev';
 const REF_KEY = 'foresia.ref';
 const CREDITED_KEY = 'foresia.refCredited';
 
@@ -47,17 +47,6 @@ const storage = {
 const normalize = (s: string) => s.trim().replace(/^@/, '').toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 40);
 
 /** Where links point: this site when it's a real https one, else the live site. */
-function siteOrigin(): string {
-  try {
-    const o = Platform.OS === 'web' ? globalThis.location?.origin : undefined;
-    // A dev server's address is never worth sharing; the live site is.
-    if (o && /^https:/.test(o) && !/localhost|127\.0\.0\.1/.test(o)) return o;
-  } catch {
-    // keep the live site
-  }
-  return SITE;
-}
-
 /** Your public profile page, for Share profile. */
 export const profileLink = (handle: string) => `${siteOrigin()}/maker/${encodeURIComponent(normalize(handle))}`;
 

@@ -51,7 +51,12 @@ export function recordLabel(r: MakerRecord): string {
 
 /** What a take has earned its maker so far from backers. */
 export function takeEarnings(take: Take, now = Date.now()): number {
-  const years = Math.max(0, now - new Date(take.createdAt).getTime()) / (365 * 86400000);
+  return earningsBetween(take, 0, now, Infinity);
+}
+
+/** What a take earned its maker from backers between two times, while it was live (until `end`). */
+export function earningsBetween(take: Take, from: number, to: number, end = take.status === 'live' ? Infinity : Date.parse(take.resolvesAt)): number {
+  const years = Math.max(0, Math.min(to, end) - Math.max(from, Date.parse(take.createdAt))) / (365 * 86400000);
   return take.copies * AVG_BACKING_USD * (MAKER_SHARE_PCT / 100) * years;
 }
 

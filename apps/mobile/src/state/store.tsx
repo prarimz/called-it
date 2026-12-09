@@ -10,7 +10,7 @@ import { countCopy, removeTake, saveTake } from '@/lib/sync';
 import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib/prices';
 import { resolveDate, usd } from '@/lib/format';
 import { SAMPLE_ENTRIES } from '@/lib/perf';
-import { cashNow, DOUBLE_DOWN_TAG, type CashEntry } from '@/lib/ledger';
+import { cashNow, DOUBLE_DOWN_TAG, payoutsDue, type CashEntry } from '@/lib/ledger';
 import { payoutAccount, sourceLabel, type FundingSource } from '@/lib/funding';
 import { demoAccount } from '@/lib/demoAccount';
 
@@ -171,6 +171,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const takesRef = useRef(takes);
   takesRef.current = takes;
   const cash = cashNow(takes, ledger);
+  // Backer earnings land in cash on the 1st of each month.
+  useEffect(() => {
+    const due = payoutsDue(takes, ledger);
+    if (due.length) setLedger((l) => [...l, ...payoutsDue(takes, l)]);
+  }, [takes, ledger]);
   // Sample calls only in demo builds; the real app shows only calls that exist.
   const [trending, setTrending] = useState<Take[]>(DEMO_CONTENT ? TRENDING : []);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);

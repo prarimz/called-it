@@ -140,6 +140,16 @@ export function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
+/** One cell of a record strip inside a Group row (label over value); `line` draws the divider on its left. */
+export function StatCell({ label, value, line, tone, small }: { label: string; value: string; line?: boolean; tone?: string; small?: boolean }) {
+  return (
+    <View style={[s.statCell, line && { borderLeftWidth: 1, borderLeftColor: colors.line }]} accessible accessibilityLabel={`${label} ${value}`}>
+      <Text style={[type.meta, oneLine]} numberOfLines={1}>{label}</Text>
+      <Text style={[s.statCellValue, small && { fontSize: 15 }, tone ? { color: tone } : null]} numberOfLines={1}>{value}</Text>
+    </View>
+  );
+}
+
 /** Top bar for modal screens: centered title and a bare X in a 44pt box on the chosen side. */
 export function ModalHeader({ title, onClose, closeSide = 'left' }: { title: string; onClose?: (() => void) | null; closeSide?: 'left' | 'right' }) {
   const close = onClose ? (
@@ -429,6 +439,8 @@ const s = StyleSheet.create({
   searchInput: { flex: 1, alignSelf: 'stretch', fontFamily: fonts.body, fontSize: 16, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,
   searchClear: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   statValue: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 25, letterSpacing: -0.25, color: colors.ink, fontVariant: ['tabular-nums'] },
+  statCell: { flex: 1, minWidth: 0, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
+  statCellValue: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 23, color: colors.ink, fontVariant: ['tabular-nums'] },
   statLabel: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted },
   modalTop: { flexDirection: 'row', alignItems: 'center', minHeight: 44, marginHorizontal: -space.md + 2 },
   modalSide: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { NeedsAccount } from '@/components/NeedsAccount';
-import { Avatar, Button, EmptyState, Group, Row, Screen, TabHeader, TextTabs, TopicTags } from '@/components/ui';
+import { Avatar, Button, EmptyState, Group, Row, Screen, TabHeader, TextTabs, TopicTags, StatCell } from '@/components/ui';
 import { RecordMarks } from '@/components/RecordMarks';
 import { MyCalls } from '@/components/CallList';
 import { Icon } from '@/components/Icon';
 import { Toast } from '@/components/Toast';
-import { gainPct, usd } from '@/lib/format';
-import { openedAt } from '@/lib/ledger';
+import { gainPct, recordPct, recordPts, usd } from '@/lib/format';
+import { backerEarnings, openedAt } from '@/lib/ledger';
 import { myRecord } from '@/lib/perf';
 import { profileLink } from '@/lib/referrals';
 import { followersOf } from '@/lib/social';
@@ -19,8 +19,6 @@ import { colors, fonts, gainTone, oneLine, space, type } from '@/lib/theme';
 
 type Tab = 'live' | 'settled' | 'backed' | 'doubted';
 
-const pts = (n: number | null) => (n === null ? '—' : `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)} pts`);
-const pctOf = (n: number | null) => (n === null ? '—' : `${n >= 0.05 ? '+' : n <= -0.05 ? '−' : ''}${Math.abs(n).toFixed(1)}%`);
 
 /**
  * Your public page, as others see it: who you are, your record and your calls (returns in %,
@@ -46,11 +44,13 @@ function Profile() {
   const topics = [...new Set(own.map((t) => topicOf(t)?.label).filter((x): x is string => Boolean(x)))].slice(0, 4);
   const followers = followersOf(user.handle, takes).length;
   const follows = Object.keys(following).length;
+  // Paid into cash on the 1st of each month: the same entries as Activity → Money.
+  const earned = backerEarnings(ledger);
   const joined = new Date(openedAt(ledger, takes)).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
   const list = lists[tab];
 
   const share = async () => {
-    const line = total ? `Called it ${record.called} of ${total}${record.avgVs !== null ? ` · ${pts(record.avgVs)} vs the S&P` : ''}` : 'Making calls on Foresia';
+    const line = total ? `Called it ${record.called} of ${total}${record.avgVs !== null ? ` · ${recordPts(record.avgVs)} vs the S&P` : ''}` : 'Making calls on Foresia';
     const url = profileLink(user.handle);
     try {
       await Share.share({ message: `${user.name} (@${user.handle}) on Foresia. ${line}. ${url}`, url });
@@ -94,6 +94,11 @@ function Profile() {
             <Pressable onPress={() => router.push('/people?tab=following')} accessibilityRole="link" hitSlop={8}>
               <Text style={s.count}>{follows.toLocaleString()} <Text style={s.countLabel}>following</Text></Text>
             </Pressable>
+            {earned > 0 ? (
+              <Pressable onPress={() => router.push('/activity?filter=money')} accessibilityRole="link" hitSlop={8}>
+                <Text style={s.count}>{usd(earned, { cents: true })} <Text style={s.countLabel}>from backers</Text></Text>
+              </Pressable>
+            ) : null}
             <Text style={s.countLabel}>Joined {joined}</Text>
           </View>
           <TopicTags topics={topics} />
@@ -106,9 +111,9 @@ function Profile() {
         {/* The record: own settled calls, by the Called it rule. */}
         <View style={{ gap: space.sm }}>
           <Group style={{ flexDirection: 'row' }}>
-            <Cell label="Called it" value={total ? `${record.called} of ${total}` : '—'} />
-            <Cell label="Avg return" value={pctOf(avgReturn)} tone={avgReturn === null ? undefined : gainTone(avgReturn)} line />
-            <Cell label="Avg vs S&P" value={pts(record.avgVs)} tone={record.avgVs === null ? undefined : gainTone(record.avgVs)} line />
+            <StatCell label="Called it" value={total ? `${record.called} of ${total}` : '—'} />
+            <StatCell label="Avg return" value={recordPct(avgReturn)} tone={avgReturn === null ? undefined : gainTone(avgReturn)} line />
+            <StatCell label="Avg vs S&P" value={recordPts(record.avgVs)} tone={record.avgVs === null ? undefined : gainTone(record.avgVs)} line />
           </Group>
           {total > 0 ? <RecordMarks called={record.called} missed={record.missed} results={record.results} /> : <Text style={type.meta}>Your record starts when your first call settles.</Text>}
         </View>
@@ -157,14 +162,6 @@ function Profile() {
   );
 }
 
-function Cell({ label, value, line, tone }: { label: string; value: string; line?: boolean; tone?: string }) {
-  return (
-    <View style={[s.cell, line && { borderLeftWidth: 1, borderLeftColor: colors.line }]}>
-      <Text style={type.meta}>{label}</Text>
-      <Text style={[s.cellValue, tone ? { color: tone } : null]} numberOfLines={1}>{value}</Text>
-    </View>
-  );
-}
 
 const s = StyleSheet.create({
   gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
@@ -172,8 +169,6 @@ const s = StyleSheet.create({
   count: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
   countLabel: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
   action: { flex: 1, height: 40 },
-  cell: { flex: 1, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
-  cellValue: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 23, color: colors.ink, fontVariant: ['tabular-nums'] },
   lock: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
   rowText: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
   rowValue: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },

@@ -2,7 +2,7 @@ import { assetById, type Take, type TakeEvent } from '@called-it/shared';
 import type { Watched } from '@/state/store';
 import { DEFAULT_AUTOPILOT, make, sampleEntry, TRENDING, walk, type SampleSpec } from './mockData';
 import { sampleSpyPct } from './benchmark';
-import { DOUBLE_DOWN_TAG, valueAt, type CashEntry } from './ledger';
+import { DOUBLE_DOWN_TAG, payoutsDue, valueAt, type CashEntry } from './ledger';
 import { resolveDate } from './format';
 import { todayChange } from './perf';
 
@@ -114,7 +114,7 @@ export function demoAccount(me: { handle: string; name: string }, now = Date.now
 
   // Money in from the bank most months (one top-up by Apple Pay), and one withdrawal.
   const bank = 'Chase checking ••4821';
-  const ledger: CashEntry[] = [
+  const moves: CashEntry[] = [
     { id: 'dep-open', at: ago(154), kind: 'deposit', amount: 1200, method: 'bank', from: bank },
     { id: 'dep-1', at: ago(131), kind: 'deposit', amount: 500, method: 'bank', from: bank },
     { id: 'dep-2', at: ago(96), kind: 'deposit', amount: 250, method: 'bank', from: bank },
@@ -123,6 +123,8 @@ export function demoAccount(me: { handle: string; name: string }, now = Date.now
     { id: 'dep-4', at: ago(30), kind: 'deposit', amount: 250, method: 'bank', from: bank },
     { id: 'dep-5', at: ago(6), kind: 'deposit', amount: 100, method: 'apple_pay', from: 'Apple Pay' },
   ];
+  // Backer earnings, paid into cash on the 1st of each month.
+  const ledger = [...moves, ...payoutsDue(takes, moves, now)];
 
   // The double down on Power for AI, 64 days ago: $400 at the start, $150 more then.
   const power = takes[0];

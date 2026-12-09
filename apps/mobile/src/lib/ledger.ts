@@ -7,12 +7,14 @@ import type { Take, TakeEvent } from '@called-it/shared';
  * they can't disagree.
  *
  *   cash    = deposits − withdrawals − everything put into calls + what settled calls and sales paid back
+ *             + backer earnings
  *   balance = cash + what live calls are worth now
  */
 
 const DAY = 86_400_000;
 
 import type { SourceKind } from './funding';
+import { earningsBetween } from './rewards';
 
 export type DepositMethod = SourceKind | 'bonus';
 
@@ -22,7 +24,9 @@ export type CashEntry =
   /** Money out to a bank account. */
   | { id: string; at: string; kind: 'withdrawal'; amount: number; to: string }
   /** A call you sold before it ended. Keeps the call as it was, so its history still counts. */
-  | { id: string; at: string; kind: 'sale'; amount: number; take: Take };
+  | { id: string; at: string; kind: 'sale'; amount: number; take: Take }
+  /** Backer earnings for the month before `at`, paid into cash on the 1st. A return, not a deposit. */
+  | { id: string; at: string; kind: 'earnings'; amount: number };
 
 export const DEPOSIT_LABEL: Record<DepositMethod, string> = {
   bank: 'Bank transfer',
@@ -120,7 +124,7 @@ export interface MoneyAt {
 /** Cash, calls and balance at any moment, rebuilt from the events. */
 export function moneyAt(takes: Take[], ledger: CashEntry[], events: TakeEvent[], t: number, now = Date.now()): MoneyAt {
   const deposits = depositsAt(ledger, t);
-  let cash = deposits;
+  let cash = deposits + ledger.reduce((sum, e) => sum + (e.kind === 'earnings' && Date.parse(e.at) <= t ? e.amount : 0), 0);
   let inCalls = 0;
   for (const p of positions(takes, ledger, events)) {
     const put = putInAt(p, t);
@@ -196,14 +200,49 @@ export function gains(takes: Take[], ledger: CashEntry[]): { realised: number; u
       invested += t.investedUsd;
     } else realised += t.valueUsd - t.investedUsd;
   }
-  for (const e of ledger) if (e.kind === 'sale') realised += e.amount - e.take.investedUsd;
+  for (const e of ledger) {
+    if (e.kind === 'sale') realised += e.amount - e.take.investedUsd;
+    if (e.kind === 'earnings') realised += e.amount;
+  }
   return { realised, unrealised, invested };
 }
 
 /** Cash right now (the same sum as `moneyAt(...).cash` at the present). */
 export function cashNow(takes: Take[], ledger: CashEntry[]): number {
-  let cash = ledger.reduce((s, e) => s + (e.kind === 'sale' ? e.amount : flowOf(e)), 0);
+  let cash = ledger.reduce((s, e) => s + (e.kind === 'sale' || e.kind === 'earnings' ? e.amount : flowOf(e)), 0);
   for (const t of takes) cash -= t.investedUsd - (t.status === 'live' ? 0 : t.valueUsd);
   for (const e of ledger) if (e.kind === 'sale') cash -= e.take.investedUsd;
   return cash;
+}
+
+/** Backer earnings paid so far. */
+export const backerEarnings = (ledger: CashEntry[]) => ledger.reduce((s, e) => s + (e.kind === 'earnings' ? e.amount : 0), 0);
+
+/** The month a payout on the 1st is for ("November"). */
+export function earningsMonth(at: string): string {
+  const d = new Date(at);
+  return new Date(d.getFullYear(), d.getMonth() - 1, 1).toLocaleDateString('en-US', { month: 'long' });
+}
+
+/**
+ * Backer earnings not paid yet: on the 1st of each month, what your own calls (and ones you
+ * sold) earned from backers the month before. One entry per month, so it's safe to run again.
+ */
+export function payoutsDue(takes: Take[], ledger: CashEntry[], now = Date.now()): CashEntry[] {
+  const mine = [
+    ...takes.filter((t) => !t.copiedFromId).map((t) => ({ take: t, end: t.status === 'live' ? Infinity : Date.parse(t.resolvesAt) })),
+    ...ledger.flatMap((e) => (e.kind === 'sale' && !e.take.copiedFromId ? [{ take: e.take, end: Date.parse(e.at) }] : [])),
+  ];
+  if (!mine.length) return [];
+  const paid = new Set(ledger.filter((e) => e.kind === 'earnings').map((e) => e.id));
+  const first = new Date(Math.min(...mine.map((m) => Date.parse(m.take.createdAt))));
+  const out: CashEntry[] = [];
+  for (let m = new Date(first.getFullYear(), first.getMonth() + 1, 1); m.getTime() <= now; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+    const id = `earn-${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`;
+    if (paid.has(id)) continue;
+    const from = new Date(m.getFullYear(), m.getMonth() - 1, 1).getTime();
+    const amount = Math.round(mine.reduce((s, x) => s + earningsBetween(x.take, from, m.getTime(), x.end), 0) * 100) / 100;
+    if (amount >= 0.01) out.push({ id, at: m.toISOString(), kind: 'earnings', amount });
+  }
+  return out;
 }

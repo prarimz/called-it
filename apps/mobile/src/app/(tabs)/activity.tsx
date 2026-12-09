@@ -15,7 +15,7 @@ import { timeAgo } from '@/lib/mockActivity';
 import { askForNotifications, markAlertsSeen, notificationPermission, refreshAlerts, useAlerts } from '@/lib/alerts';
 import { ApprovalCard, useApprovals, usePendingAsks } from '@/components/Approval';
 import { gainPct, usd } from '@/lib/format';
-import { DEPOSIT_LABEL, type CashEntry } from '@/lib/ledger';
+import { DEPOSIT_LABEL, earningsMonth, type CashEntry } from '@/lib/ledger';
 import { verdictOf, vsShort } from '@/lib/perf';
 import { WeeklyRecap } from '@/components/WeeklyRecap';
 import { colors, fonts, radius, space, type, oneLine, row as rowH } from '@/lib/theme';
@@ -127,16 +127,18 @@ function Activity() {
             render={(item, first) => {
               if (item.kind === 'cash') {
                 const e = item.e;
-                const line = e.kind === 'sale' ? `Sold ${takeTitle(e.take)}` : e.kind === 'withdrawal' ? 'Withdrew' : e.method === 'bonus' ? 'Invite bonus' : 'Added money';
-                const sub =
+                const amount = usd(e.amount, { cents: true });
+                const [line, sub] =
                   e.kind === 'sale'
-                    ? `${usd(e.amount, { cents: true })} back to cash`
+                    ? [`Sold ${takeTitle(e.take)}`, `${amount} back to cash`]
                     : e.kind === 'withdrawal'
-                      ? `${usd(e.amount, { cents: true })} to ${e.to}`
-                      : `${usd(e.amount, { cents: true })} · ${e.from ? `from ${e.from}` : DEPOSIT_LABEL[e.method]}`;
+                      ? ['Withdrew', `${amount} to ${e.to}`]
+                      : e.kind === 'earnings'
+                        ? ['Backer earnings', `${amount} for ${earningsMonth(e.at)} · to cash`]
+                        : [e.method === 'bonus' ? 'Invite bonus' : 'Added money', `${amount} · ${e.from ? `from ${e.from}` : DEPOSIT_LABEL[e.method]}`];
                 return (
                   <Pressable key={e.id} onPress={() => router.push('/portfolio')} accessibilityRole="button" accessibilityLabel={`${line}, ${sub}, ${timeAgo(item.at)}`} style={({ pressed }) => [s.row, !first && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { backgroundColor: colors.fill }]}>
-                    <View style={s.settledDot}><Icon name={e.kind === 'sale' ? 'dollar' : e.kind === 'withdrawal' ? 'bank' : 'plus-circle'} size={18} color={e.kind === 'withdrawal' ? colors.muted : colors.gain} /></View>
+                    <View style={s.settledDot}><Icon name={e.kind === 'withdrawal' ? 'bank' : e.kind === 'earnings' ? 'users' : e.kind === 'sale' ? 'dollar' : 'plus-circle'} size={18} color={e.kind === 'withdrawal' ? colors.muted : colors.gain} /></View>
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                       <Text style={[type.body, oneLine, { fontSize: 14, lineHeight: 20 }]} numberOfLines={1}>{line}</Text>
                       <Text style={[type.small, oneLine, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{sub}</Text>
