@@ -84,6 +84,8 @@ const STREAM: { h: string; text: string; g: string; ids: string[] }[] = [
   { h: 'rina', text: 'Weight-loss drugs go mainstream', g: '+9.3%', ids: ['lly', 'nvo'] },
   { h: 'kofi', text: 'Bitcoin is a normal part of portfolios', g: '+31.0%', ids: ['btc', 'coin'] },
   { h: 'leah', text: 'Rate cuts lift everything', g: '+6.8%', ids: ['spy', 'gold'] },
+  { h: 'noor', text: 'Copper runs short', g: '+14.1%', ids: ['copper', 'vst'] },
+  { h: 'jess', text: 'Stablecoins replace cards', g: '+7.5%', ids: ['eth', 'coin'] },
 ];
 
 function StreamCard({ c, w }: { c: (typeof STREAM)[number]; w: number }) {
@@ -107,7 +109,9 @@ function StreamArt({ w, h, active, still }: { w: number; h: number; active: bool
   const art = PALETTES[theme].art;
   const colW = (w - 36) / 2 - 4;
   const cardH = 134; // card + gap, close enough for a seamless loop
-  const loopH = STREAM.length * cardH;
+  // Two columns, four different calls each: nothing on screen twice.
+  const half = STREAM.length / 2;
+  const loopH = half * cardH;
   const t = useLoop(!still, 40000);
   const up = t.interpolate({ inputRange: [0, 1], outputRange: [0, -loopH] });
   const down = t.interpolate({ inputRange: [0, 1], outputRange: [-loopH, 0] });
@@ -121,8 +125,8 @@ function StreamArt({ w, h, active, still }: { w: number; h: number; active: bool
       <Glow w={w} h={h} at="center" />
       <View style={[StyleSheet.absoluteFill, { transform: [{ rotate: '-6deg' }, { scale: 1.08 }] }]}>
         <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 12, marginTop: -40, opacity: 0.72 }}>
-          {col(STREAM, up, 0)}
-          {col([...STREAM.slice(3), ...STREAM.slice(0, 3)], down, 60)}
+          {col(STREAM.slice(0, half), up, 0)}
+          {col(STREAM.slice(half), down, 60)}
         </View>
       </View>
       {/* Fade the stream into the panel at the top and bottom. */}
@@ -134,12 +138,20 @@ function StreamArt({ w, h, active, still }: { w: number; h: number; active: bool
             <Stop offset="0.62" stopColor={art} stopOpacity="0" />
             <Stop offset="1" stopColor={art} stopOpacity="1" />
           </LinearGradient>
+          {/* And at the sides, so cards cut by the panel edge fade out instead of stopping mid-word. */}
+          <LinearGradient id="sides" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={art} stopOpacity="0.9" />
+            <Stop offset="0.12" stopColor={art} stopOpacity="0" />
+            <Stop offset="0.88" stopColor={art} stopOpacity="0" />
+            <Stop offset="1" stopColor={art} stopOpacity="0.9" />
+          </LinearGradient>
           <RadialGradient id="spot" cx="50%" cy="50%" rx="50%" ry="50%">
             <Stop offset="0" stopColor={art} stopOpacity="0.95" />
             <Stop offset="1" stopColor={art} stopOpacity="0" />
           </RadialGradient>
         </Defs>
         <Rect x="0" y="0" width={w} height={h} fill="url(#fade)" />
+        <Rect x="0" y="0" width={w} height={h} fill="url(#sides)" />
         <Rect x={w / 2 - 150} y={h * 0.5 - 150} width={300} height={300} fill="url(#spot)" />
       </Svg>
       <View style={[s.center, { top: h * 0.5 - 61 }]}>
@@ -302,11 +314,11 @@ function CalledArt({ w, h, active, still }: { w: number; h: number; active: bool
 
 type Art = (p: { w: number; h: number; active: boolean; still: boolean }) => ReactNode;
 const SLIDES: { key: string; title: string; sub: string; Art: Art }[] = [
-  { key: 'stream', title: 'The World is Your Market', sub: 'Invest in what you think happens next.', Art: StreamArt },
-  { key: 'call', title: 'Call What Comes Next', sub: 'Type it the way you’d text a friend.', Art: CallArt },
-  { key: 'portfolio', title: 'Your View, Made Real', sub: 'We turn it into stocks, crypto and gold you own.', Art: PortfolioArt },
-  { key: 'agent', title: 'Never Miss a Move', sub: 'Your agent reads the news so you don’t have to.', Art: AgentArt },
-  { key: 'called', title: 'Be Right. Get Backed.', sub: 'Get a cut when people back your call and it pays off.', Art: CalledArt },
+  { key: 'stream', title: 'The world is your market', sub: 'Invest in what you think happens next.', Art: StreamArt },
+  { key: 'call', title: 'Call what comes next', sub: 'Type it the way you’d text a friend.', Art: CallArt },
+  { key: 'portfolio', title: 'Your view, made real', sub: 'We turn it into stocks, crypto and gold you own.', Art: PortfolioArt },
+  { key: 'agent', title: 'Never miss a move', sub: 'Your agent reads the news so you don’t have to.', Art: AgentArt },
+  { key: 'called', title: 'Be right. Get backed.', sub: 'Get a cut when people back your call and it pays off.', Art: CalledArt },
 ]
 
 export function WelcomeSlides() {

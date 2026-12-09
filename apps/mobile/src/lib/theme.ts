@@ -114,9 +114,9 @@ export const fonts = {
 export const radius = { sm: 10, md: 14, lg: 18, pill: 999 } as const;
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const;
 
-// One scale, about x1.15 a step: Figtree. 12 · 13 · 15 · 16 · 19 · 21 · 27 · 34 (balance).
+// One scale, about x1.15 a step: Figtree. 12 · 13 · 15 · 16 · 19 · 21 · 26 · 34 (balance).
 export const type = {
-  display: { fontFamily: fonts.heading, fontSize: 27, lineHeight: 32, fontWeight: '600', letterSpacing: -0.6, color: colors.ink },
+  display: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 32, fontWeight: '600', letterSpacing: -0.5, color: colors.ink },
   h1: { fontFamily: fonts.heading, fontSize: 21, lineHeight: 27, fontWeight: '600', letterSpacing: -0.3, color: colors.ink },
   h2: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 25, fontWeight: '600', letterSpacing: -0.25, color: colors.ink },
   h3: { fontFamily: fonts.headingSemi, fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.ink },

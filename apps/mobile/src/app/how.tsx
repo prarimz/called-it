@@ -1,60 +1,47 @@
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { DRIFT_PTS, QUIET_AFTER_DECLINE_MS, RISK_PROFILE, RULES } from '@called-it/shared';
-import { Button, Group, Screen, TopBar } from '@/components/ui';
+import { RISK_PROFILE, RULES } from '@called-it/shared';
+import { Button, Group, Row, Screen, TopBar } from '@/components/ui';
+import { Icon } from '@/components/Icon';
 import { MAKER_SHARE_PCT } from '@/lib/rewards';
 import { PRACTICE_GRANT_USD, useStore } from '@/state/store';
 import { colors, fonts, space, type } from '@/lib/theme';
-
-const HOURS = Math.round(QUIET_AFTER_DECLINE_MS / 3_600_000);
 
 /**
  * The whole product on one page, in plain words. Every number comes from the same
  * constants the app and the agent use, so this page can't drift from the rules.
  */
-const SECTIONS: { title: string; lines: string[] }[] = [
+const SECTIONS: { title: string; lead: string; lines: string[] }[] = [
   {
     title: 'Make a call',
+    lead: 'Say what you think will happen, like “gold beats the dollar this year”.',
     lines: [
-      'Say what you think will happen, like “gold beats the dollar this year”.',
-      `Foresia turns it into a portfolio of ${RULES.minHoldings} to ${RULES.maxHoldings} holdings that do well if you’re right, never more than ${RULES.maxHoldingWeight}% in one.`,
-      `You pick when it ends and how much risk. Steady keeps about ${RISK_PROFILE.Steady.cashPct[0]}–${RISK_PROFILE.Steady.cashPct[1]}% in cash; Bold keeps little or none.`,
+      `Foresia turns it into ${RULES.minHoldings} to ${RULES.maxHoldings} holdings that do well if you’re right, never more than ${RULES.maxHoldingWeight}% in one.`,
+      `You pick when it ends and the risk: Steady keeps about ${RISK_PROFILE.Steady.cashPct[0]}–${RISK_PROFILE.Steady.cashPct[1]}% in cash, Balanced about ${RISK_PROFILE.Balanced.cashPct[0]}%, Bold ${RISK_PROFILE.Bold.cashPct[1]}% or less.`,
       'You also say what would prove you wrong. That line stays on the call.',
     ],
   },
   {
     title: 'Called it, or missed',
+    lead: 'A call is “called it” if it ends above what went in and beats the S&P 500 over the same time.',
     lines: [
-      'When a call ends, it’s “called it” if it ended above what went in and beat the S&P 500 over the same time.',
-      'Up but behind the S&P counts as a miss: you could have bought the market instead.',
-      'Your record is every call you made, called and missed. Backed calls don’t count toward it.',
+      'Up but behind the S&P is a miss: you could have bought the market instead.',
+      'Your record is every call you made. Backed calls don’t count toward it.',
     ],
   },
   {
     title: 'Back or doubt someone',
+    lead: 'Back a call to own the same holdings, or doubt it to gain if it falls.',
     lines: [
-      'Back a call to own the same portfolio. The agent keeps your copy in step with the maker’s.',
       `The maker earns ${MAKER_SHARE_PCT}% a year of what backers put in.`,
-      'Doubt a call to gain if it falls. You can’t lose more than you put in.',
+      'A doubt can’t lose more than you put in.',
       'Double down puts more into a live call at today’s prices.',
     ],
   },
   {
-    title: 'The agent',
-    lines: [
-      'Checks every call every 30 minutes, and reads the news on each one once a day.',
-      `Rebalances when a holding drifts more than ${DRIFT_PTS} points from its target. It skips moves under ${RULES.minMovePct}%, they aren’t worth the fees.`,
-      `Asks before moving more than ${RULES.askAboveMovePct}% of a call (you can change that). If you say not now, it waits ${HOURS} hours before asking again.`,
-      `At most ${RULES.maxRebalancesPerWeek} trades a week per call, and it pauses if a call falls ${RULES.dailyDrawdownPausePct}% in a day.`,
-      'It can’t take money out, move money between calls, or change your guardrails.',
-    ],
-  },
-  {
     title: 'Your money',
-    lines: [
-      `Every account starts with $${PRACTICE_GRANT_USD.toLocaleString('en-US')} to invest in calls.`,
-      'Sell any time before a call ends. Only you can take money out, and you confirm it each time.',
-    ],
+    lead: `Every account starts with $${PRACTICE_GRANT_USD.toLocaleString('en-US')} to invest in calls.`,
+    lines: ['Sell any time before a call ends. Only you can take money out, and you confirm it each time.'],
   },
 ];
 
@@ -66,6 +53,7 @@ export default function How() {
       {SECTIONS.map((sec) => (
         <View key={sec.title} style={{ gap: space.sm }}>
           <Text style={type.section} accessibilityRole="header">{sec.title}</Text>
+          <Text style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.ink }}>{sec.lead}</Text>
           <Group style={{ padding: space.lg, gap: space.md }}>
             {sec.lines.map((l) => (
               <View key={l} style={{ flexDirection: 'row', gap: space.md }}>
@@ -76,6 +64,17 @@ export default function How() {
           </Group>
         </View>
       ))}
+
+      {/* The agent has its own page; one row here instead of repeating it. */}
+      <View style={{ gap: space.sm }}>
+        <Text style={type.section} accessibilityRole="header">The agent</Text>
+        <Group>
+          <Row first onPress={() => router.push('/agent')} accessibilityLabel="What the agent can do">
+            <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.ink }}>What the agent can do</Text>
+            <Icon name="chevron-right" size={16} color={colors.faint} />
+          </Row>
+        </Group>
+      </View>
     </Screen>
   );
 }
