@@ -110,7 +110,8 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
       <Group>
         {list.map((r, i) => {
           const name = holdingName(r.holding.assetId);
-          const usdNow = r.usd === null ? null : doubt ? -r.usd : r.usd;
+          // A move that rounds to 0.0% adds nothing, so its dollars read $0.00 too.
+          const usdNow = r.usd === null ? null : Math.abs(r.movePct!) < 0.05 ? 0 : doubt ? -r.usd : r.usd;
           return (
             <Row key={r.holding.assetId} first={i === 0} onPress={go(`/asset/${encodeURIComponent(r.holding.assetId)}`)} accessibilityLabel={`${name}, ${r.holding.weight}%, ${r.movePct === null ? 'no price yet' : `${signed(r.movePct)} return, ${money(usdNow!)}${doubt ? ' for your doubt' : ''}`}`} style={{ minHeight: 56 }}>
               <AssetLogo id={r.holding.assetId} size={32} />

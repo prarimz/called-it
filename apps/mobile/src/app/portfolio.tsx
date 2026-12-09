@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NeedsAccount } from '@/components/NeedsAccount';
-import { EmptyState, Group, MiniButton, Row, Screen, TextTabs, TopBar } from '@/components/ui';
+import { Button, EmptyState, Group, Row, Screen, TextTabs, TopBar } from '@/components/ui';
 import { LineChart } from '@/components/LineChart';
 import { RecordMarks } from '@/components/RecordMarks';
 import { CallLogo } from '@/components/AssetLogo';
@@ -15,7 +15,7 @@ import { useBenchmark } from '@/lib/benchmark';
 import { useLivePrices } from '@/lib/markets';
 import { useThemeMode } from '@/lib/themeMode';
 import { allocation, type AllocationView } from '@/lib/allocation';
-import { backerEarnings, RANGES, rangeOf, rangeReturn, type RangeKey } from '@/lib/ledger';
+import { backerEarnings, RANGES, rangeOf, rangeReturn, type BalancePoint, type RangeKey } from '@/lib/ledger';
 import { myRecord } from '@/lib/perf';
 import { allTakes } from '@/lib/newsReads';
 import { takeTitle } from '@/lib/themes';
@@ -45,10 +45,20 @@ function Portfolio() {
   const [scrub, setScrub] = useState<number | null>(null);
 
   const ret = rangeReturn(money.series, rangeOf(range).days);
-  // The line is what the money made (balance less deposits), so a deposit is never a jump.
-  const chart = ret.points.map((p) => p.balance - p.deposits);
+  // What the money had made by each day of the range, leaving out money added (so a deposit
+  // is never a jump), as $ and as % of what was there plus what was added.
+  const whole = ret.points.length === money.series.length;
+  const first = ret.points[0];
+  const made = (p: BalancePoint) => {
+    const usdMade = p.balance - (whole ? 0 : first.balance) - (p.deposits - (whole ? 0 : first.deposits));
+    const base = (whole ? 0 : first.balance) + p.deposits - (whole ? 0 : first.deposits);
+    return { usd: usdMade, pct: base > 0 ? (usdMade / base) * 100 : 0 };
+  };
+  // Your return and the S&P's over the same days, on one % scale.
+  const chart = ret.points.map((p) => made(p).pct);
   const spy = useBenchmark(ret.points.length - 1);
-  const spyPct = spy && spy.length > 1 ? (spy[spy.length - 1] / spy[0] - 1) * 100 : null;
+  const spyLine = spy && spy.length > 1 ? spy.map((v) => (v / spy[0] - 1) * 100) : null;
+  const spyPct = spyLine ? spyLine[spyLine.length - 1] : null;
   const slices = useMemo(() => allocation(takes, money.cash, live, view, allTakes(store)), [takes, money.cash, live, view, store]);
   const record = myRecord(takes);
 
@@ -59,17 +69,14 @@ function Portfolio() {
 
   // While scrubbing: that day's balance, and what it had made since the start of the range.
   const at = scrub !== null ? ret.points[scrub] : null;
-  const whole = ret.points.length === money.series.length;
-  const first = ret.points[0];
-  const scrubBase = at ? (whole ? at.deposits : first.balance + at.deposits - first.deposits) : 0;
-  const scrubUsd = at ? at.balance - (whole ? 0 : first.balance) - (at.deposits - (whole ? 0 : first.deposits)) : 0;
+  const atMade = at ? made(at) : null;
 
   if (takes.length === 0) {
     return (
       <Screen>
         <TopBar title="Portfolio" />
         <View>
-          <Text style={type.small}>Value</Text>
+          <Text style={type.small}>Balance</Text>
           <Text style={type.money}>{usd(money.balance, { cents: true })}</Text>
         </View>
         <EmptyState icon="chart-up" title="Your performance shows here" body="Once you put money into a call, you’ll see your return, how it compares with the S&P 500, and where your money is." action={{ label: 'Make your first call', onPress: () => router.push('/take/new') }} />
@@ -84,21 +91,15 @@ function Portfolio() {
 
       {/* Value, and what it made over the range. Drag the chart to read any day. */}
       <View style={{ gap: space.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={type.small}>Balance</Text>
-            <Text style={type.money} accessibilityLabel={usd(at ? at.balance : money.balance, { cents: true })}>{usd(at ? at.balance : money.balance, { cents: true })}</Text>
-          </View>
-          <View style={{ paddingTop: 18, gap: space.sm, alignItems: 'flex-end' }}>
-            <MiniButton tone="soft" icon="plus" label="Add money" onPress={() => router.push('/add-money')} />
-            <MiniButton label="Withdraw" onPress={() => router.push('/withdraw')} />
-          </View>
+        <View>
+          <Text style={type.small}>Balance</Text>
+          <Text style={type.money} accessibilityLabel={usd(at ? at.balance : money.balance, { cents: true })}>{usd(at ? at.balance : money.balance, { cents: true })}</Text>
         </View>
         <Text style={[s.change, { marginTop: -space.md }]} accessibilityLiveRegion="polite">
           {at ? (
             <>
               <Text style={{ color: colors.muted, fontFamily: fonts.bodyMedium }}>{day(at.t)} · </Text>
-              <Text style={{ color: gainTone(scrubUsd) }}>{both(scrubUsd, scrubBase > 0 ? (scrubUsd / scrubBase) * 100 : 0)}</Text>
+              <Text style={{ color: gainTone(atMade!.usd) }}>{both(atMade!.usd, atMade!.pct)}</Text>
             </>
           ) : (
             <>
@@ -107,8 +108,12 @@ function Portfolio() {
             </>
           )}
         </Text>
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <Button label="Add money" icon="plus" onPress={() => router.push('/add-money')} style={s.half} />
+          <Button label="Withdraw" variant="secondary" onPress={() => router.push('/withdraw')} style={s.half} />
+        </View>
         <View style={{ marginLeft: -space.xl, marginRight: -space.xs }}>
-          <LineChart data={chart} height={150} fill color={colors.accent} onScrub={setScrub} />
+          <LineChart data={chart} height={150} fill color={colors.accent} onScrub={setScrub} compare={spyLine} compareLabel={spyPct !== null ? `S&P 500 ${signed(spyPct)}` : undefined} />
         </View>
         <TextTabs options={RANGES.map((r) => ({ key: r.key, label: r.key }))} value={range} onChange={setRange} />
       </View>
@@ -265,6 +270,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: str
 
 const s = StyleSheet.create({
   change: { fontFamily: fonts.bodySemi, fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
+  half: { flex: 1, height: 44 },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, paddingVertical: space.sm },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   rowText: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },

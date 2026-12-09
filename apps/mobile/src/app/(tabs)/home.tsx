@@ -215,7 +215,7 @@ export default function Home() {
               <View style={{ marginLeft: -space.xl, marginRight: -space.xs }}>
                 <LineChart data={chart} height={72} fill color={colors.accent} onScrub={setScrub} />
               </View>
-              <TextTabs options={RANGES.filter((r) => r.key !== '1Y').map((r) => ({ key: r.key, label: r.key }))} value={range} onChange={setRange} />
+              <TextTabs options={RANGES.filter((r) => r.key !== '1Y' && r.key !== 'YTD').map((r) => ({ key: r.key, label: r.key }))} value={range} onChange={setRange} />
             </View>
           )}
 

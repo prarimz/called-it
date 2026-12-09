@@ -159,6 +159,15 @@ export const RANGES = [
   { key: '1W', days: 7, label: 'Past week' },
   { key: '1M', days: 30, label: 'Past month' },
   { key: '3M', days: 90, label: 'Past 3 months' },
+  {
+    key: 'YTD',
+    /** Days since January 1st, worked out when asked so it's right on any day. */
+    get days() {
+      const now = new Date();
+      return Math.max(1, Math.ceil((now.getTime() - new Date(now.getFullYear(), 0, 1).getTime()) / DAY));
+    },
+    label: 'Year to date',
+  },
   { key: '1Y', days: 365, label: 'Past year' },
   { key: 'All', days: Infinity, label: 'All time' },
 ] as const;
