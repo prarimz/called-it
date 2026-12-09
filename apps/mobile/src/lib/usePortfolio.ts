@@ -53,9 +53,14 @@ export function usePortfolio(): PortfolioNumbers {
       unrealised: g.unrealised,
       invested: g.invested,
       // Everything held at the start of the day, including what was sold since (up to the sale).
-      today: [...takes, ...ledger.flatMap((e) => (e.kind === 'sale' ? [e.take] : []))]
-        .filter((t) => t.status === 'live' || soldToday(t))
-        .reduce((s, t) => s + todayChange(t, change24, topUps(localEvents, t.id).filter((e) => Date.now() - Date.parse(e.at) < 86_400_000).reduce((m, e) => m + e.amountUsd, 0)), 0),
+      // Money put in today (a double down) has no move today: each position's share of it is left out,
+      // whether it's still held or went out in a part sale.
+      today: [
+        ...takes.map((t) => ({ t, adds: topUps(localEvents, t.id).map((e) => ({ at: e.at, amount: e.amountUsd })) })),
+        ...ledger.flatMap((e) => (e.kind === 'sale' ? [{ t: e.take, adds: e.adds ?? [] }] : [])),
+      ]
+        .filter(({ t }) => t.status === 'live' || soldToday(t))
+        .reduce((s, { t, adds }) => s + todayChange(t, change24, adds.filter((e) => Date.now() - Date.parse(e.at) < 86_400_000).reduce((m, e) => m + e.amount, 0)), 0),
       series,
     };
   }, [takes, ledger, localEvents, cash, totalValue, change24, series]);
