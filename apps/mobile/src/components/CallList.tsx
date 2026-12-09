@@ -76,7 +76,7 @@ export function MyCalls({ takes }: { takes: Take[] }) {
           <Row first={i === 0 || firstSettled} onPress={() => open(t)} accessibilityLabel={`${takeTitle(t)}, ${usd(t.valueUsd, { cents: true })}, ${signed(tg)}${word ? `, ${word}` : ''}`}>
             <Ring p={done ? 1 : p.day / p.total} color={tone} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
+              <Text style={s.title} numberOfLines={1}>{takeTitle(t)}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 {dotStatus ? <ReadDot status={dotStatus} size={6} /> : null}
                 <Text style={[type.meta, oneLine, s.num, { flexShrink: 1 }]} numberOfLines={1}>{word ? `${word} · ` : ''}{meta}</Text>
@@ -110,7 +110,7 @@ export function OtherCalls({ takes, meta, logo }: { takes: Take[]; meta?: (t: Ta
           <Row key={t.id} first={i === 0} onPress={() => open(t)} accessibilityLabel={`@${t.authorHandle}: ${takeTitle(t)}, ${signed(tg)}`}>
             {logo ? <CallLogo take={t} size={34} /> : <Avatar name={t.authorHandle} size={34} />}
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
+              <Text style={s.title} numberOfLines={1}>{takeTitle(t)}</Text>
               <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{meta ? meta(t) : done && vsShort(t) ? `@${t.authorHandle} · ${vsShort(t)}` : `@${t.authorHandle} · ${t.copies.toLocaleString()} backing`}</Text>
             </View>
             {done ? (

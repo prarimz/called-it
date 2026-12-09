@@ -39,10 +39,10 @@ export function CallRows({ takes, onOpen, page = 8 }: { takes: Take[]; onOpen: (
         const g = gainPct(t.investedUsd, t.valueUsd);
         const back = believePct(t);
         return (
-          <Row key={t.id} first={i === 0} onPress={() => onOpen(t)} accessibilityLabel={`${takeTitle(t)} by @${t.authorHandle}, ${signed(g)} since called${back !== null ? `, ${back}% back it` : ''}`}>
+          <Row key={t.id} first={i === 0} style={s.top} onPress={() => onOpen(t)} accessibilityLabel={`${takeTitle(t)} by @${t.authorHandle}, ${signed(g)} since called${back !== null ? `, ${back}% back it` : ''}`}>
             <CallLogo take={t} size={32} />
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
+              <Text style={s.title} numberOfLines={2}>{takeTitle(t)}</Text>
               <Text style={[type.meta, s.num, oneLine]} numberOfLines={1}>@{t.authorHandle} · {timeLeft(t.resolvesAt).replace(/^Ends/, 'ends')}</Text>
             </View>
             <View style={s.right}>
@@ -71,10 +71,10 @@ export function SettledList({ takes, onOpen }: { takes: Take[]; onOpen: (t: Take
         const g = gainPct(t.investedUsd, t.valueUsd);
         const v = vsShort(t);
         return (
-          <Row key={t.id} first={i === 0} onPress={() => onOpen(t)} accessibilityLabel={`${takeTitle(t)}, ${called ? 'called it' : 'missed'}, ${signed(g)}${v ? `. ${v}` : ''}`}>
+          <Row key={t.id} first={i === 0} style={s.top} onPress={() => onOpen(t)} accessibilityLabel={`${takeTitle(t)}, ${called ? 'called it' : 'missed'}, ${signed(g)}${v ? `. ${v}` : ''}`}>
             <CallLogo take={t} size={32} />
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
+              <Text style={s.title} numberOfLines={2}>{takeTitle(t)}</Text>
               <Text style={[type.meta, s.num, oneLine]} numberOfLines={1}>@{t.authorHandle}{v ? ` · ${v}` : ''}</Text>
             </View>
             <View style={s.right}>
@@ -126,10 +126,10 @@ export function HotNow({ takes, onOpen, now = Date.now() }: { takes: Take[]; onO
   return (
     <Group>
       {hot.map(({ take: t, why, move }, i) => (
-        <Row key={t.id} first={i === 0} onPress={() => onOpen(t)} accessibilityLabel={`${takeTitle(t)}. ${why}. ${signed(move)} today`}>
+        <Row key={t.id} first={i === 0} style={s.top} onPress={() => onOpen(t)} accessibilityLabel={`${takeTitle(t)}. ${why}. ${signed(move)} today`}>
           <CallLogo take={t} size={32} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
+            <Text style={s.title} numberOfLines={2}>{takeTitle(t)}</Text>
             <Text style={[type.meta, oneLine]} numberOfLines={1}>{why}</Text>
           </View>
           <View style={s.right}>
@@ -147,6 +147,8 @@ const s = StyleSheet.create({
   value: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21, fontVariant: ['tabular-nums'] },
   verdict: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21 },
   right: { alignItems: 'flex-end', gap: 2 },
+  // Titles wrap to two lines; logo and number line up with the first.
+  top: { alignItems: 'flex-start' },
   num: { fontVariant: ['tabular-nums'] },
   more: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.accent },
 });
