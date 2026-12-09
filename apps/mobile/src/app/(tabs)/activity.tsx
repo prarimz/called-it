@@ -128,7 +128,7 @@ function Activity() {
                 const v = vsShort(t);
                 return (
                   <Pressable key={`settled-${t.id}`} onPress={() => router.push(`/take/${t.id}`)} accessibilityRole="button" accessibilityLabel={`${called ? 'You called it' : 'Missed'}: ${takeTitle(t)}. ${g >= 0 ? 'Up' : 'Down'} ${Math.abs(g).toFixed(1)}%${v ? `, ${v}` : ''}`} style={({ pressed }) => [s.row, !first && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { backgroundColor: colors.fill }]}>
-                    <View style={s.settledDot}><Icon name="flag" size={17} color={called ? colors.gain : colors.loss} /></View>
+                    <View style={s.settledDot}><Icon name={called ? 'check-circle' : 'x-circle'} size={19} weight="fill" color={called ? colors.gain : colors.loss} /></View>
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                       <Text style={[type.body, oneLine, { fontSize: 14, lineHeight: 20 }]} numberOfLines={1}><Verdict called={called} style={{ fontSize: 14, lineHeight: 20 }} />{!callTake ? <Text>: {takeTitle(t)}</Text> : null}</Text>
                       <Text style={[type.small, oneLine, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{`${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}%`}{v ? ` · ${v}` : ''}</Text>

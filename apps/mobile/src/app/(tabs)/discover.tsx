@@ -125,10 +125,10 @@ export default function Explore() {
         ) : tab === 'callers' ? (
           <View style={{ gap: space.md }}>
             <Text style={[type.small, { fontVariant: ['tabular-nums'] }]}>{sz.month} season · {sz.daysLeft} {sz.daysLeft === 1 ? 'day' : 'days'} left · ranked by return</Text>
-            <Leaderboard rows={board} desktop={desktop} following={following} onFollow={toggleFollow} onOpen={(h) => router.push(h === user?.handle ? '/profile' : `/maker/${h}`)} />
-            {user && !desktop && (
+            <Leaderboard rows={board} desktop={desktop} following={following} onFollow={toggleFollow} onOpen={(h) => router.push(h === user?.handle ? '/profile' : `/maker/${h}`)} me={user && standing ? { handle: user.handle, standing, onOpen: () => router.push('/profile') } : undefined} />
+            {user && !desktop && !standing && (
               <Group>
-                <MyRow me={standing} handle={user.handle} onOpen={() => (standing ? router.push('/profile') : startTake())} />
+                <MyRow me={null} handle={user.handle} onOpen={() => startTake()} />
               </Group>
             )}
           </View>

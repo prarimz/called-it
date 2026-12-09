@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { assetById, type Asset, type Take } from '@called-it/shared';
 import { Avatar, Group, MiniButton, Ring, Row } from './ui';
@@ -55,15 +56,28 @@ export function MyCalls({ takes }: { takes: Take[] }) {
         const tg = gainPct(t.investedUsd, t.valueUsd);
         const p = callProgress(t);
         const done = t.status !== 'live';
+        // Live and settled share one list; a quiet label marks where settled ones start.
+        const firstSettled = done && i > 0 && takes[i - 1].status === 'live';
+        const status = !done ? reads.get(t.id) : undefined;
+        // For a doubt the maker's read is the other way round: their "on track" is bad for you.
+        const word = status ? (t.side === 'short' ? (status === 'on_track' ? 'Going against you' : status === 'at_risk' ? 'Going your way' : STATUS_LABEL[status]) : STATUS_LABEL[status]) : null;
+        const dotStatus = status && t.side === 'short' ? (status === 'on_track' ? 'at_risk' : status === 'at_risk' ? 'on_track' : status) : status;
+        const meta = done
+          ? vsShort(t) ? `Settled, ${vsShort(t)}` : `Settled · ${usd(t.valueUsd, { cents: false })}`
+          : t.side === 'short'
+            ? `Doubting @${makerOf(t, all)} · ${usd(t.valueUsd, { cents: false })} · ${endsLabel(t) ?? p.label}`
+            : `${endsLabel(t) ?? p.label} · ${usd(t.valueUsd, { cents: true })}${t.copiedFromId ? ` · backing @${makerOf(t, all)}` : ''}`;
         const tone = done ? (verdictOf(t) ? colors.gain : colors.loss) : tg >= 0 ? colors.accent : colors.loss;
         return (
-          <Row key={t.id} first={i === 0} onPress={() => open(t)} accessibilityLabel={`${takeTitle(t)}, ${usd(t.valueUsd, { cents: true })}, ${signed(tg)}${!done && reads.get(t.id) ? `, ${STATUS_LABEL[reads.get(t.id)!]}` : ''}`}>
+          <Fragment key={t.id}>
+          {firstSettled && <Text style={s.groupLabel} accessibilityRole="header">Settled</Text>}
+          <Row first={i === 0 || firstSettled} onPress={() => open(t)} accessibilityLabel={`${takeTitle(t)}, ${usd(t.valueUsd, { cents: true })}, ${signed(tg)}${word ? `, ${word}` : ''}`}>
             <Ring p={done ? 1 : p.day / p.total} color={tone} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[s.title, oneLine]} numberOfLines={1}>{takeTitle(t)}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              {!done && reads.get(t.id) ? <ReadDot status={reads.get(t.id)!} size={6} /> : null}
-              <Text style={[type.meta, oneLine, s.num, { flexShrink: 1 }]} numberOfLines={1} accessibilityLabel={undefined}>{!done && reads.get(t.id) ? `${STATUS_LABEL[reads.get(t.id)!]} · ` : ''}{done ? (vsShort(t) ? `Settled, ${vsShort(t)}` : `Settled · ${usd(t.valueUsd, { cents: true })}`) : `${endsLabel(t) ?? p.label} · ${usd(t.valueUsd, { cents: true })}`}{t.side === 'short' ? ` · doubting @${makerOf(t, all)}` : t.copiedFromId ? ` · backing @${makerOf(t, all)}` : ''}</Text>
+                {dotStatus ? <ReadDot status={dotStatus} size={6} /> : null}
+                <Text style={[type.meta, oneLine, s.num, { flexShrink: 1 }]} numberOfLines={1}>{word ? `${word} · ` : ''}{meta}</Text>
               </View>
             </View>
             {done ? (
@@ -75,6 +89,7 @@ export function MyCalls({ takes }: { takes: Take[] }) {
               <Text style={[s.value, { color: tg >= 0 ? colors.gain : colors.loss }]}>{signed(tg)}</Text>
             )}
           </Row>
+          </Fragment>
         );
       })}
     </Group>
@@ -206,4 +221,5 @@ const s = StyleSheet.create({
   mmain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12, minWidth: 0 },
   star: { width: 52, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
+  groupLabel: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: colors.muted, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: 2 },
 });

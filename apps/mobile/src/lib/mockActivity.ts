@@ -23,8 +23,9 @@ const AGAINST: Record<string, string> = {
 export function mockActivity(takes: Take[]): TakeEvent[] {
   const events: TakeEvent[] = [];
   const now = Date.now();
-  const at = (iso: string, mins: number) => new Date(new Date(iso).getTime() + mins * 60000).toISOString();
   const ageMin = (iso: string) => (now - new Date(iso).getTime()) / 60000;
+  // The agent's sample doings land in the last week (N days ago), never before the call existed.
+  const recent = (created: string, days: number) => new Date(Math.max(new Date(created).getTime() + 60 * 60000, now - days * 86_400_000)).toISOString();
 
   takes.forEach((t, i) => {
     events.push({ id: `${t.id}-c`, takeId: t.id, at: t.createdAt, type: 'take.created', text: t.text, copiedFromId: t.copiedFromId });
@@ -37,10 +38,10 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
     // Only things that could have happened by now: news after ~a day, a change after the cooldown.
     const against = AGAINST[topicOf(t)?.key ?? ''];
     if (t.autopilot.alertOnChallenge && against && age > 20 * 60) {
-      events.push({ id: `${t.id}-ch`, takeId: t.id, at: at(t.createdAt, 20 * 60), type: 'take.challenged', headline: against, source: 'Market news' });
+      events.push({ id: `${t.id}-ch`, takeId: t.id, at: recent(t.createdAt, 3), type: 'take.challenged', headline: against, source: 'Market news' });
     }
     if (t.autopilot.enabled && age > 26 * 60) {
-      events.push({ id: `${t.id}-rx`, takeId: t.id, at: at(t.createdAt, 26 * 60), type: 'rebalance.executed', proposalId: `${t.id}-p0`, from: t.portfolio.holdings, to: shift(t.portfolio.holdings, 4), slippageBps: 18, why: explainMove(t.portfolio.holdings, shift(t.portfolio.holdings, 4), nameOf) });
+      events.push({ id: `${t.id}-rx`, takeId: t.id, at: recent(t.createdAt, 5), type: 'rebalance.executed', proposalId: `${t.id}-p0`, from: t.portfolio.holdings, to: shift(t.portfolio.holdings, 4), slippageBps: 18, why: explainMove(t.portfolio.holdings, shift(t.portfolio.holdings, 4), nameOf) });
     }
     // Newest call: the agent's first suggestion, waiting for the user.
     if (i === 0 && t.autopilot.enabled) {

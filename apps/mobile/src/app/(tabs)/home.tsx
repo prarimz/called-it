@@ -85,12 +85,11 @@ export default function Home() {
   const settled = takes.filter((t) => t.status !== 'live');
   const invested = takes.reduce((s, t) => s + t.investedUsd, 0);
   const worth = live.reduce((s, t) => s + t.valueUsd, 0);
-  // What a settled call ended at is yours to use again, so it counts as cash; the two cells add up to the balance.
-  const free = cash + settled.reduce((s, t) => s + t.valueUsd, 0);
   const change = takes.reduce((s, t) => s + t.valueUsd, 0) - invested;
   const g = gainPct(invested, invested + change);
 
-  const history = useMemo(() => balanceHistory(takes, cash), [takes, cash]);
+  // Settled calls' proceeds are already in cash, so the line starts from cash without them.
+  const history = useMemo(() => balanceHistory(takes, cash - takes.reduce((s, t) => s + (t.status === 'live' ? 0 : t.valueUsd), 0)), [takes, cash]);
   const days = RANGES.find((r) => r.key === range)!.days;
   const chart = days === Infinity ? history : history.slice(-Math.max(2, days));
   const moved = invested > 0 && Math.max(...history) - Math.min(...history) > 0.005;
@@ -224,12 +223,12 @@ export default function Home() {
 
           {invested > 0 && (
             <Group style={{ flexDirection: 'row' }}>
-              <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" accessibilityLabel={`Cash, ${usd(free, { cents: true })}. Add money`} style={({ pressed }) => [s.cell, pressed && { backgroundColor: colors.fill }]}>
+              <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" accessibilityLabel={`Cash, ${usd(cash, { cents: true })}. Add money`} style={({ pressed }) => [s.cell, pressed && { backgroundColor: colors.fill }]}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   <Text style={type.meta}>Cash</Text>
                   <Text style={s.add}>Add</Text>
                 </View>
-                <Text style={s.cellValue}>{usd(free, { cents: true })}</Text>
+                <Text style={s.cellValue}>{usd(cash, { cents: true })}</Text>
               </Pressable>
               <View style={[s.cell, { borderLeftWidth: 1, borderLeftColor: colors.line }]}>
                 <Text style={type.meta}>{live.length === 1 ? 'In 1 call' : `In ${live.length} calls`}</Text>

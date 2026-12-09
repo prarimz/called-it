@@ -11,6 +11,8 @@ import { CaretDoubleRight } from 'phosphor-react-native/src/icons/CaretDoubleRig
 import { ChartLineUp } from 'phosphor-react-native/src/icons/ChartLineUp';
 import { Check } from 'phosphor-react-native/src/icons/Check';
 import { Clock } from 'phosphor-react-native/src/icons/Clock';
+import { CheckCircle } from 'phosphor-react-native/src/icons/CheckCircle';
+import { XCircle } from 'phosphor-react-native/src/icons/XCircle';
 import { Info } from 'phosphor-react-native/src/icons/Info';
 import { MagnifyingGlass } from 'phosphor-react-native/src/icons/MagnifyingGlass';
 import { Coins } from 'phosphor-react-native/src/icons/Coins';
@@ -48,7 +50,7 @@ import { Star } from 'phosphor-react-native/src/icons/Star';
 import { DotsThree } from 'phosphor-react-native/src/icons/DotsThree';
 import { colors } from '@/lib/theme';
 
-export type IconName = 'home' | 'compass' | 'plus' | 'user' | 'mail' | 'card' | 'bank' | 'dollar' | 'arrow-left' | 'arrow-right' | 'share' | 'copy' | 'bolt' | 'check' | 'x' | 'shield' | 'bell' | 'sparkle' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'flag' | 'plus-circle' | 'chip' | 'zap' | 'bar' | 'percent' | 'pill' | 'car' | 'coin' | 'globe' | 'clock' | 'users' | 'bank-columns' | 'trend-down' | 'robot' | 'eur' | 'jpy' | 'usd' | 'drop' | 'flame' | 'cube' | 'chart-up' | 'search' | 'apple' | 'google' | 'more' | 'gear' | 'star' | 'info';
+export type IconName = 'home' | 'compass' | 'plus' | 'user' | 'mail' | 'card' | 'bank' | 'dollar' | 'arrow-left' | 'arrow-right' | 'share' | 'copy' | 'bolt' | 'check' | 'x' | 'shield' | 'bell' | 'sparkle' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'flag' | 'plus-circle' | 'chip' | 'zap' | 'bar' | 'percent' | 'pill' | 'car' | 'coin' | 'globe' | 'clock' | 'users' | 'bank-columns' | 'trend-down' | 'robot' | 'eur' | 'jpy' | 'usd' | 'drop' | 'flame' | 'cube' | 'chart-up' | 'search' | 'apple' | 'google' | 'more' | 'gear' | 'star' | 'info' | 'check-circle' | 'x-circle';
 export type { IconWeight };
 
 // Phosphor icons (phosphor-react-native), imported one by one so the bundle
@@ -74,6 +76,8 @@ const MAP: Record<Exclude<IconName, 'apple' | 'google'>, React.FC<IconProps>> = 
   'gear': GearSix,
   'star': Star,
   'info': Info,
+  'check-circle': CheckCircle,
+  'x-circle': XCircle,
   'shield': ShieldCheck,
   'bell': Bell,
   'sparkle': Sparkle,

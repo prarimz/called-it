@@ -161,8 +161,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Latest takes for callbacks that shouldn't re-create on every change.
   const takesRef = useRef(takes);
   takesRef.current = takes;
-  // Every call is practice today, so all of them come out of the grant.
-  const cash = PRACTICE_GRANT_USD - takes.reduce((s, t) => s + t.investedUsd, 0) + sessionDelta;
+  // Every call is practice today, so all of them come out of the grant; once a call settles,
+  // what it ended at is cash again. Cash and live calls add up to the balance everywhere.
+  const cash = PRACTICE_GRANT_USD - takes.reduce((s, t) => s + t.investedUsd - (t.status === 'live' ? 0 : t.valueUsd), 0) + sessionDelta;
   // Sample calls only in demo builds; the real app shows only calls that exist.
   const [trending, setTrending] = useState<Take[]>(DEMO_CONTENT ? TRENDING : []);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
@@ -489,7 +490,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setNotice(`Sold. $${t.valueUsd.toFixed(2)} is back in your balance.`);
   }, [takes]);
 
-  const totalValue = cash + takes.reduce((s, t) => s + t.valueUsd, 0);
+  const totalValue = cash + takes.reduce((s, t) => s + (t.status === 'live' ? t.valueUsd : 0), 0);
 
   const value = useMemo<Store>(
     () => ({ user, cash, takesLoaded, takes, trending, resolved: SETTLED, draft, totalValue, signIn, signOut, addMoney, creditPractice, updateDraft, resetDraft, generate, copyTake, invest, setTakeAutopilot, sellTake, notice, clearNotice, following, toggleFollow, watching, toggleWatch, doubtTake, watchingAssets, toggleWatchAsset, setAutoCopy, remote, cacheTake, loadTakes, quickCopyUsd, setQuickCopyUsd, quickCopy, refreshValues, addTakeUpdate, setTakeHoldings, doubleDown, localEvents, seenSettled, markSettledSeen }),

@@ -2,11 +2,10 @@ import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NeedsAccount } from '@/components/NeedsAccount';
-import { Avatar, EmptyState, Group, Row, Screen, TabHeader, TextTabs } from '@/components/ui';
+import { Avatar, EmptyState, Group, Screen, TabHeader, TextTabs } from '@/components/ui';
 import { RecordMarks } from '@/components/RecordMarks';
 import { verdictOf, vsMarket } from '@/lib/perf';
 import { topicOf } from '@/lib/topics';
-import { myStanding, seasonBoard } from '@/lib/seasons';
 import { MyCalls, OtherCalls } from '@/components/CallList';
 import { Icon } from '@/components/Icon';
 import { useStore } from '@/state/store';
@@ -22,9 +21,6 @@ function Profile() {
   const { user, takes, trending, resolved, following, watching, resetDraft } = useStore();
   const [tab, setTab] = useState<Tab>('calls');
   const watched = useMemo(() => [...trending, ...resolved].filter((t) => watching[t.id]), [trending, resolved, watching]);
-  const board = useMemo(() => seasonBoard('this', trending), [trending]);
-  // A rank needs someone to rank against: no board, no row (never "#1 of one").
-  const standing = useMemo(() => (board.length ? myStanding('this', takes, board) : null), [takes, board]);
   if (!user) return null;
 
   const own = takes.filter((t) => !t.copiedFromId);
@@ -33,8 +29,8 @@ function Profile() {
   const settledOwn = own.filter((t) => t.status !== 'live');
   const called = settledOwn.filter((t) => verdictOf(t)).length;
   const missed = settledOwn.length - called;
-  // Average lead over the S&P across your own calls that know it, live and settled.
-  const leads = own.map((t) => vsMarket(t)?.pts).filter((x): x is number => typeof x === 'number');
+  // Average lead over the S&P on your settled calls: the same base as "Called it".
+  const leads = settledOwn.map((t) => vsMarket(t)?.pts).filter((x): x is number => typeof x === 'number');
   const lead = leads.length ? leads.reduce((a, b) => a + b, 0) / leads.length : null;
   const topics = [...new Set(own.map((t) => topicOf(t)?.label).filter((x): x is string => Boolean(x)))].slice(0, 4);
   const earned = own.reduce((s, t) => s + takeEarnings(t), 0);
@@ -59,6 +55,11 @@ function Profile() {
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[type.h2, oneLine]} numberOfLines={1}>{user.name}</Text>
             <Text style={[type.small, oneLine]} numberOfLines={1}>@{user.handle}</Text>
+            {topics.length > 0 && (
+              <View style={s.topics} accessible accessibilityLabel={`Calls on ${topics.join(', ')}`}>
+                {topics.map((t) => <Text key={t} style={s.topic}>{t}</Text>)}
+              </View>
+            )}
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: space.lg }}>
@@ -74,27 +75,10 @@ function Profile() {
       <View style={{ gap: space.sm }}>
         <Group style={{ flexDirection: 'row' }}>
           <Cell label="Called it" value={called + missed ? `${called} of ${called + missed}` : '—'} />
-          <Cell label="vs S&P" value={lead === null ? '—' : `${lead >= 0 ? '+' : '−'}${Math.abs(lead).toFixed(1)} pts`} tone={lead === null ? undefined : lead >= 0 ? colors.gain : colors.loss} line />
-          <Cell label="Earned" value={usd(earned, { cents: false })} line />
+          <Cell label="Avg vs S&P" value={lead === null ? '—' : `${lead >= 0 ? '+' : '−'}${Math.abs(lead).toFixed(1)} pts`} tone={lead === null ? undefined : lead >= 0 ? colors.gain : colors.loss} line />
+          <Cell label="From backers" value={earned >= 1 ? usd(earned, { cents: false }) : '—'} line />
         </Group>
-        <RecordMarks called={called} missed={missed} />
-        {(standing || topics.length > 0) && (
-          <Group>
-            {standing && (
-              <Row first onPress={() => router.push('/discover?tab=callers')} accessibilityLabel={`This season you'd rank number ${standing.rank}, ${standing.returnPct >= 0 ? 'up' : 'down'} ${Math.abs(standing.returnPct).toFixed(1)}%. See top callers`}>
-                <Text style={[type.body, { flex: 1, fontSize: 15 }]}>This season</Text>
-                <Text style={[type.small, s.num]}>#{standing.rank} · <Text style={{ color: standing.returnPct >= 0 ? colors.gain : colors.loss }}>{`${standing.returnPct >= 0 ? '+' : '−'}${Math.abs(standing.returnPct).toFixed(1)}%`}</Text></Text>
-                <Icon name="chevron-right" size={16} color={colors.faint} />
-              </Row>
-            )}
-            {topics.length > 0 && (
-              <Row first={!standing} accessibilityLabel={`You call ${topics.join(', ')}`}>
-                <Text style={[type.body, { fontSize: 15 }]}>You call</Text>
-                <Text style={[type.small, oneLine, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>{topics.join(' · ')}</Text>
-              </Row>
-            )}
-          </Group>
-        )}
+        {called + missed > 0 ? <RecordMarks called={called} missed={missed} /> : <Text style={type.meta}>Your record starts when your first call settles.</Text>}
       </View>
 
       <View style={{ gap: space.md }}>
@@ -112,17 +96,11 @@ function Profile() {
         {list.length > 0 ? (
           tab === 'watching' ? (
             <OtherCalls takes={list} />
-          ) : list.some((t) => t.status === 'live') && list.some((t) => t.status !== 'live') ? (
-            <View style={{ gap: space.md }}>
-              <MyCalls takes={list.filter((t) => t.status === 'live')} />
-              <Text style={[type.section, { marginTop: space.sm }]}>Settled</Text>
-              <MyCalls takes={list.filter((t) => t.status !== 'live')} />
-            </View>
           ) : (
-            <MyCalls takes={list} />
+            <MyCalls takes={[...list.filter((t) => t.status === 'live'), ...list.filter((t) => t.status !== 'live')]} />
           )
         ) : tab === 'calls' ? (
-          <EmptyState title="No calls yet" body="Your calls and your record show here." action={{ label: 'Make a call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
+          <EmptyState icon="flag" title="No calls yet" body="Your calls and your record show here." action={{ label: 'Make your first call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
         ) : tab === 'doubted' ? (
           <EmptyState title="You haven’t doubted anything" body="Think a call is wrong? Doubt it, and you gain if it falls." action={{ label: 'Explore calls', onPress: () => router.push('/discover') }} />
         ) : tab === 'backed' ? (
@@ -148,6 +126,8 @@ const s = StyleSheet.create({
   num: { fontVariant: ['tabular-nums'] },
   gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  topics: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  topic: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 24, height: 24, paddingHorizontal: 9, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.fill, color: colors.ink },
   count: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
   countLabel: { fontFamily: fonts.body, color: colors.muted },
   cell: { flex: 1, paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },

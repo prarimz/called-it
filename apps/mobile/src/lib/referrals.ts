@@ -50,7 +50,8 @@ export function inviteLink(handle: string): string {
   let origin = SITE;
   try {
     const o = Platform.OS === 'web' ? globalThis.location?.origin : undefined;
-    if (o && /^https?:/.test(o)) origin = o;
+    // A dev server's address is never worth sharing; the live site is.
+    if (o && /^https:/.test(o) && !/localhost|127\.0\.0\.1/.test(o)) origin = o;
   } catch {
     // keep the live site
   }

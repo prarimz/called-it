@@ -24,12 +24,14 @@ const displayName = (r: SeasonStat) => (r.name && r.name !== r.handle ? r.name :
 const rowLabel = (rank: number, r: SeasonStat) =>
   `#${rank} @${r.handle}, ${pct(r.returnPct)}, ${callsLabel(r.calls)}${r.hitRate === null ? '' : `, ${hit(r.hitRate)} hit rate`}, ${r.backersGained} backers gained`;
 
-export function Leaderboard({ rows, desktop, following, onFollow, onOpen }: {
+export function Leaderboard({ rows, desktop, following, onFollow, onOpen, me }: {
   rows: SeasonStat[];
   desktop: boolean;
   following: Record<string, unknown>;
   onFollow: (handle: string) => void;
   onOpen: (handle: string) => void;
+  /** Your standing, ranked in place among everyone else (phone). */
+  me?: { handle: string; standing: MyStanding; onOpen?: () => void };
 }) {
   if (desktop) {
     return (
@@ -68,30 +70,40 @@ export function Leaderboard({ rows, desktop, following, onFollow, onOpen }: {
     );
   }
 
+  // You sit in the list at your rank; everyone below moves down one, so no two rows share a number.
+  const at = me ? Math.min(rows.length, me.standing.rank - 1) : -1;
+  const list: ({ kind: 'them'; r: SeasonStat } | { kind: 'me' })[] = rows.map((r) => ({ kind: 'them', r }));
+  if (me) list.splice(at, 0, { kind: 'me' });
   return (
     <Group>
-      {rows.map((r, i) => (
-        <View key={r.handle} style={[s.row, i > 0 && s.divider]}>
-          <Pressable onPress={() => onOpen(r.handle)} accessibilityRole="button" accessibilityLabel={rowLabel(i + 1, r)} style={({ pressed }) => [s.rowMain, pressed && { opacity: 0.7 }]}>
-            <View style={s.rankBox}><Rank n={i + 1} /></View>
-            <Avatar name={r.handle} size={36} />
-            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text style={[s.handle, oneLine]} numberOfLines={1}>{displayName(r)}</Text>
-              <Text style={[s.meta, oneLine]} numberOfLines={1}>
-                <Text style={[s.ret, { color: tone(r.returnPct) }]}>{pct(r.returnPct)}</Text> · {callsLabel(r.calls)}
-              </Text>
-            </View>
-            <View style={s.sparkPhone}><LineChart data={r.series} height={28} color={tone(r.returnPct)} fill={false} /></View>
-          </Pressable>
-          <FollowButton handle={r.handle} on={Boolean(following[r.handle])} onPress={() => onFollow(r.handle)} />
-        </View>
-      ))}
+      {list.map((item, i) =>
+        item.kind === 'me' && me ? (
+          <View key="me" style={[s.youRow, i > 0 && s.divider]}>
+            <MyRow me={me.standing} handle={me.handle} rank={i + 1} onOpen={me.onOpen} />
+          </View>
+        ) : item.kind === 'them' ? (
+          <View key={item.r.handle} style={[s.row, i > 0 && s.divider]}>
+            <Pressable onPress={() => onOpen(item.r.handle)} accessibilityRole="button" accessibilityLabel={rowLabel(i + 1, item.r)} style={({ pressed }) => [s.rowMain, pressed && { opacity: 0.7 }]}>
+              <View style={s.rankBox}><Rank n={i + 1} /></View>
+              <Avatar name={item.r.handle} size={36} />
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text style={[s.handle, oneLine]} numberOfLines={1}>{displayName(item.r)}</Text>
+                <Text style={[s.meta, oneLine]} numberOfLines={1}>
+                  <Text style={[s.ret, { color: tone(item.r.returnPct) }]}>{pct(item.r.returnPct)}</Text> · {callsLabel(item.r.calls)}
+                </Text>
+              </View>
+              <View style={s.sparkPhone}><LineChart data={item.r.series} height={28} color={tone(item.r.returnPct)} fill={false} /></View>
+            </Pressable>
+            <FollowButton handle={item.r.handle} on={Boolean(following[item.r.handle])} onPress={() => onFollow(item.r.handle)} />
+          </View>
+        ) : null,
+      )}
     </Group>
   );
 }
 
 /** Your row: where you stand this season, or how to get on the board. */
-export function MyRow({ me, handle, onOpen }: { me: MyStanding | null; handle: string; onOpen?: () => void }) {
+export function MyRow({ me, handle, onOpen, rank }: { me: MyStanding | null; handle: string; onOpen?: () => void; /** Your place in the list it sits in, when that differs from `me.rank`. */ rank?: number }) {
   if (!me) {
     return (
       <Pressable onPress={onOpen} disabled={!onOpen} accessibilityRole="button" accessibilityLabel="You're not ranked yet. Make a call to join this season" style={({ pressed }) => [s.rowMain, s.mine, pressed && { opacity: 0.7 }]}>
@@ -105,8 +117,8 @@ export function MyRow({ me, handle, onOpen }: { me: MyStanding | null; handle: s
     );
   }
   return (
-    <Pressable onPress={onOpen} disabled={!onOpen} accessibilityRole="button" accessibilityLabel={`You, #${me.rank}, ${pct(me.returnPct)}, ${callsLabel(me.calls)}`} style={({ pressed }) => [s.rowMain, s.mine, pressed && { opacity: 0.7 }]}>
-      <View style={s.rankBox}><Text style={[s.rank, { color: colors.ink }]}>{me.rank}</Text></View>
+    <Pressable onPress={onOpen} disabled={!onOpen} accessibilityRole="button" accessibilityLabel={`You, #${rank ?? me.rank}, ${pct(me.returnPct)}, ${callsLabel(me.calls)}`} style={({ pressed }) => [s.rowMain, s.mine, pressed && { opacity: 0.7 }]}>
+      <View style={s.rankBox}><Text style={[s.rank, { color: colors.ink }]}>{rank ?? me.rank}</Text></View>
       <Avatar name={handle} size={32} />
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
         <Text style={[s.handle, oneLine]} numberOfLines={1}>You</Text>
@@ -120,6 +132,7 @@ export function MyRow({ me, handle, onOpen }: { me: MyStanding | null; handle: s
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 60, paddingVertical: space.md, paddingHorizontal: space.lg },
+  youRow: { backgroundColor: colors.accentSoft },
   mine: { minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md },
   rowMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },

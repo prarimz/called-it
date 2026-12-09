@@ -31,7 +31,7 @@ function TopCallersScreen() {
 
   const openMaker = (handle: string) => router.push(`/maker/${handle}`);
   return (
-    <Screen wide={desktop} footer={me && user ? <MyRow me={me} handle={user.handle} onOpen={() => router.push('/profile')} /> : undefined}>
+    <Screen wide={desktop} footer={desktop && me && user ? <MyRow me={me} handle={user.handle} onOpen={() => router.push('/profile')} /> : undefined}>
       <TopBar />
       <View style={{ gap: space.lg }}>
         <View style={{ gap: space.xs }}>
@@ -40,7 +40,7 @@ function TopCallersScreen() {
         </View>
         <TextTabs options={SEASONS} value={key} onChange={setKey} size={14} />
         {board.length > 0 ? (
-          <Leaderboard rows={board} desktop={desktop} following={following} onFollow={toggleFollow} onOpen={openMaker} />
+          <Leaderboard rows={board} desktop={desktop} following={following} onFollow={toggleFollow} onOpen={openMaker} me={me && user ? { handle: user.handle, standing: me, onOpen: () => router.push('/profile') } : undefined} />
         ) : (
           <EmptyState title="No callers to show yet." action={{ label: 'Make a call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
         )}

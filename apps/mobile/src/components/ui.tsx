@@ -156,10 +156,10 @@ export function ModalHeader({ title, onClose, closeSide = 'left' }: { title: str
 }
 
 /** `light` and `glass` are for dark screens (welcome): solid white, and see-through white. */
-type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'ghost' | 'light' | 'glass';
+type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'soft' | 'ghost' | 'light' | 'glass';
 export function Button({ label, onPress, variant = 'primary', icon, disabled, style, hitSlop, accessibilityLabel, accessibilityHint }: { label: string; onPress?: () => void; variant?: ButtonVariant; icon?: IconName | ReactNode; disabled?: boolean; style?: StyleProp<ViewStyle>; hitSlop?: number | { top?: number; bottom?: number; left?: number; right?: number }; accessibilityLabel?: string; accessibilityHint?: string }) {
-  const bg = { primary: colors.primary, ink: colors.ink, secondary: colors.fill, ghost: 'transparent', light: colors.white, glass: 'rgba(255,255,255,0.10)' }[variant];
-  const fg = disabled ? colors.muted : variant === 'primary' || variant === 'ink' ? colors.onPrimary : colors.ink;
+  const bg = { primary: colors.primary, ink: colors.ink, secondary: colors.fill, soft: colors.accentSoft, ghost: 'transparent', light: colors.white, glass: 'rgba(255,255,255,0.10)' }[variant];
+  const fg = disabled ? colors.muted : variant === 'primary' || variant === 'ink' ? colors.onPrimary : variant === 'soft' ? colors.accent : colors.ink;
   return (
     <Pressable
       onPress={onPress}
@@ -251,7 +251,7 @@ export function EmptyState({ icon, title, body, action, style }: { icon?: IconNa
       {icon && <View style={s.emptyIcon}><Icon name={icon} size={20} color={colors.accent} /></View>}
       <Text style={[type.section, { textAlign: 'center' }]}>{title}</Text>
       {body ? <Text style={[type.small, { textAlign: 'center' }]}>{body}</Text> : null}
-      {action && <Button label={action.label} variant="secondary" onPress={action.onPress} style={{ alignSelf: 'center', marginTop: space.sm, height: 40, paddingHorizontal: space.lg }} />}
+      {action && <Button label={action.label} variant="soft" onPress={action.onPress} style={{ alignSelf: 'center', marginTop: space.sm, height: 40, paddingHorizontal: space.lg }} />}
     </View>
   );
 }
