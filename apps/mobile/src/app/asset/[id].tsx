@@ -22,7 +22,8 @@ import { colors, fonts, gainTone, oneLine, space, type } from '@/lib/theme';
 /** A low – high range that fits one cell: big prices in thousands ("$94.9k – $104.2k"). */
 const priceRange = (lo: number, hi: number) => (hi >= 10_000 ? `$${(lo / 1000).toFixed(1)}k – $${(hi / 1000).toFixed(1)}k` : `${priceText(lo)} – ${priceText(hi)}`);
 /** A price move in dollars at the price's own precision: "+$2.21", "−$1,840". */
-const signedUsdPrice = (v: number) => `${v >= 0 ? '+' : '−'}${priceText(Math.abs(v))}`;
+/** A price change, in the asset's own precision: cents for anything priced at $1 or more ("+$0.21"), more only below. */
+const signedUsdPrice = (v: number, price: number) => `${v >= 0 ? '+' : '−'}${price >= 1 ? `$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : priceText(Math.abs(v))}`;
 const pct = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`;
 const ago = (h: number) => (h < 24 ? `${h}h ago` : `${Math.round(h / 24)}d ago`);
 
@@ -141,7 +142,7 @@ function AssetScreen() {
             <Text style={[s.move, { color: colors.muted, fontFamily: fonts.bodyMedium }]} accessibilityLiveRegion="polite">{scrubWhen}</Text>
           ) : known && !prediction && (
             <Text style={[s.move, { color: up ? colors.gain : colors.loss }]}>
-              {signedUsdPrice(moveUsd)} ({pct(move)}) <Text style={{ color: colors.muted, fontFamily: fonts.body }}>{series.length < 2 ? 'Today' : rangeInfo.label}</Text>
+              {signedUsdPrice(moveUsd, a.price)} ({pct(move)}) <Text style={{ color: colors.muted, fontFamily: fonts.body }}>{series.length < 2 ? 'Today' : rangeInfo.label}</Text>
             </Text>
           )}
         </View>
