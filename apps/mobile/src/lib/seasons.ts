@@ -107,7 +107,8 @@ export function seasonBoard(key: SeasonKey, liveTakes: Take[] = TRENDING, now = 
     const seed = hashSeed(`${handle}:${sz.month}`);
     return { handle, name: rec.name, returnPct, calls, hitRate: hit < 0 ? null : hit, backersGained, series: seasonSeries(seed, n, returnPct) };
   });
-  return rows.sort((a, b) => b.returnPct - a.returnPct);
+  // Nobody is ranked on nothing: makers with no calls in the season sit out (their line would be invented).
+  return rows.filter((r) => r.calls > 0).sort((a, b) => b.returnPct - a.returnPct);
 }
 
 /** Value of a take on a given day, read off its daily history (last point is now). */

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
-import { Button, Chip, Screen, TextTabs, TopBar, goBack } from '@/components/ui';
+import { Button, Chip, Group, Screen, TextTabs, TopBar, goBack } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
 import { useStore, type PayMethod } from '@/state/store';
@@ -67,7 +67,6 @@ function AddMoney() {
         <View style={s.practice}>
           <View style={s.hero}>
             <Text style={s.amount} accessibilityLiveRegion="polite">{usd(amount, { cents: false })}</Text>
-            {cash > 0 ? <Text style={s.balance}>{`Balance ${usd(cash)}`}</Text> : null}
           </View>
           <View style={s.chips}>
             {AMOUNTS.map((a) => (
@@ -75,6 +74,18 @@ function AddMoney() {
             ))}
           </View>
           <Text style={[type.small, { textAlign: 'center' }]}>Free. No card needed.</Text>
+          {/* Where it lands: what you have now, and after. */}
+          <Group style={{ paddingHorizontal: space.lg, marginTop: space.md }}>
+            <View style={s.line}>
+              <Text style={type.body}>Cash to invest now</Text>
+              <Text style={[type.body, s.num]}>{usd(cash, { cents: true })}</Text>
+            </View>
+            <View style={[s.line, s.divider]}>
+              <Text style={[type.body, { fontFamily: fonts.bodySemi }]}>After this</Text>
+              <Text style={[type.body, s.num, { fontFamily: fonts.bodySemi }]}>{usd(cash + amount, { cents: true })}</Text>
+            </View>
+          </Group>
+          <Text style={[type.meta, { textAlign: 'center' }]}>It goes to your cash. Put it into a call, or double down on one you have.</Text>
         </View>
       )}
 
@@ -109,6 +120,9 @@ function AddMoney() {
 }
 
 const s = StyleSheet.create({
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.line },
+  num: { fontVariant: ['tabular-nums'] },
   practice: { gap: space.lg, paddingTop: space.lg },
   hero: { alignItems: 'center', gap: space.xs },
   amount: { ...type.money, fontSize: 56, lineHeight: 62, letterSpacing: -1.4 },

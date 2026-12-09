@@ -106,6 +106,9 @@ function unique<T>(xs: T[]): T[] {
 
 /** First few words of a take, in Title Case, as a fallback headline. */
 export function headline(text: string): string {
+  // Up to five words, never ending on a word that needs the next one ("Oil Spikes Above $100 This").
+  const TAIL = /^(this|that|the|a|an|of|to|in|on|by|for|and|or|with|by|next|than|as|at|is|are|will)$/i;
   const words = text.trim().replace(/[.?!]+$/, '').split(/\s+/).slice(0, 5);
+  while (words.length > 2 && TAIL.test(words[words.length - 1])) words.pop();
   return words.map((w) => (w.length > 3 || words.indexOf(w) === 0 ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
 }

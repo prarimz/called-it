@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { AUTOPILOT_ACTIONS, DRIFT_PTS, QUIET_AFTER_DECLINE_MS, RULES } from '@called-it/shared';
-import { Screen, TopBar } from '@/components/ui';
+import { Group, Screen, TopBar } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { colors, fonts, space, type, row as rowH } from '@/lib/theme';
 
@@ -35,21 +35,21 @@ const DECIDES = [
 export default function AgentPermissions() {
   return (
     <Screen>
-      <TopBar />
-      <Text style={type.h1} accessibilityRole="header">What the agent can do</Text>
+      <TopBar title="The agent" />
 
       <List title="Can" items={AUTOPILOT_ACTIONS.map((a) => CAN[a])} yes />
       <List title="Can't" items={CANT} />
 
       <View style={{ gap: space.sm }}>
-        <Text style={s.head} accessibilityRole="header">How it decides</Text>
-        <View style={s.list}>
+        <Text style={type.section} accessibilityRole="header">How it decides</Text>
+        <Group>
           {DECIDES.map((t, i) => (
             <View key={t} style={[s.row, i > 0 && s.line]} accessible accessibilityLabel={t}>
+              <View aria-hidden style={s.dot} />
               <Text style={s.text}>{t}</Text>
             </View>
           ))}
-        </View>
+        </Group>
       </View>
 
       <Text style={s.fine}>Only you can take money out, and you confirm it each time.</Text>
@@ -60,8 +60,8 @@ export default function AgentPermissions() {
 function List({ title, items, yes }: { title: string; items: string[]; yes?: boolean }) {
   return (
     <View style={{ gap: space.sm }}>
-      <Text style={s.head} accessibilityRole="header">{title}</Text>
-      <View style={s.list}>
+      <Text style={type.section} accessibilityRole="header">{title === 'Can' ? 'What it can do' : 'What it can’t do'}</Text>
+      <Group>
         {items.map((t, i) => (
           <View key={t} style={[s.row, i > 0 && s.line]} accessible accessibilityLabel={`${title}: ${t}`}>
             <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[s.mark, { backgroundColor: yes ? colors.accentSoft : colors.lossSoft }]}>
@@ -70,7 +70,7 @@ function List({ title, items, yes }: { title: string; items: string[]; yes?: boo
             <Text style={s.text}>{t}</Text>
           </View>
         ))}
-      </View>
+      </Group>
     </View>
   );
 }
@@ -78,9 +78,10 @@ function List({ title, items, yes }: { title: string; items: string[]; yes?: boo
 const s = StyleSheet.create({
   head: { ...type.label },
   list: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, ...rowH.compact },
-  line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, ...rowH.compact },
+  line: { borderTopWidth: 1, borderTopColor: colors.line },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.accent, marginHorizontal: 8 },
   mark: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: colors.ink },
+  text: { flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
   fine: { ...type.small },
 });
