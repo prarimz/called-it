@@ -25,7 +25,7 @@ type Tab = 'live' | 'settled' | 'backed' | 'doubted';
  * never dollars). Your money is one private row away (Portfolio), and Settings sits behind the gear.
  */
 function Profile() {
-  const { user, takes, ledger, following } = useStore();
+  const { user, takes, ledger, following, resetDraft } = useStore();
   const money = usePortfolio();
   const [tab, setTab] = useState<Tab>('live');
   const [toast, setToast] = useState<string | null>(null);
@@ -148,7 +148,7 @@ function Profile() {
           {list.length > 0 ? (
             <MyCalls takes={list} publicView />
           ) : tab === 'live' ? (
-            <EmptyState icon="flag" title="No live calls" body="Your calls show here, with how they’re doing." action={{ label: 'Make a call', onPress: () => router.push('/take/new') }} />
+            <EmptyState icon="flag" title="No live calls" body="Your calls show here, with how they’re doing." action={{ label: 'Make a call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
           ) : tab === 'settled' ? (
             <EmptyState title="Nothing settled yet" body="When a call ends, it shows here with its result." />
           ) : tab === 'doubted' ? (

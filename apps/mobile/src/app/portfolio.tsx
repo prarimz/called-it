@@ -81,7 +81,7 @@ function Portfolio() {
           <Text style={type.small}>Balance</Text>
           <Text style={type.money}>{usd(money.balance, { cents: true })}</Text>
         </View>
-        <EmptyState icon="chart-up" title="Your performance shows here" body="Once you put money into a call, you’ll see your return, how it compares with the S&P 500, and where your money is." action={{ label: 'Make your first call', onPress: () => router.push('/take/new') }} />
+        <EmptyState icon="chart-up" title="Your performance shows here" body="Once you put money into a call, you’ll see your return, how it compares with the S&P 500, and where your money is." action={{ label: 'Make your first call', onPress: () => { store.resetDraft(); router.push('/take/new'); } }} />
         <MoneyRows money={money} />
       </Screen>
     );

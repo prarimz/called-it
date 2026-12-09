@@ -53,6 +53,8 @@ export interface Draft {
 }
 
 const EMPTY_DRAFT: Draft = { text: '', horizon: '1yr', risk: 'Balanced', amount: 100, autopilot: DEFAULT_AUTOPILOT };
+/** A blank draft with your usual end and risk (Settings → New calls). */
+const freshDraft = (): Draft => ({ ...EMPTY_DRAFT, horizon: getPrefs().horizon, risk: getPrefs().risk });
 
 interface Store {
   user: User | null;
@@ -319,7 +321,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setTakesLoaded(false);
     setTakes([]);
     setLocalEvents([]);
-    setDraft(EMPTY_DRAFT);
+    setDraft(freshDraft());
   }, []);
 
   const addMoney = useCallback((amount: number, source: FundingSource) => {
@@ -345,7 +347,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const updateDraft = useCallback((patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch })), []);
   // New calls start from your saved defaults (Settings → New calls).
-  const resetDraft = useCallback(() => setDraft({ ...EMPTY_DRAFT, horizon: getPrefs().horizon, risk: getPrefs().risk }), []);
+  const resetDraft = useCallback(() => setDraft(freshDraft()), []);
 
   const generate = useCallback(async () => {
     // POST /takes: the AI builds the basket, the rules engine checks it.
@@ -429,7 +431,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setTrending((ts) => ts.map((t) => (t.id === src ? { ...t, copies: t.copies + 1 } : t)));
       void countCopy(src);
     }
-    setDraft(EMPTY_DRAFT);
+    setDraft(freshDraft());
     const lead = draft.copiedFrom ? `You’re backing @${draft.copiedFrom.authorHandle}.` : 'You’re in.';
     setNotice(`${lead} ${draft.autopilot.enabled ? 'Autopilot is watching your call.' : 'Your call is live.'}`);
     return take;

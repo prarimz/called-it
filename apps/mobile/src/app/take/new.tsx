@@ -8,6 +8,7 @@ import { Icon } from '@/components/Icon';
 import { LogoStack } from '@/components/AssetLogo';
 import { useStore } from '@/state/store';
 import { gainPct, nearestHorizon, resolveDate, statedEnd } from '@/lib/format';
+import { getPrefs } from '@/lib/prefs';
 import { clarifyTake } from '@/lib/api';
 import { colors, fonts, radius, space, type as t, oneLine, row } from '@/lib/theme';
 import { IDEAS, IDEA_TOPICS } from '@/lib/ideas';
@@ -49,7 +50,8 @@ function NewTake() {
     const end = statedEnd(draft.text);
     if (end) {
       if (draft.endsAt?.slice(0, 10) !== end.toISOString().slice(0, 10)) updateDraft({ endsAt: end.toISOString(), horizon: nearestHorizon(end) });
-    } else if (draft.endsAt) updateDraft({ endsAt: undefined });
+    // The words no longer name a period: back to your usual end (Settings → New calls).
+    } else if (draft.endsAt) updateDraft({ endsAt: undefined, horizon: getPrefs().horizon });
   }, [draft.text, draft.endsAt, updateDraft]);
   const ends = draft.endsAt
     ? `${new Date(draft.endsAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}, as you said`
