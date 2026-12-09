@@ -31,7 +31,8 @@ import { fetchTake } from '@/lib/sync';
 import { useDesktop } from '@/lib/layout';
 import { TwoColumn } from '@/components/SidePanel';
 import { holdingPerf, pricesFor, SAMPLE_ENTRIES, settlesIn, sourceOf, verdictOf, vsMarket } from '@/lib/perf';
-import { allTakes, useNewsRead } from '@/lib/newsReads';
+import { allTakes, readView, useNewsRead } from '@/lib/newsReads';
+import { ReadDot } from '@/components/NewsRead';
 import { useCallEvents } from '@/lib/events';
 import { useLivePrices } from '@/lib/markets';
 import { colors, fonts, radius, space, type, oneLine, gainTone } from '@/lib/theme';
@@ -217,7 +218,8 @@ export default function TakeDetail() {
         {take.text.trim().toLowerCase() !== takeTitle(take).toLowerCase() && <Text style={s.quote}>“{take.text.trim()}”</Text>}
         {isLive ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={s.liveDot} />
+            {/* The call's status colour (green on track, amber behind, red off track), as on Home and Profile. */}
+            {read?.read ? <ReadDot status={readView(read.read.status, doubt).dot} /> : <View style={s.liveDot} />}
             {/* Amber only when time is nearly up and the call is behind; otherwise just the facts. */}
             <Text style={[s.meta, { color: left <= 3 && vs && !vs.ahead ? colors.warn : colors.ink }]}>{left <= 14 ? timeLeft(take.resolvesAt) : `Ends ${shortDate(take.resolvesAt)} · Day ${p.day} of ${p.total}`}</Text>
             {mine && !doubt && <Text style={s.metaQuiet}>· Agent {take.autopilot.enabled ? 'on' : 'off'}</Text>}
