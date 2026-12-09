@@ -69,3 +69,6 @@ export function runLength(fromIso: string, toIso: string, short = false): string
   // Whole years read as years ("1 year", "2 years"); anything else in months ("18 months").
   return months >= 12 && months % 12 === 0 ? unit(months / 12, 'year', 'yr') : unit(months, 'month', 'mo');
 }
+
+/** An asset price at its own precision: "$78.20", "$104,210", "$0.00680". */
+export const priceText = (p: number) => (p >= 1000 ? `$${p.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : p >= 1 ? `$${p.toFixed(2)}` : `$${p.toPrecision(3)}`);

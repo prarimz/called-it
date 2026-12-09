@@ -1,6 +1,6 @@
 import { assetById, type Holding, type Take } from '@called-it/shared';
 import { holdingName } from './assetInfo';
-import { gainPct } from './format';
+import { gainPct, priceText, usd } from './format';
 import { BENCHMARK } from './prices';
 import { daysLeft } from './topics';
 
@@ -181,6 +181,27 @@ export function todayChange(take: Take, change: (assetId: string) => number | un
 
 /** Sold within the last day: its move today still counts in Today, so a sale never changes it. */
 export const soldToday = (take: Take, now = Date.now()) => Boolean(take.sold) && now - Date.parse(take.resolvesAt) < DAY;
+
+/**
+ * A trade in money, one line per leg: "Sold $19.21 of Cameco at $78.20 · Bought $19.21 of
+ * Vistra at $164.00". Sizes are the weight moved on the call's value; prices are read on
+ * the call's own path from entry to now at the trade's time.
+ */
+export function tradeLegs(take: Take, changes: { id: string; from: number; to: number }[], at: number, now = Date.now()): string {
+  const p1 = pricesFor(take, null);
+  const start = Date.parse(take.entry?.at ?? take.createdAt);
+  const f = Math.min(1, Math.max(0, (at - start) / Math.max(1, now - start)));
+  const priceAt = (id: string) => {
+    const p0 = take.entry?.prices[id] ?? p1[id];
+    return p0 && p1[id] ? p0 + (p1[id] - p0) * f : null;
+  };
+  const leg = (c: { id: string; from: number; to: number }) => {
+    const p = priceAt(c.id);
+    return `${c.to < c.from ? 'Sold' : 'Bought'} ${usd((Math.abs(c.to - c.from) / 100) * take.valueUsd, { cents: true })} of ${holdingName(c.id)}${p ? ` at ${priceText(p)}` : ''}`;
+  };
+  // Sells first, then buys, as the trade happens.
+  return [...changes.filter((c) => c.to < c.from), ...changes.filter((c) => c.to > c.from)].map(leg).join(' · ');
+}
 
 /** The call a backed or doubted call came from, when we have it. */
 export function sourceOf(take: Take, all: Take[]): Take | undefined {

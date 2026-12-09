@@ -8,6 +8,7 @@ import { Icon, type IconName } from './Icon';
 import { eventText } from '@/lib/alerts';
 import { proposalFor, timeAgo } from '@/lib/mockActivity';
 import { takeTitle } from '@/lib/themes';
+import { tradeLegs } from '@/lib/perf';
 import { colors, fonts, oneLine, space, type, row as rowH } from '@/lib/theme';
 
 const nameOf = holdingName;
@@ -112,6 +113,7 @@ export function EventSheet({ e, take, onClose, onCall = true }: { e: TakeEvent |
           ))}
         </Group>
       )}
+      {take && changes.length > 1 && e.type === 'rebalance.executed' ? <Text style={type.meta}>{tradeLegs(take, changes, Date.parse(e.at))}</Text> : null}
       {rule ? <Text style={type.small}>{rule}</Text> : null}
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Button label="Close" variant="secondary" onPress={onClose} style={{ flex: 1, height: 46 }} />

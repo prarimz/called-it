@@ -15,15 +15,14 @@ import { holdingValues } from '@/lib/allocation';
 import { holdingPerf, pricesFor } from '@/lib/perf';
 import { takeTitle } from '@/lib/themes';
 import { DEMO_CONTENT } from '@/lib/demo';
-import { usd } from '@/lib/format';
+import { priceText, usd } from '@/lib/format';
 import { useRequireSignIn } from '@/lib/requireSignIn';
 import { colors, fonts, gainTone, oneLine, space, type } from '@/lib/theme';
 
 /** A low – high range that fits one cell: big prices in thousands ("$94.9k – $104.2k"). */
-const priceRange = (lo: number, hi: number) => (hi >= 10_000 ? `$${(lo / 1000).toFixed(1)}k – $${(hi / 1000).toFixed(1)}k` : `${price(lo)} – ${price(hi)}`);
-const price = (p: number) => (p >= 1000 ? `$${p.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : p >= 1 ? `$${p.toFixed(2)}` : `$${p.toPrecision(3)}`);
+const priceRange = (lo: number, hi: number) => (hi >= 10_000 ? `$${(lo / 1000).toFixed(1)}k – $${(hi / 1000).toFixed(1)}k` : `${priceText(lo)} – ${priceText(hi)}`);
 /** A price move in dollars at the price's own precision: "+$2.21", "−$1,840". */
-const signedUsdPrice = (v: number) => `${v >= 0 ? '+' : '−'}${price(Math.abs(v))}`;
+const signedUsdPrice = (v: number) => `${v >= 0 ? '+' : '−'}${priceText(Math.abs(v))}`;
 const pct = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`;
 const ago = (h: number) => (h < 24 ? `${h}h ago` : `${Math.round(h / 24)}d ago`);
 
@@ -135,7 +134,7 @@ function AssetScreen() {
           </View>
         </View>
         <View>
-          <Text style={s.price}>{prediction ? `${Math.round(a.price * 100)}% chance` : price(shown)}</Text>
+          <Text style={s.price}>{prediction ? `${Math.round(a.price * 100)}% chance` : priceText(shown)}</Text>
           {scrubWhen ? (
             <Text style={[s.move, { color: colors.muted, fontFamily: fonts.bodyMedium }]} accessibilityLiveRegion="polite">{scrubWhen}</Text>
           ) : known && !prediction && (

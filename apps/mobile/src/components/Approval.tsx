@@ -13,6 +13,7 @@ import { wantsNotify } from '@/lib/prefs';
 import { socialEvents, type SocialKind } from '@/lib/social';
 import { useStore } from '@/state/store';
 import { takeTitle } from '@/lib/themes';
+import { usd } from '@/lib/format';
 import { colors, fonts, oneLine, radius, space, type } from '@/lib/theme';
 
 export type Ask = Extract<TakeEvent, { type: 'rebalance.approval_requested' }>;
@@ -130,7 +131,7 @@ export function ApprovalCard({ e, take, showCall = true, inline }: { e: Ask; tak
           </View>
         ))}
       </View>
-      <Text style={type.meta}>{reason(take, changes)}</Text>
+      <Text style={type.meta}>About {usd((e.movePct / 100) * take.valueUsd, { cents: false })} moves. {reason(take, changes)}</Text>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Button label="Not now" variant="secondary" disabled={pending} style={s.button} onPress={() => answer(take.id, e.proposalId, false)} />
         <Button label={pending ? 'Working…' : 'Approve'} disabled={pending} style={s.button} onPress={() => answer(take.id, e.proposalId, true)} />
