@@ -2,7 +2,7 @@ import { assetById } from '@called-it/shared';
 import { getPrefs } from '@/lib/prefs';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { registerAssets, TAKE_UPDATE_MAX, type AutopilotSettings, type Holding, type Horizon, type Risk, type Take, type TakeEvent, type TakePortfolio } from '@called-it/shared';
-import { DEFAULT_AUTOPILOT, TRENDING, RESOLVED } from '@/lib/mockData';
+import { DEFAULT_AUTOPILOT, PAST, TRENDING, RESOLVED } from '@/lib/mockData';
 import { DEMO_CONTENT } from '@/lib/demo';
 import { headline, mockGenerate } from '@/lib/mockAi';
 import { createTake } from '@/lib/api';
@@ -113,7 +113,8 @@ interface Store {
 }
 
 const Ctx = createContext<Store | null>(null);
-const SETTLED: Take[] = DEMO_CONTENT ? RESOLVED : [];
+// Recent settled calls first; the makers' older record after, so lists that show a few stay recent.
+const SETTLED: Take[] = DEMO_CONTENT ? [...RESOLVED, ...PAST] : [];
 
 const WATCH_KEY = 'foresia.watching';
 const SEEN_SETTLED_KEY = 'foresia.seenSettled';

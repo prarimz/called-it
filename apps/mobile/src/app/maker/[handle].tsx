@@ -9,7 +9,7 @@ import { takeTitle } from '@/lib/themes';
 import { useStore } from '@/state/store';
 import { makerEarnings, makerRecord } from '@/lib/rewards';
 import { usd } from '@/lib/format';
-import { makerOf } from '@/lib/perf';
+import { makerOf, vsShort } from '@/lib/perf';
 import { allTakes } from '@/lib/newsReads';
 import { topicOf } from '@/lib/topics';
 import { colors, fonts, oneLine, space, type } from '@/lib/theme';
@@ -117,7 +117,7 @@ function MakerScreen() {
         {tab === 'live' ? (
           live.length ? <OtherCalls takes={live} logo meta={(t) => `${t.copies.toLocaleString()} backing · ends ${monthYear(t.resolvesAt)}`} /> : <EmptyState title={`No live calls from ${first}`} />
         ) : settled.length ? (
-          <OtherCalls takes={settled} logo />
+          <OtherCalls takes={settled} logo meta={(t) => vsShort(t) ?? `Settled ${monthYear(t.resolvesAt)}`} />
         ) : (
           <EmptyState title="Nothing settled yet" body={`${first}’s record fills in as calls end.`} />
         )}
