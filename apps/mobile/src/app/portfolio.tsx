@@ -198,7 +198,7 @@ function Portfolio() {
       </Section>
 
       <Group>
-        <Row first onPress={() => router.push('/activity?filter=money')} accessibilityLabel="Full history: deposits, what you put in and what came back" style={{ minHeight: 52 }}>
+        <Row first onPress={() => router.push('/portfolio/history')} accessibilityLabel="Full history: deposits, what you put in and what came back" style={{ minHeight: 52 }}>
           <Icon name="clock" size={18} color={colors.muted} />
           <Text style={[s.rowText, { flex: 1 }]}>Full history</Text>
           <Icon name="chevron-right" size={16} color={colors.faint} />

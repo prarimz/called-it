@@ -4,7 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take, TakeEvent } from '@called-it/shared';
 import { takeTitle } from '@/lib/themes';
-import { Avatar, Button, EmptyState, SectionLabel, Screen, TabHeader, TextTabs, Verdict } from '@/components/ui';
+import { Avatar, Button, EmptyState, SectionLabel, Screen, TabHeader, TextTabs, TopBar, Verdict } from '@/components/ui';
 import { socialEvents, type SocialEvent } from '@/lib/social';
 import { Icon } from '@/components/Icon';
 import { DayGroups } from '@/components/DayGroups';
@@ -20,12 +20,18 @@ import { verdictOf, vsShort } from '@/lib/perf';
 import { WeeklyRecap } from '@/components/WeeklyRecap';
 import { colors, fonts, radius, space, type, oneLine, row as rowH } from '@/lib/theme';
 
-type Filter = 'all' | 'money' | 'agent' | 'people';
-const FILTERS: { key: Filter; label: string }[] = [
+type Filter = 'all' | 'money' | 'agent' | 'people' | 'inout' | 'trades';
+const TAB_FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'money', label: 'Money' },
   { key: 'agent', label: 'Agent' },
   { key: 'people', label: 'People' },
+];
+/** Portfolio → History: just your money, split into what came in or went out and what was bought or sold. */
+const HISTORY_FILTERS: { key: Filter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'inout', label: 'Money in/out' },
+  { key: 'trades', label: 'Trades' },
 ];
 /** Rows shown at first, and added by each "Show earlier". */
 const PAGE = 40;
@@ -35,7 +41,9 @@ type Item = { kind: 'agent'; e: TakeEvent; at: string } | { kind: 'people'; e: S
 /** The agent's own doings, for the Agent filter: moves, requests, guardrails and news reads, not your own deposits. */
 const isAgent = (e: TakeEvent) => /^(rebalance|guard|autopilot)\./.test(e.type) || e.type === 'take.challenged';
 
-function Activity() {
+/** The Activity tab, or (`history`) Portfolio's money history: its own screen, grouped by month. */
+export function Activity({ history = false }: { history?: boolean }) {
+  const FILTERS = history ? HISTORY_FILTERS : TAB_FILTERS;
   const { takes, ledger, resetDraft, user, trending, resolved, following, watching } = useStore();
   const [shown, setShown] = useState(PAGE);
   const params = useLocalSearchParams<{ filter?: string; call?: string }>();
@@ -59,9 +67,10 @@ function Activity() {
 
   useFocusEffect(
     useCallback(() => {
+      if (history) return;
       void refreshAlerts();
       markAlertsSeen();
-    }, []),
+    }, [history]),
   );
 
   const asks = usePendingAsks();
@@ -72,7 +81,12 @@ function Activity() {
   // Money in and out: deposits, withdrawals and sales.
   const cashItems: Item[] = callTake ? [] : ledger.map((e) => ({ kind: 'cash', e, at: e.at }));
   const isMoney = (i: Item) => i.kind === 'cash' || i.kind === 'settled' || (i.kind === 'agent' && i.e.type === 'take.invested');
-  const timeline = (filter === 'agent'
+  // Money in/out moves cash in or out of the account; trades buy, sell or rebalance inside it.
+  const isInOut = (i: Item) => i.kind === 'cash' && i.e.kind !== 'sale';
+  const isTrade = (i: Item) => (i.kind === 'cash' && i.e.kind === 'sale') || i.kind === 'settled' || (i.kind === 'agent' && (i.e.type === 'take.invested' || i.e.type === 'rebalance.executed'));
+  const timeline = (history
+    ? [...agentItems, ...settledItems, ...cashItems].filter((i) => (filter === 'inout' ? isInOut(i) : filter === 'trades' ? isTrade(i) : isInOut(i) || isTrade(i)))
+    : filter === 'agent'
     ? agentItems.filter((i) => i.kind === 'agent' && isAgent(i.e))
     : filter === 'people'
       ? peopleItems
@@ -82,8 +96,8 @@ function Activity() {
   ).sort((a, b) => b.at.localeCompare(a.at));
 
   return (
-    <Screen tabBar>
-      <TabHeader title="Activity" />
+    <Screen tabBar={!history}>
+      {history ? <TopBar title="History" /> : <TabHeader title="Activity" />}
 
       {takes.length === 0 && social.length === 0 ? (
         <EmptyState icon="bell" title="Nothing yet" body="When the agent acts, people back your calls or news moves them, it shows up here." action={{ label: 'Make a call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
@@ -98,7 +112,7 @@ function Activity() {
             <TextTabs size={15} options={FILTERS} value={filter} onChange={(f) => { setFilter(f); setShown(PAGE); }} />
           )}
 
-          {(filter === 'all' || filter === 'agent') && asks.length > 0 && (
+          {!history && (filter === 'all' || filter === 'agent') && asks.length > 0 && (
             <View style={{ gap: space.md }}>
               <SectionLabel>Needs you</SectionLabel>
               {asks.map((e) => {
@@ -108,7 +122,7 @@ function Activity() {
             </View>
           )}
 
-          {alerts.real && perm === 'default' && (
+          {!history && alerts.real && perm === 'default' && (
             <Pressable
               onPress={async () => setPerm(await askForNotifications())}
               accessibilityRole="button"
@@ -121,9 +135,10 @@ function Activity() {
           )}
 
           <DayGroups
+            byMonth={history}
             items={timeline.slice(0, shown)}
             at={(item) => item.at}
-            empty={<Text style={[type.small, { padding: space.lg }]}>{filter === 'people' ? 'Follow people to see their new calls and updates here.' : filter === 'money' ? 'Deposits, what you put in and what comes back show here.' : 'Nothing from the agent yet.'}</Text>}
+            empty={<Text style={[type.small, { padding: space.lg }]}>{filter === 'people' ? 'Follow people to see their new calls and updates here.' : filter === 'money' || history ? 'Deposits, what you put in and what comes back show here.' : 'Nothing from the agent yet.'}</Text>}
             render={(item, first) => {
               if (item.kind === 'cash') {
                 const e = item.e;
@@ -189,7 +204,7 @@ function Activity() {
             }}
           />
           {timeline.length > shown && <Button label="Show earlier" variant="secondary" onPress={() => setShown((n) => n + PAGE)} style={{ height: 44 }} />}
-          {filter === 'all' && !callTake && <WeeklyRecap takes={takes} />}
+          {!history && filter === 'all' && !callTake && <WeeklyRecap takes={takes} />}
           <EventSheet e={open} take={open ? takes.find((t) => t.id === open.takeId) : undefined} onClose={() => setOpen(null)} />
         </>
       )}

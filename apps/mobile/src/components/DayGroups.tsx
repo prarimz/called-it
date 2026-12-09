@@ -19,18 +19,24 @@ export function dayBucket(iso: string, now = new Date()): DayBucket {
   return d.toLocaleDateString('en-US', d.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' });
 }
 
+/** The month an ISO time falls in ("December", or "November 2025" in another year). */
+export function monthBucket(iso: string, now = new Date()): DayBucket {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', d.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' });
+}
+
 /**
  * One grouped list with small day labels (Today / Yesterday / This week, then months).
  * `render` gets each item and whether it's the first under its label (no hairline on top).
  * Items should already be sorted newest first.
  */
-export function DayGroups<T>({ items, at, render, empty }: { items: T[]; at: (item: T) => string; render: (item: T, first: boolean) => ReactNode; empty?: ReactNode }) {
+export function DayGroups<T>({ items, at, render, empty, byMonth }: { items: T[]; at: (item: T) => string; render: (item: T, first: boolean) => ReactNode; empty?: ReactNode; /** Month labels only ("December"), for long histories. */ byMonth?: boolean }) {
   if (!items.length) return <Group>{empty}</Group>;
   let last: DayBucket | null = null;
   return (
     <Group>
       {items.map((item, i) => {
-        const b = dayBucket(at(item));
+        const b = byMonth ? monthBucket(at(item)) : dayBucket(at(item));
         const head = b !== last;
         last = b;
         return (
