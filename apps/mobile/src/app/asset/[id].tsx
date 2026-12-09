@@ -101,7 +101,8 @@ function AssetScreen() {
   const ownCalls = mine.filter((m) => !m.take.copiedFromId).length;
   const stats = keyStats(a);
   // What callers think: how many live calls hold it and how much they put on it.
-  const weights = holding.map((t) => t.portfolio.holdings.find((h) => h.assetId === a.id)?.weight ?? 0);
+  // Today's weights (as each row shows them), over every call the sentence counts.
+  const weights = [...holding, ...mine.filter((m) => !m.take.copiedFromId).map((m) => m.take)].map((t) => currentWeight(t, a.id, liveMap));
   const avgW = weights.length ? Math.round(weights.reduce((x, y) => x + y, 0) / weights.length) : 0;
   const backers = holding.reduce((x, t) => x + t.copies, 0);
   // Prediction markets that share its tags (or, for a market, stocks and coins it moves).

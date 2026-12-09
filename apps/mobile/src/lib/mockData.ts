@@ -83,7 +83,7 @@ export function make(p: SampleSpec): Take {
  * has its own move since the call was made and the moves add up to the call's own change.
  * Demo data only: sample calls never reach the real app.
  */
-export function sampleEntry(id: string, seed: number, at: string, holdings: Holding[], callMove: number, marketPct?: number): Take['entry'] {
+export function sampleEntry(id: string, seed: number, at: string, holdings: Holding[], callMove: number, marketPct?: number, /** A backed call's source entry: the copy's legs move in the same proportions, so both hold the same weights today. */ like?: Record<string, number>): Take['entry'] {
   let x = seed * 7919 + 17;
   const rand = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
   const spy = assetById('spy');
@@ -99,6 +99,17 @@ export function sampleEntry(id: string, seed: number, at: string, holdings: Hold
   const shift = (target - free.reduce((s, h, i) => s + (h.weight / 100) * base[i], 0)) / w;
   const prices: Record<string, number> = {};
   const now: Record<string, number> = {};
+  if (like && legs.every((h) => like[h.assetId])) {
+    const src = (h: Holding) => assetById(h.assetId)!.price / like[h.assetId];
+    // Scaled so the weighted moves still add up to the copy's own.
+    const k = (callMove + legs.reduce((s, h) => s + h.weight / 100, 0)) / legs.reduce((s, h) => s + (h.weight / 100) * src(h), 0);
+    legs.forEach((h) => {
+      now[h.assetId] = assetById(h.assetId)!.price;
+      prices[h.assetId] = now[h.assetId] / (k * src(h));
+    });
+    SAMPLE_ENTRIES.set(id, now);
+    return { at, prices };
+  }
   free.forEach((h, i) => {
     const move = Math.max(-0.85, base[i] + shift);
     now[h.assetId] = assetById(h.assetId)!.price;

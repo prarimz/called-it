@@ -87,7 +87,8 @@ export function demoAccount(me: { handle: string; name: string }, now = Date.now
       resolvesAt: src.resolvesAt,
       side, marketPct: side ? undefined : marketPct,
       autopilot: side ? { ...DEFAULT_AUTOPILOT, enabled: false } : DEFAULT_AUTOPILOT,
-      entry: sampleEntry(id, n * 13 + usd, new Date(from).toISOString(), src.portfolio.holdings, move, marketPct),
+      // A back holds what its source holds, in the same proportions today (the agent keeps it in line).
+      entry: sampleEntry(id, n * 13 + usd, new Date(from).toISOString(), src.portfolio.holdings, move, marketPct, side ? undefined : src.entry?.prices),
     };
     return settleToday(t);
   };

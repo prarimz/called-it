@@ -10,6 +10,7 @@ import { countCopy, saveTake } from '@/lib/sync';
 import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib/prices';
 import { resolveDate, usd } from '@/lib/format';
 import { SAMPLE_ENTRIES } from '@/lib/perf';
+import { currentWeight } from '@/lib/allocation';
 import { cashNow, DOUBLE_DOWN_TAG, keepShare, payoutsDue, soldSlice, topUps, type CashEntry } from '@/lib/ledger';
 import { payoutAccount, sourceLabel, type FundingSource } from '@/lib/funding';
 import { demoAccount } from '@/lib/demoAccount';
@@ -354,7 +355,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [draft.text, draft.horizon, draft.risk, draft.chat, trending]);
 
   const copyTake = useCallback((t: Take) => {
-    setDraft({ ...EMPTY_DRAFT, text: t.text, horizon: t.portfolio.horizon, risk: t.portfolio.risk, portfolio: t.portfolio, copiedFrom: t });
+    // A back buys what the call holds today (its current weights, not its starting ones), so the two stay in step.
+    const now = t.portfolio.holdings.map((h) => Math.round(currentWeight(t, h.assetId, null)));
+    const big = now.indexOf(Math.max(...now));
+    now[big] += 100 - now.reduce((x, y) => x + y, 0);
+    const portfolio = t.valueUsd > 0 ? { ...t.portfolio, holdings: t.portfolio.holdings.map((h, i) => ({ ...h, weight: now[i] })) } : t.portfolio;
+    setDraft({ ...EMPTY_DRAFT, text: t.text, horizon: t.portfolio.horizon, risk: t.portfolio.risk, portfolio, copiedFrom: t });
   }, []);
 
   // Record real prices at the moment a take is made (best effort), then save it.
