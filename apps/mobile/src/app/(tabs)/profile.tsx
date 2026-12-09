@@ -10,7 +10,7 @@ import { Toast } from '@/components/Toast';
 import { gainPct, usd } from '@/lib/format';
 import { openedAt } from '@/lib/ledger';
 import { myRecord } from '@/lib/perf';
-import { inviteLink } from '@/lib/referrals';
+import { profileLink } from '@/lib/referrals';
 import { followersOf } from '@/lib/social';
 import { topicOf } from '@/lib/topics';
 import { usePortfolio } from '@/lib/usePortfolio';
@@ -51,7 +51,7 @@ function Profile() {
 
   const share = async () => {
     const line = total ? `Called it ${record.called} of ${total}${record.avgVs !== null ? ` · ${pts(record.avgVs)} vs the S&P` : ''}` : 'Making calls on Foresia';
-    const url = inviteLink(user.handle);
+    const url = profileLink(user.handle);
     try {
       await Share.share({ message: `${user.name} (@${user.handle}) on Foresia. ${line}. ${url}`, url });
     } catch {
@@ -60,7 +60,7 @@ function Profile() {
         await (globalThis as { navigator?: Navigator }).navigator?.clipboard?.writeText(url);
         setToast('Profile link copied');
       } catch {
-        setToast(url);
+        setToast('Couldn’t share. Try again from your phone.');
       }
     }
   };

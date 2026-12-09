@@ -46,15 +46,23 @@ const storage = {
 
 const normalize = (s: string) => s.trim().replace(/^@/, '').toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 40);
 
-export function inviteLink(handle: string): string {
-  let origin = SITE;
+/** Where links point: this site when it's a real https one, else the live site. */
+function siteOrigin(): string {
   try {
     const o = Platform.OS === 'web' ? globalThis.location?.origin : undefined;
     // A dev server's address is never worth sharing; the live site is.
-    if (o && /^https:/.test(o) && !/localhost|127\.0\.0\.1/.test(o)) origin = o;
+    if (o && /^https:/.test(o) && !/localhost|127\.0\.0\.1/.test(o)) return o;
   } catch {
     // keep the live site
   }
+  return SITE;
+}
+
+/** Your public profile page, for Share profile. */
+export const profileLink = (handle: string) => `${siteOrigin()}/maker/${encodeURIComponent(normalize(handle))}`;
+
+export function inviteLink(handle: string): string {
+  const origin = siteOrigin();
   return `${origin}/?ref=${encodeURIComponent(normalize(handle))}`;
 }
 

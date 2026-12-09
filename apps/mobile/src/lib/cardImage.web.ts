@@ -247,13 +247,7 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper', agai
   ctx.fillText(f.resultNote, W - PAD, resultY + 4);
   ctx.textAlign = 'left';
 
-  // The stub.
-  ctx.save();
-  ctx.font = BODY(30, 'Figtree_600SemiBold');
-  (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '4px';
-  ctx.fillStyle = l.sub;
-  ctx.fillText(`SLIP No. ${f.slipNo}`, PAD, stubY);
-  ctx.restore();
+  // The stub: the wordmark.
   ctx.font = BRAND(44);
   const bw = ctx.measureText('Foresia').width;
   const markH = 46;

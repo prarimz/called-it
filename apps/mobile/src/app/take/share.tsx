@@ -2,14 +2,15 @@ import type { Take } from '@called-it/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import { Button, ModalHeader, Screen } from '@/components/ui';
+import { Button, Group, ModalHeader, Screen } from '@/components/ui';
 import { Toast, type ToastTone } from '@/components/Toast';
 import { CARD_STYLES, ShareCard, type CardStyle } from '@/components/ShareCard';
 import { useStore } from '@/state/store';
 import { takeTitle } from '@/lib/themes';
 import { makerOf, verdictOf } from '@/lib/perf';
 import { allTakes } from '@/lib/newsReads';
-import { gainPct, shortDate } from '@/lib/format';
+import { gainPct, shortDate, usd } from '@/lib/format';
+import { holdingName } from '@/lib/assetInfo';
 import { isSignedInSync, saveTake, uploadCardImage } from '@/lib/sync';
 import { renderCardPng, saveCardImage } from '@/lib/cardImage';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
@@ -81,7 +82,7 @@ function ShareTakeScreen() {
       : mine
         ? `I'm calling it: ${takeTitle(take)}. ${take.text}`
         : `${takeTitle(take)} by @${take.authorHandle} on Foresia`;
-  const title = fresh ? (doubt ? `You’re doubting @${maker}` : 'Your call is live') : settled ? (mine ? 'Share your result' : 'Share this result') : 'Share';
+  const title = settled ? (mine ? 'Share your result' : 'Share this result') : 'Share';
 
   const copyLink = async () => {
     const nav = (globalThis as { navigator?: Navigator }).navigator;
@@ -110,22 +111,18 @@ function ShareTakeScreen() {
     if (!(await saveCardImage(take, style, againstOf(take)))) say('Saving images works on the web for now.', 'info');
   };
   const shuffle = () => setStyle((s) => CARD_STYLES[(CARD_STYLES.indexOf(s) + 1) % CARD_STYLES.length]);
-  const done = () => (fresh ? router.replace('/home') : router.back());
+  // Opened from a link there may be nothing to go back to: fall back to the call.
+  const done = () => (router.canGoBack() ? router.back() : router.replace(`/take/${take.id}`));
+
+  if (fresh) return <Confirmation take={take} maker={maker} />;
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen footer={fresh ? <Button label="Done" variant="secondary" onPress={done} /> : undefined}>
+      <Screen>
         <ModalHeader title={title} onClose={done} closeSide="right" />
 
         <ShareCard take={take} style={style} against={againstOf(take)} />
 
-        {fresh ? (
-          <Text style={[type.small, { textAlign: 'center' }]}>
-            {doubt
-              ? `It gains if @${maker}’s call falls, and can’t lose more than you put in. It settles ${shortDate(take.resolvesAt)}.`
-              : `The agent checks it every 30 minutes. You’ll see its first news read tomorrow.`}
-          </Text>
-        ) : null}
 
         <View style={{ gap: space.sm }}>
           {/* One primary: the phone's own share sheet (copies the link where there isn't one). */}
@@ -159,7 +156,61 @@ function ShareTakeScreen() {
   );
 }
 
+/**
+ * Right after putting money in: says the order went through and what you now hold. Your own
+ * call offers to share it; a back never does (the call is someone else's).
+ */
+function Confirmation({ take, maker }: { take: Take; maker: string }) {
+  const doubt = take.side === 'short';
+  const backing = Boolean(take.copiedFromId) && !doubt;
+  const title = doubt ? `You’re doubting @${maker}` : backing ? `You’re backing @${maker}` : 'You’re invested';
+  const held = take.portfolio.holdings.filter((h) => h.assetId !== 'usd').sort((a, b) => b.weight - a.weight).map((h) => holdingName(h.assetId));
+  const cash = take.portfolio.holdings.find((h) => h.assetId === 'usd')?.weight ?? 0;
+  const agent = doubt
+    ? 'Follows the call’s mix, the other way'
+    : backing
+      ? `Keeps your copy in line with @${maker}’s`
+      : take.autopilot.enabled
+        ? `On${take.autopilot.askBeforeBigMoves ? ', asks before moves over 10%' : ''}`
+        : 'Off';
+  const rows: [string, string][] = [
+    [takeTitle(take), usd(take.investedUsd, { cents: true })],
+    ...(backing || doubt ? [] : [['Holdings', `${held.join(', ')}${cash > 0 ? ` + ${cash}% cash` : ''}`] as [string, string]]),
+    ['Ends', shortDate(take.resolvesAt)],
+    ['Agent', agent],
+  ];
+  const open = () => router.replace(`/take/${take.id}`);
+  return (
+    <Screen
+      footer={
+        <View style={{ gap: space.sm }}>
+          {!backing && <Button label={doubt ? 'Share your doubt' : 'Share your call'} variant="secondary" onPress={() => router.replace(`/take/share?id=${take.id}`)} />}
+          <Button label="Done" onPress={open} />
+        </View>
+      }
+    >
+      <ModalHeader title="" onClose={open} closeSide="right" />
+      <View style={{ gap: space.xs }}>
+        <Text style={type.h2} accessibilityRole="header">{title}</Text>
+        <Text style={type.small}>{doubt ? `It gains if @${maker}’s call falls, and can’t lose more than you put in.` : 'Your money is in. The agent checks the call every 30 minutes.'}</Text>
+      </View>
+      <Group>
+        {rows.map(([label, value], i) => (
+          <View key={label} style={[s.row, i > 0 && s.divider]}>
+            <Text style={[s.rowLabel, i === 0 && { color: colors.ink }]} numberOfLines={i === 0 ? 2 : 1}>{label}</Text>
+            <Text style={s.rowValue} numberOfLines={3}>{value}</Text>
+          </View>
+        ))}
+      </Group>
+    </Screen>
+  );
+}
+
 const s = StyleSheet.create({
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg, paddingHorizontal: space.lg, paddingVertical: space.md },
+  divider: { borderTopWidth: 1, borderTopColor: colors.line },
+  rowLabel: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.muted, flexShrink: 1 },
+  rowValue: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21, color: colors.ink, textAlign: 'right', flexShrink: 1, maxWidth: '62%', fontVariant: ['tabular-nums'] },
   x: { height: 50, borderRadius: radius.lg, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   xText: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.onPrimary },
   tertiary: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.xs, marginTop: -space.xs },

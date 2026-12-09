@@ -62,7 +62,6 @@ export function slipFacts(take: Take, against?: Against) {
     ends: take.status === 'live' ? `Ends ${day(take.resolvesAt)}` : `Settled ${day(take.resolvesAt)}`,
     stamp,
     stampTone,
-    slipNo: take.id.replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase().padStart(4, '0'),
     holdings: take.portfolio.holdings.filter((h) => h.assetId !== 'usd').map((h) => h.assetId),
   };
 }
@@ -119,7 +118,7 @@ export function ShareCard({ take, style = 'paper', against }: { take: Take; styl
       </View>
 
       <View style={s.stub}>
-        <Text style={[s.slip, s.num, { color: l.sub }]}>SLIP No. {f.slipNo}</Text>
+        <View />
         <Wordmark size={15} color={l.ink} markColor={l.mark} />
       </View>
     </View>
@@ -139,5 +138,4 @@ const s = StyleSheet.create({
   result: { fontFamily: fonts.bodySemi, fontSize: 28, lineHeight: 32, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
   resultFresh: { fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
   stub: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 2 },
-  slip: { fontFamily: fonts.bodyMedium, fontSize: 11, letterSpacing: 1, opacity: 0.7 },
 });
