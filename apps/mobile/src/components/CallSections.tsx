@@ -3,7 +3,7 @@ import { signed } from './CallList';
 import { holdingName } from '@/lib/assetInfo';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Take, TakeEvent } from '@called-it/shared';
+import { holdingCost, type Take, type TakeEvent } from '@called-it/shared';
 import { AmountPicker, Avatar, AvatarStack, Button, Group, Row, MoneyButton, AddToContinue } from './ui';
 import { AssetLogo } from './AssetLogo';
 import { Icon } from './Icon';
@@ -29,7 +29,7 @@ const go = (path: string) => () => router.push(path as never);
 function weightLine(take: Take, r: HoldingPerf): string {
   const w = r.holding.weight;
   // A doubt holds the call short, so its mix is the call's own (shown as set).
-  const now = r.movePct === null || take.valueUsd <= 0 || take.side === 'short' ? w : Math.round(((w / 100) * take.investedUsd * (1 + r.movePct / 100) * 100) / take.valueUsd);
+  const now = r.movePct === null || take.valueUsd <= 0 || take.side === 'short' ? w : Math.round((holdingCost(r.holding, take.investedUsd) * (1 + r.movePct / 100) * 100) / take.valueUsd);
   return Math.abs(now - w) >= 2 ? `${now}% · target ${w}%` : `${now}%`;
 }
 

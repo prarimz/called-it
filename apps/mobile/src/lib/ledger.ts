@@ -244,7 +244,8 @@ export function soldSlice(t: Take, share: number, at: string, id = t.id): Take {
 /** What stays live after selling `share` of a call: the same call, smaller by that share. */
 export function keepShare(t: Take, share: number): Take {
   const k = 1 - share;
-  return { ...t, investedUsd: t.investedUsd * k, valueUsd: t.valueUsd * k, history: t.history.map((v) => v * k) };
+  const holdings = t.portfolio.holdings.map((h) => (h.basis === undefined ? h : { ...h, basis: h.basis * k }));
+  return { ...t, investedUsd: t.investedUsd * k, valueUsd: t.valueUsd * k, history: t.history.map((v) => v * k), portfolio: { ...t.portfolio, holdings } };
 }
 
 /** Backer earnings paid so far. */

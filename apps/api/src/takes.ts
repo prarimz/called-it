@@ -11,7 +11,7 @@ const TakeBody = z.object({
   authorHandle: z.string().min(1).max(40),
   authorName: z.string().min(1).max(80),
   text: z.string().min(1).max(2000),
-  portfolio: z.object({ holdings: z.array(z.object({ assetId: z.string(), weight: z.number() })).min(1).max(20) }).passthrough(),
+  portfolio: z.object({ holdings: z.array(z.object({ assetId: z.string(), weight: z.number(), basis: z.number().optional() })).min(1).max(20) }).passthrough(),
   investedUsd: z.number().min(0).max(10_000_000),
   valueUsd: z.number().min(0).max(100_000_000),
   history: z.array(z.number()).max(800),

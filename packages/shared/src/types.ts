@@ -44,7 +44,15 @@ export interface Holding {
   reason: string;
   /** Short group name this holding belongs to, e.g. "Console makers". Cash ('usd') is its own group. */
   theme?: string;
+  /**
+   * What this holding cost, in dollars at its entry price, once money has moved between
+   * holdings (a change you asked for). Until then it's its weight of what was put in.
+   */
+  basis?: number;
 }
+
+/** A holding's cost at its entry price: its basis, or its weight of what was put in. */
+export const holdingCost = (h: Holding, investedUsd: number) => h.basis ?? (h.weight / 100) * investedUsd;
 
 /** What the model returns for a take (POST /takes). */
 export interface TakePortfolio {

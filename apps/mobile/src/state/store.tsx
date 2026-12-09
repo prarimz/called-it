@@ -1,4 +1,4 @@
-import { assetById } from '@called-it/shared';
+import { assetById, holdingCost } from '@called-it/shared';
 import { getPrefs } from '@/lib/prefs';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { registerAssets, TAKE_UPDATE_MAX, type AutopilotSettings, type Holding, type Horizon, type Risk, type Take, type TakeEvent, type TakePortfolio } from '@called-it/shared';
@@ -508,7 +508,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Anything new is bought at today's price: that's its entry.
       const added = holdings.filter((h) => t.entry && !(h.assetId in t.entry.prices) && prices[h.assetId]);
       const entry = t.entry && added.length ? { ...t.entry, prices: { ...t.entry.prices, ...Object.fromEntries(added.map((h) => [h.assetId, prices[h.assetId]])) } } : t.entry;
-      const next = { ...t, entry, portfolio: { ...t.portfolio, holdings } };
+      // The trade sets each holding to exactly its new weight of what the call is worth now.
+      const traded = holdings.map((h) => {
+        const p0 = entry?.prices[h.assetId];
+        const p1 = prices[h.assetId];
+        const worth = (h.weight / 100) * t.valueUsd;
+        return { ...h, basis: h.assetId !== 'usd' && p0 && p1 ? worth * (p0 / p1) : worth };
+      });
+      const next = { ...t, entry, portfolio: { ...t.portfolio, holdings: entry ? traded : holdings } };
       void saveTake(next);
       return next;
     }));
@@ -527,14 +534,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       for (const h of t.portfolio.holdings) {
         const p0 = entry.prices[h.assetId];
         const p1 = prices[h.assetId];
-        if (p0 && p1) next[h.assetId] = (old + amount) / (old / p0 + amount / p1);
+        // Average price paid: what it cost so far plus its share of the new money, over the units held.
+        const cost = holdingCost(h, old);
+        const add = (h.weight / 100) * amount;
+        if (p0 && p1) next[h.assetId] = (cost + add) / (cost / p0 + add / p1);
       }
       entry = { ...entry, prices: next };
     }
     const valueUsd = t.valueUsd + amount;
     // The past is scaled to the new size, so the chart's % since called stays true.
     const history = [...t.history.slice(0, -1).map((v) => v * scale), valueUsd];
-    const next: Take = { ...t, investedUsd: old + amount, valueUsd, history, entry };
+    const holdings = t.portfolio.holdings.map((h) => (h.basis === undefined ? h : { ...h, basis: h.basis + (h.weight / 100) * amount }));
+    const next: Take = { ...t, investedUsd: old + amount, valueUsd, history, entry, portfolio: { ...t.portfolio, holdings } };
     setTakes((ts) => ts.map((x) => (x.id === id ? next : x)));
     void saveTake(next);
     const at = new Date().toISOString();

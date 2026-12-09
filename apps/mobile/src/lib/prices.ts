@@ -1,4 +1,4 @@
-import type { Take } from '@called-it/shared';
+import { holdingCost, type Take } from '@called-it/shared';
 import { API_URL } from './api';
 
 /**
@@ -51,7 +51,11 @@ export function valueOnPrices(t: Take, now: Record<string, number>): Take | null
     factor += h.assetId === 'usd' || !p0 || !p1 ? w : w * (p1 / p0);
   }
   if (weights <= 0) return null;
-  const move = factor / weights;
+  // After money has moved between holdings, the call is worth what its holdings are worth.
+  const based = t.side !== 'short' && t.portfolio.holdings.some((h) => h.basis !== undefined);
+  const move = based
+    ? t.portfolio.holdings.reduce((s, h) => s + holdingCost(h, t.investedUsd) * (h.assetId !== 'usd' && entry[h.assetId] && now[h.assetId] ? now[h.assetId] / entry[h.assetId] : 1), 0) / t.investedUsd
+    : factor / weights;
   // A doubt gains what the call loses, and can't go below zero.
   const valueUsd = t.side === 'short' ? Math.max(0, t.investedUsd * (2 - move)) : t.investedUsd * move;
   const spy0 = entry[BENCHMARK];

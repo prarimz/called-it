@@ -6,7 +6,8 @@ import { ASSETS, DRIFT_PTS, adjustBasket, assetById, type Adjustment, type Holdi
 import { Button } from './ui';
 import { Icon } from './Icon';
 import { guardrailSummary } from './Guardrails';
-import { useMarkets } from '@/lib/markets';
+import { useLivePrices, useMarkets } from '@/lib/markets';
+import { currentWeight } from '@/lib/allocation';
 import { useAlerts } from '@/lib/alerts';
 import { useStore } from '@/state/store';
 import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
@@ -87,6 +88,15 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
     return [...live, ...ASSETS.filter((a) => !live.some((m) => m.id === a.id))];
   }, [markets]);
   const name = (id: string) => (id === 'usd' ? 'Cash' : allowlist.find((a) => a.id === id)?.name ?? assetById(id)?.name ?? id);
+  // Changes start from what the call holds today (its current weights, as What it holds shows them).
+  const live = useLivePrices();
+  const holds = useMemo(() => {
+    const now = take.portfolio.holdings.map((h) => Math.round(currentWeight(take, h.assetId, live)));
+    const total = now.reduce((a, b) => a + b, 0);
+    if (take.side === 'short' || take.valueUsd <= 0 || total <= 0) return take.portfolio.holdings;
+    now[now.indexOf(Math.max(...now))] += 100 - total;
+    return take.portfolio.holdings.map((h, i) => ({ ...h, weight: now[i] }));
+  }, [take, live]);
   const [text, setText] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [typing, setTyping] = useState(false);
@@ -100,7 +110,7 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
     setTyping(true);
     // A short beat before the reply, so it reads as an answer rather than a form result.
     setTimeout(() => {
-      const r = adjustBasket(asked, take.portfolio.holdings, allowlist, { neverBuy: take.autopilot.neverBuy });
+      const r = adjustBasket(asked, holds, allowlist, { neverBuy: take.autopilot.neverBuy });
       setMsgs((m) => [...m, { id: ++seq.current, from: 'agent', text: r.reply, result: { ...r, asked } }]);
       setTyping(false);
     }, 650);
@@ -119,7 +129,7 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
         ) : (
           <View key={m.id} style={s.agent} accessibilityLiveRegion="polite">
             <Text style={type.body}>{m.text}</Text>
-            {m.result?.changed && !m.done && <Changes before={take.portfolio.holdings} after={m.result.holdings} name={name} />}
+            {m.result?.changed && !m.done && <Changes before={holds} after={m.result.holdings} name={name} />}
             {/* When it couldn't do exactly what was asked, the other way to get there, one tap away. */}
             {m.result?.offer && !m.done && (
               <Pressable onPress={() => { close(m.id); ask(m.result!.offer); }} accessibilityRole="button" accessibilityLabel={`Ask: ${m.result.offer}`} style={({ pressed }) => [s.try, { alignSelf: 'flex-start' }, pressed && s.tryPressed]}>

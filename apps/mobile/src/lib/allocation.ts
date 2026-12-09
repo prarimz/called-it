@@ -1,4 +1,4 @@
-import { assetById, type AssetClass, type Take } from '@called-it/shared';
+import { assetById, holdingCost, type AssetClass, type Take } from '@called-it/shared';
 import { holdingName } from './assetInfo';
 import { makerOf, pricesFor } from './perf';
 import { gainPct } from './format';
@@ -36,7 +36,7 @@ export function holdingValues(take: Take, live: Record<string, number>): Record<
     const p0 = entry[h.assetId];
     const p1 = prices[h.assetId];
     const move = h.assetId !== 'usd' && p0 && p1 ? p1 / p0 : 1;
-    raw[h.assetId] = (raw[h.assetId] ?? 0) + (h.weight / 100) * take.investedUsd * move;
+    raw[h.assetId] = (raw[h.assetId] ?? 0) + holdingCost(h, take.investedUsd) * move;
   }
   const sum = Object.values(raw).reduce((a, b) => a + b, 0) || 1;
   return Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, (v / sum) * take.valueUsd]));

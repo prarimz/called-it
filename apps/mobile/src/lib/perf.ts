@@ -1,4 +1,4 @@
-import { assetById, type Holding, type Take } from '@called-it/shared';
+import { assetById, holdingCost, type Holding, type Take } from '@called-it/shared';
 import { holdingName } from './assetInfo';
 import { gainPct, priceText, usd } from './format';
 import { BENCHMARK } from './prices';
@@ -54,7 +54,7 @@ export function holdingPerf(take: Take, prices: Record<string, number>): Holding
       const p1 = prices[h.assetId];
       if (!p0 || !p1) return { holding: h, movePct: null, usd: null };
       const move = (p1 - p0) / p0;
-      return { holding: h, movePct: move * 100, usd: (h.weight / 100) * take.investedUsd * move };
+      return { holding: h, movePct: move * 100, usd: holdingCost(h, take.investedUsd) * move };
     });
 }
 
