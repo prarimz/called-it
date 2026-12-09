@@ -11,6 +11,7 @@ import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib
 import { resolveDate, usd } from '@/lib/format';
 import { SAMPLE_ENTRIES } from '@/lib/perf';
 import { currentWeight } from '@/lib/allocation';
+import { setAvatarTone } from '@/components/ui';
 import { cashNow, DOUBLE_DOWN_TAG, keepShare, payoutsDue, soldSlice, topUps, type CashEntry } from '@/lib/ledger';
 import { payoutAccount, sourceLabel, type FundingSource } from '@/lib/funding';
 import { demoAccount } from '@/lib/demoAccount';
@@ -29,9 +30,13 @@ interface User {
   privyId?: string;
   /** A line about you, shown on your profile. */
   bio?: string;
+  /** Your avatar colour (one of PHOTO_TONES), once picked. */
+  tone?: number;
+  /** Topics you make calls about (keys from lib/topics), up to 4, once picked. */
+  topics?: string[];
 }
 
-export type Profile = Partial<Pick<User, 'name' | 'handle' | 'email' | 'wallet' | 'privyId' | 'bio'>>;
+export type Profile = Partial<Pick<User, 'name' | 'handle' | 'email' | 'wallet' | 'privyId' | 'bio' | 'tone' | 'topics'>>;
 
 export interface Draft {
   text: string;
@@ -67,7 +72,7 @@ interface Store {
   /** Demo builds: swap the sample account for a brand-new one (Settings → Start fresh). */
   startFresh: () => void;
   /** Change your name, handle or bio (this device only until the API stores profiles). */
-  updateProfile: (p: Pick<Profile, 'name' | 'handle' | 'bio'>) => void;
+  updateProfile: (p: Pick<Profile, 'name' | 'handle' | 'bio' | 'tone' | 'topics'>) => void;
   signOut: () => void;
   /** Money in from a funding source (lib/funding). */
   addMoney: (amount: number, source: FundingSource) => void;
@@ -170,6 +175,8 @@ function saveWatching(w: Record<string, Watched>, key = WATCH_KEY) {
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  // Your picked avatar shows wherever your handle does (set before anything below draws it).
+  if (user) setAvatarTone(user.handle, user.tone);
   // The server keeps no balance yet: the ledger holds deposits and sales on this device (lost on
   // reload until there's an account ledger), and cash is worked out from it and your calls.
   const [ledger, setLedger] = useState<CashEntry[]>([]);
@@ -293,7 +300,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setWatchingAssets(demo.watchingAssets);
   }, [fresh]);
 
-  const updateProfile = useCallback((p: Pick<Profile, 'name' | 'handle' | 'bio'>) => {
+  const updateProfile = useCallback((p: Pick<Profile, 'name' | 'handle' | 'bio' | 'tone' | 'topics'>) => {
     const old = user?.handle;
     setUser((u) => (u ? { ...u, ...p } : u));
     // Your own calls and backs carry your name; doubts carry the maker's.

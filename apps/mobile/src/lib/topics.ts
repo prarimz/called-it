@@ -39,6 +39,13 @@ export function takeMatches(take: Take, topicKey: string): boolean {
 }
 
 /** Best single topic for a take: its own words first, holdings' tags only as a fallback. */
+/** The topics on your profile: the ones you picked, else the ones your own calls are on (up to 4). */
+export function myTopics(user: { topics?: string[] }, takes: Take[]): Topic[] {
+  if (user.topics) return user.topics.map((k) => TOPICS.find((t) => t.key === k)).filter((t): t is Topic => Boolean(t));
+  const own = takes.filter((t) => !t.copiedFromId);
+  return [...new Set(own.map(topicOf).filter((t): t is Topic => Boolean(t)))].slice(0, 4);
+}
+
 export function topicOf(take: Take): Topic | undefined {
   // The title names what the call is about ("Nuclear Renaissance"); the words can mention more than one thing.
   const words = (x?: string) => ` ${(x ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, ' ')} `;

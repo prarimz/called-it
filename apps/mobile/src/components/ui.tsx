@@ -441,11 +441,20 @@ export function Gain({ value, style }: { value: number; style?: StyleProp<TextSt
 /** A person's initial on a quiet tint. Decorative; the name is shown beside it. */
 // Profile picture placeholder: a soft person silhouette, its tint picked from the name.
 const AV_TONES = ['#5FC4A8', '#8FB3D9', '#D2B07A', '#C49AD6', '#E39A86', '#7FC48A'];
-export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
+/** The soft colours you can pick for your own avatar (Edit profile → Change photo). */
+export const PHOTO_TONES = [...AV_TONES, '#9AA7E0', '#D9A0B8'];
+/** Avatars people picked, by handle: every Avatar of theirs uses it. */
+const picked = new Map<string, number>();
+export function setAvatarTone(handle: string, tone: number | undefined) {
+  if (tone === undefined) picked.delete(handle.toLowerCase());
+  else picked.set(handle.toLowerCase(), tone);
+}
+export function Avatar({ name, size = 32, tone: chosen }: { name: string; size?: number; /** One of PHOTO_TONES, when picked. */ tone?: number }) {
   const key = name.replace(/^@/, '').trim().toLowerCase();
   let h = 0;
   for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const tone = AV_TONES[h % AV_TONES.length];
+  const own = chosen ?? picked.get(key);
+  const tone = own !== undefined ? PHOTO_TONES[own % PHOTO_TONES.length] : AV_TONES[h % AV_TONES.length];
   return (
     <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: tone + '2E' }}>
       <Svg width={size} height={size} viewBox="0 0 32 32">

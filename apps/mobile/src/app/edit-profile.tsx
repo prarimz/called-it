@@ -1,20 +1,28 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Avatar, goBack, Group, Screen, TopBar } from '@/components/ui';
+import { Avatar, goBack, Group, PHOTO_TONES, Screen, TopBar } from '@/components/ui';
+import { Sheet } from '@/components/Sheet';
+import { myTopics, TOPICS } from '@/lib/topics';
 import { SAMPLE_PEOPLE } from '@/lib/rewards';
 import { useRequireSignIn } from '@/lib/requireSignIn';
 import { useStore } from '@/state/store';
 import { colors, fonts, space, type } from '@/lib/theme';
 
 const BIO_MAX = 120;
+const TOPICS_MAX = 4;
 
 /** Name, handle and a line about you: what others see on your profile. */
 function EditProfile() {
-  const { user, updateProfile } = useStore();
+  const { user, updateProfile, takes } = useStore();
   const [name, setName] = useState(user?.name ?? '');
   const [handle, setHandle] = useState(user?.handle ?? '');
   const [bio, setBio] = useState(user?.bio ?? '');
+  const [tone, setTone] = useState<number | undefined>(user?.tone);
+  const [picking, setPicking] = useState(false);
+  // Starts from what your profile shows now: your picks, or the topics your calls are on.
+  const [topics, setTopics] = useState<string[]>(() => (user ? myTopics(user, takes).map((t) => t.key) : []));
   if (!user) return null;
+  const toggleTopic = (key: string) => setTopics((ts) => (ts.includes(key) ? ts.filter((k) => k !== key) : ts.length < TOPICS_MAX ? [...ts, key] : ts));
 
   const clean = handle.toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 20);
   const taken = clean !== user.handle && SAMPLE_PEOPLE.includes(clean);
@@ -22,7 +30,7 @@ function EditProfile() {
   const ok = name.trim().length > 0 && clean.length >= 3 && !taken;
   const save = () => {
     if (!ok) return;
-    updateProfile({ name: name.trim(), handle: clean, bio: bio.trim() || undefined });
+    updateProfile({ name: name.trim(), handle: clean, bio: bio.trim() || undefined, tone, topics });
     goBack();
   };
 
@@ -36,9 +44,23 @@ function EditProfile() {
           </Pressable>
         }
       />
-      <View style={{ alignItems: 'center' }}>
-        <Avatar name={clean || user.handle} size={72} />
+      <View style={{ alignItems: 'center', gap: space.sm }}>
+        <Pressable onPress={() => setPicking(true)} accessibilityRole="button" accessibilityLabel="Change photo" style={({ pressed }) => pressed && { opacity: 0.7 }}>
+          <Avatar name={clean || user.handle} size={72} tone={tone} />
+        </Pressable>
+        <Pressable onPress={() => setPicking(true)} hitSlop={10} accessibilityRole="button">
+          <Text style={s.link}>Change photo</Text>
+        </Pressable>
       </View>
+      <Sheet visible={picking} onClose={() => setPicking(false)} title="Choose a photo">
+        <View style={s.tones}>
+          {PHOTO_TONES.map((_, i) => (
+            <Pressable key={i} onPress={() => { setTone(i); setPicking(false); }} accessibilityRole="radio" accessibilityState={{ checked: tone === i }} accessibilityLabel={`Colour ${i + 1}`} style={[s.tone, tone === i && s.toneOn]}>
+              <Avatar name={user.handle} size={56} tone={i} />
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
       <Group style={{ paddingHorizontal: space.lg }}>
         <Field label="Name" value={name} onChange={setName} max={40} />
         <View style={s.divider}>
@@ -49,8 +71,22 @@ function EditProfile() {
           <Field label="Bio" value={bio} onChange={(v) => setBio(v.slice(0, BIO_MAX))} max={BIO_MAX} multiline placeholder="What you make calls about" />
           <Text style={[type.meta, { marginTop: -6, paddingBottom: space.md, textAlign: 'right' }]}>{bio.length}/{BIO_MAX}</Text>
         </View>
+        <View style={[s.divider, s.field, { paddingBottom: space.lg }]}>
+          <Text style={s.label}>Topics · pick up to {TOPICS_MAX}</Text>
+          <View style={s.chips}>
+            {TOPICS.map((t) => {
+              const on = topics.includes(t.key);
+              const full = !on && topics.length >= TOPICS_MAX;
+              return (
+                <Pressable key={t.key} onPress={() => toggleTopic(t.key)} disabled={full} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: full }} style={({ pressed }) => [s.chip, on && s.chipOn, full && { opacity: 0.4 }, pressed && { opacity: 0.7 }]}>
+                  <Text style={[s.chipText, on && { color: colors.accent }]}>{t.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
       </Group>
-      <Text style={type.meta}>Your name, handle and bio show on your profile and next to your calls.</Text>
+      <Text style={type.meta}>Your photo, name, handle, bio and topics show on your profile and next to your calls.</Text>
     </Screen>
   );
 }
@@ -82,6 +118,14 @@ const s = StyleSheet.create({
   save: { width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
   saveText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.accent },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
+  link: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.accent },
+  tones: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.md, paddingVertical: space.sm },
+  tone: { padding: 3, borderRadius: 34, borderWidth: 2, borderColor: 'transparent' },
+  toneOn: { borderColor: colors.accent },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
+  chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center', backgroundColor: colors.fill },
+  chipOn: { backgroundColor: colors.accentSoft },
+  chipText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink },
   field: { paddingVertical: space.md, gap: 2 },
   label: { ...type.meta },
   input: { flex: 1, fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,

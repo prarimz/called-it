@@ -12,7 +12,7 @@ import { backerEarnings, openedAt } from '@/lib/ledger';
 import { myRecord } from '@/lib/perf';
 import { profileLink } from '@/lib/referrals';
 import { followersOf } from '@/lib/social';
-import { topicOf } from '@/lib/topics';
+import { myTopics } from '@/lib/topics';
 import { usePortfolio } from '@/lib/usePortfolio';
 import { useStore } from '@/state/store';
 import { colors, fonts, gainTone, oneLine, space, type } from '@/lib/theme';
@@ -42,7 +42,7 @@ function Profile() {
   const total = record.called + record.missed;
   const ran = lists.settled.filter((t) => !t.sold);
   const avgReturn = ran.length ? ran.reduce((s, t) => s + gainPct(t.investedUsd, t.valueUsd), 0) / ran.length : null;
-  const topics = [...new Set(own.map((t) => topicOf(t)?.label).filter((x): x is string => Boolean(x)))].slice(0, 4);
+  const topics = myTopics(user, takes).map((t) => t.label);
   const followers = followersOf(user.handle, takes).length;
   const follows = Object.keys(following).length;
   // Paid into cash on the 1st of each month: the same entries as Activity → Money.
