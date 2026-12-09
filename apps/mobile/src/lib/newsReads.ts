@@ -4,7 +4,7 @@ import { assetById, type AgentState, type Take } from '@called-it/shared';
 import { DEMO_CONTENT } from './demo';
 import { sampleNewsFor } from './assetInfo';
 import { gainPct } from './format';
-import { sourceOf } from './perf';
+import { sourceOf, vsMarket } from './perf';
 import { AVG_BACKING_USD } from './rewards';
 import { useAlerts } from './alerts';
 import type { AgentStatus } from './sync';
@@ -26,7 +26,8 @@ export interface NewsSignal {
 }
 export type NewsRead = Omit<NonNullable<AgentState['news']>, 'signals'> & { signals: NewsSignal[] };
 
-export const STATUS_LABEL: Record<NewsStatus, string> = { on_track: 'On track', watching: 'Worth watching', at_risk: 'At risk' };
+/** On track: ahead of the S&P. Behind: up to 10 pts behind it. Off track: more than 10 pts behind. */
+export const STATUS_LABEL: Record<NewsStatus, string> = { on_track: 'On track', watching: 'Behind', at_risk: 'Off track' };
 
 /**
  * How a read looks to you. For a doubt it's the other way round: the maker's call being
@@ -73,19 +74,21 @@ export function sampleRead(take: Take, now = Date.now()): NewsRead | null {
   const goods = signals.filter((s) => s.good).length;
   const bads = signals.length - goods;
   const g = gainPct(take.investedUsd, take.valueUsd);
-  const status: NewsStatus = bads > goods && g < 0 ? 'at_risk' : bads >= goods || g < 0 ? 'watching' : 'on_track';
+  // The word follows the rule on STATUS_LABEL; without an S&P figure, the news and the return decide.
+  const v = vsMarket(take);
+  const status: NewsStatus = v ? (v.ahead ? 'on_track' : v.pts > -10 ? 'watching' : 'at_risk') : bads > goods && g < 0 ? 'at_risk' : bads >= goods || g < 0 ? 'watching' : 'on_track';
   const good = signals.find((s) => s.good);
   const bad = signals.find((s) => !s.good);
   const summary =
     status === 'on_track'
-      ? `News mostly backs this call, led by ${nameOf(good?.assetId ?? held[0].assetId)}.`
+      ? good && goods >= bads ? `News mostly backs this call, led by ${nameOf(good.assetId ?? held[0].assetId)}.` : `Ahead of the S&P${v ? ` by ${v.pts.toFixed(1)} pts` : ''}, though the news is mixed.`
       : status === 'watching'
         ? good && bad
           ? `Mixed so far: ${nameOf(good.assetId!)} helps, ${nameOf(bad.assetId!)} cuts against it.`
-          : g < -0.5
-            ? `Behind: down ${Math.abs(g).toFixed(1)}% and the news is quiet.`
-            : 'Too early to tell: about flat and the news is quiet.'
-        : `Recent news cuts against this call, mostly around ${nameOf(bad?.assetId ?? held[0].assetId)}.`;
+          : v
+            ? `${Math.abs(v.pts).toFixed(1)} pts behind the S&P, and the news is quiet.`
+            : `Down ${Math.abs(g).toFixed(1)}%, and the news is quiet.`
+        : bad ? `${v ? 'More than 10 pts behind the S&P, and r' : 'R'}ecent news cuts against it, mostly around ${nameOf(bad.assetId ?? held[0].assetId)}.` : `${v ? `${Math.abs(v.pts).toFixed(1)} pts` : 'Well'} behind the S&P.`;
   const hours = Math.min(1 + (seed % 17), Math.max(1, Math.floor(age / HOUR) - 1));
   return { at: new Date(now - hours * HOUR).toISOString(), status, summary, signals };
 }

@@ -86,7 +86,7 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
     const live = markets ?? [];
     return [...live, ...ASSETS.filter((a) => !live.some((m) => m.id === a.id))];
   }, [markets]);
-  const name = (id: string) => allowlist.find((a) => a.id === id)?.name ?? assetById(id)?.name ?? id;
+  const name = (id: string) => (id === 'usd' ? 'Cash' : allowlist.find((a) => a.id === id)?.name ?? assetById(id)?.name ?? id);
   const [text, setText] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [typing, setTyping] = useState(false);

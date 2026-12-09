@@ -1,6 +1,7 @@
 import { assetById, type AssetClass, type Take } from '@called-it/shared';
 import { holdingName } from './assetInfo';
-import { pricesFor } from './perf';
+import { makerOf, pricesFor } from './perf';
+import { gainPct } from './format';
 import { takeTitle } from './themes';
 
 /**
@@ -20,6 +21,8 @@ export interface Slice {
   quiet?: boolean;
   /** Where the row leads. */
   href?: string;
+  /** A second line: a call's return and whose it is, or how many calls hold an asset. */
+  meta?: string;
 }
 
 export type AllocationView = 'call' | 'asset' | 'class';
@@ -39,17 +42,24 @@ function split(take: Take, live: Record<string, number>): Record<string, number>
   return Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, (v / sum) * take.valueUsd]));
 }
 
-export function allocation(takes: Take[], cash: number, live: Record<string, number>, view: AllocationView): Slice[] {
+/** `known` is every call the app has, so a back or doubt can name the maker. */
+export function allocation(takes: Take[], cash: number, live: Record<string, number>, view: AllocationView, known: Take[] = takes): Slice[] {
   const open = takes.filter((t) => t.status === 'live');
   const total = cash + open.reduce((s, t) => s + t.valueUsd, 0) || 1;
   const out = new Map<string, Slice>();
+  const holders = new Map<string, number>();
   const add = (key: string, label: string, usd: number, extra: Partial<Slice> = {}) => {
     const cur = out.get(key);
     out.set(key, { key, label, usd: (cur?.usd ?? 0) + usd, pct: 0, ...extra });
   };
+  const pct = (t: Take) => {
+    const g = gainPct(t.investedUsd, t.valueUsd);
+    return `${g >= 0.05 ? '+' : g <= -0.05 ? '−' : ''}${Math.abs(g).toFixed(1)}%`;
+  };
   for (const t of open) {
     if (view === 'call') {
-      add(t.id, t.side === 'short' ? `Doubting ${takeTitle(t)}` : takeTitle(t), t.valueUsd, { href: `/take/${t.id}` });
+      const whose = t.side === 'short' ? `doubting @${makerOf(t, known)}` : t.copiedFromId ? `backing @${makerOf(t, known)}` : 'yours';
+      add(t.id, takeTitle(t), t.valueUsd, { href: `/take/${t.id}`, meta: `${pct(t)} · ${whose}` });
       continue;
     }
     if (t.side === 'short') {
@@ -58,9 +68,14 @@ export function allocation(takes: Take[], cash: number, live: Record<string, num
     }
     for (const [id, v] of Object.entries(split(t, live))) {
       if (id === 'usd') add('callcash', 'Cash kept in calls', v, { quiet: true });
-      else if (view === 'asset') add(id, holdingName(id), v, { href: `/asset/${encodeURIComponent(id)}` });
-      else {
-        const cls: AssetClass | 'Other' = assetById(id)?.class ?? 'Other';
+      else if (view === 'asset') {
+        holders.set(id, (holders.get(id) ?? 0) + 1);
+        const n = holders.get(id)!;
+        add(id, holdingName(id), v, { href: `/asset/${encodeURIComponent(id)}`, meta: `in ${n} ${n === 1 ? 'call' : 'calls'}` });
+      } else {
+        const a = assetById(id);
+        // Index funds (the S&P 500) are ETFs, not single stocks.
+        const cls: AssetClass | 'ETF' | 'Other' = a?.tags?.includes('index') ? 'ETF' : a?.class ?? 'Other';
         add(cls, CLASS_LABEL[cls] ?? cls, v);
       }
     }
@@ -73,4 +88,4 @@ export function allocation(takes: Take[], cash: number, live: Record<string, num
     .sort((a, b) => Number(Boolean(a.quiet)) - Number(Boolean(b.quiet)) || b.usd - a.usd);
 }
 
-const CLASS_LABEL: Record<string, string> = { Stock: 'Stocks', Crypto: 'Crypto', Commodity: 'Commodities', Currency: 'Currencies', Prediction: 'Prediction markets', Other: 'Other' };
+const CLASS_LABEL: Record<string, string> = { Stock: 'Stocks', ETF: 'ETFs', Crypto: 'Crypto', Commodity: 'Commodities', Currency: 'Currencies', Prediction: 'Prediction markets', Other: 'Other' };

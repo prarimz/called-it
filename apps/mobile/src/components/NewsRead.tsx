@@ -9,7 +9,7 @@ export const statusColor = (s: NewsStatus) => (s === 'on_track' ? colors.gain : 
 
 const checked = (iso: string) => {
   const a = timeAgo(iso);
-  return a === 'now' ? 'Checked just now' : `Checked ${a} ago`;
+  return a === 'now' ? 'Read just now' : `Read ${a} ago`;
 };
 
 /** Just the dot, for list rows. */

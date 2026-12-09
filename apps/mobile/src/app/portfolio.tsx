@@ -18,6 +18,7 @@ import { allocation, type AllocationView } from '@/lib/allocation';
 import { RANGES, rangeOf, rangeReturn, type RangeKey } from '@/lib/ledger';
 import { myRecord } from '@/lib/perf';
 import { takeEarnings } from '@/lib/rewards';
+import { allTakes } from '@/lib/newsReads';
 import { takeTitle } from '@/lib/themes';
 import { gainPct, signedUsd, usd } from '@/lib/format';
 import { colors, fonts, gainTone, oneLine, space, type } from '@/lib/theme';
@@ -35,7 +36,8 @@ const both = (u: number, p: number) => `${signedUsd(u)} (${signed(p)})`;
 
 /** Your money in detail: performance over time against the S&P, what it's made of, and how your calls did. */
 function Portfolio() {
-  const { takes } = useStore();
+  const store = useStore();
+  const { takes } = store;
   const money = usePortfolio();
   const live = useLivePrices();
   const [, scheme] = useThemeMode();
@@ -48,7 +50,7 @@ function Portfolio() {
   const chart = ret.points.map((p) => p.balance - p.deposits);
   const spy = useBenchmark(ret.points.length - 1);
   const spyPct = spy && spy.length > 1 ? (spy[spy.length - 1] / spy[0] - 1) * 100 : null;
-  const slices = useMemo(() => allocation(takes, money.cash, live, view), [takes, money.cash, live, view]);
+  const slices = useMemo(() => allocation(takes, money.cash, live, view, allTakes(store)), [takes, money.cash, live, view, store]);
   const record = myRecord(takes);
 
   // Best and worst of everything you've held, live or settled.
@@ -116,7 +118,7 @@ function Portfolio() {
       <Section title="Performance">
         <Group style={{ paddingHorizontal: space.lg }}>
           <Line label="Total return" hint="All time" value={both(money.totalReturn, money.totalReturnPct)} tone={gainTone(money.totalReturn)} first />
-          <Line label="Today" value={signedUsd(money.today)} tone={gainTone(money.today)} />
+          <Line label="Today" value={`${signedUsd(money.today)} (${signed(money.balance - money.today > 0 ? (money.today / (money.balance - money.today)) * 100 : 0)})`} tone={gainTone(money.today)} />
           <Line label={`Your return · ${range === 'All' ? 'all time' : rangeOf(range).label.toLowerCase()}`} value={signed(ret.pct)} tone={gainTone(ret.pct)} />
           {spyPct !== null && (
             <>
@@ -139,7 +141,10 @@ function Portfolio() {
           {slices.map((sl, i) => (
             <Row key={sl.key} first={i === 0} onPress={sl.href ? () => router.push(sl.href!) : undefined} accessibilityLabel={`${sl.label}, ${sl.pct.toFixed(0)}%, ${usd(sl.usd, { cents: false })}`} style={{ minHeight: 48 }}>
               <View style={[s.swatch, swatch(sl.quiet, i, scheme === 'dark')]} />
-              <Text style={[s.rowText, oneLine, { flex: 1, color: sl.quiet ? colors.muted : colors.ink }]} numberOfLines={1}>{sl.label}</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[s.rowText, oneLine, { color: sl.quiet ? colors.muted : colors.ink }]} numberOfLines={1}>{sl.label}</Text>
+                {sl.meta ? <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{sl.meta}</Text> : null}
+              </View>
               <Text style={[type.small, s.num]}>{usd(sl.usd, { cents: false })}</Text>
               <Text style={[s.value, { minWidth: 44, textAlign: 'right' }]}>{sl.pct < 0.5 ? '<1%' : `${sl.pct.toFixed(0)}%`}</Text>
             </Row>
