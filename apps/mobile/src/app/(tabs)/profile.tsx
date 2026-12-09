@@ -74,7 +74,7 @@ function Profile() {
           <Cell label="Avg vs S&P" value={lead === null ? '—' : `${lead >= 0 ? '+' : '−'}${Math.abs(lead).toFixed(1)} pts`} tone={lead === null ? undefined : gainTone(lead)} line />
           <Cell label="From backers" value={earned >= 1 ? usd(earned, { cents: false }) : '—'} line />
         </Group>
-        {called + missed > 0 ? <RecordMarks called={called} missed={missed} /> : <Text style={type.meta}>Your record starts when your first call settles.</Text>}
+        {called + missed > 0 ? <RecordMarks called={called} missed={missed} results={[...settledOwn].sort((a, b) => b.resolvesAt.localeCompare(a.resolvesAt)).map((t) => Boolean(verdictOf(t)))} /> : <Text style={type.meta}>Your record starts when your first call settles.</Text>}
       </View>
 
       <View style={{ gap: space.md }}>
@@ -93,7 +93,7 @@ function Profile() {
           tab === 'watching' ? (
             <OtherCalls takes={list} />
           ) : (
-            <MyCalls takes={[...list.filter((t) => t.status === 'live'), ...list.filter((t) => t.status !== 'live')]} />
+            <MyCalls takes={[...list.filter((t) => t.status === 'live'), ...list.filter((t) => t.status !== 'live').sort((a, b) => b.resolvesAt.localeCompare(a.resolvesAt))]} />
           )
         ) : tab === 'calls' ? (
           <EmptyState icon="flag" title="No calls yet" body="Your calls and your record show here." action={{ label: 'Make your first call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />

@@ -9,7 +9,7 @@ import { takeTitle } from '@/lib/themes';
 import { useStore } from '@/state/store';
 import { makerEarnings, makerRecord } from '@/lib/rewards';
 import { usd } from '@/lib/format';
-import { makerOf, vsShort } from '@/lib/perf';
+import { makerOf, verdictOf, vsShort } from '@/lib/perf';
 import { allTakes } from '@/lib/newsReads';
 import { topicOf } from '@/lib/topics';
 import { colors, fonts, oneLine, space, type } from '@/lib/theme';
@@ -31,7 +31,7 @@ function MakerScreen() {
   const [tab, setTab] = useState<Tab>('live');
   const follow = following[handle];
   const live = trending.filter((t) => t.authorHandle === handle).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const settled = resolved.filter((t) => t.authorHandle === handle);
+  const settled = resolved.filter((t) => t.authorHandle === handle).sort((a, b) => b.resolvesAt.localeCompare(a.resolvesAt));
   const r = makerRecord(handle);
   const total = r.called + r.missed;
   const backers = live.reduce((s, t) => s + t.copies, 0);
@@ -77,7 +77,7 @@ function MakerScreen() {
           <Cell label="From backers" value={usd(makerEarnings(handle, live), { cents: false })} line />
         </Group>
         {/* The record, one mark per settled call, so "9 of 13" can be seen as well as read. */}
-        {total > 0 && <RecordMarks called={r.called} missed={r.missed} />}
+        {total > 0 && <RecordMarks called={r.called} missed={r.missed} results={settled.map((t) => Boolean(verdictOf(t)))} />}
       </View>
 
       {you ? (

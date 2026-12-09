@@ -120,18 +120,26 @@ export const RESOLVED: Take[] = [
   make({ id: 'r3', lead: 'gold', title: 'Gold Over Stocks', authorHandle: 'kofi.a', authorName: 'Kofi A.', text: 'Gold beats the stock market this quarter', investedUsd: 500, createdAt: daysAgo(104), resolvesAt: daysAgo(14), status: 'missed', copies: 212, horizon: '3mo', risk: 'Steady', drift: 0.04, seed: 19, days: 60, marketPct: 12.6 }),
 ];
 
-/** Calls people made before, so a maker's record ("Called 7 of 9") can be read call by call. */
-const PAST_IDEAS: { text: string; lead: string; title: string }[] = [
+/**
+ * Calls people made before, so a maker's record ("Called 7 of 9") can be read call by call.
+ * Each idea has one fixed outcome, so the same title never shows two different results.
+ */
+const PAST_WON: { text: string; lead: string; title: string }[] = [
   { text: 'Cloud spending picks back up this year', lead: 'msft', title: 'Cloud Comes Back' },
   { text: 'Gold holds up through the rate cuts', lead: 'gold', title: 'Gold Holds' },
   { text: 'Bitcoin beats stocks after the halving', lead: 'btc', title: 'Halving Rally' },
   { text: 'Chipmakers rally on new AI orders', lead: 'nvda', title: 'Orders Pour In' },
-  { text: 'Oil stays under $80 all summer', lead: 'oil', title: 'Cheap Summer Oil' },
   { text: 'Uranium prices keep climbing', lead: 'ccj', title: 'Uranium Climbs' },
   { text: 'Weight-loss drug sales double', lead: 'lly', title: 'Sales Double' },
+  { text: 'Big tech beats the market again', lead: 'aapl', title: 'Big Tech Again' },
+  { text: 'Power demand outruns supply', lead: 'vst', title: 'Grid Strain' },
+  { text: 'Chip shortages come back', lead: 'tsm', title: 'Short on Chips' },
+];
+const PAST_MISSED: { text: string; lead: string; title: string }[] = [
+  { text: 'Oil stays under $80 all summer', lead: 'oil', title: 'Cheap Summer Oil' },
   { text: 'EV sales stall this year', lead: 'tsla', title: 'EVs Stall' },
   { text: 'Silver outruns gold this quarter', lead: 'silver', title: 'Silver’s Turn' },
-  { text: 'Big tech beats the market again', lead: 'aapl', title: 'Big Tech Again' },
+  { text: 'Ether flips Bitcoin this year', lead: 'eth', title: 'The Flippening' },
 ];
 
 function pastCalls(): Take[] {
@@ -139,21 +147,28 @@ function pastCalls(): Take[] {
   SAMPLE_PEOPLE.forEach((handle, h) => {
     const r = makerRecord(handle);
     const have = RESOLVED.filter((t) => t.authorHandle === handle);
-    const wins = r.called - have.filter((t) => t.status === 'called').length;
-    const losses = r.missed - have.filter((t) => t.status === 'missed').length;
-    const total = Math.max(0, wins) + Math.max(0, losses);
-    for (let i = 0; i < total; i++) {
-      const won = i < wins;
-      const idea = PAST_IDEAS[(h * 3 + i) % PAST_IDEAS.length];
-      // Spread back over the last two years, a few months each, newest first.
+    const wins = Math.max(0, r.called - have.filter((t) => t.status === 'called').length);
+    const losses = Math.max(0, r.missed - have.filter((t) => t.status === 'missed').length);
+    // Interleave so misses aren't all at one end; newest first.
+    const slots: boolean[] = [];
+    for (let w = wins, l = losses; w + l > 0; ) {
+      if (w > 0 && (l === 0 || (slots.length + h) % 3 !== 1)) { slots.push(true); w--; } else { slots.push(false); l--; }
+    }
+    let wi = 0;
+    let li = 0;
+    slots.forEach((won, i) => {
+      const pool = won ? PAST_WON : PAST_MISSED;
+      const k = won ? (h + wi++) % pool.length : (h + li++) % pool.length;
+      const idea = pool[k];
       const ended = 30 + i * 70 + h * 5;
       out.push(make({
         id: `p-${handle}-${i}`, lead: idea.lead, title: idea.title, authorHandle: handle, authorName: r.name, text: idea.text,
         investedUsd: 300 + ((h + i) % 4) * 100, createdAt: daysAgo(ended + 120), resolvesAt: daysAgo(ended),
         status: won ? 'called' : 'missed', copies: 40 + ((h * 37 + i * 53) % 400), horizon: '6mo', risk: 'Balanced',
-        drift: won ? 0.24 : -0.12, seed: 50 + h * 11 + i, days: 40, marketPct: won ? 4.5 : 6,
+        // The outcome belongs to the idea: same title, same result for everyone.
+        drift: won ? 0.24 : -0.12, seed: 50 + k * 7 + (won ? 0 : 100), days: 40, marketPct: won ? 4.5 : 6,
       }));
-    }
+    });
   });
   return out;
 }
