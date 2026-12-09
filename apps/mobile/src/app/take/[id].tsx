@@ -420,7 +420,8 @@ function SellSheet({ visible, take, onClose, onSell }: { visible: boolean; take:
   return (
     <Sheet visible={visible} onClose={onClose} title={`Sell ${takeTitle(take)}`}>
       <AmountPicker
-        options={[0.25, 0.5].map((f) => Math.round(worth * f)).filter((a) => a >= 1)}
+        // Percent chips sell that share to the cent; Other takes whole dollars.
+        options={[0.25, 0.5].map((f) => Math.round(worth * f * 100) / 100).filter((a) => a >= 1)}
         value={pick}
         onChange={setPick}
         max={worth}

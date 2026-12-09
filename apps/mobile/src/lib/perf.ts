@@ -166,7 +166,8 @@ export function settledRecap(take: Take, rows?: HoldingPerf[]): Recap {
  * table, as they do for prices. Doubts move the other way.
  */
 export function todayChange(take: Take, change: (assetId: string) => number | undefined): number {
-  if (take.status !== 'live') return 0;
+  // A position sold in the last day still had today's move up to the sale.
+  if (take.status !== 'live' && !soldToday(take)) return 0;
   // A call made in the last day didn't hold anything yesterday: its whole move is "since called".
   if (Date.now() - Date.parse(take.entry?.at ?? take.createdAt) < 86_400_000) return 0;
   let f = 0;
@@ -177,6 +178,9 @@ export function todayChange(take: Take, change: (assetId: string) => number | un
   const before = take.valueUsd / (1 + (take.side === 'short' ? -f : f));
   return take.valueUsd - before;
 }
+
+/** Sold within the last day: its move today still counts in Today, so a sale never changes it. */
+export const soldToday = (take: Take, now = Date.now()) => Boolean(take.sold) && now - Date.parse(take.resolvesAt) < DAY;
 
 /** The call a backed or doubted call came from, when we have it. */
 export function sourceOf(take: Take, all: Take[]): Take | undefined {

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { Take } from '@called-it/shared';
 import { useStore } from '@/state/store';
 import { useChange24h } from './markets';
-import { todayChange } from './perf';
+import { soldToday, todayChange } from './perf';
 import { balanceSeries, flows, gains, type BalancePoint } from './ledger';
 
 export interface PortfolioNumbers {
@@ -52,7 +52,10 @@ export function usePortfolio(): PortfolioNumbers {
       realised: g.realised,
       unrealised: g.unrealised,
       invested: g.invested,
-      today: live.reduce((s, t) => s + todayChange(t, change24), 0),
+      // Everything held at the start of the day, including what was sold since (up to the sale).
+      today: [...takes, ...ledger.flatMap((e) => (e.kind === 'sale' ? [e.take] : []))]
+        .filter((t) => t.status === 'live' || soldToday(t))
+        .reduce((s, t) => s + todayChange(t, change24), 0),
       series,
     };
   }, [takes, ledger, cash, totalValue, change24, series]);

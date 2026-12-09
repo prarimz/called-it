@@ -124,8 +124,11 @@ export function demoAccount(me: { handle: string; name: string }, now = Date.now
     { id: 'dep-4', at: ago(30), kind: 'deposit', amount: 250, method: 'bank', from: bank },
     { id: 'dep-5', at: ago(6), kind: 'deposit', amount: 100, method: 'apple_pay', from: 'Apple Pay' },
   ];
-  // Backer earnings, paid into cash on the 1st of each month.
-  const ledger = [...moves, ...payoutsDue(takes, moves, now)];
+  // Backer earnings, paid into cash on the 1st of each month. Paid money is history: fixed
+  // amounts, newest first, on the months the account has been through (one per 1st).
+  const PAID = [1.65, 3.0, 3.7, 2.91, 1.03, 0.62];
+  const months = payoutsDue(takes, moves, now);
+  const ledger = [...moves, ...months.map((e, i) => ({ ...e, amount: PAID[months.length - 1 - i] ?? e.amount }))];
 
   // The double down on Power for AI, 64 days ago: $400 at the start, $150 more then.
   const power = takes[0];

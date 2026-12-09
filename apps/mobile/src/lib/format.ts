@@ -66,5 +66,6 @@ export function runLength(fromIso: string, toIso: string, short = false): string
   if (days < 14) return unit(days, 'day', 'd');
   if (days < 60) return unit(Math.round(days / 7), 'week', 'wk');
   const months = Math.round(days / 30.44);
-  return months < 24 ? unit(months, 'month', 'mo') : unit(Math.round(months / 12), 'year', 'yr');
+  // Whole years read as years ("1 year", "2 years"); anything else in months ("18 months").
+  return months >= 12 && months % 12 === 0 ? unit(months / 12, 'year', 'yr') : unit(months, 'month', 'mo');
 }

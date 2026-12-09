@@ -160,6 +160,15 @@ const PAST_MISSED: { text: string; lead: string; title: string }[] = [
   { text: 'Ether flips Bitcoin this year', lead: 'eth', title: 'The Flippening' },
 ];
 
+const RUNS: { horizon: Take['portfolio']['horizon']; days: number }[] = [
+  { horizon: '6mo', days: 182 },
+  { horizon: '1yr', days: 365 },
+  { horizon: '3mo', days: 91 },
+  { horizon: '6mo', days: 182 },
+  { horizon: '2yr', days: 730 },
+  { horizon: '1yr', days: 365 },
+];
+
 function pastCalls(): Take[] {
   const out: Take[] = [];
   SAMPLE_PEOPLE.forEach((handle, h) => {
@@ -179,10 +188,12 @@ function pastCalls(): Take[] {
       const k = won ? (h + wi++) % pool.length : (h + li++) % pool.length;
       const idea = pool[k];
       const ended = 30 + i * 70 + h * 5;
+      // Calls run for the lengths people pick, not one fixed span.
+      const run = RUNS[(h * 3 + i) % RUNS.length];
       out.push(make({
         id: `p-${handle}-${i}`, lead: idea.lead, title: idea.title, authorHandle: handle, authorName: r.name, text: idea.text,
-        investedUsd: 300 + ((h + i) % 4) * 100, createdAt: daysAgo(ended + 120), resolvesAt: daysAgo(ended),
-        status: won ? 'called' : 'missed', copies: 40 + ((h * 37 + i * 53) % 400), horizon: '6mo', risk: 'Balanced',
+        investedUsd: 300 + ((h + i) % 4) * 100, createdAt: daysAgo(ended + run.days), resolvesAt: daysAgo(ended),
+        status: won ? 'called' : 'missed', copies: 40 + ((h * 37 + i * 53) % 400), horizon: run.horizon, risk: 'Balanced',
         // The outcome belongs to the idea: same title, same result for everyone.
         drift: won ? 0.24 : -0.12, seed: 50 + k * 7 + (won ? 0 : 100), days: 40, marketPct: won ? 4.5 : 6,
       }));
