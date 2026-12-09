@@ -11,7 +11,7 @@ import { useDoubt } from '@/lib/useDoubt';
 import { makerRecord, recordLabel } from '@/lib/rewards';
 import { callProgress } from '@/lib/topics';
 import { takeTitle } from '@/lib/themes';
-import { gainPct, shortDate, usd } from '@/lib/format';
+import { addedToday, gainPct, shortDate, usd } from '@/lib/format';
 import { makerOf, settlesIn, verdictOf, vsShort } from '@/lib/perf';
 import { readView, useAllReads } from '@/lib/newsReads';
 import { ReadDot } from './NewsRead';
@@ -196,10 +196,11 @@ export function WatchedMarkets({ ids, live }: { ids: string[]; live?: Asset[] | 
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[s.title, !market && oneLine]} numberOfLines={market ? 2 : 1}>{a.name}</Text>
                 <Text style={[type.meta, oneLine, s.num]} numberOfLines={1}>{a.symbol}{(() => {
-                  const m = watchingAssets[id]?.mark;
-                  if (!m || !a.price) return '';
-                  const d = (a.price / m - 1) * 100;
-                  return Math.abs(d) < 0.05 ? ' · since added' : ` · ${signed(d)} since added`;
+                  const w = watchingAssets[id];
+                  if (!w) return '';
+                  if (addedToday(w.at)) return ' · added today';
+                  if (!w.mark || !a.price) return '';
+                  return ` · ${signed((a.price / w.mark - 1) * 100)} since added`;
                 })()}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>

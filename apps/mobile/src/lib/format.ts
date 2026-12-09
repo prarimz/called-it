@@ -60,6 +60,9 @@ export const recordPct = (n: number | null) => (n === null ? '—' : `${n >= 0.0
 export const recordPts = (n: number | null) => (n === null ? '—' : `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)} pts`);
 
 /** How long something ran, in the unit people say it: "3 weeks", "6 months", "2 years" (short: "3 wk", "6 mo", "2 yr"). */
+/** Watched for under a day: nothing to compare yet ("added today"); after that, the move since. */
+export const addedToday = (at: string | undefined) => !!at && Date.now() - Date.parse(at) < 86_400_000;
+
 export function runLength(fromIso: string, toIso: string, short = false): string {
   const days = Math.max(1, Math.round((Date.parse(toIso) - Date.parse(fromIso)) / 86_400_000));
   const unit = (n: number, w: string, abbr: string) => (short ? `${n} ${abbr}` : `${n} ${w}${n === 1 ? '' : 's'}`);

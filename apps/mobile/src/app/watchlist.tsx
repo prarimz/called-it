@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { settlesIn } from '@/lib/perf';
-import { shortDate } from '@/lib/format';
+import { addedToday, shortDate } from '@/lib/format';
 import { EmptyState, Screen, TextTabs, TopBar } from '@/components/ui';
 import { OtherCalls, WatchedMarkets } from '@/components/CallList';
 import { useStore } from '@/state/store';
@@ -39,7 +39,7 @@ function WatchlistScreen() {
     const moved = w?.mark !== undefined ? now - w.mark : null;
     const d = settlesIn(t);
     const when = t.status !== 'live' ? `Ended ${shortDate(t.resolvesAt)}` : d === 0 ? 'Ends today' : d === 1 ? 'Ends tomorrow' : `${d} days left`;
-    const since = moved === null ? `@${t.authorHandle}` : Math.abs(moved) < 0.05 ? 'flat since added' : `${moved >= 0 ? '+' : '−'}${Math.abs(moved).toFixed(1)} pts since added`;
+    const since = addedToday(w?.at) ? 'added today' : moved === null ? `@${t.authorHandle}` : Math.abs(moved) < 0.05 ? 'flat since added' : `${moved >= 0 ? '+' : '−'}${Math.abs(moved).toFixed(1)} pts since added`;
     return `${when} · ${since}`;
   };
 
