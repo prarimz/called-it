@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
+import { holdingName } from '@/lib/assetInfo';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { REASON_TEXT, RULES, assetById, moveSize, type Holding, type Take, type TakeEvent } from '@called-it/shared';
+import { REASON_TEXT, RULES, moveSize, type Holding, type Take, type TakeEvent } from '@called-it/shared';
 import { Button, Group } from './ui';
 import { Sheet } from './Sheet';
 import { Icon, type IconName } from './Icon';
@@ -9,7 +10,7 @@ import { proposalFor, timeAgo } from '@/lib/mockActivity';
 import { takeTitle } from '@/lib/themes';
 import { colors, fonts, oneLine, space, type, row as rowH } from '@/lib/theme';
 
-const nameOf = (id: string) => assetById(id)?.name ?? id;
+const nameOf = holdingName;
 
 export const EVENT_LOOK: Record<string, { icon: IconName; fg: string }> = {
   'take.created': { icon: 'flag', fg: colors.accent },

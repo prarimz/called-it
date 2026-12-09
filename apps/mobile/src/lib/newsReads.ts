@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { holdingName } from './assetInfo';
 import { assetById, type AgentState, type Take } from '@called-it/shared';
 import { DEMO_CONTENT } from './demo';
 import { sampleNewsFor } from './assetInfo';
@@ -46,7 +47,7 @@ function seedOf(s: string) {
   return h;
 }
 
-const nameOf = (id: string) => assetById(id)?.name ?? id;
+const nameOf = holdingName;
 
 /** A believable read for a sample call, built from the sample headlines of what it holds. Demo only. */
 export function sampleRead(take: Take, now = Date.now()): NewsRead | null {

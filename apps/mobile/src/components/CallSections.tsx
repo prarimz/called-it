@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { holdingName } from '@/lib/assetInfo';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { assetById, type Take, type TakeEvent } from '@called-it/shared';
@@ -18,7 +19,7 @@ import { DEMO_CONTENT } from '@/lib/demo';
 import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 
 const tabular = { fontVariant: ['tabular-nums'] } as const;
-const nameOf = (id: string) => assetById(id)?.name ?? id;
+const nameOf = holdingName;
 const signed = (n: number, d = 1) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(d)}%`;
 /** Whole dollars with a sign; tiny non-zero moves read "<$1" rather than "$0". */
 const money = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n) > 0 && Math.abs(n) < 1 ? '<$1' : usd(Math.abs(n), { cents: false })}`;

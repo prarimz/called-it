@@ -1,4 +1,5 @@
 import { assetById, type Holding, type Take } from '@called-it/shared';
+import { holdingName } from './assetInfo';
 import { gainPct } from './format';
 import { BENCHMARK } from './prices';
 import { daysLeft } from './topics';
@@ -60,7 +61,7 @@ export function holdingPerf(take: Take, prices: Record<string, number>): Holding
 /** True when at least one holding has a since-called move. */
 export const hasPerf = (rows: HoldingPerf[]) => rows.some((r) => r.movePct !== null);
 
-const nameOf = (id: string) => assetById(id)?.name ?? id;
+const nameOf = holdingName;
 const signedPct = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(Math.abs(n) >= 10 ? 0 : 1)}%`;
 
 export interface Drivers {

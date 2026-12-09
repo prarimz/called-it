@@ -15,7 +15,7 @@ import { AskAgent } from '@/components/AskAgent';
 import { Stake } from '@/components/Markets';
 import { Sheet, SheetItem } from '@/components/Sheet';
 import { Backers, DoubleDownSheet, FromMaker, History, Holdings, MoreCalls, PlayingOut, Recap, Split, Thinking, VsMarketLine } from '@/components/CallSections';
-import { ApprovalCard, usePendingAsks } from '@/components/Approval';
+import { usePendingAsks } from '@/components/Approval';
 import { takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
 import { useStore, DOUBLE_DOWN_TAG } from '@/state/store';
@@ -181,10 +181,7 @@ export default function TakeDetail() {
 
   const holdsSection = <Holdings take={take} rows={isLive || SAMPLE_ENTRIES.has(take.id) ? rows : []} doubt={doubt} />;
   const askSection = mine && isLive && !doubt && (
-    <View style={{ gap: space.md }}>
-      {ask && <ApprovalCard e={ask} take={take} showCall={false} />}
-      <AskAgent take={take} onApply={(h) => setTakeHoldings(take.id, h)} />
-    </View>
+    <AskAgent take={take} ask={ask} onApply={(h) => setTakeHoldings(take.id, h)} />
   );
   const left = settlesIn(take);
   const young = isLive && take.history.length < 3 && Date.now() - Date.parse(take.createdAt) < 2 * 86_400_000;

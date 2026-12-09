@@ -144,7 +144,9 @@ export function explainMove(from: Holding[], to: Holding[], name: (id: string) =
   const add = diffs.filter((x) => x.d > 0).sort((a, b) => b.d - a.d)[0];
   if (!cut || !add) return 'Small tidy-up to keep the weights where you set them.';
   const before = from.find((f) => f.assetId === cut.id)?.weight ?? 0;
-  return `${name(cut.id)} had grown to ${before}% of the call, so it’s taking some off and adding to ${name(add.id)}. Keeps one holding from carrying the whole call.`;
+  // Cash is a place to wait, not a holding to name.
+  const into = add.id === 'usd' ? 'moving some into cash' : `adding to ${name(add.id)}`;
+  return `${name(cut.id)} had grown to ${before}% of the call, so it’s taking some off and ${into}. Keeps one holding from carrying the whole call.`;
 }
 
 /** Stand-in for a held asset missing from the market list. Live prediction ids start with jp- or pm-. */

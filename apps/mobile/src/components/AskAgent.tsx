@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { ApprovalCard, type Ask } from './Approval';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { ASSETS, DRIFT_PTS, adjustBasket, assetById, type Adjustment, type Holding, type Take } from '@called-it/shared';
@@ -20,7 +21,7 @@ type Msg = { id: number; from: 'you' | 'agent'; text: string; result?: Adjustmen
  * saw, and a chat to change the call ("less crypto", "add gold"). Chat replies are
  * rule-based (adjustBasket) and nothing changes until you tap Apply.
  */
-export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Holding[], note: string) => void }) {
+export function AskAgent({ take, onApply, ask }: { take: Take; onApply: (holdings: Holding[], note: string) => void; /** A request waiting on you: shown first, in place of the latest check. */ ask?: Ask }) {
   const { setTakeAutopilot } = useStore();
   const on = take.autopilot.enabled;
   const status = useAgentStatus(take);
@@ -33,7 +34,7 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
           <Pulse on={on} />
           <View style={{ flex: 1 }}>
             <Text style={s.title} accessibilityRole="header">Agent</Text>
-            <Text style={[type.small, oneLine]} numberOfLines={1}>{on ? (status.lastRunAt ? `Checked ${ago(status.lastRunAt)}` : 'First check within 30 min') : 'Off'}</Text>
+            <Text style={[type.small, oneLine]} numberOfLines={1}>{ask ? 'Waiting for your OK on one change' : on ? (status.lastRunAt ? `Checked ${ago(status.lastRunAt)}` : 'First check within 30 min') : 'Off'}</Text>
           </View>
           <Pressable
             onPress={() => setTakeAutopilot(take.id, { ...take.autopilot, enabled: !on })}
@@ -48,7 +49,7 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
           </Pressable>
         </View>
 
-        {on && latest ? <Text style={type.small}>{latest.text}</Text> : null}
+        {ask ? <ApprovalCard e={ask} take={take} showCall={false} inline /> : on && latest ? <Text style={type.small}>{latest.text}</Text> : null}
 
         <Chat take={take} onApply={onApply} />
       </View>
@@ -66,7 +67,6 @@ export function AskAgent({ take, onApply }: { take: Take; onApply: (holdings: Ho
   );
 }
 
-/** Suggestions that fit this call: less of its crypto or its biggest holding, gold if it has little, always safer. */
 /** Changes worth offering for this mix: never "Add gold" when there's plenty already. */
 export function suggestions(holdings: Holding[]): string[] {
   const out: string[] = [];

@@ -1,4 +1,4 @@
-import type { Asset } from '@called-it/shared';
+import { assetById, type Asset } from '@called-it/shared';
 
 /**
  * What an asset page shows beyond the price: a short "about", a price history and news.
@@ -133,3 +133,6 @@ export function newsFor(a: Asset): NewsItem[] {
     { title: `What’s moving ${a.class === 'Crypto' ? 'crypto' : a.class === 'Stock' ? 'stocks' : 'markets'} this week`, source: 'Markets desk', hoursAgo: 28 },
   ];
 }
+
+/** A holding's name in rows and agent copy: plain "Cash" for the dollar reserve. */
+export const holdingName = (id: string) => (id === 'usd' ? 'Cash' : assetById(id)?.name ?? id);

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
+import { holdingName } from '@/lib/assetInfo';
 import { StyleSheet, Text, View } from 'react-native';
-import { RULES, assetById, type Take, type TakeEvent } from '@called-it/shared';
+import { RULES, type Take, type TakeEvent } from '@called-it/shared';
 import { Button, Group } from './ui';
 import { BrandMark } from './Brand';
 import { Icon } from './Icon';
@@ -14,7 +15,7 @@ import { colors, fonts, oneLine, radius, space, type } from '@/lib/theme';
 export type Ask = Extract<TakeEvent, { type: 'rebalance.approval_requested' }>;
 type Answer = 'approved' | 'declined';
 
-const nameOf = (id: string) => assetById(id)?.name ?? id;
+const nameOf = holdingName;
 
 // Answers given on this device, shared by Activity and the call page (the API's next refresh confirms them).
 let answers: Record<string, Answer> = {};
@@ -74,9 +75,10 @@ function reason(take: Take, changes: { id: string; from: number; to: number }[])
 
 /**
  * One request from the agent that needs you: what it wants to move, why, before → after,
- * and Not now / Approve. The same card in Activity's Needs you and on the call page.
+ * and Not now / Approve. The same card in Activity's Needs you and, `inline`, inside the call
+ * page's Agent card (which already says who's asking, so no header of its own).
  */
-export function ApprovalCard({ e, take, showCall = true }: { e: Ask; take: Take; showCall?: boolean }) {
+export function ApprovalCard({ e, take, showCall = true, inline }: { e: Ask; take: Take; showCall?: boolean; inline?: boolean }) {
   const { busy: working, answer } = useApprovals();
   const before = e.from ?? take.portfolio.holdings;
   const after = e.to ?? proposalFor(take);
@@ -85,13 +87,14 @@ export function ApprovalCard({ e, take, showCall = true }: { e: Ask; take: Take;
     .filter((c) => c.from !== c.to);
   const firstSentence = (e.why ?? '').match(/^.*?[.!?](?=\s|$)/)?.[0] ?? e.why;
   const pending = working === e.proposalId;
-  return (
-    <Group style={s.card}>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.accentSoft }]} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <View style={s.badge}><BrandMark size={12} color={colors.accent} /></View>
-        <Text style={[type.meta, { color: colors.accent, fontFamily: fonts.bodySemi }]}>Agent · {when(e.at)}</Text>
-      </View>
+  const body = (
+    <>
+      {!inline && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <View style={s.badge}><BrandMark size={12} color={colors.accent} /></View>
+          <Text style={[type.meta, { color: colors.accent, fontFamily: fonts.bodySemi }]}>Agent · {when(e.at)}</Text>
+        </View>
+      )}
       <Text style={type.h3} accessibilityRole="header">{showCall ? `Move ${e.movePct.toFixed(0)}% of ${takeTitle(take)}?` : `Move ${e.movePct.toFixed(0)}% of this call?`}</Text>
       {firstSentence ? <Text style={[type.small, { color: colors.ink }]}>{firstSentence}</Text> : null}
       <View style={s.changes}>
@@ -109,12 +112,20 @@ export function ApprovalCard({ e, take, showCall = true }: { e: Ask; take: Take;
         <Button label="Not now" variant="secondary" disabled={pending} style={s.button} onPress={() => answer(take.id, e.proposalId, false)} />
         <Button label={pending ? 'Working…' : 'Approve'} disabled={pending} style={s.button} onPress={() => answer(take.id, e.proposalId, true)} />
       </View>
+    </>
+  );
+  if (inline) return <View style={s.inline}>{body}</View>;
+  return (
+    <Group style={s.card}>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.accentSoft }]} />
+      {body}
     </Group>
   );
 }
 
 const s = StyleSheet.create({
   card: { padding: space.lg, gap: space.sm, borderColor: colors.accentEdge },
+  inline: { padding: space.md, gap: space.sm, borderRadius: radius.md, backgroundColor: colors.accentSoft },
   badge: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   changes: { backgroundColor: colors.card, borderRadius: radius.sm, paddingHorizontal: space.md },
   change: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 36 },

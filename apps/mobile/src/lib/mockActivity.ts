@@ -1,5 +1,6 @@
 import { topicOf } from './topics';
-import { assetById, explainMove, moveSize, type Holding, type Take, type TakeEvent } from '@called-it/shared';
+import { holdingName } from './assetInfo';
+import { explainMove, moveSize, type Holding, type Take, type TakeEvent } from '@called-it/shared';
 import { DEMO_CONTENT } from './demo';
 
 /**
@@ -7,7 +8,7 @@ import { DEMO_CONTENT } from './demo';
  * Builds a believable timeline from the user's real (mock) takes, in order
  * right after each take was made.
  */
-const nameOf = (id: string) => assetById(id)?.name ?? id;
+const nameOf = holdingName;
 
 /** A plausible story against each kind of call; calls on other topics get no sample news. */
 const AGAINST: Record<string, string> = {

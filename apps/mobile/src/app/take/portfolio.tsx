@@ -220,7 +220,7 @@ function Portfolio() {
               <View style={s.amountHead}>
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text style={s.rowLabel}>How much</Text>
-                  <Text style={[type.meta, s.num, oneLine]} numberOfLines={1}>{usd(cash, { cents: false })} available</Text>
+                  <Text style={[type.meta, s.num, oneLine]} numberOfLines={1}>{usd(Math.floor(cash), { cents: false })} available</Text>
                 </View>
                 <Text style={s.amount} accessibilityLiveRegion="polite">{usd(draft.amount, { cents: false })}</Text>
               </View>
