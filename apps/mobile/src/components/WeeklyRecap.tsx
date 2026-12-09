@@ -8,7 +8,8 @@ import type { Take } from '@called-it/shared';
 import { useAlerts } from '@/lib/alerts';
 import { takeTitle } from '@/lib/themes';
 import { signedUsd } from '@/lib/format';
-import { valueAt } from '@/lib/ledger';
+import { rangeReturn, valueAt } from '@/lib/ledger';
+import { usePortfolio } from '@/lib/usePortfolio';
 import { colors, fonts, space, type, oneLine, row, gainTone } from '@/lib/theme';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -24,6 +25,7 @@ const weekStart = (t: Take, now: number) => {
 /** Activity: the last seven days across your calls as one row; best, worst and Share in a sheet. Nothing without calls. */
 export function WeeklyRecap({ takes }: { takes: Take[] }) {
   const alerts = useAlerts();
+  const { series } = usePortfolio();
 
   const week = useMemo(() => {
     const now = Date.now();
@@ -32,11 +34,11 @@ export function WeeklyRecap({ takes }: { takes: Take[] }) {
       const from = weekStart(t, now);
       return { t, from, change: t.valueUsd - from, pct: from > 0 ? (t.valueUsd / from - 1) * 100 : 0 };
     });
-    const from = rows.reduce((s, r) => s + r.from, 0);
-    const change = rows.reduce((s, r) => s + r.change, 0);
+    // The total is the Portfolio's Past week figure, so the two never disagree.
+    const total = rangeReturn(series, 7);
     const sorted = [...rows].sort((a, b) => b.pct - a.pct);
-    return { change, pct: from > 0 ? (change / from) * 100 : 0, best: sorted[0], worst: sorted.length > 1 ? sorted[sorted.length - 1] : undefined };
-  }, [takes]);
+    return { change: total.usd, pct: total.pct, best: sorted[0], worst: sorted.length > 1 ? sorted[sorted.length - 1] : undefined };
+  }, [takes, series]);
 
   const agentChanges = useMemo(() => {
     if (!alerts.real) return null;

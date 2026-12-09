@@ -9,7 +9,7 @@ import { Icon } from '@/components/Icon';
 import { Allocation } from '@/components/Allocation';
 import { groupThemes, titleOf } from '@/lib/themes';
 import { useStore } from '@/state/store';
-import { horizonLabel, resolveDate, shortDate, usd, available } from '@/lib/format';
+import { horizonLabel, resolveDate, shortDate, usd, available, wholeDollars } from '@/lib/format';
 import { PastYear } from '@/components/WhatIf';
 import { Stake } from '@/components/Markets';
 import { makerRecord, MAKER_SHARE_PCT, recordLabel } from '@/lib/rewards';
@@ -108,14 +108,14 @@ function Portfolio() {
     <Screen
       footer={
         enough ? (
-          <Button label={`Invest ${usd(draft.amount, { cents: false })}`} onPress={investNow} />
+          <Button label={`${src ? 'Back with' : 'Invest'} ${usd(draft.amount, { cents: false })}`} onPress={investNow} />
         ) : (
           draft.amount <= 0 ? (
             <Button label="Enter an amount" disabled />
           ) : (
             <View style={{ gap: space.sm }}>
               <Text style={[type.small, s.num, { textAlign: 'center' }]}>
-                This needs {usd(Math.max(1, draft.amount - Math.floor(cash)), { cents: false })} more than your cash.
+                This needs {usd(Math.max(1, draft.amount - wholeDollars(cash)), { cents: false })} more than your cash.
               </Text>
               <Button label="Add money" icon="plus" onPress={() => router.push('/add-money')} />
             </View>
@@ -230,7 +230,7 @@ function Portfolio() {
             </View>
             <Text style={s.edit}>Edit</Text>
           </Pressable>
-          {draft.copiedFrom && draft.amount > 0 ? (
+          {draft.copiedFrom && draft.amount > 0 && draft.amount <= Math.min(500, cash) ? (
             <View style={[s.line, { paddingHorizontal: space.lg }]}>
               <Toggle
                 label="Make Back one tap"

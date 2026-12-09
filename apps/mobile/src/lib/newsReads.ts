@@ -82,7 +82,9 @@ export function sampleRead(take: Take, now = Date.now()): NewsRead | null {
       : status === 'watching'
         ? good && bad
           ? `Mixed so far: ${nameOf(good.assetId!)} helps, ${nameOf(bad.assetId!)} cuts against it.`
-          : 'Too early to tell: the call is slightly behind and the news is quiet.'
+          : g < -0.5
+            ? `Behind: down ${Math.abs(g).toFixed(1)}% and the news is quiet.`
+            : 'Too early to tell: about flat and the news is quiet.'
         : `Recent news cuts against this call, mostly around ${nameOf(bad?.assetId ?? held[0].assetId)}.`;
   const hours = Math.min(1 + (seed % 17), Math.max(1, Math.floor(age / HOUR) - 1));
   return { at: new Date(now - hours * HOUR).toISOString(), status, summary, signals };

@@ -411,10 +411,10 @@ function SellSheet({ visible, take, onClose, onSell }: { visible: boolean; take:
   return (
     <Sheet visible={visible} onClose={onClose} title={`Sell ${takeTitle(take)}?`}>
       <Text style={[type.body, tabular]}>
-        You get {usd(take.valueUsd, { cents: true })} back in your balance. You put in {usd(take.investedUsd, { cents: true })}
+        You get {usd(take.valueUsd, { cents: true })} in your cash. You put in {usd(take.investedUsd, { cents: true })}
         {Math.abs(change) >= 0.005 ? `, so that's ${change > 0 ? 'a gain' : 'a loss'} of ${usd(Math.abs(change), { cents: true })}.` : '.'} The call ends.
       </Text>
-      <ChunkyButton tone="loss" label={`Sell for ${usd(take.valueUsd, { cents: true })}`} onPress={onSell} style={[s.action, { flex: 0 }]} />
+      <Button variant="danger" label={`Sell for ${usd(take.valueUsd, { cents: true })}`} onPress={onSell} />
       <Button label="Cancel" variant="secondary" onPress={onClose} />
     </Sheet>
   );

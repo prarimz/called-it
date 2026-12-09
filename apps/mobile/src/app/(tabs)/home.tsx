@@ -104,8 +104,10 @@ export default function Home() {
       const times = agentCalls.map((t) => alerts.status[t.id]?.lastRunAt).filter((x): x is string => Boolean(x)).sort();
       return times[times.length - 1] ?? null;
     }
-    // Demo: it runs every half hour on the clock, like the real one.
-    return DEMO_CONTENT ? new Date(Math.floor(Date.now() / 1_800_000) * 1_800_000).toISOString() : null;
+    // Demo: it runs every half hour on the clock, like the real one, and never before your newest call existed.
+    if (!DEMO_CONTENT || !agentCalls.length) return null;
+    const run = Math.floor(Date.now() / 1_800_000) * 1_800_000;
+    return agentCalls.every((t) => Date.parse(t.createdAt) <= run) ? new Date(run).toISOString() : null;
   }, [alerts.real, alerts.status, agentCalls]);
   const counts = (['on_track', 'watching', 'at_risk'] as const)
     .map((k) => ({ k, n: myReads.filter((r) => agentCalls.some((t) => t.id === r.take.id) && r.read.status === k).length }))
@@ -262,7 +264,7 @@ export default function Home() {
               <View style={s.badge}><BrandMark size={14} color={colors.accent} /></View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[s.rowText, oneLine]} numberOfLines={1}>
-                  {lastRun ? `Agent checked your ${agentCalls.length === 1 ? 'call' : `${agentCalls.length} calls`} ${timeAgo(lastRun) === 'now' ? 'just now' : `${timeAgo(lastRun)} ago`}` : `Agent is on for ${agentCalls.length === 1 ? 'your call' : `your ${agentCalls.length} calls`}`}
+                  {lastRun ? `Agent checked your ${agentCalls.length === 1 ? 'call' : `${agentCalls.length} calls`} ${timeAgo(lastRun) === 'now' ? 'just now' : `${timeAgo(lastRun)} ago`}` : agentCalls.length === 1 ? 'Agent starts on your call' : `Agent is on for your ${agentCalls.length} calls`}
                 </Text>
                 <Text style={[type.meta, oneLine]} numberOfLines={1}>{counts.length ? counts.map((c) => `${c.n} ${STATUS_LABEL[c.k].toLowerCase()}`).join(' · ') : lastRun ? 'Nothing needs you' : 'First check within 30 min'}</Text>
               </View>
@@ -298,12 +300,12 @@ export default function Home() {
         {(watchedCalls.length > 0 || watchedAssets.length > 0) && (
           <View>
             <SectionHead title="Watchlist" link="See all" onLink={() => router.push('/watchlist')} />
-            {watchedCalls.length > 0 ? <OtherCalls takes={watchedCalls.slice(0, 3)} /> : <WatchedMarkets ids={watchedAssets.slice(0, 3)} live={markets} />}
+            {watchedCalls.length > 0 ? <OtherCalls takes={watchedCalls.slice(0, 2)} /> : <WatchedMarkets ids={watchedAssets.slice(0, 2)} live={markets} />}
           </View>
         )}
 
-        {/* One way out into other people's calls: who you follow, or the most backed. */}
-        {discover.length > 0 && (
+        {/* One way out into other people's calls: who you follow, or the most backed. Left out while the agent is asking, to keep Home calm. */}
+        {discover.length > 0 && !(ask && askTake) && (
           <View>
             <SectionHead
               title={feed.length > 0 ? 'From people you follow' : takes.length ? 'Calls worth a look' : 'Or back someone'}

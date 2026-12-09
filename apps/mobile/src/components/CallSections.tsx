@@ -14,7 +14,7 @@ import { OtherCalls, SectionHead } from './CallList';
 import { byContribution, drivers, hasPerf, settledRecap, vsMarket, type HoldingPerf } from '@/lib/perf';
 import { STATUS_LABEL, type ReadResult } from '@/lib/newsReads';
 import { makerRecord, MAKER_SHARE_PCT, recordLabel, takeEarnings } from '@/lib/rewards';
-import { gainPct, horizonLabel, shortDate, usd } from '@/lib/format';
+import { gainPct, horizonLabel, shortDate, signedUsd, usd } from '@/lib/format';
 import { topicOf } from '@/lib/topics';
 import { DEMO_CONTENT } from '@/lib/demo';
 import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
@@ -22,7 +22,7 @@ import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 const tabular = { fontVariant: ['tabular-nums'] } as const;
 const nameOf = holdingName;
 /** Whole dollars with a sign; tiny non-zero moves read "<$1" rather than "$0". */
-const money = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n) > 0 && Math.abs(n) < 1 ? '<$1' : usd(Math.abs(n), { cents: false })}`;
+const money = (n: number) => signedUsd(n, Math.abs(n) < 1);
 const go = (path: string) => () => router.push(path as never);
 
 function Section({ title, children, right }: { title: string; children: ReactNode; right?: { label: string; onPress: () => void } }) {
@@ -91,7 +91,11 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
       </Section>
     );
   }
-  const sorted = byContribution(rows);
+  // Each row's dollars are its share of the call's actual change, so the rows add up to it.
+  const raw = rows.reduce((t, r) => t + (r.usd ?? 0), 0) * (doubt ? -1 : 1);
+  const change = take.valueUsd - take.investedUsd;
+  const k = Math.abs(raw) > 0.005 && change / raw > 0 ? change / raw : 1;
+  const sorted = byContribution(rows).map((r) => (r.usd === null ? r : { ...r, usd: r.usd * k }));
   const cash = take.portfolio.holdings.find((h) => h.assetId === 'usd' && h.weight > 0);
   // The agent stops when a call ends, so the reserve only has a reason while it's live.
   const live = take.status === 'live';
@@ -266,7 +270,7 @@ export function Backers({ take, mine, yes, faces, followed }: { take: Take; mine
             <Icon name="chevron-right" size={16} color={colors.faint} />
           </Pressable>
         ) : stack}
-        {mine && take.copies > 0 && <Text style={[type.small, tabular]}>You’ve earned about <Text style={{ color: colors.ink, fontFamily: fonts.bodySemi }}>{usd(earned, { cents: false })}</Text> from backers</Text>}
+        {mine && take.copies > 0 && earned >= 1 && <Text style={[type.small, tabular]}>You’ve earned about <Text style={{ color: colors.ink, fontFamily: fonts.bodySemi }}>{usd(earned, { cents: false })}</Text> from backers</Text>}
       </Group>
       <Sheet visible={open} onClose={() => setOpen(false)} title={`${take.copies.toLocaleString()} backing your call`}>
         {yes !== null && <Split yes={yes} />}
@@ -282,7 +286,7 @@ export function Backers({ take, mine, yes, faces, followed }: { take: Take; mine
           </Group>
         ) : null}
         {faces.length > 0 && DEMO_CONTENT ? <Text style={type.meta}>Sample backers in this preview.</Text> : null}
-        <Text style={type.body}>You’ve earned about <Text style={{ fontFamily: fonts.bodySemi }}>{usd(earned, { cents: true })}</Text> from them so far.</Text>
+        {earned >= 1 && <Text style={type.body}>You’ve earned about <Text style={{ fontFamily: fonts.bodySemi }}>{usd(earned, { cents: true })}</Text> from them so far.</Text>}
         <Text style={type.small}>Makers earn {MAKER_SHARE_PCT}% a year of what backers put in. It’s an estimate until payouts start.</Text>
         <Button label="Close" variant="secondary" onPress={() => setOpen(false)} />
       </Sheet>

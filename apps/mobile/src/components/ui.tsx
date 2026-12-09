@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { available } from '@/lib/format';
+import { available, wholeDollars } from '@/lib/format';
 import { CONTENT_MAX, WIDE_MAX, useDesktop } from '@/lib/layout';
 import { Backdrop, Sheen, glassStyle, useReduceTransparency } from './Glass';
 import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
@@ -157,10 +157,10 @@ export function ModalHeader({ title, onClose, closeSide = 'left' }: { title: str
 }
 
 /** `light` and `glass` are for dark screens (welcome): solid white, and see-through white. */
-type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'soft' | 'ghost' | 'light' | 'glass';
+type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'soft' | 'danger' | 'ghost' | 'light' | 'glass';
 export function Button({ label, onPress, variant = 'primary', icon, disabled, style, hitSlop, accessibilityLabel, accessibilityHint }: { label: string; onPress?: () => void; variant?: ButtonVariant; icon?: IconName | ReactNode; disabled?: boolean; style?: StyleProp<ViewStyle>; hitSlop?: number | { top?: number; bottom?: number; left?: number; right?: number }; accessibilityLabel?: string; accessibilityHint?: string }) {
-  const bg = { primary: colors.primary, ink: colors.ink, secondary: colors.fill, soft: colors.accentSoft, ghost: 'transparent', light: colors.white, glass: 'rgba(255,255,255,0.10)' }[variant];
-  const fg = disabled ? colors.muted : variant === 'primary' || variant === 'ink' ? colors.onPrimary : variant === 'soft' ? colors.accent : colors.ink;
+  const bg = { primary: colors.primary, ink: colors.ink, secondary: colors.fill, soft: colors.accentSoft, danger: colors.lossSoft, ghost: 'transparent', light: colors.white, glass: 'rgba(255,255,255,0.10)' }[variant];
+  const fg = disabled ? colors.muted : variant === 'primary' || variant === 'ink' ? colors.onPrimary : variant === 'soft' ? colors.accent : variant === 'danger' ? colors.loss : colors.ink;
   return (
     <Pressable
       onPress={onPress}
@@ -222,7 +222,7 @@ export function TopicTags({ topics }: { topics: string[] }) {
  * more (Add money returns here). Typed amounts are whole dollars; "All" rounds cash down.
  */
 export function AmountPicker({ options, value, onChange, max, center, onAddMoney }: { options: number[]; value: number; onChange: (n: number) => void; max?: number; center?: boolean; /** Inside a sheet: close it first, then go (default: go to Add money). */ onAddMoney?: () => void }) {
-  const all = max !== undefined ? Math.floor(Math.max(0, max)) : 0;
+  const all = max !== undefined ? wholeDollars(max) : 0;
   const presets = options.filter((a) => max === undefined || a < all);
   const [other, setOther] = useState(value > 0 && !presets.includes(value) && value !== all);
   const [text, setText] = useState(other ? String(value) : '');
