@@ -4,7 +4,7 @@ import { FloatingTabBar } from '@/components/FloatingTabBar';
 import { useStore } from '@/state/store';
 import { colors } from '@/lib/theme';
 import { useDesktop } from '@/lib/layout';
-import { useAlerts } from '@/lib/alerts';
+import { useUnread } from '@/components/Approval';
 
 const TABS: TabItem[] = [
   { name: 'home', label: 'Home', icon: 'home' },
@@ -16,7 +16,7 @@ const TABS: TabItem[] = [
 export default function TabsLayout() {
   const { user, resetDraft } = useStore();
   const desktop = useDesktop();
-  const { unread } = useAlerts();
+  const unread = useUnread();
   // Phones start at the welcome screen. Desktop lets guests browse; account screens ask them to sign in (NeedsAccount).
   if (!user && !desktop) return <Redirect href="/" />;
 

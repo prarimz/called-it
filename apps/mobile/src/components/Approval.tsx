@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { holdingName } from '@/lib/assetInfo';
 import { StyleSheet, Text, View } from 'react-native';
 import { RULES, type Take, type TakeEvent } from '@called-it/shared';
@@ -9,6 +9,9 @@ import { refreshAlerts, useAlerts } from '@/lib/alerts';
 import { answerAgent } from '@/lib/sync';
 import { proposalFor, timeAgo } from '@/lib/mockActivity';
 import { useCallEvents } from '@/lib/events';
+import { wantsNotify } from '@/lib/prefs';
+import { socialEvents, type SocialKind } from '@/lib/social';
+import { useStore } from '@/state/store';
 import { takeTitle } from '@/lib/themes';
 import { colors, fonts, oneLine, radius, space, type } from '@/lib/theme';
 
@@ -59,6 +62,26 @@ export function usePendingAsks(): Ask[] {
   const events = useCallEvents();
   const { waiting } = useApprovals();
   return events.filter((e): e is Ask => e.type === 'rebalance.approval_requested' && waiting(e.proposalId));
+}
+
+/** People events worth a dot: someone backed your call or started following you. */
+const ALERT_KINDS = new Set<SocialKind>(['backed', 'followed']);
+
+/**
+ * The Activity dot: alert-worthy things since Activity was last opened (agent events you get
+ * alerts for, new backers and followers), and any agent request still waiting for you, which
+ * keeps the dot on until it's answered.
+ */
+export function useUnread(): number {
+  const { user, takes, trending, resolved, following, watching } = useStore();
+  const alerts = useAlerts();
+  const events = useCallEvents();
+  const asks = usePendingAsks();
+  const social = useMemo(() => socialEvents({ me: user?.handle, takes, trending, resolved, following, watching }), [user?.handle, takes, trending, resolved, following, watching]);
+  const since = (at: string) => !alerts.seenAt || at > alerts.seenAt;
+  const waitingIds = new Set(asks.map((a) => a.id));
+  const agent = alerts.real ? alerts.unread : events.filter((e) => wantsNotify(e.type) && since(e.at) && !waitingIds.has(e.id)).length;
+  return agent + social.filter((e) => ALERT_KINDS.has(e.kind) && since(e.at)).length + asks.length;
 }
 
 /** "2h ago" for the last week, a date after that. */

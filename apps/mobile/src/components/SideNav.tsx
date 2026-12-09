@@ -5,7 +5,7 @@ import { Icon, type IconName } from './Icon';
 import { BrandMark, Wordmark } from './Brand';
 import { glassStyle } from './Glass';
 import { useStore } from '@/state/store';
-import { useAlerts } from '@/lib/alerts';
+import { useUnread } from './Approval';
 import { usd } from '@/lib/format';
 import { SIDEBAR_W } from '@/lib/layout';
 import { colors, fonts, space } from '@/lib/theme';
@@ -43,7 +43,7 @@ const ease = (Platform.OS === 'web' ? { transitionProperty: 'width', transitionD
 export function SideNav() {
   const path = usePathname();
   const { user, cash, resetDraft } = useStore();
-  const { unread } = useAlerts();
+  const unread = useUnread();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const toggle = () => {
     setCollapsed((c) => {

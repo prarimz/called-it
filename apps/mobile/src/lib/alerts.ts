@@ -75,8 +75,8 @@ export async function refreshAlerts(): Promise<void> {
   emit({ real: true, events: r.events, pending: new Set(r.pending), status: st ? Object.fromEntries(st.map((x) => [x.takeId, x])) : state.status });
 }
 
-export function markAlertsSeen() {
-  const at = new Date().toISOString();
+/** Activity was opened at `at` (now by default): what came before it is read. */
+export function markAlertsSeen(at = new Date().toISOString()) {
   storage.set(SEEN_KEY, at);
   emit({ seenAt: at });
 }

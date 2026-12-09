@@ -13,6 +13,7 @@ import { SAMPLE_ENTRIES } from '@/lib/perf';
 import { cashNow, DOUBLE_DOWN_TAG, keepShare, payoutsDue, soldSlice, topUps, type CashEntry } from '@/lib/ledger';
 import { payoutAccount, sourceLabel, type FundingSource } from '@/lib/funding';
 import { demoAccount } from '@/lib/demoAccount';
+import { markAlertsSeen } from '@/lib/alerts';
 import { NO_AUTO_BACK, type Follow } from '@/lib/social';
 
 export type SignInMethod = 'apple' | 'google' | 'email';
@@ -280,6 +281,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setUser((u) => (u ? { ...u, bio: u.bio ?? demo.bio } : u));
     setTakes(demo.takes);
     setLedger(demo.ledger);
+    // The demo's owner last opened Activity three days ago, so what came since shows as new.
+    markAlertsSeen(new Date(Date.now() - 3 * 86_400_000).toISOString());
     setLocalEvents(demo.events);
     setFollowing(demo.following);
     setWatching(demo.watching);
