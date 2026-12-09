@@ -5,6 +5,7 @@ import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop, Text as SvgT
 import type { Take, TakeUpdate } from '@called-it/shared';
 import { ago } from './Markets';
 import { TextTabs } from './ui';
+import { ChartLegend } from './LineChart';
 import { gainPct, usd } from '@/lib/format';
 import { colors, fonts, space, oneLine, gainTone } from '@/lib/theme';
 
@@ -155,17 +156,7 @@ export function CallChart({ take, marks = [], updates: updatesIn, maker }: { tak
             <Line x1={0} y1={y(first.v)} x2={x(last.t)} y2={y(first.v)} stroke={colors.line} strokeWidth={1} strokeDasharray="2,4" />
 
             {/* S&P 500 over the same time (start and today, joined). */}
-            {m.market && (
-              <>
-                <Line x1={x(first.t)} y1={y(m.market.from)} x2={x(last.t)} y2={y(m.market.to)} stroke={colors.faint} strokeWidth={1.5} strokeDasharray="5,4" />
-                {/* Above the dashed end, or below it when the call's own line is close; a halo keeps it off the strokes. */}
-                {[true, false].map((halo) => (
-                  <SvgText key={String(halo)} x={x(last.t) - 10} y={y(m.market!.to) + (y(m.market!.to) - y(last.v) > -16 && y(m.market!.to) - y(last.v) < 12 ? 16 : -6)} fontSize={11} fill={halo ? colors.bg : colors.muted} stroke={halo ? colors.bg : undefined} strokeWidth={halo ? 3 : 0} strokeLinejoin="round" fontFamily={fonts.bodySemi} textAnchor="end">
-                    S&amp;P 500 {signed(take.marketPct!)}
-                  </SvgText>
-                ))}
-              </>
-            )}
+            {m.market && <Line x1={x(first.t)} y1={y(m.market.from)} x2={x(last.t)} y2={y(m.market.to)} stroke={colors.faint} strokeWidth={1.5} strokeDasharray="5,4" />}
 
             <Path d={areaPath} fill="url(#cc-area)" />
             <Path d={linePath} stroke={lineColor} strokeWidth={2.25} fill="none" strokeLinejoin="round" strokeLinecap="round" />
@@ -232,6 +223,8 @@ export function CallChart({ take, marks = [], updates: updatesIn, maker }: { tak
           {updates.length > 0 && !pickedUpdate ? <Text style={[s.hint, oneLine]} numberOfLines={1}>Tap a dot to read</Text> : null}
         </View>
       )}
+      {/* The S&P line is named here, never on the plot (as on Portfolio). */}
+      {m.market && <ChartLegend items={[{ label: 'This call', value: signed(g), tone: lineColor }, { label: 'S&P 500', value: signed(take.marketPct!), tone: colors.faint, dashed: true }]} />}
       {!live && updates.length > 0 && !pickedUpdate ? <Text style={[s.hint, oneLine, { marginLeft: 0 }]} numberOfLines={1}>Tap a dot to read</Text> : null}
     </View>
   );
