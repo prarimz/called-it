@@ -53,7 +53,7 @@ export default function News() {
             </View>
           )}
           <View>
-            <SectionHead title="Every call" />
+            <SectionHead title={tab === 'mine' ? 'Your calls' : tab === 'watching' ? 'Calls you watch' : 'Every call'} />
             <ReadRows reads={shown} empty={tab === 'mine' ? 'Your calls get their first read a day after you make them.' : 'Watch a call to see its reads here.'} />
           </View>
           {sample && <Text style={type.meta}>Sample reads and news in this preview.</Text>}

@@ -14,7 +14,7 @@ import { OtherCalls, SectionHead } from './CallList';
 import { byContribution, drivers, hasPerf, settledRecap, vsMarket, type HoldingPerf } from '@/lib/perf';
 import { STATUS_LABEL, type ReadResult } from '@/lib/newsReads';
 import { makerRecord, MAKER_SHARE_PCT, recordLabel, takeEarnings } from '@/lib/rewards';
-import { gainPct, horizonLabel, shortDate, usd } from '@/lib/format';
+import { gainPct, horizonLabel, shortDate, usd, available } from '@/lib/format';
 import { topicOf } from '@/lib/topics';
 import { DEMO_CONTENT } from '@/lib/demo';
 import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
@@ -333,7 +333,7 @@ export function DoubleDownSheet({ take, cash, visible, onClose, onConfirm }: { t
               </View>
             )}
           </Group>
-          <Text style={type.meta}>{moved ? 'Your average entry moves toward today’s prices, so the % since called shrinks toward zero. ' : ''}{usd(Math.floor(cash), { cents: false })} cash available.</Text>
+          <Text style={type.meta}>{moved ? 'Your average entry moves toward today’s prices, so the % since called shrinks toward zero. ' : ''}{available(cash)} cash available.</Text>
           <Button label={`Double down ${usd(pick, { cents: false })}`} onPress={() => onConfirm(pick)} />
         </>
       )}

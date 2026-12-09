@@ -9,7 +9,7 @@ import { Icon } from '@/components/Icon';
 import { Allocation } from '@/components/Allocation';
 import { groupThemes, titleOf } from '@/lib/themes';
 import { useStore } from '@/state/store';
-import { horizonLabel, resolveDate, shortDate, usd } from '@/lib/format';
+import { horizonLabel, resolveDate, shortDate, usd, available } from '@/lib/format';
 import { PastYear } from '@/components/WhatIf';
 import { Stake } from '@/components/Markets';
 import { makerRecord, MAKER_SHARE_PCT, recordLabel } from '@/lib/rewards';
@@ -220,7 +220,7 @@ function Portfolio() {
               <View style={s.amountHead}>
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text style={s.rowLabel}>How much</Text>
-                  <Text style={[type.meta, s.num, oneLine]} numberOfLines={1}>{usd(Math.floor(cash), { cents: false })} available</Text>
+                  <Text style={[type.meta, s.num, oneLine]} numberOfLines={1}>{available(cash)} available</Text>
                 </View>
                 <Text style={s.amount} accessibilityLiveRegion="polite">{usd(draft.amount, { cents: false })}</Text>
               </View>

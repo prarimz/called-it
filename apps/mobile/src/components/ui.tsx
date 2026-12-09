@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { available } from '@/lib/format';
 import { CONTENT_MAX, WIDE_MAX, useDesktop } from '@/lib/layout';
 import { Backdrop, Sheen, glassStyle, useReduceTransparency } from './Glass';
 import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
@@ -256,7 +257,7 @@ export function AmountPicker({ options, value, onChange, max, center }: { option
             accessibilityLabel="Other amount in dollars"
             style={s.amountInput}
           />
-          {max ? <Text style={type.meta}>up to ${Math.floor(max).toLocaleString()}</Text> : null}
+          {max ? <Text style={type.meta}>up to {available(max)}</Text> : null}
         </View>
       )}
     </View>

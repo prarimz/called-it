@@ -40,3 +40,6 @@ export function compact(n: number): string {
   const k = n / 1000;
   return `${k < 10 ? k.toFixed(1).replace(/\.0$/, '') : Math.round(k)}k`;
 }
+
+/** Money you can put in: whole dollars, always rounded down (you can't invest cents you don't have). */
+export const available = (n: number) => usd(Math.max(0, Math.floor(n)), { cents: false });

@@ -9,7 +9,7 @@ import { makerRecord, recordLabel } from '@/lib/rewards';
 import { believePct, timeLeft } from '@/lib/topics';
 import { useNewsRead } from '@/lib/newsReads';
 import { ReadLabel } from '@/components/NewsRead';
-import { gainPct, usd } from '@/lib/format';
+import { gainPct, usd, available } from '@/lib/format';
 import { useRequireSignIn } from '@/lib/requireSignIn';
 import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 
@@ -49,7 +49,7 @@ function DoubtScreen() {
       footer={
         <View style={{ gap: space.sm }}>
           <Button label={!picked ? 'Enter an amount' : enough ? `Doubt with ${usd(amount, { cents: false })}` : 'Not enough cash'} disabled={!picked || !enough} onPress={confirm} />
-          <Text style={[type.meta, { textAlign: 'center' }]}>{usd(cash, { cents: false })} cash to invest</Text>
+          <Text style={[type.meta, { textAlign: 'center' }]}>{available(cash)} cash to invest</Text>
         </View>
       }
     >
