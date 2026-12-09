@@ -167,6 +167,16 @@ export function OfflineBanner({ style }: { style?: StyleProp<ViewStyle> }) {
   );
 }
 
+/**
+ * When an amount is more than your cash: say the shortfall on the button ("Add $4,043 to
+ * continue"). It opens Add money with that amount picked, which returns here after.
+ */
+export function AddToContinue({ amount, cash, label, onPress }: { amount: number; cash: number; /** Default "Add $X to continue". */ label?: string; /** Inside a sheet: close it first, then go. Gets the amount to add. */ onPress?: (need: number) => void }) {
+  const need = Math.max(1, Math.ceil(amount - wholeDollars(cash)));
+  const go = onPress ?? ((n: number) => router.push(`/add-money?amount=${n}`));
+  return <Button label={label ?? `Add $${need.toLocaleString()} to continue`} icon="plus" onPress={() => go(need)} />;
+}
+
 /** A button that moves money: off while offline, saying so under it. */
 export function MoneyButton(props: Parameters<typeof Button>[0]) {
   const { online } = useConnection();
@@ -261,9 +271,10 @@ export function TopicTags({ topics }: { topics: string[] }) {
  * more (Add money returns here). Typed amounts are whole dollars; "All" rounds cash down.
  * Selling passes `label` (chips read "25%") and `limit` (what an amount over `max` is measured against).
  */
-export function AmountPicker({ options, value, onChange, max, center, onAddMoney, label, limit }: { options: number[]; value: number; onChange: (n: number) => void; max?: number; center?: boolean; /** Inside a sheet: close it first, then go (default: go to Add money; null: no link, as on Withdraw). */ onAddMoney?: (() => void) | null; /** A chip's words for an amount (default "$100"; "All · $1,576" for all). */ label?: (amount: number, all: boolean) => string; /** The line when an amount is over `max` (default: the cash you have). */ limit?: string }) {
+export function AmountPicker({ options, value, onChange, max, center, onAddMoney, label, limit }: { options: number[]; value: number; onChange: (n: number) => void; max?: number; center?: boolean; /** Inside a sheet: close it first, then go add `need` (default: Add money with the shortfall picked; null: no link, as on Withdraw). */ onAddMoney?: ((need: number) => void) | null; /** A chip's words for an amount (default "$100"; "All · $1,576" for all). */ label?: (amount: number, all: boolean) => string; /** The line when an amount is over `max` (default: the cash you have). */ limit?: string }) {
   const all = max !== undefined ? wholeDollars(max) : 0;
-  const presets = options.filter((a) => max === undefined || a < all);
+  // With no cash at all, the usual amounts still show (you'll add money for them); otherwise only what fits.
+  const presets = options.filter((a) => max === undefined || all === 0 || a < all);
   const [other, setOther] = useState(value > 0 && !presets.includes(value) && value !== all);
   const [text, setText] = useState(other ? String(value) : '');
   const field = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -278,7 +289,8 @@ export function AmountPicker({ options, value, onChange, max, center, onAddMoney
     setText(clean);
     onChange(Number(clean) || 0);
   };
-  const over = max !== undefined && value > all;
+  // Over what you have is only worth flagging once you have something; at $0 the button says what to do.
+  const over = max !== undefined && all > 0 && value > all;
   return (
     <View style={{ gap: space.sm }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: center ? 'center' : 'flex-start' }}>
@@ -305,11 +317,11 @@ export function AmountPicker({ options, value, onChange, max, center, onAddMoney
           {max !== undefined ? <Text style={type.meta}>up to {available(max)}</Text> : null}
         </View>
       )}
-      {max !== undefined && (over || all === 0) && (
+      {over && (
         <View style={s.short} accessibilityLiveRegion="polite">
-          <Text style={[type.small, { flex: 1, color: over ? colors.loss : colors.muted }]}>{limit ?? (all === 0 ? 'You have no cash to invest.' : `You have ${available(max)} in cash.`)}</Text>
+          <Text style={[type.small, { flex: 1, color: over ? colors.loss : colors.muted }]}>{limit ?? `You have ${available(max!)} in cash.`}</Text>
           {onAddMoney !== null && (
-            <Pressable onPress={onAddMoney ?? (() => router.push('/add-money'))} accessibilityRole="link" hitSlop={10}>
+            <Pressable onPress={() => (onAddMoney ?? ((n: number) => router.push(`/add-money?amount=${n}`)))(Math.max(1, Math.ceil(value - all)))} accessibilityRole="link" hitSlop={10}>
               <Text style={s.shortLink}>Add money</Text>
             </Pressable>
           )}

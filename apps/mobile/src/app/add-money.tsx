@@ -19,10 +19,11 @@ const breakAll: TextStyle = Platform.OS === 'web' ? ({ wordBreak: 'break-all' } 
 // their fees come from lib/funding, so the real rails plug in there when trading ships.
 
 function AddMoney() {
-  const { method: wanted } = useLocalSearchParams<{ method?: SourceKind }>();
+  const { method: wanted, amount: asked } = useLocalSearchParams<{ method?: SourceKind; amount?: string }>();
   const { cash, addMoney, user } = useStore();
   const sources = rails.sources();
-  const [amount, setAmount] = useState(100);
+  // Opened to cover a shortfall: that amount, picked.
+  const [amount, setAmount] = useState(() => Math.max(1, Math.round(Number(asked)) || 100));
   const [source, setSource] = useState<FundingSource>(sources.find((x) => x.kind === wanted) ?? sources[0]);
   const [picking, setPicking] = useState(false);
   const [added, setAdded] = useState<string | null>(null);

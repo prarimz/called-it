@@ -395,7 +395,7 @@ export default function TakeDetail() {
             <Button label="Cancel" variant="secondary" onPress={() => setSheet(null)} />
           </Sheet>
           <SellSheet visible={sheet === 'confirm'} take={take} onClose={() => setSheet(null)} onSell={sell} />
-          {!doubt && canDouble && <DoubleDownSheet take={take} cash={cash} visible={sheet === 'double'} onClose={() => setSheet(null)} onConfirm={confirmDouble} onAddMoney={() => { resumeDouble.current = true; setSheet(null); router.push('/add-money'); }} />}
+          {!doubt && canDouble && <DoubleDownSheet take={take} cash={cash} visible={sheet === 'double'} onClose={() => setSheet(null)} onConfirm={confirmDouble} onAddMoney={(need) => { resumeDouble.current = true; setSheet(null); router.push(`/add-money?amount=${need}`); }} />}
         </>
       )}
     </View>

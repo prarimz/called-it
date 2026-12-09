@@ -3,7 +3,7 @@ import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ASSETS, adjustBasket, assetById, RULES, type Adjustment, type AutopilotSettings } from '@called-it/shared';
-import { AmountPicker, Avatar, Button, Chip, Group, Ring, Row, Screen, Toggle, TopBar, MoneyButton } from '@/components/ui';
+import { AmountPicker, Avatar, Button, Chip, Group, Ring, Row, Screen, Toggle, TopBar, MoneyButton, AddToContinue } from '@/components/ui';
 import { BrandMark } from '@/components/Brand';
 import { Icon } from '@/components/Icon';
 import { Allocation } from '@/components/Allocation';
@@ -114,10 +114,9 @@ function Portfolio() {
             <Button label="Enter an amount" disabled />
           ) : (
             <View style={{ gap: space.sm }}>
-              <Text style={[type.small, s.num, { textAlign: 'center' }]}>
-                This needs {usd(Math.max(1, draft.amount - wholeDollars(cash)), { cents: false })} more than your cash.
-              </Text>
-              <Button label="Add money" icon="plus" onPress={() => router.push('/add-money')} />
+              <Text style={[type.small, s.num, { textAlign: 'center' }]}>You have {usd(Math.max(0, cash), { cents: true })} in cash</Text>
+              {/* At $0 the whole amount is what to add; otherwise the shortfall. */}
+              <AddToContinue amount={draft.amount} cash={cash} label={wholeDollars(cash) === 0 ? `Add ${usd(draft.amount, { cents: false })} to ${src ? 'back it' : 'invest'}` : undefined} />
             </View>
           )
         )

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { AmountPicker, Avatar, Button, EmptyState, Group, Screen, TopBar, MoneyButton } from '@/components/ui';
+import { AmountPicker, Avatar, Button, EmptyState, Group, Screen, TopBar, MoneyButton, AddToContinue } from '@/components/ui';
 import { LogoStack } from '@/components/AssetLogo';
 import { useStore } from '@/state/store';
 import { takeTitle } from '@/lib/themes';
@@ -49,7 +49,7 @@ function DoubtScreen() {
       footer={
         <View style={{ gap: space.sm }}>
           {picked && !enough ? (
-            <Button label="Add money" icon="plus" onPress={() => router.push('/add-money')} />
+            <AddToContinue amount={amount} cash={cash} />
           ) : (
             <MoneyButton label={picked ? `Doubt with ${usd(amount, { cents: false })}` : 'Enter an amount'} disabled={!picked} onPress={confirm} />
           )}

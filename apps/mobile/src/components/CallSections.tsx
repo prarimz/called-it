@@ -4,7 +4,7 @@ import { holdingName } from '@/lib/assetInfo';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Take, TakeEvent } from '@called-it/shared';
-import { AmountPicker, Avatar, AvatarStack, Button, Group, Row, MoneyButton } from './ui';
+import { AmountPicker, Avatar, AvatarStack, Button, Group, Row, MoneyButton, AddToContinue } from './ui';
 import { AssetLogo } from './AssetLogo';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
@@ -317,7 +317,7 @@ export function Split({ yes }: { yes: number }) {
 }
 
 /** Double down: more money into the same holdings and weights. `onAddMoney` leaves for Add money and comes back to this sheet. */
-export function DoubleDownSheet({ take, cash, visible, onClose, onConfirm, onAddMoney }: { take: Take; cash: number; visible: boolean; onClose: () => void; onConfirm: (amount: number) => void; onAddMoney: () => void }) {
+export function DoubleDownSheet({ take, cash, visible, onClose, onConfirm, onAddMoney }: { take: Take; cash: number; visible: boolean; onClose: () => void; onConfirm: (amount: number) => void; /** Close the sheet, then go add `need` dollars. */ onAddMoney: (need: number) => void }) {
   const [pick, setPick] = useState(Math.min(100, Math.floor(Math.max(0, cash))) || 100);
   const after = take.investedUsd + pick;
   const g = gainPct(take.investedUsd, take.valueUsd);
@@ -348,7 +348,7 @@ export function DoubleDownSheet({ take, cash, visible, onClose, onConfirm, onAdd
       )}
       {moved && <Text style={type.meta}>Your average entry moves toward today’s prices, so the call’s % return moves toward zero.</Text>}
       {pick > 0 && !enough ? (
-        <Button label="Add money" icon="plus" onPress={onAddMoney} />
+        <AddToContinue amount={pick} cash={cash} onPress={onAddMoney} />
       ) : (
         <MoneyButton label={pick > 0 ? `Double down ${usd(pick, { cents: false })}` : 'Enter an amount'} disabled={pick <= 0} onPress={() => onConfirm(pick)} />
       )}
