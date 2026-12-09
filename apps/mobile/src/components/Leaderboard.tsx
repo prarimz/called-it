@@ -5,7 +5,7 @@ import { compact, pct } from '@/lib/format';
 import type { MyStanding, SeasonStat } from '@/lib/seasons';
 import { colors, fonts, radius, space, oneLine, gainTone } from '@/lib/theme';
 
-const tone = (n: number) => (gainTone(n));
+const tone = gainTone;
 const hit = (h: number | null) => (h === null ? '–' : `${Math.round(h * 100)}%`);
 const callsLabel = (n: number) => `${n} ${n === 1 ? 'call' : 'calls'}`;
 

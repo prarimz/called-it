@@ -1,9 +1,9 @@
+import type { Take } from '@called-it/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Linking, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Button, ModalHeader, Screen } from '@/components/ui';
 import { Toast, type ToastTone } from '@/components/Toast';
-import { Icon } from '@/components/Icon';
 import { CARD_STYLES, ShareCard, type CardStyle } from '@/components/ShareCard';
 import { useStore } from '@/state/store';
 import { takeTitle } from '@/lib/themes';
@@ -12,7 +12,7 @@ import { allTakes } from '@/lib/newsReads';
 import { gainPct, shortDate } from '@/lib/format';
 import { isSignedInSync, saveTake, uploadCardImage } from '@/lib/sync';
 import { renderCardPng, saveCardImage } from '@/lib/cardImage';
-import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
+import { colors, fonts, radius, space, type } from '@/lib/theme';
 import { useRequireSignIn } from '@/lib/requireSignIn';
 
 const SITE = 'https://called-it.starboydotsolutions.workers.dev';
@@ -22,6 +22,8 @@ const pressedScale = { transform: [{ scale: 0.96 }] };
 function ShareTakeScreen() {
   const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
   const store = useStore();
+  // A doubt's slip says who doubts whom.
+  const againstOf = (t: Take) => (t.side === 'short' && store.user ? { by: store.user.handle, maker: makerOf(t, allTakes(store)) } : undefined);
   const { takes, trending, resolved } = useStore();
   const take = useMemo(() => [...takes, ...trending, ...resolved].find((t) => t.id === id), [takes, trending, resolved, id]);
   const [style, setStyle] = useState<CardStyle>('paper');
@@ -38,7 +40,7 @@ function ShareTakeScreen() {
     if (!take || !publishMine) return;
     const timer = setTimeout(async () => {
       if (!(await saveTake(take))) return;
-      const png = await renderCardPng(take, style);
+      const png = await renderCardPng(take, style, againstOf(take));
       if (png) await uploadCardImage(take.id, png);
     }, 600);
     return () => clearTimeout(timer);
@@ -91,10 +93,6 @@ function ShareTakeScreen() {
       say('Couldn’t copy. Long-press the link instead.', 'error');
     }
   };
-  const postOnX = () => {
-    const url = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`;
-    Linking.openURL(url).catch(() => say('Couldn’t open X', 'error'));
-  };
   const shareMore = async () => {
     const nav = (globalThis as { navigator?: Navigator }).navigator;
     try {
@@ -109,7 +107,7 @@ function ShareTakeScreen() {
     }
   };
   const saveImage = async () => {
-    if (!(await saveCardImage(take, style))) say('Saving images works on the web for now.', 'info');
+    if (!(await saveCardImage(take, style, againstOf(take)))) say('Saving images works on the web for now.', 'info');
   };
   const shuffle = () => setStyle((s) => CARD_STYLES[(CARD_STYLES.indexOf(s) + 1) % CARD_STYLES.length]);
   const done = () => (fresh ? router.replace('/home') : router.back());
@@ -119,7 +117,7 @@ function ShareTakeScreen() {
       <Screen footer={fresh ? <Button label="Done" variant="secondary" onPress={done} /> : undefined}>
         <ModalHeader title={title} onClose={done} closeSide="right" />
 
-        <ShareCard take={take} style={style} />
+        <ShareCard take={take} style={style} against={againstOf(take)} />
 
         {fresh ? (
           <Text style={[type.small, { textAlign: 'center' }]}>
@@ -134,19 +132,14 @@ function ShareTakeScreen() {
           <Pressable onPress={shareMore} accessibilityRole="button" style={({ pressed }) => [s.x, pressed && pressedScale]}>
             <Text style={s.xText}>{settled ? (mine ? 'Share your result' : 'Share this result') : doubt && mine ? 'Share your doubt' : mine ? 'Share your call' : 'Share this call'}</Text>
           </Pressable>
-          <View style={{ flexDirection: 'row', gap: space.sm }}>
-            <Pressable onPress={postOnX} accessibilityRole="button" accessibilityLabel="Post on X" style={({ pressed }) => [s.more, pressed && pressedScale]}>
-              <Text style={s.moreText}>Post on X</Text>
-            </Pressable>
-            <Pressable onPress={copyLink} accessibilityRole="button" accessibilityLabel="Copy link" style={({ pressed }) => [s.more, pressed && pressedScale]}>
-              <Icon name="copy" size={17} color={colors.ink} />
-              <Text style={s.moreText}>Copy link</Text>
-            </Pressable>
-          </View>
-          <Text style={[s.link, oneLine]} numberOfLines={1} ellipsizeMode="middle" selectable>{link.replace(/^https?:\/\//, '')}</Text>
         </View>
 
+        {/* Everything else, quietly. */}
         <View style={s.tertiary}>
+          <Pressable onPress={copyLink} accessibilityRole="button" style={({ pressed }) => [s.tertiaryBtn, pressed && { opacity: 0.6 }]}>
+            <Text style={s.tertiaryText}>Copy link</Text>
+          </Pressable>
+          <Text style={s.dotSep} importantForAccessibility="no" accessibilityElementsHidden>·</Text>
           <Pressable onPress={shuffle} accessibilityRole="button" accessibilityLabel="Change card style" style={({ pressed }) => [s.tertiaryBtn, pressed && { opacity: 0.6 }]}>
             <Text style={s.tertiaryText}>Change style</Text>
           </Pressable>
@@ -169,12 +162,9 @@ function ShareTakeScreen() {
 const s = StyleSheet.create({
   x: { height: 50, borderRadius: radius.lg, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   xText: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.onPrimary },
-  more: { flex: 1, height: 48, paddingHorizontal: 18, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  moreText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
-  link: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted, textAlign: 'center', marginTop: space.xs },
-  tertiary: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.xs, marginTop: -space.sm },
+  tertiary: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.xs, marginTop: -space.xs },
   tertiaryBtn: { minHeight: 44, paddingHorizontal: space.sm, justifyContent: 'center' },
-  tertiaryText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.muted },
+  tertiaryText: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.muted },
   dotSep: { color: colors.faint, fontSize: 14 },
 });
 

@@ -17,7 +17,7 @@ import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
  */
 
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`;
-const tone = (n: number) => (gainTone(n));
+const tone = gainTone;
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Topic filter: soft chips in a row that scrolls to the screen edge. */

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Group } from './ui';
-import { STATUS_LABEL, type NewsRead as Read, type NewsStatus } from '@/lib/newsReads';
+import { readView, type NewsRead as Read, type NewsStatus } from '@/lib/newsReads';
 import { timeAgo } from '@/lib/mockActivity';
 import { colors, fonts, oneLine, space, type } from '@/lib/theme';
 
@@ -17,12 +17,13 @@ export function ReadDot({ status, size = 7 }: { status: NewsStatus; size?: numbe
   return <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: statusColor(status) }} />;
 }
 
-/** A dot and the label ("On track"), for compact places. `prefix` reads e.g. "Their call: ". */
-export function ReadLabel({ status, prefix, style }: { status: NewsStatus; prefix?: string; style?: object }) {
+/** A dot and the label ("On track"), for compact places. `prefix` reads e.g. "Agent’s read: "; `against` flips it for a doubt. */
+export function ReadLabel({ status, prefix, against, style }: { status: NewsStatus; prefix?: string; against?: boolean; style?: object }) {
+  const v = readView(status, against);
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, style]} accessible accessibilityLabel={`${prefix ?? ''}${STATUS_LABEL[status]}`}>
-      <ReadDot status={status} />
-      <Text style={[type.small, oneLine, { color: colors.ink, fontFamily: fonts.bodySemi }]} numberOfLines={1}>{prefix}{STATUS_LABEL[status]}</Text>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, style]} accessible accessibilityLabel={`${prefix ?? ''}${v.label}`}>
+      <ReadDot status={v.dot} />
+      <Text style={[type.small, oneLine, { color: colors.ink, fontFamily: fonts.bodySemi }]} numberOfLines={1}>{prefix}{v.label}</Text>
     </View>
   );
 }
@@ -32,12 +33,12 @@ export function ReadLabel({ status, prefix, style }: { status: NewsStatus; prefi
  * ↓ cuts against it), when it was checked. `children` sit under the signals (e.g. the
  * "You're wrong if" line when the call is at risk). `sample` adds the preview label.
  */
-export function NewsReadCard({ read, sample, prefix, children }: { read: Read; sample?: boolean; prefix?: string; children?: ReactNode }) {
+export function NewsReadCard({ read, sample, against, children }: { read: Read; sample?: boolean; against?: boolean; children?: ReactNode }) {
   return (
     <View style={{ gap: space.sm }}>
       <Group style={{ padding: space.lg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <ReadLabel status={read.status} prefix={prefix} style={{ flex: 1 }} />
+          <ReadLabel status={read.status} against={against} style={{ flex: 1 }} />
           <Text style={type.meta}>{checked(read.at)}</Text>
         </View>
         <Text style={[type.body, { marginTop: space.sm }]}>{read.summary}</Text>

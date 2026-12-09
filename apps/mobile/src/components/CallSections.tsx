@@ -1,8 +1,7 @@
-import { Allocation } from './Allocation';
 import { useState, type ReactNode } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { RULES, assetById, type Take, type TakeEvent } from '@called-it/shared';
+import { assetById, type Take, type TakeEvent } from '@called-it/shared';
 import { Avatar, AvatarStack, Button, Chip, Group, Row } from './ui';
 import { AssetLogo } from './AssetLogo';
 import { Icon } from './Icon';
@@ -51,7 +50,7 @@ export function PlayingOut({ take, read, falsifierLabel, theirs, fresh }: { take
   if (!read) return fresh !== undefined ? <Section title="How it’s playing out"><NoReadYet fresh={fresh} /></Section> : null;
   return (
     <Section title="How it’s playing out">
-      <NewsReadCard read={read.read} sample={read.sample} prefix={theirs ? 'Their call: ' : undefined}>
+      <NewsReadCard read={read.read} sample={read.sample} against={theirs}>
         {read.read.status === 'at_risk' ? (
           <View style={callStyles.falsifier}>
             <Text style={[type.label, { color: colors.loss, fontFamily: fonts.bodySemi }]}>{falsifierLabel}</Text>
@@ -70,9 +69,24 @@ export function PlayingOut({ take, read, falsifierLabel, theirs, fresh }: { take
  */
 export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[]; doubt?: boolean }) {
   if (!hasPerf(rows)) {
+    // No prices since it was called (day one): the same rows, with the weight and nothing to add up yet.
+    const fresh = take.status === 'live';
     return (
       <Section title="What it holds">
-        <Allocation holdings={take.portfolio.holdings} note={take.status === 'live' ? `Never more than ${RULES.maxHoldingWeight}% in one holding` : undefined} />
+        <Group>
+          {[...take.portfolio.holdings].sort((a, b) => b.weight - a.weight).map((h, i) => {
+            const name = assetById(h.assetId)?.name ?? h.assetId;
+            return (
+              <Row key={h.assetId} first={i === 0} onPress={go(`/asset/${encodeURIComponent(h.assetId)}`)} accessibilityLabel={`${name}, ${h.weight}%`} style={{ minHeight: 56 }}>
+                <AssetLogo id={h.assetId} size={32} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>{name}</Text>
+                  <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{h.weight}%{fresh ? ' · just added' : ''}</Text>
+                </View>
+              </Row>
+            );
+          })}
+        </Group>
       </Section>
     );
   }
@@ -200,28 +214,16 @@ export function FromMaker({ source, maker, doubt }: { source?: Take; maker: stri
   const open = source ? go(`/take/${source.id}`) : go(`/maker/${maker}`);
   return (
     <Group>
-      <Row first onPress={open} accessibilityLabel={`${doubt ? 'Doubting' : 'From'} @${maker}'s call. ${recordLabel(rec)}${g !== null ? `. ${signed(g)} since they called it` : ''}`}>
+      <Row first onPress={open} accessibilityLabel={`${doubt ? 'Against' : 'From'} @${maker}'s call. ${doubt ? 'You gain when it falls' : recordLabel(rec)}${g !== null ? `. ${signed(g)} since they called it` : ''}`}>
         <Avatar name={maker} size={34} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>{doubt ? 'Against' : 'From'} @{maker}’s call</Text>
-          <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{recordLabel(rec)}{g !== null ? ` · ${signed(g)} since they called it` : ''}</Text>
+          {/* A doubt says how it works in one line; backing shows the maker's record. */}
+          <Text style={[type.meta, oneLine, tabular]} numberOfLines={1}>{doubt ? `You gain when it falls${g !== null ? ` · theirs ${signed(g)}` : ''}` : `${recordLabel(rec)}${g !== null ? ` · ${signed(g)} since they called it` : ''}`}</Text>
         </View>
         <Icon name="chevron-right" size={16} color={colors.faint} />
       </Row>
     </Group>
-  );
-}
-
-/** For a doubt: say plainly how it works, with both sides' numbers. */
-export function DoubtTop({ take, maker }: { take: Take; maker: string }) {
-  const yours = gainPct(take.investedUsd, take.valueUsd);
-  return (
-    <View style={[s.note, { backgroundColor: colors.fill }]}>
-      <Text style={[type.body, { fontFamily: fonts.bodySemi }]}>You gain when @{maker}’s call falls.</Text>
-      <Text style={[type.small, tabular]}>
-        Yours <Text style={{ color: gainTone(yours), fontFamily: fonts.bodySemi }}>{signed(yours)}</Text> · their call <Text style={{ color: -gainTone(yours), fontFamily: fonts.bodySemi }}>{signed(-yours)}</Text> since you doubted it
-      </Text>
-    </View>
   );
 }
 

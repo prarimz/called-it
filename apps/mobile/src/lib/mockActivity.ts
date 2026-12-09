@@ -27,8 +27,9 @@ export function mockActivity(takes: Take[]): TakeEvent[] {
   // The agent's sample doings land in the last week (N days ago), never before the call existed.
   const recent = (created: string, days: number) => new Date(Math.max(new Date(created).getTime() + 60 * 60000, now - days * 86_400_000)).toISOString();
 
-  // The agent's one sample request goes to your newest live call it manages (never a doubt: those don't rebalance).
-  const asked = takes.filter((t) => t.status === 'live' && t.side !== 'short' && t.autopilot.enabled).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  // The agent's one sample request goes to your newest live call it manages, once it's past the first day's
+  // cooldown (never a doubt: those don't rebalance).
+  const asked = takes.filter((t) => t.status === 'live' && t.side !== 'short' && t.autopilot.enabled && ageMin(t.createdAt) > 26 * 60).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
 
   takes.forEach((t) => {
     events.push({ id: `${t.id}-c`, takeId: t.id, at: t.createdAt, type: 'take.created', text: t.text, copiedFromId: t.copiedFromId });

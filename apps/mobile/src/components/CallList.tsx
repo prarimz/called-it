@@ -13,7 +13,7 @@ import { callProgress } from '@/lib/topics';
 import { takeTitle } from '@/lib/themes';
 import { gainPct, usd } from '@/lib/format';
 import { makerOf, settlesIn, verdictOf, vsShort } from '@/lib/perf';
-import { STATUS_LABEL, useAllReads } from '@/lib/newsReads';
+import { readView, useAllReads } from '@/lib/newsReads';
 import { ReadDot } from './NewsRead';
 import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
 
@@ -61,8 +61,9 @@ export function MyCalls({ takes }: { takes: Take[] }) {
         const firstSettled = done && i > 0 && takes[i - 1].status === 'live';
         const status = !done ? reads.get(t.id) : undefined;
         // For a doubt the maker's read is the other way round: their "on track" is bad for you.
-        const word = status ? (t.side === 'short' ? (status === 'on_track' ? 'Going against you' : status === 'at_risk' ? 'Going your way' : STATUS_LABEL[status]) : STATUS_LABEL[status]) : null;
-        const dotStatus = status && t.side === 'short' ? (status === 'on_track' ? 'at_risk' : status === 'at_risk' ? 'on_track' : status) : status;
+        const view = status ? readView(status, t.side === 'short') : null;
+        const word = view?.label ?? null;
+        const dotStatus = view?.dot;
         const meta = done
           ? vsShort(t) ? `Settled, ${vsShort(t)}` : `Settled · ${usd(t.valueUsd, { cents: false })}`
           : t.side === 'short'

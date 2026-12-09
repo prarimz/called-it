@@ -27,6 +27,15 @@ export type NewsRead = Omit<NonNullable<AgentState['news']>, 'signals'> & { sign
 
 export const STATUS_LABEL: Record<NewsStatus, string> = { on_track: 'On track', watching: 'Worth watching', at_risk: 'At risk' };
 
+/**
+ * How a read looks to you. For a doubt it's the other way round: the maker's call being
+ * on track is bad news for you, so the words and the dot flip.
+ */
+export function readView(status: NewsStatus, against?: boolean): { label: string; dot: NewsStatus } {
+  if (!against || status === 'watching') return { label: STATUS_LABEL[status], dot: status };
+  return status === 'on_track' ? { label: 'Going against you', dot: 'at_risk' } : { label: 'Going your way', dot: 'on_track' };
+}
+
 /** Calls younger than this have no read yet: the agent reads the news once a day. */
 const FIRST_READ_MS = 20 * 3_600_000;
 const HOUR = 3_600_000;

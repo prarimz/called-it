@@ -14,7 +14,7 @@ import { TakeUpdates } from '@/components/TakeUpdates';
 import { AskAgent } from '@/components/AskAgent';
 import { Stake } from '@/components/Markets';
 import { Sheet, SheetItem } from '@/components/Sheet';
-import { Backers, DoubleDownSheet, DoubtTop, FromMaker, History, Holdings, MoreCalls, PlayingOut, Recap, Split, Thinking, VsMarketLine } from '@/components/CallSections';
+import { Backers, DoubleDownSheet, FromMaker, History, Holdings, MoreCalls, PlayingOut, Recap, Split, Thinking, VsMarketLine } from '@/components/CallSections';
 import { ApprovalCard, usePendingAsks } from '@/components/Approval';
 import { takeTitle } from '@/lib/themes';
 import { Icon } from '@/components/Icon';
@@ -187,6 +187,7 @@ export default function TakeDetail() {
     </View>
   );
   const left = settlesIn(take);
+  const young = isLive && take.history.length < 3 && Date.now() - Date.parse(take.createdAt) < 2 * 86_400_000;
   const vs = vsMarket(take);
   const p = callProgress(take);
   const wrongIf = doubt ? `@${maker} is wrong if` : `@${take.authorHandle} is wrong if`;
@@ -216,7 +217,6 @@ export default function TakeDetail() {
         )}
       </View>
 
-      {doubt && <DoubtTop take={take} maker={maker} />}
       {(backed || doubt) && <FromMaker source={source} maker={maker} doubt={doubt} />}
 
       {/* The money, then the chart. */}
@@ -247,7 +247,12 @@ export default function TakeDetail() {
           </View>
         )}
 
-        <CallChart take={take} marks={ddMarks} updates={backed || doubt ? source?.updates : undefined} maker={maker} />
+        {/* A day-old call has nothing to draw yet: a flat line would only look broken. */}
+        {young ? (
+          <Text style={type.meta}>The chart starts tomorrow.</Text>
+        ) : (
+          <CallChart take={take} marks={ddMarks} updates={backed || doubt ? source?.updates : undefined} maker={maker} />
+        )}
       </View>
 
       {isLive ? (

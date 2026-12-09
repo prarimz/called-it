@@ -1,5 +1,5 @@
 import type { Take } from '@called-it/shared';
-import { SLIP_LOOK, slipFacts, type CardStyle } from '@/components/ShareCard';
+import { SLIP_LOOK, slipFacts, type Against, type CardStyle } from '@/components/ShareCard';
 import { LOOKS, type Look } from '@/components/AssetLogo';
 import { BRAND_PATHS } from './brandPaths';
 import { BRAND_MARK_ASPECT, drawBrandMark } from '@/components/Brand';
@@ -97,7 +97,7 @@ function logo(ctx: CanvasRenderingContext2D, id: string, cx: number, cy: number,
   ctx.textBaseline = 'alphabetic';
 }
 
-export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Promise<string | null> {
+export async function renderCardPng(take: Take, style: CardStyle = 'paper', against?: Against): Promise<string | null> {
   if (typeof document === 'undefined') return null;
   try {
     await document.fonts?.ready;
@@ -105,7 +105,7 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Pro
     // draw with fallbacks
   }
   const l = SLIP_LOOK[style];
-  const f = slipFacts(take);
+  const f = slipFacts(take, against);
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -124,7 +124,7 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Pro
     const cx = PAD + 34;
     const cy = headY - 12;
     const R = 34;
-    const au = auraFor(take.authorHandle);
+    const au = auraFor(f.handle);
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, Math.PI * 2);
@@ -145,7 +145,7 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Pro
   }
   ctx.font = BODY(38, 'Figtree_600SemiBold');
   ctx.fillStyle = l.ink;
-  const handle = `@${take.authorHandle}`;
+  const handle = `@${f.handle}`;
   ctx.fillText(handle, PAD + 90, headY);
   ctx.font = BODY(38, 'Figtree_500Medium');
   ctx.fillStyle = l.sub;
@@ -172,8 +172,14 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Pro
 
   // The call, in their words.
   let y = PAD + 190;
+  if (f.against) {
+    ctx.font = BODY(38, 'Figtree_600SemiBold');
+    ctx.fillStyle = l.loss;
+    ctx.fillText(f.against, PAD, y - 20);
+    y += 60;
+  }
   ctx.font = HEAD(74);
-  ctx.fillStyle = l.ink;
+  ctx.fillStyle = f.against ? l.sub : l.ink;
   for (const ln of wrap(ctx, `“${take.text}”`, W - PAD * 2, 5)) {
     ctx.fillText(ln, PAD, y);
     y += 86;
@@ -188,7 +194,7 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Pro
   const chartTop = y + 10;
   const chartBottom = tearY - 60;
   const data = take.history.length > 1 ? take.history : [take.investedUsd, take.investedUsd];
-  if (chartBottom - chartTop > 80) {
+  if (!f.fresh && chartBottom - chartTop > 80) {
     const min = Math.min(...data);
     const max = Math.max(...data);
     const span = max - min || 1;
@@ -261,8 +267,8 @@ export async function renderCardPng(take: Take, style: CardStyle = 'paper'): Pro
 }
 
 /** Download the card as a PNG (web). */
-export async function saveCardImage(take: Take, style: CardStyle): Promise<boolean> {
-  const url = await renderCardPng(take, style);
+export async function saveCardImage(take: Take, style: CardStyle, against?: Against): Promise<boolean> {
+  const url = await renderCardPng(take, style, against);
   if (!url) return false;
   const a = document.createElement('a');
   a.href = url;
