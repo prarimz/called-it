@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Avatar, goBack, Group, PHOTO_TONES, Screen, TopBar } from '@/components/ui';
+import { Avatar, Button, goBack, Group, PHOTO_TONES, Screen, TopBar } from '@/components/ui';
 import { Sheet } from '@/components/Sheet';
 import { myTopics, TOPICS } from '@/lib/topics';
 import { SAMPLE_PEOPLE } from '@/lib/rewards';
@@ -53,13 +53,15 @@ function EditProfile() {
         </Pressable>
       </View>
       <Sheet visible={picking} onClose={() => setPicking(false)} title="Choose a photo">
+        <View style={{ alignItems: 'center', paddingVertical: space.sm }}><Avatar name={user.handle} size={72} tone={tone} /></View>
         <View style={s.tones}>
-          {PHOTO_TONES.map((_, i) => (
-            <Pressable key={i} onPress={() => { setTone(i); setPicking(false); }} accessibilityRole="radio" accessibilityState={{ checked: tone === i }} accessibilityLabel={`Colour ${i + 1}`} style={[s.tone, tone === i && s.toneOn]}>
-              <Avatar name={user.handle} size={56} tone={i} />
+          {PHOTO_TONES.map((i) => (
+            <Pressable key={i} onPress={() => setTone(i)} accessibilityRole="radio" accessibilityState={{ checked: tone === i }} accessibilityLabel={`Aura ${i + 1}`} style={({ pressed }) => [s.tone, tone === i && s.toneOn, pressed && { transform: [{ scale: 0.94 }] }]}>
+              <Avatar name={user.handle} size={36} tone={i} />
             </Pressable>
           ))}
         </View>
+        <Button label="Done" onPress={() => setPicking(false)} />
       </Sheet>
       <Group style={{ paddingHorizontal: space.lg }}>
         <Field label="Name" value={name} onChange={setName} max={40} />
@@ -119,9 +121,10 @@ const s = StyleSheet.create({
   saveText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.accent },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   link: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.accent },
-  tones: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.md, paddingVertical: space.sm },
-  tone: { padding: 3, borderRadius: 34, borderWidth: 2, borderColor: 'transparent' },
-  toneOn: { borderColor: colors.accent },
+  // One row of eight at 390: 36 px orbs, 6 px apart. The chosen one wears a ring with a gap.
+  tones: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingVertical: space.md },
+  tone: { borderRadius: 18 },
+  toneOn: { boxShadow: `0 0 0 2px ${colors.sheet}, 0 0 0 4px ${colors.accent}` } as object,
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
   chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center', backgroundColor: colors.fill },
   chipOn: { backgroundColor: colors.accentSoft },

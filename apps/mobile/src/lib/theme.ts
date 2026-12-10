@@ -58,6 +58,8 @@ const DARK = {
   toast: '#1D2924',
   /** Behind a sheet, and the sheet's own light: a lit top edge and a shadow cast upward. */
   scrim: 'rgba(0,0,0,0.55)',
+  /** The hairline around an avatar orb. */
+  avatarEdge: 'inset 0 0 0 0.5px rgba(255,255,255,0.12)',
   /** Sign in with Apple: white on dark, black on light, as Apple asks. */
   apple: '#FFFFFF',
   onApple: '#000000',
@@ -121,6 +123,7 @@ const LIGHT: Palette = {
   shadowAction: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 8px 20px -6px rgba(16,40,34,0.45)',
   toast: '#FFFFFF',
   scrim: 'rgba(18,27,24,0.22)',
+  avatarEdge: 'inset 0 0 0 0.5px rgba(18,27,24,0.10)',
   apple: '#000000',
   onApple: '#FFFFFF',
   sheet: '#F6F7F5',

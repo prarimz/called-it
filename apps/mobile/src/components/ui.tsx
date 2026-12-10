@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { available, wholeDollars } from '@/lib/format';
 import { CONTENT_MAX, WIDE_MAX, useDesktop } from '@/lib/layout';
 import { useConnection } from '@/lib/connection';
@@ -11,7 +11,8 @@ import type { AssetClass } from '@called-it/shared';
 import { colors, fonts, radius, space, type, oneLine, gainTone } from '@/lib/theme';
 import { Icon, type IconName } from './Icon';
 import { BrandMark } from './Brand';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { AURA_COUNT, auraFor } from '@/lib/aura';
 
 /** Room to leave under scrolling content so the floating tab bar never hides it. */
 export const TAB_BAR_SPACE = 92;
@@ -455,29 +456,43 @@ export function Gain({ value, style }: { value: number; style?: StyleProp<TextSt
   return <Text numberOfLines={1} style={[type.h3, oneLine, { fontFamily: fonts.bodySemi, color, fontVariant: ['tabular-nums'], flexShrink: 0 }, style]}>{s2}</Text>;
 }
 
-/** A person's initial on a quiet tint. Decorative; the name is shown beside it. */
-// Profile picture placeholder: a soft person silhouette, its tint picked from the name.
-const AV_TONES = ['#5FC4A8', '#8FB3D9', '#D2B07A', '#C49AD6', '#E39A86', '#7FC48A'];
-/** The soft colours you can pick for your own avatar (Edit profile → Change photo). */
-export const PHOTO_TONES = [...AV_TONES, '#9AA7E0', '#D9A0B8'];
-/** Avatars people picked, by handle: every Avatar of theirs uses it. */
+/**
+ * A person's aura: a soft orb from lib/aura.ts, the same one every time for a handle,
+ * with a light from the top left and a hairline edge. People who picked one in Edit
+ * profile keep it. Decorative; the name is shown beside it.
+ */
+/** Kept for older call sites: the number of auras you can pick from. */
+export const PHOTO_TONES = Array.from({ length: AURA_COUNT }, (_, i) => i);
+/** Auras people picked, by handle: every Avatar of theirs uses it. */
 const picked = new Map<string, number>();
-export function setAvatarTone(handle: string, tone: number | undefined) {
-  if (tone === undefined) picked.delete(handle.toLowerCase());
-  else picked.set(handle.toLowerCase(), tone);
+export function setAvatarAura(handle: string, aura: number | undefined) {
+  if (aura === undefined) picked.delete(handle.toLowerCase());
+  else picked.set(handle.toLowerCase(), aura);
 }
-export function Avatar({ name, size = 32, tone: chosen }: { name: string; size?: number; /** One of PHOTO_TONES, when picked. */ tone?: number }) {
+export const setAvatarTone = setAvatarAura;
+export function Avatar({ name, size = 32, tone: chosen }: { name: string; size?: number; /** The aura they picked (0–7). */ tone?: number }) {
   const key = name.replace(/^@/, '').trim().toLowerCase();
-  let h = 0;
-  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const own = chosen ?? picked.get(key);
-  const tone = own !== undefined ? PHOTO_TONES[own % PHOTO_TONES.length] : AV_TONES[h % AV_TONES.length];
+  const au = auraFor(key, chosen ?? picked.get(key));
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
-    <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: tone + '2E' }}>
-      <Svg width={size} height={size} viewBox="0 0 32 32">
-        <Circle cx="16" cy="12.6" r="5.6" fill={tone} fillOpacity={0.9} />
-        <Path d="M5.5 32c0-6.6 4.7-11 10.5-11s10.5 4.4 10.5 11z" fill={tone} fillOpacity={0.9} />
+    <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: au.base }}>
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        <Defs>
+          {au.lights.map((l, i) => (
+            <RadialGradient key={i} id={`a${id}${i}`} cx={`${l.x * 100}%`} cy={`${l.y * 100}%`} rx={`${l.r * 100}%`} ry={`${l.r * 100}%`} fx={`${l.x * 100}%`} fy={`${l.y * 100}%`}>
+              <Stop offset="0" stopColor={l.color} stopOpacity="1" />
+              <Stop offset="1" stopColor={l.color} stopOpacity="0" />
+            </RadialGradient>
+          ))}
+          <RadialGradient id={`s${id}`} cx="30%" cy="22%" rx="55%" ry="55%" fx="30%" fy="22%">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.35" />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        {au.lights.map((_, i) => <Rect key={i} x="0" y="0" width="100" height="100" fill={`url(#a${id}${i})`} />)}
+        <Rect x="0" y="0" width="100" height="100" fill={`url(#s${id})`} />
       </Svg>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: size / 2, boxShadow: colors.avatarEdge }]} />
     </View>
   );
 }

@@ -13,7 +13,7 @@ import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib
 import { resolveDate, usd } from '@/lib/format';
 import { SAMPLE_ENTRIES } from '@/lib/perf';
 import { currentWeight } from '@/lib/allocation';
-import { setAvatarTone } from '@/components/ui';
+import { setAvatarAura } from '@/components/ui';
 import { cashNow, DOUBLE_DOWN_TAG, openedAt, keepShare, payoutsDue, soldSlice, topUps, type CashEntry } from '@/lib/ledger';
 import { payoutAccount, sourceLabel, type FundingSource } from '@/lib/funding';
 import { demoAccount } from '@/lib/demoAccount';
@@ -32,7 +32,7 @@ interface User {
   privyId?: string;
   /** A line about you, shown on your profile. */
   bio?: string;
-  /** Your avatar colour (one of PHOTO_TONES), once picked. */
+  /** Your aura (0–7, see lib/aura.ts), once picked. Stored as `tone` for older saves. */
   tone?: number;
   /** Topics you make calls about (keys from lib/topics), up to 4, once picked. */
   topics?: string[];
@@ -181,7 +181,7 @@ function saveWatching(w: Record<string, Watched>, key = WATCH_KEY) {
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   // Your picked avatar shows wherever your handle does (set before anything below draws it).
-  if (user) setAvatarTone(user.handle, user.tone);
+  if (user) setAvatarAura(user.handle, user.tone);
   // The server keeps no balance yet: the ledger holds deposits and sales on this device (lost on
   // reload until there's an account ledger), and cash is worked out from it and your calls.
   const [ledger, setLedger] = useState<CashEntry[]>([]);
