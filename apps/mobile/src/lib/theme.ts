@@ -15,6 +15,9 @@ const DARK = {
   /** Main buttons, and the text on them. */
   primary: '#D3EEE4',
   onPrimary: '#08130F',
+  /** Pressed fills: the primary deepens, quiet fills step up. */
+  primaryPressed: '#E4F6EF',
+  fillPressed: '#222E29',
   gain: '#6AD4B6',
   gainSoft: 'rgba(106,212,182,0.12)',
   loss: '#F2907F',
@@ -34,15 +37,32 @@ const DARK = {
   faint: '#5F6C66',
   white: '#FFFFFF',
   /** Frosted floating bars and sheets. */
-  glass: 'rgba(22,34,29,0.56)',
-  /** Liquid glass (web): rim light top to bottom, lens fill, and the layered float shadow. */
-  glassRimTop: 'rgba(255,255,255,0.26)',
-  glassRimBottom: 'rgba(255,255,255,0.05)',
-  glassSheen: 'rgba(255,255,255,0.07)',
-  glassLens: 'rgba(160,240,214,0.13)',
-  glassLensRim: 'rgba(200,255,236,0.32)',
-  glassShadow: 'inset 0 0 18px rgba(150,235,205,0.05), 0 1px 1px rgba(0,0,0,0.3), 0 8px 18px -6px rgba(0,0,0,0.5), 0 22px 44px -14px rgba(0,0,0,0.55)',
+  glass: 'rgba(20,30,26,0.94)',
+  /** Liquid glass (web): fill, blur, the rim lights and layered shadow, and the light from above. */
+  glassFill: 'linear-gradient(180deg, rgba(40,56,50,0.55) 0%, rgba(18,27,24,0.62) 100%)',
+  glassFilter: 'blur(24px) saturate(160%)',
+  glassShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -1px 0 rgba(255,255,255,0.04), inset 0 0 0 0.5px rgba(255,255,255,0.10), 0 2px 6px rgba(0,0,0,0.35), 0 14px 34px -8px rgba(0,0,0,0.65)',
+  glassSheen: 'radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 60%)',
+  /** The glass lens under the current tab, and the ring a badge wears on the bar. */
+  glassLens: 'rgba(255,255,255,0.10)',
+  glassLensShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 3px rgba(0,0,0,0.4)',
+  glassRing: '#1E2925',
+  /** Docked bottom bars (footers): the same material, full-bleed, lit along the top. */
+  glassEdgeFill: 'rgba(10,16,14,0.72)',
+  glassEdgeShadow: 'inset 0 0.5px 0 rgba(255,255,255,0.08)',
+  /** Thin glass capsules in top bars (Watch). */
+  glassThinFill: 'rgba(255,255,255,0.07)',
+  glassThinShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), inset 0 0 0 0.5px rgba(255,255,255,0.10), 0 4px 12px -4px rgba(0,0,0,0.5)',
+  /** The round + button: solid, lit like the glass. */
+  shadowAction: 'inset 0 1px 0 rgba(255,255,255,0.8), inset 0 -1px 0 rgba(8,19,15,0.12), 0 8px 24px -6px rgba(0,0,0,0.6)',
   toast: '#1D2924',
+  /** Behind a sheet, and the sheet's own light: a lit top edge and a shadow cast upward. */
+  scrim: 'rgba(0,0,0,0.55)',
+  /** Sign in with Apple: white on dark, black on light, as Apple asks. */
+  apple: '#FFFFFF',
+  onApple: '#000000',
+  sheet: '#0F1613',
+  shadowSheet: 'inset 0 1px 0 rgba(255,255,255,0.08), 0 -8px 30px rgba(0,0,0,0.5)',
   /** Frosted raised surface: the card colour, see-through, blurred on web. */
   cardGlass: 'rgba(19,28,25,0.62)',
   /** Tint and edge for the one thing that needs you. */
@@ -70,6 +90,8 @@ const LIGHT: Palette = {
   brandBright: '#0F7564',
   primary: '#121B18',
   onPrimary: '#FFFFFF',
+  primaryPressed: '#000000',
+  fillPressed: '#E2E7E3',
   gain: '#16794F',
   gainSoft: '#E3F2EA',
   loss: '#B23A2C',
@@ -84,14 +106,25 @@ const LIGHT: Palette = {
   muted: '#55625D',
   faint: '#8A948F',
   white: '#FFFFFF',
-  glass: 'rgba(255,255,255,0.56)',
-  glassRimTop: 'rgba(255,255,255,1)',
-  glassRimBottom: 'rgba(255,255,255,0.45)',
-  glassSheen: 'rgba(255,255,255,0.5)',
-  glassLens: 'rgba(255,255,255,0.78)',
-  glassLensRim: 'rgba(255,255,255,1)',
-  glassShadow: 'inset 0 0 16px rgba(255,255,255,0.45), 0 0 0 0.5px rgba(18,27,24,0.07), 0 2px 6px -2px rgba(16,40,34,0.1), 0 12px 30px -8px rgba(16,40,34,0.2)',
+  glass: 'rgba(255,255,255,0.94)',
+  glassFill: 'linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.44) 100%)',
+  glassFilter: 'blur(24px) saturate(180%) brightness(1.03)',
+  glassShadow: 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(255,255,255,0.4), inset 0 0 0 0.5px rgba(18,27,24,0.10), 0 1px 2px rgba(16,40,34,0.06), 0 12px 32px -8px rgba(16,40,34,0.22)',
+  glassSheen: 'radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 60%)',
+  glassLens: 'rgba(255,255,255,0.75)',
+  glassLensShadow: 'inset 0 1px 0 #FFFFFF, 0 1px 3px rgba(16,40,34,0.12)',
+  glassRing: '#F3F5F3',
+  glassEdgeFill: 'rgba(246,247,245,0.72)',
+  glassEdgeShadow: 'inset 0 0.5px 0 rgba(255,255,255,0.9), inset 0 1px 0 rgba(18,27,24,0.06)',
+  glassThinFill: 'rgba(255,255,255,0.55)',
+  glassThinShadow: 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 0 0 0.5px rgba(18,27,24,0.10), 0 4px 12px -4px rgba(16,40,34,0.18)',
+  shadowAction: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 8px 20px -6px rgba(16,40,34,0.45)',
   toast: '#FFFFFF',
+  scrim: 'rgba(18,27,24,0.22)',
+  apple: '#000000',
+  onApple: '#FFFFFF',
+  sheet: '#F6F7F5',
+  shadowSheet: 'inset 0 1px 0 rgba(255,255,255,0.9), 0 -8px 30px rgba(16,40,34,0.10)',
   cardGlass: 'rgba(255,255,255,0.66)',
   accentEdge: 'rgba(15,117,100,0.22)',
   art: '#EAF4EF',
@@ -99,7 +132,7 @@ const LIGHT: Palette = {
   aurora1: '#BFE6D8',
   aurora2: '#E2EDCF',
   auroraWeb: 'radial-gradient(120% 55% at 8% -8%, rgba(150,214,190,0.75) 0%, rgba(150,214,190,0) 70%), radial-gradient(80% 40% at 100% 0%, rgba(214,232,190,0.8) 0%, rgba(214,232,190,0) 70%), radial-gradient(70% 30% at 100% 62%, rgba(150,214,190,0.3) 0%, rgba(150,214,190,0) 70%)',
-  shadowCard: '0 1px 2px rgba(16,40,34,0.05), 0 12px 30px -14px rgba(16,40,34,0.16)',
+  shadowCard: '0 1px 2px rgba(16,40,34,0.04), 0 8px 24px -16px rgba(16,40,34,0.12)',
   shadowFloat: '0 14px 34px rgba(16,40,34,0.18)',
 };
 
@@ -124,7 +157,11 @@ export const fonts = {
   bodyBold: 'Figtree_700Bold',
 } as const;
 
-export const radius = { sm: 10, md: 14, lg: 18, pill: 999 } as const;
+/**
+ * Radius follows height: tags (h20) 6 · h24 8 · chips and small buttons (h32–36) 12 ·
+ * paired card actions and fields (h44–48) 14 · page buttons (h52) 16 · cards 18 · sheets 28.
+ */
+export const radius = { tag: 6, xs: 8, sm: 12, md: 14, xl: 16, lg: 18, card: 18, sheet: 28, pill: 999 } as const;
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const;
 
 // One scale, about x1.15 a step: Figtree. 12 · 13 · 15 · 16 · 19 · 21 · 26 · 34 (balance).

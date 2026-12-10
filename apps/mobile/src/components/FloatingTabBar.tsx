@@ -1,54 +1,80 @@
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from './Icon';
 import { glassData, glassStyle, useReduceTransparency } from './Glass';
 import { colors } from '@/lib/theme';
 import type { TabItem } from './LiquidTabBar';
+import { emitTabReselect } from '@/lib/tabReselect';
+
+const WEB = Platform.OS === 'web';
+const TAB_W = 56;
+const GAP = 2;
+const PAD = 6;
 
 /**
- * A small frosted pill of icons, floating above the content, with a separate
- * round button for a new call. Liquid glass on web: the current tab sits under a
- * glass lens and the round button is tinted glass.
+ * A liquid-glass pill of icons floating above the content, with a separate round button
+ * for a new call. A glass lens sits under the current tab and slides between tabs; the
+ * current icon is filled. Content scrolling under the bar fades into the page colour.
  */
 export function FloatingTabBar({ tabs, active, onPress, action }: { tabs: TabItem[]; active: string; onPress: (name: string) => void; action: { label: string; onPress: () => void } }) {
   const insets = useSafeAreaInsets();
   const solid = useReduceTransparency();
+  const index = Math.max(0, tabs.findIndex((t) => t.name === active));
+  const x = useRef(new Animated.Value(index)).current;
+  useEffect(() => {
+    Animated.spring(x, { toValue: index, damping: 18, stiffness: 260, mass: 0.8, overshootClamping: false, useNativeDriver: !WEB }).start();
+  }, [index, x]);
+  const bottom = Math.max(insets.bottom, 12) + 8;
   return (
-    <View pointerEvents="box-none" style={[s.wrap, { bottom: Math.max(insets.bottom, 12) + 8 }]}>
-      <View {...glassData('bar', solid)} style={[s.pill, glassStyle('bar', solid)]} accessibilityRole="tablist">
-        {tabs.map((t) => {
-          const on = t.name === active;
-          return (
-            <Pressable
-              key={t.name}
-              {...(on ? glassData('lens', solid) : {})}
-              onPress={() => onPress(t.name)}
-              accessibilityRole="tab"
-              accessibilityLabel={t.badge ? `${t.label}, ${t.badge} new` : t.label}
-              accessibilityState={{ selected: on }}
-              aria-selected={on}
-              style={({ pressed }) => [s.tab, on && (solid ? s.tabOnSolid : s.tabOn), pressed && !on && { opacity: 0.6 }, pressed && { transform: [{ scale: 0.94 }] }]}
-            >
-              <Icon name={t.icon} size={21} color={on ? colors.accent : colors.muted} strokeWidth={1.8} />
-              {t.badge ? <View style={s.dot} /> : null}
-            </Pressable>
-          );
-        })}
+    <>
+      {/* Apple's scroll-edge effect: content dissolves into the page colour under the bar. */}
+      {WEB && !solid && (
+        <View pointerEvents="none" style={[s.edge, { height: 110 + insets.bottom, backgroundImage: `linear-gradient(180deg, transparent, color-mix(in srgb, ${colors.bg} 70%, transparent))` } as object]} />
+      )}
+      <View pointerEvents="box-none" style={[s.wrap, { bottom }]}>
+        <View {...glassData('bar', solid)} style={[s.pill, glassStyle('bar', solid)]} accessibilityRole="tablist">
+          <Animated.View
+            pointerEvents="none"
+            style={[s.lens, { transform: [{ translateX: x.interpolate({ inputRange: [0, Math.max(1, tabs.length - 1)], outputRange: [0, Math.max(1, tabs.length - 1) * (TAB_W + GAP)] }) }] }]}
+          />
+          {tabs.map((t) => {
+            const on = t.name === active;
+            return (
+              <Pressable
+                key={t.name}
+                onPress={() => (on ? emitTabReselect() : onPress(t.name))}
+                accessibilityRole="tab"
+                accessibilityLabel={t.badge ? `${t.label}, ${t.badge} new` : t.label}
+                accessibilityState={{ selected: on }}
+                aria-selected={on}
+                style={s.tab}
+              >
+                {({ pressed }) => (
+                  <View style={[s.icon, pressed && { transform: [{ scale: 0.9 }] }]}>
+                    <Icon name={t.icon} size={22} color={on ? colors.accent : colors.muted} weight={on ? 'fill' : 'regular'} />
+                    {t.badge ? <View style={s.dot} /> : null}
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+        <Pressable onPress={action.onPress} accessibilityRole="button" accessibilityLabel={action.label} style={({ pressed }) => [s.new, pressed && { transform: [{ scale: 0.94 }] }]}>
+          <Icon name="plus" size={22} color={colors.onPrimary} strokeWidth={2.2} />
+        </Pressable>
       </View>
-      <Pressable {...glassData('button', solid)} onPress={action.onPress} accessibilityRole="button" accessibilityLabel={action.label} style={({ pressed }) => [s.new, pressed && { transform: [{ scale: 0.95 }] }]}>
-        <Icon name="plus" size={22} color={colors.onPrimary} strokeWidth={2.2} />
-      </Pressable>
-    </View>
+    </>
   );
 }
 
 const s = StyleSheet.create({
+  edge: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   wrap: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10 },
-  pill: { height: 56, paddingHorizontal: 6, borderRadius: 28, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  tab: { width: 56, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  /** The lens itself is drawn in CSS on web (data-glass="lens"); native and Reduce Transparency get the soft mint tile. */
-  tabOn: Platform.OS === 'web' ? {} : { backgroundColor: colors.accentSoft },
-  tabOnSolid: { backgroundColor: colors.accentSoft },
-  dot: { position: 'absolute', top: 9, right: 15, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent, borderWidth: 1.5, borderColor: colors.card },
-  new: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', boxShadow: Platform.OS === 'web' ? colors.glassShadow : colors.shadowFloat },
+  pill: { height: 56, paddingHorizontal: PAD, borderRadius: 28, flexDirection: 'row', alignItems: 'center', gap: GAP },
+  lens: { position: 'absolute', left: PAD, top: 6, width: TAB_W, height: 44, borderRadius: 22, backgroundColor: colors.glassLens, boxShadow: colors.glassLensShadow } as object,
+  tab: { width: TAB_W, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  icon: { alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', top: -1, right: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent, borderWidth: 1.5, borderColor: colors.glassRing },
+  new: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', boxShadow: colors.shadowAction },
 });

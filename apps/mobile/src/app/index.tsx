@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Redirect, router, useLocalSearchParams, usePathname } from 'expo-router';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SheetFrame, SheetMark } from '@/components/Sheet';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui';
@@ -60,7 +61,7 @@ export default function Welcome() {
   const buttons = (
     <>
       {/* Apple sign-in needs Apple developer credentials in Privy; web offers Google and email for now. */}
-      {!auth.real && <Button variant="primary" label="Continue with Apple" icon="apple" onPress={() => go('apple')} />}
+      {!auth.real && <Button variant="apple" label="Continue with Apple" icon="apple" onPress={() => go('apple')} />}
       <Button variant="secondary" label="Continue with Google" icon="google" onPress={() => go('google')} />
       <Button variant="secondary" label="Continue with email" onPress={() => go('email')} accessibilityLabel="Continue with email" />
       {auth.error ? <Text role="alert" accessibilityLiveRegion="assertive" style={s.error}>{auth.error}</Text> : null}
@@ -108,16 +109,14 @@ export default function Welcome() {
       </View>
 
       {/* Sign-in options in a sheet over the intro. */}
-      <Modal visible={sheet !== false} transparent animationType="slide" onRequestClose={() => setSheet(false)}>
-        <Pressable style={s.scrim} onPress={() => setSheet(false)} accessibilityRole="button" accessibilityLabel="Close" />
-        <View style={[s.sheet, { paddingBottom: insets.bottom + space.xl }]}>
-          <View style={s.grab} />
-          <Text style={s.sheetTitle}>{sheet === 'login' ? 'Welcome back' : 'Welcome to Foresia'}</Text>
-          <Text style={s.sheetSub}>{sheet === 'login' ? 'Log in to pick up where you left off.' : 'Sign in to make your first call. It takes a few seconds.'}</Text>
-          <View style={{ gap: space.sm }}>{buttons}</View>
-          <Text style={s.legal}>By continuing you agree to the Terms and Privacy Policy.</Text>
-        </View>
-      </Modal>
+      <SheetFrame visible={sheet !== false} onClose={() => setSheet(false)} style={[s.sheet, { paddingBottom: insets.bottom + space.xl }]} label={sheet === 'login' ? 'Log in' : 'Get started'}>
+        <View style={s.grab} />
+        <SheetMark />
+        <Text style={s.sheetTitle}>{sheet === 'login' ? 'Welcome back' : 'Welcome to Foresia'}</Text>
+        <Text style={s.sheetSub}>{sheet === 'login' ? 'Log in to pick up where you left off.' : 'Sign in to make your first call. It takes a few seconds.'}</Text>
+        <View style={{ gap: space.sm }}>{buttons}</View>
+        <Text style={s.legal}>By continuing you agree to the Terms and Privacy Policy.</Text>
+      </SheetFrame>
     </View>
   );
 }
@@ -127,9 +126,8 @@ const s = StyleSheet.create({
   // Phone-width column, centered on big screens over the full-bleed background.
   column: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center' },
   bottom: { flexDirection: 'row', paddingHorizontal: space.xl, paddingTop: space.md, gap: space.sm },
-  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet: { position: 'absolute', left: 8, right: 8, bottom: 8, borderRadius: 32, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge, paddingHorizontal: space.xl, paddingTop: space.md, maxWidth: 480, alignSelf: 'center' },
-  grab: { width: 36, height: 5, borderRadius: 3, backgroundColor: colors.lineStrong, alignSelf: 'center', marginBottom: space.xl },
+  sheet: { position: 'absolute', left: 8, right: 8, bottom: 8, borderRadius: 32, backgroundColor: colors.card, boxShadow: colors.shadowSheet, paddingHorizontal: space.xl, paddingTop: space.md, maxWidth: 480, alignSelf: 'center' },
+  grab: { width: 36, height: 5, borderRadius: 3, backgroundColor: colors.lineStrong, alignSelf: 'center', marginBottom: space.lg },
   sheetTitle: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink },
   sheetSub: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: 6, marginBottom: space.xl },
   legal: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.faint, textAlign: 'center', marginTop: space.lg },

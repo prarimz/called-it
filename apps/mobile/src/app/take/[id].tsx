@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { glassStyle } from '@/components/Glass';
+import { capsuleStyle } from '@/components/Glass';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import type { Take } from '@called-it/shared';
@@ -357,12 +357,12 @@ export default function TakeDetail() {
                 <Pressable
                   onPress={() => toggleWatch(take.id)}
                   hitSlop={6}
-                  style={({ pressed }) => [s.watch, watched && s.watching, pressed && s.pressed]}
+                  style={({ pressed }) => [s.watch, pressed && s.pressed]}
                   accessibilityRole="button"
                   accessibilityLabel={watched ? 'Stop watching' : 'Watch this call'}
                   accessibilityState={{ selected: watched }}
                 >
-                  <Icon name={watched ? 'check' : 'plus'} size={14} color={watched ? colors.accent : colors.ink} />
+                  <Icon name="star" size={14} color={watched ? colors.accent : colors.ink} weight={watched ? 'fill' : 'regular'} />
                   <Text style={[s.watchText, watched && { color: colors.accent }]}>{watched ? 'Watching' : 'Watch'}</Text>
                 </Pressable>
               )}
@@ -472,8 +472,7 @@ const s = StyleSheet.create({
   rowTitle: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
   action: { height: 50, borderRadius: radius.md },
   pressed: { transform: [{ scale: 0.96 }] },
-  watch: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 8, ...glassStyle('thin') },
-  watching: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
+  watch: capsuleStyle(),
   watchText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
 });
 

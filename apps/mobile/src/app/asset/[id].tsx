@@ -1,3 +1,4 @@
+import { capsuleStyle } from '@/components/Glass';
 import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -120,8 +121,8 @@ function AssetScreen() {
     <Screen footer={<Button label={`Make a call on ${a.name}`} onPress={startCall} />}>
       <TopBar
         right={
-          <Pressable onPress={() => toggleWatchAsset(a.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={starred ? 'Remove from watchlist' : 'Add to watchlist'} accessibilityState={{ selected: starred }} style={({ pressed }) => [s.watch, starred && s.watching, pressed && { opacity: 0.7 }]}>
-            <Icon name="star" size={15} color={starred ? colors.accent : colors.ink} weight={starred ? 'fill' : 'regular'} />
+          <Pressable onPress={() => toggleWatchAsset(a.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={starred ? 'Remove from watchlist' : 'Add to watchlist'} accessibilityState={{ selected: starred }} style={({ pressed }) => [s.watch, pressed && { transform: [{ scale: 0.96 }] }]}>
+            <Icon name="star" size={14} color={starred ? colors.accent : colors.ink} weight={starred ? 'fill' : 'regular'} />
             <Text style={[s.watchText, starred && { color: colors.accent }]}>{starred ? 'Watching' : 'Watch'}</Text>
           </Pressable>
         }
@@ -260,9 +261,8 @@ function AssetScreen() {
 
 
 const s = StyleSheet.create({
-  watch: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.fill },
-  watching: { backgroundColor: colors.accentSoft },
-  watchText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  watch: capsuleStyle(),
+  watchText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   price: type.money,
   move: { fontFamily: fonts.bodySemi, fontSize: 14, marginTop: 2, fontVariant: ['tabular-nums'] },
   stat: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, paddingVertical: space.sm },

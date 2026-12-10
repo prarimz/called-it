@@ -29,29 +29,36 @@ export function useReduceTransparency() {
 const WEB = Platform.OS === 'web';
 
 /**
- * Surface style for controls and bars. `bar`: liquid glass, for floating bars and
- * sheets. `thin`: a raised surface with a faint edge, for small controls.
- * On web pair `bar` with {...glassData('bar')}: the rim light, sheen and lens
- * live in CSS (lib/webStyles.web.ts) because they need pseudo-elements and masks.
+ * Surface style for controls and bars.
+ * `bar`: liquid glass, for the floating tab bar and floating panels.
+ * `edge`: the same material docked full-bleed to the bottom (footers), lit along its top.
+ * `capsule`: thin glass for small controls in top bars (Watch).
+ * `thin`: a raised solid surface with a faint edge.
+ * Reduce Transparency (`solid`): the card colour, keeping the rim lights.
+ * On web pair `bar` with {...glassData('bar')} for the light from above (a CSS layer).
  */
-export function glassStyle(kind: 'bar' | 'thin' = 'bar', solid = false): ViewStyle {
-  if (kind === 'thin' || solid) return { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge };
-  if (!WEB) return { backgroundColor: 'rgba(20,30,26,0.94)', borderWidth: 1, borderColor: colors.edge, boxShadow: colors.shadowFloat } as ViewStyle;
+export function glassStyle(kind: 'bar' | 'edge' | 'capsule' | 'thin' = 'bar', solid = false): ViewStyle {
+  if (kind === 'thin') return { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge };
+  const shadow = kind === 'edge' ? colors.glassEdgeShadow : kind === 'capsule' ? colors.glassThinShadow : colors.glassShadow;
+  if (!WEB) return { backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.edge, boxShadow: colors.shadowFloat } as ViewStyle;
+  if (solid) return { backgroundColor: colors.card, borderWidth: 0, boxShadow: shadow } as ViewStyle;
+  const fill = kind === 'edge' ? { backgroundColor: colors.glassEdgeFill } : kind === 'capsule' ? { backgroundColor: colors.glassThinFill } : { backgroundImage: colors.glassFill };
   return {
-    backgroundColor: colors.glass,
+    ...fill,
     borderWidth: 0,
-    boxShadow: colors.glassShadow,
-    backdropFilter: 'blur(10px) saturate(180%)',
-    WebkitBackdropFilter: 'blur(10px) saturate(180%)',
-  } as ViewStyle;
+    boxShadow: shadow,
+    backdropFilter: colors.glassFilter,
+    WebkitBackdropFilter: colors.glassFilter,
+  } as unknown as ViewStyle;
 }
 
-/**
- * Web-only hooks for the CSS layer of the glass: `bar` (rim all round), `edge`
- * (a bar docked to the bottom: top rim only), `lens` (the active tab), `button`
- * (the tinted round button). Empty when Reduce Transparency is on.
- */
-export function glassData(kind: 'bar' | 'edge' | 'lens' | 'button', solid = false): object {
+/** A thin glass capsule for a small control in a top bar (Watch): h34, r17. */
+export function capsuleStyle(): ViewStyle {
+  return { flexDirection: 'row', alignItems: 'center', gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 17, ...glassStyle('capsule') };
+}
+
+/** Web-only hook for the glass's light from above (lib/webStyles.web.ts). Empty when Reduce Transparency is on. */
+export function glassData(kind: 'bar', solid = false): object {
   return WEB && !solid ? { dataSet: { glass: kind } } : {};
 }
 
