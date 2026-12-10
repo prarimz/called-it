@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>%WEB_TITLE%</title>
+    <!-- Paint the right theme before the app loads, so a cold load never flashes white (or black). -->
+    <style id="foresia-boot">
+      html { background: #0A100E; color-scheme: dark; }
+      html[data-theme="light"] { background: #F6F7F5; color-scheme: light; }
+      html, body { margin: 0; }
+      body { background: inherit; }
+    </style>
+    <script>
+      (function () {
+        var t = 'dark';
+        try {
+          var v = localStorage.getItem('foresia.theme');
+          if (v === 'light') t = 'light';
+          else if (v === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
+        } catch (e) {}
+        document.documentElement.dataset.theme = t;
+        document.documentElement.style.colorScheme = t;
+        var m = document.createElement('meta');
+        m.name = 'theme-color';
+        m.content = t === 'light' ? '#F6F7F5' : '#0A100E';
+        document.head.appendChild(m);
+      })();
+    </script>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <div id="root"></div>
+  </body>
+</html>
