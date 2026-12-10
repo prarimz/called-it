@@ -51,6 +51,6 @@ const s = StyleSheet.create({
   label: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20, color: colors.muted },
   labelOn: { fontFamily: fonts.bodySemi, color: colors.ink },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent, marginTop: 2 },
-  action: { marginTop: 9, height: 38, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  action: { marginTop: 9, height: 36, paddingHorizontal: 14, borderRadius: radius.sm, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   actionText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.white },
 });

@@ -15,7 +15,7 @@ import { followersOf } from '@/lib/social';
 import { myTopics } from '@/lib/topics';
 import { usePortfolio } from '@/lib/usePortfolio';
 import { useStore } from '@/state/store';
-import { colors, fonts, gainTone, oneLine, space, type } from '@/lib/theme';
+import { colors, fonts, radius, gainTone, oneLine, space, type } from '@/lib/theme';
 
 type Tab = 'live' | 'settled' | 'backed' | 'doubted';
 
@@ -112,11 +112,13 @@ function Profile() {
         {/* The record: own settled calls, by the Called it rule. */}
         <View style={{ gap: space.sm }}>
           <Group style={{ flexDirection: 'row' }}>
-            <StatCell label="Called it" value={total ? `${record.called} of ${total}` : '—'} />
+            <StatCell label="Called it" value={total ? `${record.called} of ${total}` : '—'}>
+              {total > 0 && <RecordMarks called={record.called} missed={record.missed} results={record.results} />}
+            </StatCell>
             <StatCell label="Avg return" value={recordPct(avgReturn)} tone={avgReturn === null ? undefined : gainTone(avgReturn)} line />
             <StatCell label="Avg vs S&P" value={recordPts(record.avgVs)} tone={record.avgVs === null ? undefined : gainTone(record.avgVs)} line />
           </Group>
-          {total > 0 ? <RecordMarks called={record.called} missed={record.missed} results={record.results} /> : <Text style={type.meta}>Your record starts when your first call settles.</Text>}
+          {total === 0 && <Text style={type.meta}>Your record starts when your first call settles.</Text>}
         </View>
 
         {/* Only you see this: your money. */}
@@ -169,7 +171,7 @@ const s = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   count: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
   countLabel: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
-  action: { flex: 1, height: 40 },
+  action: { flex: 1, height: 44, borderRadius: radius.md },
   lock: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
   rowText: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
   rowValue: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },

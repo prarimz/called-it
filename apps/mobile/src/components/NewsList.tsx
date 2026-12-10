@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
-import { Avatar, Group, Row } from './ui';
+import { Group, Row } from './ui';
+import { CallLogo } from './AssetLogo';
 import { DayGroups } from './DayGroups';
 import { ReadDot } from './NewsRead';
 import type { CallRead, Story } from '@/lib/newsReads';
@@ -54,7 +55,7 @@ export function ReadRows({ reads, empty }: { reads: CallRead[]; empty: string })
         const lead = read.signals[0];
         return (
           <Row key={take.id} first={first} onPress={() => router.push(`/take/${take.id}`)} accessibilityLabel={`${takeTitle(take)} by @${take.authorHandle}. ${STATUS_LABEL[read.status]}. ${read.summary}`} style={{ alignItems: 'flex-start' }}>
-            <Avatar name={take.authorHandle} size={28} />
+            <CallLogo take={take} size={28} />
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                 <Text style={[{ fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink, flexShrink: 1 }, oneLine]} numberOfLines={1}>{takeTitle(take)}</Text>

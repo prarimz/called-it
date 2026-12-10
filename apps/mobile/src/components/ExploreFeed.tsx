@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { CallLogo } from './AssetLogo';
-import { Chip, Group, Row, Verdict } from './ui';
+import { Group, Row, Verdict } from './ui';
 import { Icon } from './Icon';
 import { takeTitle } from '@/lib/themes';
 import { gainPct } from '@/lib/format';
@@ -20,12 +20,19 @@ const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%
 const tone = gainTone;
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Topic filter: soft chips in a row that scrolls to the screen edge. */
+/** Topic filter: plain words in a row that scrolls to the screen edge; the picked one sits in a soft capsule. */
 export function TopicChips({ value, onChange }: { value: string; onChange: (key: string) => void }) {
   const items = [{ key: FOR_YOU, label: 'All' }, ...TOPICS.map((t) => ({ key: t.key, label: t.label }))];
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.xl }} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.sm }}>
-      {items.map((t) => <Chip key={t.key} label={t.label} selected={t.key === value} onPress={() => onChange(t.key)} />)}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.xl }} contentContainerStyle={{ paddingHorizontal: space.xl - 10, gap: 2 }}>
+      {items.map((t) => {
+        const on = t.key === value;
+        return (
+          <Pressable key={t.key} onPress={() => onChange(t.key)} hitSlop={{ top: 7, bottom: 7 }} accessibilityRole="button" accessibilityState={{ selected: on }} aria-pressed={on} style={({ pressed }) => [s.filter, on && s.filterOn, pressed && !on && { opacity: 0.6 }]}>
+            <Text style={[s.filterText, on && s.filterTextOn]} numberOfLines={1}>{t.label}</Text>
+          </Pressable>
+        );
+      })}
     </ScrollView>
   );
 }
@@ -143,6 +150,10 @@ export function HotNow({ takes, onOpen, now = Date.now() }: { takes: Take[]; onO
 }
 
 const s = StyleSheet.create({
+  filter: { height: 30, paddingHorizontal: 10, borderRadius: 15, justifyContent: 'center' },
+  filterOn: { backgroundColor: colors.accentSoft },
+  filterText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink, opacity: 0.75 },
+  filterTextOn: { color: colors.accent, opacity: 1 },
   title: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
   value: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21, fontVariant: ['tabular-nums'] },
   verdict: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21 },

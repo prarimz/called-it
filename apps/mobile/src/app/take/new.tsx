@@ -3,7 +3,7 @@ import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useCanGoBack } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { RISK_PROFILE, TAKE_TEXT, type Horizon, type Risk, type Take } from '@called-it/shared';
-import { Button, Group, ModalHeader, Screen } from '@/components/ui';
+import { Button, Choices, Group, ModalHeader, Screen } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { LogoStack } from '@/components/AssetLogo';
 import { useStore } from '@/state/store';
@@ -146,14 +146,14 @@ function NewTake() {
             <Text style={s.setLabel}>Ends</Text>
             <Text style={s.setHint}>{ends}</Text>
           </View>
-          <Seg label="Ends" options={HORIZONS} value={draft.horizon} onChange={(horizon) => updateDraft({ horizon, endsAt: null })} />
+          <Choices label="Ends" options={HORIZONS} value={draft.horizon} onChange={(horizon) => updateDraft({ horizon, endsAt: null })} />
         </View>
         <View style={s.divider}>
           <View style={s.setRow}>
             <View style={{ flex: 1 }}>
               <Text style={s.setLabel}>Risk</Text>
             </View>
-            <Seg label="Risk" options={RISKS.map((r) => ({ key: r, label: r }))} value={draft.risk} onChange={(risk) => updateDraft({ risk })} />
+            <Choices label="Risk" options={RISKS.map((r) => ({ key: r, label: r }))} value={draft.risk} onChange={(risk) => updateDraft({ risk })} />
           </View>
           <Text style={[s.setHint, { marginTop: -space.xs, paddingBottom: space.md }]} accessibilityLiveRegion="polite">{riskLine(draft.risk)}</Text>
         </View>
@@ -211,24 +211,8 @@ function NewTake() {
 }
 
 /** Small inline text segments, right-aligned in a settings row. */
-function Seg<T extends string>({ label, options, value, onChange }: { label: string; options: { key: T; label: string }[]; value: T; onChange: (v: T) => void }) {
-  return (
-    <View style={s.seg} accessibilityRole="radiogroup" accessibilityLabel={label}>
-      {options.map((o) => {
-        const on = o.key === value;
-        return (
-          <Pressable key={o.key} onPress={() => onChange(o.key)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={({ pressed }) => [s.segItem, pressed && !on && { opacity: 0.6 }]} hitSlop={{ left: 6, right: 6 }}>
-            <Text style={[s.segText, on && s.segTextOn]}>{o.label}</Text>
-            <View style={[s.segLine, on && { backgroundColor: colors.ink }]} />
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
-  linkBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.sm, height: 36, paddingHorizontal: 14, borderRadius: 10, backgroundColor: colors.primary, marginTop: space.sm },
+  linkBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.sm, height: 36, paddingHorizontal: 14, borderRadius: radius.sm, backgroundColor: colors.primary, marginTop: space.sm },
   linkBtnText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.onPrimary },
   linkError: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.loss, marginTop: space.sm },
   source: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.sm },
@@ -243,11 +227,6 @@ const s = StyleSheet.create({
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   setLabel: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   setHint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
-  seg: { flexDirection: 'row', gap: space.lg },
-  segItem: { minHeight: 44, minWidth: 28, alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingTop: 6 },
-  segText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.muted },
-  segTextOn: { fontFamily: fonts.bodySemi, color: colors.ink },
-  segLine: { height: 2, width: 14, borderRadius: 1, backgroundColor: 'transparent' },
   listHead: { ...t.label, marginBottom: space.sm },
   idea: { flexDirection: 'row', alignItems: 'center', gap: space.md, ...row.compact },
   topic: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: colors.muted, paddingTop: space.md },

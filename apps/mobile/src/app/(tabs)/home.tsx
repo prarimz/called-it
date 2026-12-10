@@ -25,7 +25,7 @@ import { IDEAS } from '@/lib/ideas';
 import { gainPct, signedUsd, usd } from '@/lib/format';
 import { verdictOf } from '@/lib/perf';
 import { featuredNews, STATUS_LABEL, useAllReads } from '@/lib/newsReads';
-import { colors, fonts, oneLine, space, type, gainTone } from '@/lib/theme';
+import { colors, fonts, radius, oneLine, space, type, gainTone } from '@/lib/theme';
 
 /** A settled call's result shows on Home for two weeks, until you've seen it. */
 const PAYOFF_DAYS = 14;
@@ -386,7 +386,7 @@ const s = StyleSheet.create({
   field: { marginTop: space.md, height: 48, borderRadius: 12, backgroundColor: colors.fill, borderWidth: 1, borderColor: 'transparent', flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 7 },
   fieldText: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.faint },
   go: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  idea: { height: 32, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.fill, justifyContent: 'center' },
+  idea: { height: 32, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: colors.fill, justifyContent: 'center' },
   ideaText: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.ink },
   rowText: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: colors.ink },
   storyDot: { width: 8, height: 8, borderRadius: 4, marginHorizontal: 9 },

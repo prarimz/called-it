@@ -8,7 +8,7 @@ export function RecordMarks({ called, missed, results }: { called: number; misse
   // One or two marks read as stray squares; the numbers already say it.
   if (total < 3) return null;
   return (
-    <View style={s.marks} accessible accessibilityLabel={`Record: ${called} called, ${missed} missed`}>
+    <View style={s.marks} accessibilityLabel={`Record: ${called} called, ${missed} missed`}>
       {marks.map((hit, i) => (
         <View key={i} style={[s.mark, hit ? s.hit : s.miss]} />
       ))}
@@ -17,8 +17,8 @@ export function RecordMarks({ called, missed, results }: { called: number; misse
 }
 
 const s = StyleSheet.create({
-  marks: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  mark: { width: 12, height: 12, borderRadius: 3 },
+  marks: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, marginTop: 6 },
+  mark: { width: 8, height: 8, borderRadius: 2 },
   hit: { backgroundColor: colors.gain },
-  miss: { backgroundColor: colors.lossSoft, borderWidth: 1, borderColor: colors.loss },
+  miss: { backgroundColor: colors.loss, opacity: 0.85 },
 });

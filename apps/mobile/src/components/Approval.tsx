@@ -167,5 +167,5 @@ const s = StyleSheet.create({
   name: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink },
   pct: { minWidth: 36, textAlign: 'right', fontVariant: ['tabular-nums'] },
   to: { fontFamily: fonts.bodySemi, fontSize: 14 },
-  button: { flex: 1, height: 44 },
+  button: { flex: 1, height: 44, borderRadius: radius.md },
 });

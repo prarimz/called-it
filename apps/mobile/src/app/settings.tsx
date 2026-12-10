@@ -8,7 +8,7 @@ import { takeTitle } from '@/lib/themes';
 import { guardrailSummary } from '@/components/Guardrails';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Group, Screen, SectionLabel, Segmented, TextTabs, Toggle, TopBar } from '@/components/ui';
+import { Group, Screen, SectionLabel, Choices, Toggle, TopBar } from '@/components/ui';
 import { useThemeMode, type ThemeMode } from '@/lib/themeMode';
 import { Icon } from '@/components/Icon';
 import { Invite } from '@/components/Invite';
@@ -94,7 +94,7 @@ function Settings() {
         <Group style={{ paddingHorizontal: space.lg }}>
           <View style={[s.row, { gap: space.md }]}>
             <Text style={s.rowLabel}>Theme</Text>
-            <View style={{ width: 210 }}><Segmented options={APPEARANCE} value={LABEL[themeMode]} onChange={(v) => setThemeMode(MODE[v])} /></View>
+            <Choices label="Theme" options={APPEARANCE.map((a) => ({ key: a, label: a }))} value={LABEL[themeMode]} onChange={(v) => setThemeMode(MODE[v])} />
           </View>
         </Group>
       </Section>
@@ -103,7 +103,7 @@ function Settings() {
         <Group style={{ paddingHorizontal: space.lg }}>
           <View style={[s.row, { gap: space.md }]}>
             <Text style={s.rowLabel}>Back puts in</Text>
-            <TextTabs size={15} options={[0, 25, 50, 100].map((a) => ({ key: a, label: a ? `$${a}` : 'Off' }))} value={quickCopyUsd} onChange={setQuickCopyUsd} />
+            <Choices label="Back puts in" options={[0, 25, 50, 100].map((a) => ({ key: a, label: a ? `$${a}` : 'Off' }))} value={quickCopyUsd} onChange={setQuickCopyUsd} />
           </View>
         </Group>
       </Section>
@@ -114,11 +114,11 @@ function Settings() {
         <Group style={{ paddingHorizontal: space.lg }}>
           <View style={[s.row, { gap: space.md }]}>
             <Text style={s.rowLabel}>Ends in</Text>
-            <TextTabs size={15} options={HORIZONS} value={prefs.horizon} onChange={(horizon) => setPrefs({ horizon })} />
+            <Choices label="Ends in" options={HORIZONS} value={prefs.horizon} onChange={(horizon) => setPrefs({ horizon })} />
           </View>
           <View style={[s.row, s.divider, { gap: space.md }]}>
             <Text style={s.rowLabel}>Risk</Text>
-            <TextTabs size={15} options={RISKS.map((r) => ({ key: r, label: r }))} value={prefs.risk} onChange={(risk) => setPrefs({ risk })} />
+            <Choices label="Risk" options={RISKS.map((r) => ({ key: r, label: r }))} value={prefs.risk} onChange={(risk) => setPrefs({ risk })} />
           </View>
         </Group>
       </View>

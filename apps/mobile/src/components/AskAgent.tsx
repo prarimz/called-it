@@ -299,5 +299,5 @@ const s = StyleSheet.create({
   from: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   to: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20 },
   actions: { flexDirection: 'row', gap: space.sm },
-  action: { flex: 1, height: 40 },
+  action: { flex: 1, height: 44, borderRadius: radius.md },
 });

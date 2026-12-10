@@ -8,7 +8,7 @@ import { useStore } from '@/state/store';
 import { fetchComments, postComment, type CallComment } from '@/lib/comments';
 import { isSignedInSync } from '@/lib/sync';
 import { track } from '@/lib/telemetry';
-import { colors, fonts, space, type, oneLine } from '@/lib/theme';
+import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
 
 const MAX = 280;
 
@@ -122,7 +122,7 @@ const s = StyleSheet.create({
   count: { fontFamily: fonts.body, color: colors.muted },
   composer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge, borderRadius: 14, paddingLeft: 14, paddingRight: 6, paddingVertical: 6 },
   input: { flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.ink, padding: 0, outlineStyle: 'none', resize: 'none' } as object,
-  post: { height: 36, paddingHorizontal: 16, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
+  post: { height: 36, paddingHorizontal: 14, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
   postOff: { backgroundColor: 'transparent' },
   postText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.onPrimary },
   item: { flexDirection: 'row', gap: space.md, paddingVertical: 12 },

@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { TAKE_UPDATE_MAX, type Take } from '@called-it/shared';
 import { Avatar, Group } from './ui';
 import { ago } from './Markets';
-import { colors, fonts, space, type, oneLine } from '@/lib/theme';
+import { colors, fonts, radius, space, type, oneLine } from '@/lib/theme';
 
 const SLOP = { top: 12, bottom: 12, left: 6, right: 6 };
 
@@ -94,7 +94,7 @@ export function TakeUpdates({ take, canPost, onPost }: { take: Take; canPost: bo
 const s = StyleSheet.create({
   composer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge, borderRadius: 14, paddingLeft: 14, paddingRight: 6, paddingVertical: 6 },
   input: { flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.ink, padding: 0, outlineStyle: 'none', resize: 'none' } as object,
-  post: { height: 36, paddingHorizontal: 16, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
+  post: { height: 36, paddingHorizontal: 14, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
   postOff: { backgroundColor: 'transparent' },
   postText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.onPrimary },
   item: { flexDirection: 'row', gap: space.md, paddingVertical: 12 },

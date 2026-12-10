@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { AmountPicker, Avatar, Button, EmptyState, Group, Row, Screen, TextTabs, Toggle, TopBar, TopicTags, StatCell } from '@/components/ui';
+import { AmountPicker, Choices, Avatar, Button, EmptyState, Group, Row, Screen, TextTabs, Toggle, TopBar, TopicTags, StatCell } from '@/components/ui';
 import { OtherCalls, SectionHead } from '@/components/CallList';
 import { FollowButton } from '@/components/Leaderboard';
 import { RecordMarks } from '@/components/RecordMarks';
@@ -89,12 +89,13 @@ function MakerScreen() {
 
       <View style={{ gap: space.sm }}>
         <Group style={{ flexDirection: 'row' }}>
-          <StatCell label="Called it" value={total ? `${r.called} of ${total}` : '—'} />
+          <StatCell label="Called it" value={total ? `${r.called} of ${total}` : '—'}>
+            {/* The record, one mark per settled call, so "9 of 13" can be seen as well as read. */}
+            {total > 0 && <RecordMarks called={r.called} missed={r.missed} results={settled.map((t) => Boolean(verdictOf(t)))} />}
+          </StatCell>
           <StatCell label="Avg return" value={recordPct(avgReturn)} tone={avgReturn === null ? undefined : gainTone(avgReturn)} line />
           <StatCell label="Avg vs S&P" value={recordPts(avgVs)} tone={avgVs === null ? undefined : gainTone(avgVs)} line />
         </Group>
-        {/* The record, one mark per settled call, so "9 of 13" can be seen as well as read. */}
-        {total > 0 && <RecordMarks called={r.called} missed={r.missed} results={settled.map((t) => Boolean(verdictOf(t)))} />}
       </View>
 
       {you ? (
@@ -181,7 +182,7 @@ function AutoBackSheet({ visible, name, perMonth, current, onClose, onStart }: {
       </View>
       <View style={{ gap: space.sm }}>
         <Text style={type.small}>Monthly limit</Text>
-        <TextTabs size={15} options={CAPS.map((c) => ({ key: c.key, label: c.cap === null ? 'No limit' : `$${c.cap}` }))} value={cap} onChange={setCap} />
+        <Choices label="Limit" options={CAPS.map((c) => ({ key: c.key, label: c.cap === null ? 'No limit' : `$${c.cap}` }))} value={cap} onChange={setCap} />
       </View>
       <Text style={type.meta}>
         {pace > 0 ? `About ${usd(limit === null ? pace : Math.min(pace, limit), { cents: false })} a month at ${name}’s pace. ` : ''}Stops when your cash runs out. Turn it off any time.

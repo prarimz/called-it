@@ -112,8 +112,8 @@ export function TopBar({ title, step, onBack = goBack, right }: { title?: string
 export function SearchField({ value, onChangeText, placeholder, accessibilityLabel }: { value: string; onChangeText: (v: string) => void; placeholder: string; accessibilityLabel?: string }) {
   const [focused, setFocused] = useState(false);
   return (
-    <View style={[s.search, focused && { boxShadow: `0 0 0 2px ${colors.accent}` }]}>
-      <Icon name="search" size={17} color={colors.muted} />
+    <View style={[s.search, focused && { backgroundColor: colors.card, boxShadow: `0 0 0 1.5px ${colors.accentEdge}` }]}>
+      <Icon name="search" size={18} color={colors.muted} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -153,11 +153,12 @@ export function Stat({ value, label }: { value: string; label: string }) {
 }
 
 /** One cell of a record strip inside a Group row (label over value); `line` draws the divider on its left. */
-export function StatCell({ label, value, line, tone, small }: { label: string; value: string; line?: boolean; tone?: string; small?: boolean }) {
+export function StatCell({ label, value, line, tone, small, children }: { label: string; value: string; line?: boolean; tone?: string; small?: boolean; /** Under the value, e.g. the record squares. */ children?: ReactNode }) {
   return (
     <View style={[s.statCell, line && { borderLeftWidth: 1, borderLeftColor: colors.line }]} accessible accessibilityLabel={`${label} ${value}`}>
       <Text style={[type.meta, oneLine]} numberOfLines={1}>{label}</Text>
       <Text style={[s.statCellValue, small && { fontSize: 15 }, tone ? { color: tone } : null]} numberOfLines={1}>{value}</Text>
+      {children}
     </View>
   );
 }
@@ -268,12 +269,12 @@ export function TextTabs<T extends string | number>({ options, value, onChange, 
   );
 }
 
-/** Small topic tags under a name ("AI", "Energy"): what someone makes calls about. */
+/** What someone makes calls about, as a plain line ("AI · Gold · EVs"). */
 export function TopicTags({ topics }: { topics: string[] }) {
   if (!topics.length) return null;
   return (
     <View style={s.topicTags} accessible accessibilityLabel={`Calls on ${topics.join(', ')}`}>
-      {topics.map((t) => <Text key={t} style={s.topicTag}>{t}</Text>)}
+      <Text style={s.topicTag}>{topics.join(' · ')}</Text>
     </View>
   );
 }
@@ -288,7 +289,8 @@ export function TopicTags({ topics }: { topics: string[] }) {
 export function AmountPicker({ options, value, onChange, max, center, onAddMoney, label, limit }: { options: number[]; value: number; onChange: (n: number) => void; max?: number; center?: boolean; /** Inside a sheet: close it first, then go add `need` (default: Add money with the shortfall picked; null: no link, as on Withdraw). */ onAddMoney?: ((need: number) => void) | null; /** A chip's words for an amount (default "$100"; "All · $1,576" for all). */ label?: (amount: number, all: boolean) => string; /** The line when an amount is over `max` (default: the cash you have). */ limit?: string }) {
   const all = max !== undefined ? wholeDollars(max) : 0;
   // With no cash at all, the usual amounts still show (you'll add money for them); otherwise only what fits.
-  const presets = options.filter((a) => max === undefined || all === 0 || a < all);
+  // At most three, so presets, All and Other fit one row in a card.
+  const presets = options.filter((a) => max === undefined || all === 0 || a < all).slice(0, all >= 10000 ? 2 : 3);
   const [other, setOther] = useState(value > 0 && !presets.includes(value) && value !== all);
   const [text, setText] = useState(other ? String(value) : '');
   const field = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -307,11 +309,11 @@ export function AmountPicker({ options, value, onChange, max, center, onAddMoney
   const over = max !== undefined && all > 0 && value > all;
   return (
     <View style={{ gap: space.sm }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: center ? 'center' : 'flex-start' }}>
-        {presets.map((a) => <Chip key={a} label={label ? label(a, false) : `$${a.toLocaleString()}`} selected={!other && a === value} onPress={() => { setOther(false); onChange(a); }} />)}
-        {all > 0 && <Chip label={label ? label(all, true) : `All · $${all.toLocaleString()}`} selected={!other && value === all} onPress={() => { setOther(false); onChange(all); }} />}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: center ? 'center' : 'flex-start' }}>
+        {presets.map((a) => <Chip tight key={a} label={label ? label(a, false) : `$${a.toLocaleString()}`} selected={!other && a === value} onPress={() => { setOther(false); onChange(a); }} />)}
+        {all > 0 && <Chip tight label={label ? label(all, true) : `All · $${all.toLocaleString()}`} selected={!other && value === all} onPress={() => { setOther(false); onChange(all); }} />}
         {/* Until something is typed, Other means no amount yet (0), so the action can say so. */}
-        <Chip label="Other" selected={other} onPress={() => { setOther(true); if (text) type_(text); else onChange(0); }} />
+        <Chip tight label="Other" selected={other} onPress={() => { setOther(true); if (text) type_(text); else onChange(0); }} />
       </View>
       {other && (
         <View style={[s.amountField, over && { borderColor: colors.loss }]}>
@@ -345,7 +347,7 @@ export function AmountPicker({ options, value, onChange, max, center, onAddMoney
   );
 }
 
-export function Chip({ label, selected, onPress, icon }: { label: string; selected?: boolean; onPress?: () => void; icon?: IconName }) {
+export function Chip({ label, selected, onPress, icon, tight }: { label: string; selected?: boolean; onPress?: () => void; icon?: IconName; /** 10 px sides, for a row that must fit (amounts). */ tight?: boolean }) {
   return (
     <Pressable
       onPress={onPress}
@@ -353,24 +355,27 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       aria-pressed={!!selected}
-      style={({ pressed }) => [s.chip, selected && s.chipOn, pressed && s.chipPressed, pressed && !selected && { backgroundColor: colors.fillPressed }]}
+      style={({ pressed }) => [s.chip, tight && { paddingHorizontal: 10 }, selected && s.chipOn, pressed && s.chipPressed, pressed && !selected && { backgroundColor: colors.fillPressed }]}
     >
       {icon && <Icon name={icon} size={14} color={selected ? colors.accent : colors.ink} />}
-      <Text style={[s.chipText, oneLine, selected && { color: colors.accent }]} numberOfLines={1}>{label}</Text>
+      <Text style={[s.chipText, oneLine, selected && { color: colors.accent, fontFamily: fonts.bodySemi }]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
 
-/** Equal-width segmented choice, e.g. By when / How bold. */
-export function Segmented<T extends string>({ options, value, onChange, hints }: { options: readonly T[]; value: T; onChange: (v: T) => void; hints?: Partial<Record<T, string>> }) {
+/**
+ * The one inline picker for a setting (Theme, Back puts in, Ends, Risk): text options, the
+ * picked one in ink with a short accent bar under it.
+ */
+export function Choices<T extends string | number>({ options, value, onChange, label }: { options: readonly { key: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
   return (
-    <View style={s.segment}>
+    <View style={s.choices} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map((o) => {
-        const on = o === value;
+        const on = o.key === value;
         return (
-          <Pressable key={o} onPress={() => onChange(o)} accessibilityRole="button" accessibilityState={{ selected: on }} aria-pressed={on} style={({ pressed }) => [s.segmentItem, on && s.segmentOn, pressed && !on && { backgroundColor: colors.fill }]}>
-            <Text style={[type.h3, oneLine, { fontSize: 15, color: on ? colors.accent : colors.ink }]} numberOfLines={1}>{o}</Text>
-            {hints?.[o] ? <Text style={[type.small, { fontSize: 12, lineHeight: 16, color: on ? colors.accent : colors.muted, fontVariant: ['tabular-nums'] }]}>{hints[o]}</Text> : null}
+          <Pressable key={String(o.key)} onPress={() => onChange(o.key)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} hitSlop={{ left: 6, right: 6 }} style={({ pressed }) => [s.choice, pressed && !on && { opacity: 0.6 }]}>
+            <Text style={[s.choiceText, on && s.choiceOn, oneLine]} numberOfLines={1}>{o.label}</Text>
+            <View style={[s.choiceBar, on && { backgroundColor: colors.accent }]} />
           </Pressable>
         );
       })}
@@ -507,13 +512,13 @@ export function SectionLabel({ children, right }: { children: string; right?: Re
 }
 
 const s = StyleSheet.create({
-  topicTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  topicTag: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 24, height: 24, paddingHorizontal: 9, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.fill, color: colors.ink },
-  amountField: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 48, paddingHorizontal: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  topicTags: { marginTop: 6 },
+  topicTag: { fontFamily: fonts.bodyMedium, fontSize: 13, lineHeight: 18, color: colors.muted },
+  amountField: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 48, paddingHorizontal: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
   short: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   shortLink: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.accent },
   amountSign: { fontFamily: fonts.bodySemi, fontSize: 17, color: colors.muted },
-  amountInput: { flex: 1, minWidth: 0, fontFamily: fonts.bodySemi, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'], padding: 0, outlineStyle: 'none' } as object,
+  amountInput: { flex: 1, marginRight: space.sm, minWidth: 0, fontFamily: fonts.bodySemi, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'], padding: 0, outlineStyle: 'none' } as object,
   tab: { fontFamily: fonts.bodySemi, color: colors.muted, paddingBottom: 3, borderBottomWidth: 2, borderBottomColor: 'transparent', fontVariant: ['tabular-nums'] },
   tabOn: { color: colors.ink, borderBottomColor: 'transparent' },
   topBar: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
@@ -521,7 +526,7 @@ const s = StyleSheet.create({
   chipPressed: { transform: [{ scale: 0.95 }] },
   /** Small inline actions: 36 high, 13 semibold, r12. */
   mini: { height: 36, paddingHorizontal: 14, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 46, paddingLeft: 14, paddingRight: space.xs, borderRadius: radius.md, backgroundColor: colors.fill, borderWidth: 1, borderColor: colors.edge },
+  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 44, paddingLeft: 16, paddingRight: 4, borderRadius: 22, backgroundColor: colors.fill, transitionProperty: 'background-color, box-shadow', transitionDuration: '160ms' } as object,
   searchInput: { flex: 1, alignSelf: 'stretch', fontFamily: fonts.body, fontSize: 16, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,
   searchClear: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   statValue: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 25, letterSpacing: -0.25, color: colors.ink, fontVariant: ['tabular-nums'] },
@@ -535,11 +540,13 @@ const s = StyleSheet.create({
   buttonText: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20, fontWeight: '600', fontVariant: ['tabular-nums'], flexShrink: 1 },
   button: { height: 52, borderRadius: radius.xl, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: space.xl },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: radius.sm, backgroundColor: colors.fill },
-  chipOn: { backgroundColor: colors.accentSoft },
+  chipOn: { backgroundColor: colors.accentSoft, boxShadow: `inset 0 0 0 1px ${colors.accentEdge}` },
   chipText: { ...type.body, fontFamily: fonts.bodySemi, fontSize: 13, fontWeight: '600' },
-  segment: { flexDirection: 'row', gap: space.sm },
-  segmentItem: { flex: 1, minHeight: 48, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill, paddingVertical: 8 },
-  segmentOn: { backgroundColor: colors.accentSoft },
+  choices: { flexDirection: 'row', gap: space.lg },
+  choice: { minHeight: 44, minWidth: 24, alignItems: 'center', justifyContent: 'center', gap: 4, paddingTop: 6 },
+  choiceText: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] },
+  choiceOn: { fontFamily: fonts.bodySemi, color: colors.ink },
+  choiceBar: { height: 2, width: 14, borderRadius: 1, backgroundColor: 'transparent' },
   empty: { alignItems: 'center', gap: space.xs, padding: space.xxl - 4 },
   emptyTitle: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21, color: colors.ink, textAlign: 'center' },
   emptyBody: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: 'center', maxWidth: 260 },
