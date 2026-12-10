@@ -55,6 +55,21 @@ class CrashGuard extends Component<{ children: ReactNode }, { broken: boolean }>
   }
 }
 
+/** Fade out index.html's loading mark from wherever it is (it may never have shown), after the app has painted. */
+function hideBootMark() {
+  const el = typeof document !== 'undefined' ? document.getElementById('boot') : null;
+  if (!el) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const o = getComputedStyle(el).opacity;
+    el.style.animation = 'none';
+    el.style.opacity = o;
+    void el.offsetWidth;
+    el.style.transition = 'opacity 150ms ease-out';
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 200);
+  }));
+}
+
 export default function RootLayout() {
   const [, theme] = useThemeMode();
   const [fontsLoaded, fontError] = useFonts({
@@ -64,9 +79,14 @@ export default function RootLayout() {
     Figtree_600SemiBold,
     Figtree_700Bold,
   });
+  const ready = fontsLoaded || !!fontError;
+  // Web: the loading mark in index.html stays until the app's first real frame, then fades out.
+  useEffect(() => {
+    if (ready && Platform.OS === 'web') hideBootMark();
+  }, [ready]);
   // Hold the first frame until fonts are ready so text doesn't jump.
   // If loading fails, carry on with system fonts rather than a blank app.
-  if (!fontsLoaded && !fontError) return null;
+  if (!ready) return null;
 
   return (
     <CrashGuard>

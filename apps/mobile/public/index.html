@@ -12,8 +12,8 @@
       html, body { margin: 0; }
       body { background: inherit; }
       /* While the app loads: the mark, its rays lighting 1 → 5 (90 ms each), on the page colour.
-         It only appears after 600 ms, so a fast load never shows it; React replaces it on first render. */
-      #boot { flex: 1; display: flex; align-items: center; justify-content: center; opacity: 0; animation: boot-in 200ms ease-out 600ms forwards; fill: #6AD4B6; }
+         It only appears after 600 ms, so a fast load never shows it; The app removes it once its first frame has painted. */
+      #boot { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: flex; align-items: center; justify-content: center; opacity: 0; animation: boot-in 200ms ease-out 600ms forwards; fill: #6AD4B6; }
       html[data-theme="light"] #boot { fill: #0F7564; }
       #boot polygon { opacity: 0.18; animation: boot-ray 540ms step-end infinite; }
       #boot polygon:nth-child(1) { opacity: 1; animation: none; }
@@ -63,6 +63,7 @@
 
   <body>
     <noscript> You need to enable JavaScript to run this app. </noscript>
-    <div id="root"><div id="boot" role="progressbar" aria-label="Loading Foresia"><svg width="21" height="24" viewBox="-9.5 -57.28 98.73 114.56" aria-hidden="true"><polygon points="7.65,-18.48 23.73,-57.28 37.74,-49.19 12.18,-15.87"/><polygon points="15.87,-12.18 63.47,-48.7 73.91,-30.61 18.48,-7.65"/><polygon points="19.83,-2.61 89.23,-11.75 89.23,11.75 19.83,2.61"/><polygon points="18.48,7.65 73.91,30.61 63.47,48.7 15.87,12.18"/><polygon points="12.18,15.87 37.74,49.19 23.73,57.28 7.65,18.48"/><circle cx="0" cy="0" r="9.5"/></svg></div></div>
+    <div id="root"></div>
+    <div id="boot" role="progressbar" aria-label="Loading Foresia"><svg width="21" height="24" viewBox="-9.5 -57.28 98.73 114.56" aria-hidden="true"><polygon points="7.65,-18.48 23.73,-57.28 37.74,-49.19 12.18,-15.87"/><polygon points="15.87,-12.18 63.47,-48.7 73.91,-30.61 18.48,-7.65"/><polygon points="19.83,-2.61 89.23,-11.75 89.23,11.75 19.83,2.61"/><polygon points="18.48,7.65 73.91,30.61 63.47,48.7 15.87,12.18"/><polygon points="12.18,15.87 37.74,49.19 23.73,57.28 7.65,18.48"/><circle cx="0" cy="0" r="9.5"/></svg></div>
   </body>
 </html>
