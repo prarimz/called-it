@@ -40,6 +40,33 @@ function rayPath(x1: number, y1: number, x2: number, y2: number, w: number) {
   ].join(' ');
 }
 
+
+/**
+ * A signal arc around (cx, cy): radius r, ±span° about the horizontal, opening right,
+ * full width w in the middle and tapering to about 60 % at both tips like the mark's rays.
+ */
+function arcPath(cx: number, cy: number, r: number, span: number, w: number) {
+  const n = 18;
+  const len = (Math.PI * r * 2 * span) / 360; // arc length of each half
+  const out: string[] = [], back: string[] = [];
+  for (let i = 0; i <= n; i++) {
+    const a = -span + (2 * span * i) / n;
+    const fromTip = ((span - Math.abs(a)) / span) * len;
+    const h = (w / 2) * (fromTip >= 3 ? 1 : 0.62 + (0.38 * fromTip) / 3);
+    const rad = (a * Math.PI) / 180;
+    out.push(`${r2(cx + (r + h) * Math.cos(rad))} ${r2(cy + (r + h) * Math.sin(rad))}`);
+    back.unshift(`${r2(cx + (r - h) * Math.cos(rad))} ${r2(cy + (r - h) * Math.sin(rad))}`);
+  }
+  return `M${out.join(' L')} L${back.join(' L')} Z`;
+}
+
+const Signal = ({ sw, c, k = 1 }: P & { k?: number }) => (
+  <G>
+    <Path d={arcPath(5, 12, 7.6, 40, sw * k)} fill={c} stroke={c} strokeWidth={0.3} strokeLinejoin="round" />
+    <Path d={arcPath(5, 12, 12.6, 40, sw * k)} fill={c} stroke={c} strokeWidth={0.3} strokeLinejoin="round" />
+  </G>
+);
+
 const Ray = ({ x1, y1, x2, y2, sw, c }: { x1: number; y1: number; x2: number; y2: number } & P) => <Path d={rayPath(x1, y1, x2, y2, sw)} fill={c} />;
 const Dot = ({ x, y, c, r = 1.6 }: { x: number; y: number; c: string; r?: number }) => <Circle cx={x} cy={y} r={r} fill={c} />;
 const S = ({ d, sw, c }: { d: string } & P) => <Path d={d} stroke={c} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
@@ -81,12 +108,13 @@ export const GLYPHS: Record<string, Glyph> = {
     line: (p) => <G><Dot x={EX.cx} y={EX.cy} c={p.c} r={2} />{EX.rays.map(([d, r]) => { const [a, b] = polar(EX.cx, EX.cy, d, EX.r0); const [x, y] = polar(EX.cx, EX.cy, d, r); return d === 45 ? <Ray key={d} x1={a} y1={b} x2={x} y2={y} sw={p.sw * 1.1} c={p.c} /> : <S key={d} d={`M${r2(a)} ${r2(b)} L${r2(x)} ${r2(y)}`} sw={p.sw * 1.1} c={p.c} />; })}</G>,
     fill: (p) => <G><Dot x={EX.cx} y={EX.cy} c={p.c} r={2.1} />{EX.rays.map(([d, r]) => <Path key={d} d={wedge(d, r)} fill={p.c} stroke={p.c} strokeWidth={0.6} strokeLinejoin="round" />)}</G>,
   },
+  // The mark sending a signal: its dot, and two short arcs fanning right with tapered tips.
   activity: {
-    line: (p) => <G><Dot x={5.4} y={18.6} c={p.c} r={2} /><S d="M5.4 11.6 A7 7 0 0 1 12.4 18.6" {...p} /><S d="M5.4 5.6 A13 13 0 0 1 18.4 18.6" {...p} /></G>,
-    fill: (p) => <G><Dot x={5.4} y={18.6} c={p.c} r={2.7} /><S d="M5.4 11.6 A7 7 0 0 1 12.4 18.6" sw={p.sw * 1.25} c={p.c} /><S d="M5.4 5.6 A13 13 0 0 1 18.4 18.6" sw={p.sw * 1.25} c={p.c} /></G>,
+    line: (p) => <G><Dot x={5} y={12} c={p.c} r={2.1} /><Signal {...p} /></G>,
+    fill: (p) => <G><Dot x={5} y={12} c={p.c} r={2.7} /><Signal {...p} k={2 / 1.6} /></G>,
   },
   offline: {
-    line: (p) => <G><Dot x={5.4} y={18.6} c={p.c} r={2} /><S d="M5.4 11.6 A7 7 0 0 1 12.4 18.6" {...p} /><S d="M5.4 5.6 A13 13 0 0 1 18.4 18.6" {...p} /><S d="M4.5 4.5 L19.5 19.5" {...p} /></G>,
+    line: (p) => <G><Dot x={5} y={12} c={p.c} r={2.1} /><Signal {...p} /><S d="M4.5 4.5 L19.5 19.5" {...p} /></G>,
   },
   profile: {
     line: (p) => <G><S d={HEAD(12, 8.4, 3.6)} {...p} /><S d="M5.2 20 C5.2 16.3 8.2 13.9 12 13.9 C15.8 13.9 18.8 16.3 18.8 20" {...p} /></G>,

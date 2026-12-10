@@ -14,6 +14,7 @@ import { resolveDate, usd } from '@/lib/format';
 import { SAMPLE_ENTRIES } from '@/lib/perf';
 import { currentWeight } from '@/lib/allocation';
 import { setAvatarAura } from '@/components/ui';
+import { seen as tourSeen } from '@/components/FirstRunTour';
 import { cashNow, DOUBLE_DOWN_TAG, openedAt, keepShare, payoutsDue, soldSlice, topUps, type CashEntry } from '@/lib/ledger';
 import { payoutAccount, sourceLabel, type FundingSource } from '@/lib/funding';
 import { demoAccount } from '@/lib/demoAccount';
@@ -396,7 +397,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const startFresh = useCallback(() => {
     fresh();
     setUser((u) => (u ? { ...u, bio: undefined } : u));
-    setNotice('You’re starting fresh with a new account.');
+    // The tour's first step already says this; only toast it when the tour won't open.
+    if (tourSeen()) setNotice('You’re starting fresh with a new account.');
   }, [fresh]);
 
   const signOut = useCallback(() => {

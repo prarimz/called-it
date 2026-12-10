@@ -386,14 +386,14 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
 }
 
 /**
- * One empty section: the Foresia mark with one ray lit ("nothing here yet"), what's missing,
+ * One empty section: the Foresia mark (whole and still: partly lit rays mean loading), what's missing,
  * one sentence, and the next step. Used wherever a list can be empty. `icon` is kept so call
  * sites don't change; the mark stands in for it.
  */
 export function EmptyState({ title, body, action, style }: { icon?: IconName; title: string; body?: string; action?: { label: string; onPress: () => void }; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[s.card, s.empty, style]}>
-      <View style={{ marginBottom: space.sm }}><BrandMark size={24} color={colors.accent} lit={1} /></View>
+      <View style={{ marginBottom: space.sm, opacity: 0.9 }}><BrandMark size={22} color={colors.accent} /></View>
       <Text style={s.emptyTitle}>{title}</Text>
       {body ? <Text style={s.emptyBody}>{body}</Text> : null}
       {action && <MiniButton tone="soft" label={action.label} onPress={action.onPress} style={{ alignSelf: 'center', marginTop: space.sm }} />}

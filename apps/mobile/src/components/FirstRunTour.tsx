@@ -14,7 +14,8 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
 ];
 const KEY = 'foresia.tourDone';
 
-function seen(): boolean {
+/** Whether the tour has been seen (it opens on an empty Home until then). */
+export function seen(): boolean {
   try {
     return Platform.OS !== 'web' || globalThis.localStorage?.getItem(KEY) === '1';
   } catch {

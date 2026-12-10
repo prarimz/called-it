@@ -40,7 +40,8 @@ export function Toast({ message, tone = 'ok' }: { message: string | null; tone?:
       pointerEvents="none"
       role="status"
       accessibilityLiveRegion="polite"
-      style={[s.toast, { top: Math.max(insets.top + space.sm, space.xl + 20), opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }] }]}
+      // Above the tab bar and footers, never over a header or the balance.
+      style={[s.toast, { bottom: insets.bottom + 116, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}
     >
       {shownTone === 'ok' && <Icon name="check" size={16} color={colors.accent} />}
       {shownTone === 'error' && (

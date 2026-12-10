@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Avatar, Button, goBack, Group, PHOTO_TONES, Screen, TopBar } from '@/components/ui';
 import { Sheet } from '@/components/Sheet';
+import { auraIndex } from '@/lib/aura';
 import { myTopics, TOPICS } from '@/lib/topics';
 import { SAMPLE_PEOPLE } from '@/lib/rewards';
 import { useRequireSignIn } from '@/lib/requireSignIn';
@@ -17,7 +18,8 @@ function EditProfile() {
   const [name, setName] = useState(user?.name ?? '');
   const [handle, setHandle] = useState(user?.handle ?? '');
   const [bio, setBio] = useState(user?.bio ?? '');
-  const [tone, setTone] = useState<number | undefined>(user?.tone);
+  // The aura showing now: the one you picked, else the one your handle gets.
+  const [tone, setTone] = useState<number | undefined>(user?.tone ?? (user ? auraIndex(user.handle) : undefined));
   const [picking, setPicking] = useState(false);
   // Starts from what your profile shows now: your picks, or the topics your calls are on.
   const [topics, setTopics] = useState<string[]>(() => (user ? myTopics(user, takes).map((t) => t.key) : []));
