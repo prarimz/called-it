@@ -168,9 +168,12 @@ export default function Home() {
           );
         })()}
 
-        {/* Who. */}
+        {/* Who, beside the Foresia mark: a quiet brand touch, not a wordmark bar. */}
         <View style={{ marginBottom: -space.md }}>
-          <Text style={[type.h1, oneLine]} numberOfLines={1} accessibilityRole="header">{takes.length ? `${greeting()}${first ? `, ${first}` : ''}` : `Hi${first ? ` ${first}` : ''}`}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View accessible accessibilityLabel="Foresia" accessibilityRole="image"><BrandMark size={22} color={colors.brand} /></View>
+          <Text style={[type.h1, oneLine, { flex: 1, minWidth: 0 }]} numberOfLines={1} accessibilityRole="header">{takes.length ? `${greeting()}${first ? `, ${first}` : ''}` : `Hi${first ? ` ${first}` : ''}`}</Text>
+          </View>
           <OfflineBanner style={{ marginTop: space.md }} />
         </View>
 
