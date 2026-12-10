@@ -1,6 +1,7 @@
 import type { AgentState, Holding, Take, TakeEvent } from '@called-it/shared';
 import { API_URL } from './api';
 import { DEFAULT_AUTOPILOT } from './mockData';
+import type { Answer, MoneyApi } from './moneySync';
 
 /**
  * Talks to the saved-takes API. Signed-in calls carry the Privy access token;
@@ -157,3 +158,50 @@ export async function loadFeed(): Promise<Take[]> {
   const r = await call<{ takes: Take[] }>('/feed');
   return r ? r.takes.map(fromWire) : [];
 }
+
+// Money on a signed-in account (lib/moneySync): one request per action, each answered with the
+// server's balance. A refusal (402 short, 404 gone, 409 ended) carries the balance too; anything
+// else (offline, 5xx, rate limit) is "no answer", and the app undoes the action.
+
+async function send(path: string, body?: unknown): Promise<{ status: number; data: Record<string, unknown> | null } | null> {
+  const token = await tokenGetter?.();
+  if (!token) return null;
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    return { status: res.status, data: (await res.json().catch(() => null)) as Record<string, unknown> | null };
+  } catch {
+    return null;
+  }
+}
+
+function answer<T extends object>(r: Awaited<ReturnType<typeof send>>): Answer<T> {
+  if (!r) return { ok: false, refused: false };
+  const cash = typeof r.data?.cash === 'number' ? r.data.cash : null;
+  if (r.status >= 200 && r.status < 300 && cash !== null) return { ...(r.data as T), ok: true, cash };
+  if (r.status === 402 || r.status === 404 || r.status === 409) return { ok: false, refused: true, cash, error: typeof r.data?.error === 'string' ? r.data.error : undefined };
+  return { ok: false, refused: false };
+}
+
+export const moneyApi: MoneyApi = {
+  async loadCash() {
+    const r = await send('/my/cash');
+    // A new account has no balance saved yet: that's $0.
+    return r && r.status === 200 ? { ok: true, cash: typeof r.data?.cash === 'number' ? r.data.cash : 0 } : { ok: false, refused: false };
+  },
+  deposit: async (id, amount) => answer(await send('/my/cash/deposit', { id, amount })),
+  withdraw: async (id, amount) => answer(await send('/my/cash/withdraw', { id, amount })),
+  earnings: async (id, amount) => answer(await send('/my/cash/earnings', { id, amount })),
+  async newCall(take) {
+    const r = await send('/my/takes', toWire(take));
+    // Already saved (a retry): the call was paid for then; read the balance as it is.
+    if (r && r.status === 200 && typeof r.data?.cash !== 'number') return moneyApi.loadCash();
+    return answer(r);
+  },
+  invest: async (takeId, id, amount) => answer(await send(`/my/takes/${encodeURIComponent(takeId)}/invest`, { id, amount })),
+  sell: async (takeId, id, share) => answer(await send(`/my/takes/${encodeURIComponent(takeId)}/sell`, { id, share })),
+  settle: async (takeId) => answer(await send(`/my/takes/${encodeURIComponent(takeId)}/settle`, {})),
+};
