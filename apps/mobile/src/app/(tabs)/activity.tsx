@@ -79,7 +79,8 @@ export function Activity({ history = false }: { history?: boolean }) {
   // A call of yours settling is the biggest moment; it gets its own row on the day it settled.
   const settledItems: Item[] = takes.filter((t) => t.status !== 'live' && (!callTake || t.id === callTake.id)).map((t) => ({ kind: 'settled', take: t, at: t.resolvesAt }));
   // Money in and out: deposits, withdrawals and sales.
-  const cashItems: Item[] = callTake ? [] : ledger.map((e) => ({ kind: 'cash', e, at: e.at }));
+  // Balance corrections aren't money in or out, so they don't show (lib/ledger).
+  const cashItems: Item[] = callTake ? [] : ledger.filter((e) => e.kind !== 'adjustment').map((e) => ({ kind: 'cash', e, at: e.at }));
   const isMoney = (i: Item) => i.kind === 'cash' || i.kind === 'settled' || (i.kind === 'agent' && i.e.type === 'take.invested');
   // Money in/out moves cash in or out of the account; trades buy, sell or rebalance inside it.
   const isInOut = (i: Item) => i.kind === 'cash' && i.e.kind !== 'sale';
@@ -150,7 +151,9 @@ export function Activity({ history = false }: { history?: boolean }) {
                       ? ['Withdrew', `${amount} to ${e.to}`]
                       : e.kind === 'earnings'
                         ? ['Backer earnings', `${amount} for ${earningsMonth(e.at)} · to cash`]
-                        : e.method === 'account'
+                        : e.kind === 'adjustment'
+                          ? ['Balance correction', `${amount} · to match your account`]
+                          : e.method === 'account'
                           ? ['Account balance', `${amount} · as saved on your account`]
                           : [e.method === 'bonus' ? 'Invite bonus' : 'Added money', `${amount} · ${e.from ? `from ${e.from}` : DEPOSIT_LABEL[e.method]}`];
                 return (

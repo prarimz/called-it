@@ -7,7 +7,7 @@ import type { Take, TakeEvent } from '@called-it/shared';
  * they can't disagree.
  *
  *   cash    = deposits − withdrawals − everything put into calls + what settled calls and sales paid back
- *             + backer earnings
+ *             + backer earnings + balance corrections (signed-in accounts)
  *   balance = cash + what live calls are worth now
  */
 
@@ -31,7 +31,15 @@ export type CashEntry =
    */
   | { id: string; at: string; kind: 'sale'; amount: number; take: Take; adds?: { at: string; amount: number }[] }
   /** Backer earnings for the month before `at`, paid into cash on the 1st. A return, not a deposit. */
-  | { id: string; at: string; kind: 'earnings'; amount: number };
+  | { id: string; at: string; kind: 'earnings'; amount: number }
+  /**
+   * Signed-in accounts: a correction so cash matches the balance the server holds, for money
+   * this device's history can't explain (a balance from another device, a request that was
+   * lost). Neither money in or out nor a gain: it moves cash and the amount returns are
+   * measured against, never net deposits, so it changes neither deposits nor the return.
+   * Not shown in Activity. (lib/moneySync)
+   */
+  | { id: string; at: string; kind: 'adjustment'; amount: number };
 
 export const DEPOSIT_LABEL: Record<DepositMethod, string> = {
   bank: 'Bank transfer',
@@ -112,6 +120,11 @@ export function depositsAt(ledger: CashEntry[], t: number): number {
   return ledger.reduce((s, e) => s + (Date.parse(e.at) <= t ? flowOf(e) : 0), 0);
 }
 
+/** Balance corrections (see the `adjustment` entry) up to time `t`. */
+export function adjustmentsAt(ledger: CashEntry[], t: number): number {
+  return ledger.reduce((s, e) => s + (e.kind === 'adjustment' && Date.parse(e.at) <= t ? e.amount : 0), 0);
+}
+
 /** Deposits and withdrawals so far, for the Portfolio summary. */
 export function flows(ledger: CashEntry[]): { deposits: number; withdrawals: number; net: number } {
   const deposits = ledger.reduce((s, e) => s + (e.kind === 'deposit' ? e.amount : 0), 0);
@@ -124,12 +137,13 @@ export interface MoneyAt {
   /** What live positions are worth. */
   inCalls: number;
   balance: number;
+  /** What returns are measured against: net deposits, plus any balance corrections. */
   deposits: number;
 }
 
 /** Cash, calls and balance at any moment, rebuilt from the events. */
 export function moneyAt(takes: Take[], ledger: CashEntry[], events: TakeEvent[], t: number, now = Date.now()): MoneyAt {
-  const deposits = depositsAt(ledger, t);
+  const deposits = depositsAt(ledger, t) + adjustmentsAt(ledger, t);
   let cash = deposits + ledger.reduce((sum, e) => sum + (e.kind === 'earnings' && Date.parse(e.at) <= t ? e.amount : 0), 0);
   let inCalls = 0;
   for (const p of positions(takes, ledger, events)) {
@@ -144,6 +158,7 @@ export function moneyAt(takes: Take[], ledger: CashEntry[], events: TakeEvent[],
 export interface BalancePoint {
   t: number;
   balance: number;
+  /** Net deposits plus balance corrections so far: the part of the balance that isn't a return. */
   deposits: number;
 }
 
@@ -224,7 +239,7 @@ export function gains(takes: Take[], ledger: CashEntry[]): { realised: number; u
 
 /** Cash right now (the same sum as `moneyAt(...).cash` at the present). */
 export function cashNow(takes: Take[], ledger: CashEntry[]): number {
-  let cash = ledger.reduce((s, e) => s + (e.kind === 'sale' || e.kind === 'earnings' ? e.amount : flowOf(e)), 0);
+  let cash = ledger.reduce((s, e) => s + (e.kind === 'sale' || e.kind === 'earnings' || e.kind === 'adjustment' ? e.amount : flowOf(e)), 0);
   for (const t of takes) cash -= t.investedUsd - (t.status === 'live' ? 0 : t.valueUsd);
   for (const e of ledger) if (e.kind === 'sale') cash -= e.take.investedUsd;
   return cash;
