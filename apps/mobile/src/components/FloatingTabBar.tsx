@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from './Icon';
 import { glassData, glassStyle, useReduceTransparency } from './Glass';
@@ -23,7 +23,8 @@ export function FloatingTabBar({ tabs, active, onPress, action }: { tabs: TabIte
   const index = Math.max(0, tabs.findIndex((t) => t.name === active));
   const x = useRef(new Animated.Value(index)).current;
   useEffect(() => {
-    Animated.spring(x, { toValue: index, damping: 18, stiffness: 260, mass: 0.8, overshootClamping: false, useNativeDriver: !WEB }).start();
+    // No bounce: a 260 ms ease-out that never passes its target (so never past the bar's edge).
+    Animated.timing(x, { toValue: index, duration: 260, easing: Easing.bezier(0.23, 1, 0.32, 1), useNativeDriver: !WEB }).start();
   }, [index, x]);
   const bottom = Math.max(insets.bottom, 12) + 8;
   return (
@@ -36,7 +37,7 @@ export function FloatingTabBar({ tabs, active, onPress, action }: { tabs: TabIte
         <View {...glassData('bar', solid)} style={[s.pill, glassStyle('bar', solid)]} accessibilityRole="tablist">
           <Animated.View
             pointerEvents="none"
-            style={[s.lens, { transform: [{ translateX: x.interpolate({ inputRange: [0, Math.max(1, tabs.length - 1)], outputRange: [0, Math.max(1, tabs.length - 1) * (TAB_W + GAP)] }) }] }]}
+            style={[s.lens, { transform: [{ translateX: x.interpolate({ inputRange: [0, Math.max(1, tabs.length - 1)], outputRange: [0, Math.max(1, tabs.length - 1) * (TAB_W + GAP)], extrapolate: 'clamp' }) }] }]}
           />
           {tabs.map((t) => {
             const on = t.name === active;
