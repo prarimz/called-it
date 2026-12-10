@@ -1,3 +1,4 @@
+import { useWidth } from '@/lib/useWidth';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import { router } from 'expo-router';
@@ -34,7 +35,7 @@ const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%
 export function CallChart({ take, marks = [], updates: updatesIn, maker }: { take: Take; /** Moments to mark with a quiet hollow dot (e.g. a double down). */ marks?: { at: string; label: string }[]; /** The maker's updates, when they live on another call (backing). */ updates?: TakeUpdate[]; maker?: string }) {
   const allUpdates = updatesIn ?? take.updates ?? [];
   const who = maker ?? take.authorHandle;
-  const [width, setWidth] = useState(0);
+  const { ref: boxRef, width, onLayout } = useWidth();
   const [range, setRange] = useState<Range>('All');
   const [scrub, setScrub] = useState<number | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
@@ -121,8 +122,9 @@ export function CallChart({ take, marks = [], updates: updatesIn, maker }: { tak
       </View>
 
       <View
+        ref={boxRef}
         style={{ height: H, marginHorizontal: -space.sm }}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        onLayout={onLayout}
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
         onResponderGrant={scrubTo}

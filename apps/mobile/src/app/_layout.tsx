@@ -1,7 +1,7 @@
 import '@/lib/devConsole';
 import { Stack, usePathname } from 'expo-router';
 import { Component, useEffect, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { installErrorReporting, reportError, track } from '@/lib/telemetry';
 import { useFonts } from 'expo-font';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
@@ -12,6 +12,7 @@ import { AuthProvider } from '@/lib/auth';
 import '@/lib/webStyles';
 import { useThemeMode } from '@/lib/themeMode';
 import { PhoneFrame } from '@/components/PhoneFrame';
+import { StackScreenLayout } from '@/components/StackMotion';
 import { colors, type } from '@/lib/theme';
 
 installErrorReporting();
@@ -69,13 +70,15 @@ export default function RootLayout() {
 
   return (
     <CrashGuard>
+    {/* Web: the app fades in over the page colour once fonts are ready (see public/index.html). */}
+    <View style={{ flex: 1 }} {...(Platform.OS === 'web' ? { dataSet: { appIn: '1' } } : {})}>
     <StoreProvider>
       <AuthProvider>
       <ScreenTracker />
       <PhoneFrame>
         <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
         {/* Swipe back from anywhere on the screen (iOS), not just the edge. */}
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, gestureEnabled: true, fullScreenGestureEnabled: true }}>
+        <Stack screenLayout={({ children, navigation }) => <StackScreenLayout navigation={navigation}>{children}</StackScreenLayout>} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, gestureEnabled: true, fullScreenGestureEnabled: true }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
           <Stack.Screen name="add-money" />
@@ -87,6 +90,7 @@ export default function RootLayout() {
       </PhoneFrame>
       </AuthProvider>
     </StoreProvider>
+    </View>
     </CrashGuard>
   );
 }

@@ -1,3 +1,4 @@
+import { useWidth } from '@/lib/useWidth';
 import { useId, useState } from 'react';
 import { Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop, Circle, Line } from 'react-native-svg';
@@ -28,10 +29,9 @@ export function LineChart({
   onScrub?: (i: number | null) => void;
   compare?: number[] | null;
 }) {
-  const [width, setWidth] = useState(0);
+  const { ref: boxRef, width, onLayout } = useWidth();
   const [idx, setIdx] = useState<number | null>(null);
   const gid = `g${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   // Room for the end dot's halo, so it never touches the edge.
   const pad = 8;
 
@@ -71,7 +71,7 @@ export function LineChart({
   const dot = cursor ?? last;
 
   return (
-    <View style={{ height }} onLayout={onLayout} {...(onScrub ? scrubProps(width, data.length, pad, set) : {})}>
+    <View ref={boxRef} style={{ height }} onLayout={onLayout} {...(onScrub ? scrubProps(width, data.length, pad, set) : {})}>
       {width > 0 && (
         <Svg width={width} height={height} pointerEvents="none">
           <Defs>
