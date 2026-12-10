@@ -8,6 +8,8 @@ import { Sheen, glassStyle, useReduceTransparency } from './Glass';
 export interface TabItem {
   name: string;
   label: string;
+  /** The word shown in the tab bar, when it differs from the label ("You" for Profile). */
+  word?: string;
   icon: IconName;
   /** Unread count shown as a dot on the icon (Activity). */
   badge?: number;

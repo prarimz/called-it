@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { assetById, type Asset, type Take } from '@called-it/shared';
-import { Avatar, Group, MiniButton, Ring, Row, Verdict } from './ui';
+import { Avatar, Group, MiniButton, Row, Verdict } from './ui';
 import { AssetLogo, LogoStack, CallLogo } from './AssetLogo';
 import { Icon } from './Icon';
 import { useStore } from '@/state/store';
@@ -46,7 +46,10 @@ const endsLabel = (t: Take) => {
   return d > 14 ? null : d === 0 ? 'Settles today' : d === 1 ? 'Settles tomorrow' : `Settles in ${d} days`;
 };
 
-/** Your own calls: a progress ring, the title, and how it's doing. `publicView` leaves out dollar amounts (Profile: what others see). */
+/** "66 days left" for a live call (the last two weeks say "Settles in N days" instead). */
+const leftLabel = (day: number, total: number) => { const n = total - day; return n === 1 ? '1 day left' : `${n} days left`; };
+
+/** Your own calls: the call's logos, the title, how it's doing, and a hairline of time passed. `publicView` leaves out dollar amounts (Profile: what others see). */
 export function MyCalls({ takes, publicView }: { takes: Take[]; publicView?: boolean }) {
   const store = useStore();
   const all = [...store.takes, ...store.trending, ...store.resolved, ...Object.values(store.remote)];
@@ -56,6 +59,7 @@ export function MyCalls({ takes, publicView }: { takes: Take[]; publicView?: boo
       {takes.map((t, i) => {
         const tg = gainPct(t.investedUsd, t.valueUsd);
         const p = callProgress(t);
+        const left = leftLabel(p.day, p.total);
         const done = t.status !== 'live';
         // Live and settled share one list; a quiet label marks where settled ones start.
         const firstSettled = done && i > 0 && takes[i - 1].status === 'live';
@@ -68,19 +72,25 @@ export function MyCalls({ takes, publicView }: { takes: Take[]; publicView?: boo
           ? t.sold ? `Sold ${shortDate(t.resolvesAt)}${publicView ? '' : ` · ${usd(t.valueUsd, { cents: false })}`}` : vsShort(t) ? `Settled, ${vsShort(t)}` : publicView ? 'Settled' : `Settled · ${usd(t.valueUsd, { cents: false })}`
           : t.side === 'short'
             ? `Doubting @${makerOf(t, all)}`
-            : t.copiedFromId ? `Backing @${makerOf(t, all)} · ${endsLabel(t) ?? p.label}${publicView ? '' : ` · ${usd(t.valueUsd, { cents: true })}`}` : `${endsLabel(t) ?? p.label}${publicView ? '' : ` · ${usd(t.valueUsd, { cents: true })}`}`;
+            : t.copiedFromId ? `Backing @${makerOf(t, all)} · ${endsLabel(t) ?? left}${publicView ? '' : ` · ${usd(t.valueUsd, { cents: true })}`}` : `${endsLabel(t) ?? left}${publicView ? '' : ` · ${usd(t.valueUsd, { cents: true })}`}`;
         const tone = done ? (t.sold ? colors.muted : verdictOf(t) ? colors.gain : colors.loss) : Math.abs(tg) < 0.05 ? colors.muted : tg > 0 ? colors.accent : colors.loss;
         return (
           <Fragment key={t.id}>
           {firstSettled && <Text style={s.groupLabel} accessibilityRole="header">Settled</Text>}
           <Row first={i === 0 || firstSettled} onPress={() => open(t)} accessibilityLabel={`${takeTitle(t)}, ${publicView ? '' : `${usd(t.valueUsd, { cents: true })}, `}${signed(tg)}${word ? `, ${word}` : ''}`}>
-            <Ring p={done ? 1 : p.day / p.total} color={tone} />
+            <CallLogo take={t} size={34} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={s.title} numberOfLines={1}>{takeTitle(t)}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 {dotStatus ? <ReadDot status={dotStatus} size={6} /> : null}
                 <Text style={[type.meta, oneLine, s.num, { flexShrink: 1 }]} numberOfLines={1}>{word ? `${word} · ` : ''}{meta}</Text>
               </View>
+              {/* Time passed since the call was made, as a hairline under the line above. */}
+              {!done ? (
+                <View style={s.track} accessibilityLabel={`Day ${p.day} of ${p.total}`}>
+                  <View style={[s.passed, { width: `${Math.round((p.day / p.total) * 100)}%`, backgroundColor: tone }]} />
+                </View>
+              ) : null}
             </View>
             {done ? (
               <View style={{ alignItems: 'flex-end' }}>
@@ -224,6 +234,8 @@ const s = StyleSheet.create({
   title: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
   value: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21, fontVariant: ['tabular-nums'] },
   num: { fontVariant: ['tabular-nums'] },
+  track: { height: 2, borderRadius: 1, backgroundColor: colors.line, marginTop: 6, overflow: 'hidden' },
+  passed: { height: 2, borderRadius: 1, opacity: 0.7 },
   post: { padding: space.lg },
   postTitle: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 23, letterSpacing: -0.2, color: colors.ink },
   mrow: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.lg },

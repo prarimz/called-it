@@ -10,7 +10,7 @@ const TABS: TabItem[] = [
   { name: 'home', label: 'Home', icon: 'home' },
   { name: 'discover', label: 'Explore', icon: 'explore' },
   { name: 'activity', label: 'Activity', icon: 'activity' },
-  { name: 'profile', label: 'Profile', icon: 'profile' },
+  { name: 'profile', label: 'Profile', word: 'You', icon: 'profile' },
 ];
 
 export default function TabsLayout() {
