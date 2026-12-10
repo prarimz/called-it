@@ -51,7 +51,7 @@ export function FloatingTabBar({ tabs, active, onPress, action }: { tabs: TabIte
                 style={s.tab}
               >
                 {({ pressed }) => (
-                  <View style={[s.icon, pressed && { transform: [{ scale: 0.9 }] }]}>
+                  <View style={[s.icon, pressed && { transform: [{ scale: 0.9 }] }]} {...({ dataSet: { tabIcon: '1' } } as object)}>
                     <Icon name={t.icon} size={22} color={on ? colors.accent : colors.muted} weight={on ? 'fill' : 'regular'} />
                     {t.badge ? <View style={s.dot} /> : null}
                   </View>

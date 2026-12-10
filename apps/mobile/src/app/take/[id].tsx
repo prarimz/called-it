@@ -5,7 +5,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import type { Take } from '@called-it/shared';
 import { checkStops } from '@called-it/shared';
-import { AmountPicker, Avatar, AvatarStack, Button, ChunkyButton, Gain, Group, Row, Screen, TopBar, Verdict, MoneyButton, OfflineBanner } from '@/components/ui';
+import { AmountPicker, Avatar, AvatarStack, Button, Gain, Group, Row, Screen, TopBar, Verdict, MoneyButton, OfflineBanner } from '@/components/ui';
 import { Toast } from '@/components/Toast';
 import { CallLogo } from '@/components/AssetLogo';
 import { WhatIf } from '@/components/WhatIf';
@@ -194,8 +194,8 @@ export default function TakeDetail() {
   ) : (
     <View style={{ gap: space.sm }}>
       <View style={{ flexDirection: 'row', gap: space.sm, opacity: online ? 1 : 0.45 }} pointerEvents={online ? 'auto' : 'none'} accessibilityState={{ disabled: !online }}>
-        <ChunkyButton tone="believe" label="Back" onPress={believe} style={s.action} />
-        <ChunkyButton tone="doubt" label="Doubt" onPress={doubtThis} style={s.action} />
+        <Button variant="soft" label="Back" onPress={believe} style={{ flex: 1 }} />
+        <Button variant="secondary" label="Doubt" onPress={doubtThis} style={{ flex: 1 }} />
       </View>
       {!online && <Text style={[type.meta, { textAlign: 'center' }]}>You’re offline</Text>}
     </View>
@@ -474,7 +474,6 @@ const s = StyleSheet.create({
   bigGain: { fontFamily: fonts.headingSemi, fontSize: 26, lineHeight: 32, letterSpacing: -0.5 },
   exit: { gap: space.xs, borderRadius: radius.lg, padding: space.lg },
   rowTitle: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
-  action: { height: 50, borderRadius: radius.md },
   pressed: { transform: [{ scale: 0.96 }] },
   watch: capsuleStyle(),
   watchText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },

@@ -222,7 +222,7 @@ type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'soft' | 'danger' | 'ghos
 export function Button({ label, onPress, variant = 'primary', icon, disabled, style, hitSlop, accessibilityLabel, accessibilityHint }: { label: string; onPress?: () => void; variant?: ButtonVariant; icon?: IconName | ReactNode; disabled?: boolean; style?: StyleProp<ViewStyle>; hitSlop?: number | { top?: number; bottom?: number; left?: number; right?: number }; accessibilityLabel?: string; accessibilityHint?: string }) {
   const bg = { primary: colors.primary, ink: colors.ink, secondary: colors.fill, soft: colors.accentSoft, danger: colors.lossSoft, ghost: 'transparent', light: colors.white, glass: 'rgba(255,255,255,0.10)', apple: colors.apple }[variant];
   // Pressed: the fill deepens (no fade on the label).
-  const down = { primary: colors.primaryPressed, secondary: colors.fillPressed, ghost: colors.fill }[variant as string];
+  const down = { primary: colors.primaryPressed, ink: colors.primaryPressed, secondary: colors.fillPressed, soft: colors.accentSoftPressed, ghost: colors.fill }[variant as string];
   const fg = variant === 'primary' || variant === 'ink' ? colors.onPrimary : variant === 'apple' ? colors.onApple : variant === 'soft' ? colors.accent : variant === 'danger' ? colors.loss : colors.ink;
   return (
     <Pressable
@@ -237,11 +237,11 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, st
         s.button,
         { backgroundColor: bg },
         pressed && !disabled && s.pressed,
-        pressed && !disabled && down ? { backgroundColor: down } : null,
         variant === 'glass' && { borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
         // Off: the same button, faded, so a disabled primary still reads as the primary.
         disabled && { opacity: 0.38 },
         style,
+        pressed && !disabled && down ? { backgroundColor: down } : null,
       ]}
     >
       {typeof icon === 'string' ? <Icon name={icon as IconName} size={20} color={fg} /> : icon}
@@ -572,24 +572,6 @@ export function TabHeader({ title, right }: { title: string; right?: ReactNode }
 
 /** Soft tinted button for quick yes/no actions (Back / Doubt). */
 // believe/doubt are opinions, not gains/losses, so they never use green/red.
-export function ChunkyButton({ label, value, tone, onPress, style }: { label: string; value?: string; tone: 'gain' | 'loss' | 'accent' | 'believe' | 'doubt'; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
-  const [bg, fg] = { gain: [colors.gainSoft, colors.gain], loss: [colors.lossSoft, colors.loss], accent: [colors.accentSoft, colors.accent], believe: [colors.accentSoft, colors.accent], doubt: [colors.fill, colors.ink] }[tone];
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={value ? `${label} ${value}` : label}
-      style={({ pressed }) => [
-        { flex: 1, height: 44, borderRadius: radius.md, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: space.md },
-        pressed && s.pressed,
-        style,
-      ]}
-    >
-      <Text style={[{ color: fg, fontFamily: fonts.bodySemi, fontSize: 15, fontWeight: '600' }, oneLine]} numberOfLines={1}>{label}</Text>
-      {value ? <Text style={{ color: fg, fontFamily: fonts.bodyBold, fontSize: 15, fontWeight: '700', opacity: 0.8, fontVariant: ['tabular-nums'] }}>{value}</Text> : null}
-    </Pressable>
-  );
-}
 
 /** Overlapping avatar circles + a count, e.g. "1.3k backing". */
 export function AvatarStack({ names, label }: { names: string[]; label: string }) {
@@ -608,6 +590,9 @@ export function AvatarStack({ names, label }: { names: string[]; label: string }
 }
 
 /** A rounded raised panel that holds rows, Things-style. */
+/** A pressed row inside a Group padded by space.lg: the fill runs to the card's edges; labels stay at full strength. */
+export const pressedRow = { backgroundColor: colors.fill, marginHorizontal: -space.lg, paddingHorizontal: space.lg } as const;
+
 export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[s.card, { padding: 0, gap: 0, overflow: 'hidden' }, style]}>{children}</View>;
 }

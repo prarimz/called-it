@@ -3,7 +3,7 @@ import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-nati
 import Svg, { Circle, Path } from 'react-native-svg';
 import { WhatsappLogo } from 'phosphor-react-native/src/icons/WhatsappLogo';
 import { XLogo } from 'phosphor-react-native/src/icons/XLogo';
-import { Button, Group, Screen, TopBar } from '@/components/ui';
+import { Button, Group, pressedRow, Screen, TopBar } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { useRequireSignIn } from '@/lib/requireSignIn';
 import { inviteLabel } from '@/lib/site';
@@ -117,7 +117,7 @@ const s = StyleSheet.create({
   num: { fontVariant: ['tabular-nums'] },
   /** Nothing earned yet: a quiet $0, not balance-sized. */
   zero: { fontFamily: fonts.headingSemi, fontSize: 22, lineHeight: 28, letterSpacing: -0.3, color: colors.ink, fontVariant: ['tabular-nums'] },
-  pressed: { opacity: 0.6 },
+  pressed: pressedRow,
 });
 
 export default function InviteScreen() {

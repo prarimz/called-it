@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NeedsAccount } from '@/components/NeedsAccount';
 import { useConnection } from '@/lib/connection';
-import { Button, EmptyState, Group, Row, Screen, TextTabs, TopBar, OfflineBanner } from '@/components/ui';
+import { Button, EmptyState, Group, pressedRow, Row, Screen, TextTabs, TopBar, OfflineBanner } from '@/components/ui';
 import { ChartLegend, LineChart } from '@/components/LineChart';
 import { RecordMarks } from '@/components/RecordMarks';
 import { CallLogo } from '@/components/AssetLogo';
@@ -222,11 +222,11 @@ function MoneyRows({ money }: { money: ReturnType<typeof usePortfolio> }) {
         <Line label="Net deposits" hint={money.withdrawals > 0 ? `Added ${usd(money.added, { cents: false })} · Withdrew ${usd(money.withdrawals, { cents: false })}` : 'Everything you’ve added'} value={usd(money.deposits, { cents: true })} />
         <Line label="Realised return" hint={earned > 0 ? `Settled and sold calls · ${usd(earned, { cents: true })} from backers` : 'Settled and sold calls'} value={signedUsd(money.realised)} tone={gainTone(money.realised)} />
         <Line label="Unrealised return" hint="Live calls" value={signedUsd(money.unrealised)} tone={gainTone(money.unrealised)} />
-        <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.line, s.divider, pressed && { opacity: 0.6 }]}>
+        <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.line, s.divider, pressed && pressedRow]}>
           <Text style={[s.rowText, { color: colors.accent, fontFamily: fonts.bodySemi, flex: 1 }]}>Add money</Text>
           <Icon name="plus" size={16} color={colors.accent} strokeWidth={2.4} />
         </Pressable>
-        <Pressable onPress={() => router.push('/withdraw')} accessibilityRole="button" style={({ pressed }) => [s.line, s.divider, pressed && { opacity: 0.6 }]}>
+        <Pressable onPress={() => router.push('/withdraw')} accessibilityRole="button" style={({ pressed }) => [s.line, s.divider, pressed && pressedRow]}>
           <Text style={[s.rowText, { flex: 1 }]}>Withdraw</Text>
           <Icon name="chevron-right" size={16} color={colors.faint} />
         </Pressable>

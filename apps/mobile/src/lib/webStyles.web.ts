@@ -25,6 +25,7 @@ if (typeof document !== 'undefined' && !document.getElementById('called-it-polis
     input, textarea { caret-color: #0B7366; }
     [role="button"], [role="tab"], [role="switch"] { transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), opacity 180ms cubic-bezier(0.23, 1, 0.32, 1), background-color 180ms cubic-bezier(0.23, 1, 0.32, 1); }
     [role="button"]:active, [role="tab"]:active, [role="switch"]:active { transition-duration: 90ms; }
+    [data-tab-icon] { transition: transform 100ms cubic-bezier(0.23, 1, 0.32, 1); }
     @media (prefers-reduced-motion: reduce) { [role="button"], [role="tab"], [role="switch"] { transition: none; } }
 
     /* Liquid glass: the fill, blur, rims and shadow come from glassStyle(); this adds the light from above. */

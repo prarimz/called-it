@@ -8,7 +8,7 @@ import { takeTitle } from '@/lib/themes';
 import { guardrailSummary } from '@/components/Guardrails';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Group, Screen, SectionLabel, Choices, Toggle, TopBar } from '@/components/ui';
+import { Group, pressedRow, Screen, SectionLabel, Choices, Toggle, TopBar } from '@/components/ui';
 import { useThemeMode, type ThemeMode } from '@/lib/themeMode';
 import { Icon } from '@/components/Icon';
 import { Invite } from '@/components/Invite';
@@ -141,7 +141,7 @@ function Settings() {
         <View style={{ gap: space.xs }}>
           <SectionLabel
             right={
-              <Pressable onPress={() => router.push('/agent')} accessibilityRole="link" hitSlop={SLOP} style={({ pressed }) => pressed && s.pressed}>
+              <Pressable onPress={() => router.push('/agent')} accessibilityRole="link" hitSlop={SLOP} style={({ pressed }) => pressed && { opacity: 0.6 }}>
                 <Text style={[s.link, { fontSize: 13 }]}>What it can do</Text>
               </Pressable>
             }
@@ -176,7 +176,7 @@ function Settings() {
       {DEMO_CONTENT && !user.privyId && (
         <Section title="Preview" caption="This preview signs you in to a sample account. Start fresh to see the app as a new user.">
           <Group>
-            <Pressable onPress={() => { startFresh(); router.replace('/home'); }} accessibilityRole="button" style={({ pressed }) => [s.row, { paddingHorizontal: space.lg }, pressed && s.pressed]}>
+            <Pressable onPress={() => { startFresh(); router.replace('/home'); }} accessibilityRole="button" style={({ pressed }) => [s.row, { paddingHorizontal: space.lg }, pressed && { backgroundColor: colors.fill }]}>
               <Text style={s.rowLabel}>Start fresh</Text>
               <Icon name="chevron-right" size={16} color={colors.faint} />
             </Pressable>
@@ -185,7 +185,7 @@ function Settings() {
       )}
 
       <Group>
-        <Pressable onPress={async () => { await auth.logout(); signOut(); router.replace('/'); }} accessibilityRole="button" style={({ pressed }) => [s.row, { justifyContent: 'center' }, pressed && s.pressed]}>
+        <Pressable onPress={async () => { await auth.logout(); signOut(); router.replace('/'); }} accessibilityRole="button" style={({ pressed }) => [s.row, { justifyContent: 'center' }, pressed && { backgroundColor: colors.fill }]}>
           <Text style={[type.body, { color: colors.loss, fontFamily: fonts.bodySemi }]}>Sign out</Text>
         </Pressable>
       </Group>
@@ -239,7 +239,7 @@ const s = StyleSheet.create({
   rowValue: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
   caption: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },
   link: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.accent },
-  pressed: { opacity: 0.6 },
+  pressed: pressedRow,
   num: { fontVariant: ['tabular-nums'] },
 });
 

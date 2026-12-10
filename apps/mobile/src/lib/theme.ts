@@ -9,6 +9,7 @@ const DARK = {
   /** Links, selection, toggles: the one accent colour. */
   accent: '#6AD4B6',
   accentSoft: 'rgba(106,212,182,0.12)',
+  accentSoftPressed: 'rgba(106,212,182,0.20)',
   /** The Foresia mark. */
   brand: '#1AAA96',
   brandBright: '#6AD4B6',
@@ -88,6 +89,7 @@ const LIGHT: Palette = {
   ink: '#121B18',
   accent: '#0F7564',
   accentSoft: '#E1F1EC',
+  accentSoftPressed: '#D3EAE2',
   brand: '#0C7A6C',
   brandBright: '#0F7564',
   primary: '#121B18',
