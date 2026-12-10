@@ -11,9 +11,14 @@ import { Platform, View } from 'react-native';
  * render that hides the screen, so a visible screen never restarts its animation.
  * Keyframes live in lib/webStyles.web.ts.
  */
+let booted = false;
+
 export function StackScreenLayout({ children, navigation }: { children: ReactNode; navigation: { isFocused: () => boolean } }) {
   const covered = useRef(false);
+  // The first screen of a visit doesn't slide: the whole app fades in once instead.
+  const first = useRef(!booted);
+  booted = true;
   if (!navigation.isFocused()) covered.current = true;
   if (Platform.OS !== 'web') return <>{children}</>;
-  return <View style={{ flex: 1 }} {...({ dataSet: { stackScreen: covered.current ? 'pop' : 'push' } } as object)}>{children}</View>;
+  return <View style={{ flex: 1 }} {...({ dataSet: { stackScreen: covered.current ? 'pop' : first.current ? 'still' : 'push' } } as object)}>{children}</View>;
 }
