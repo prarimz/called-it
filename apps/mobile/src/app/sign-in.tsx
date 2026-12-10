@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { useAuth } from '@/lib/auth';
+import { preloadAuth, useAuth } from '@/lib/auth';
 import { useStore } from '@/state/store';
 import { colors, fonts, radius, space } from '@/lib/theme';
 import { useDesktop } from '@/lib/layout';
@@ -30,6 +30,8 @@ export default function SignIn() {
   const insets = useSafeAreaInsets();
   const desktop = useDesktop();
   const [focused, setFocused] = useState(false);
+  // Web: fetch the sign-in provider now if the sheet didn't already (deep link to /sign-in).
+  useEffect(preloadAuth, []);
 
   // Once Privy signs them in and their calls have loaded: New call if they have none, else Home.
   const landed = useRef(false);

@@ -32,6 +32,11 @@
         }
       ],
       "expo-font"
-    ]
+    ],
+    "experiments": {
+      "chunking": {
+        "mode": "granular"
+      }
+    }
   }
 }

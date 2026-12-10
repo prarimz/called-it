@@ -10,7 +10,7 @@ import { WelcomeSlides } from '@/components/WelcomeSlides';
 import { Wordmark } from '@/components/Brand';
 import { useDesktop } from '@/lib/layout';
 import { useStore, type SignInMethod } from '@/state/store';
-import { useAuth } from '@/lib/auth';
+import { preloadAuth, useAuth } from '@/lib/auth';
 import { captureRef } from '@/lib/referrals';
 import { goToLanding, holdNext, landingPath, safeNext, takeHeldNext } from '@/lib/landing';
 import { colors, fonts, space } from '@/lib/theme';
@@ -31,6 +31,11 @@ export default function Welcome() {
   // Where a signed-out visitor was headed (see useRequireSignIn); ignored unless it's an in-app path.
   const goingTo = safeNext(next);
   useEffect(() => captureRef(ref), [ref]);
+  // Web: fetch the sign-in provider once its buttons show (sheet, or desktop /join), not with the first load.
+  const signInShown = sheet !== false || (desktop && path === '/join');
+  useEffect(() => {
+    if (signInShown) preloadAuth();
+  }, [signInShown]);
   // Signed in (any method, including a Google redirect back here): once their calls have
   // loaded, new users go straight to New call and returning users to Home.
   const landed = useRef(false);
