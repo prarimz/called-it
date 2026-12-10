@@ -64,7 +64,7 @@ export function Screen({ children, footer, scroll = true, padTop = true, tabBar 
       {scroll ? <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">{body}</ScrollView> : <View style={{ flex: 1 }}>{body}</View>}
       {/* Content dissolves into the footer instead of being cut by it. */}
       {footer && !desktop && Platform.OS === 'web' && footerH > 0 && !solid && (
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: footerH, height: 28, backgroundImage: `linear-gradient(180deg, transparent, color-mix(in srgb, ${colors.bg} 60%, transparent))` } as object} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: footerH, height: 32, backgroundImage: `linear-gradient(180deg, transparent, color-mix(in srgb, ${colors.bg} 80%, transparent))` } as object} />
       )}
       {footer && !desktop && (
         <View onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={[glassStyle('edge', solid), { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden', paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: insets.bottom + space.lg, gap: space.sm }]}>
