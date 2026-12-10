@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { available, wholeDollars } from '@/lib/format';
 import { CONTENT_MAX, WIDE_MAX, useDesktop } from '@/lib/layout';
 import { useConnection } from '@/lib/connection';
-import { Backdrop, Sheen, glassStyle, useReduceTransparency } from './Glass';
+import { Backdrop, Sheen, glassData, glassStyle, useReduceTransparency } from './Glass';
 import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -56,7 +56,7 @@ export function Screen({ children, footer, scroll = true, padTop = true, tabBar 
       <Backdrop />
       {scroll ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">{body}</ScrollView> : <View style={{ flex: 1 }}>{body}</View>}
       {footer && !desktop && (
-        <View onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={[glassStyle('bar', solid), { position: 'absolute', left: 0, right: 0, bottom: 0, borderBottomWidth: 0, borderLeftWidth: 0, borderRightWidth: 0, overflow: 'hidden', paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: insets.bottom + space.lg, gap: space.sm }]}>
+        <View {...glassData('edge', solid)} onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={[glassStyle('bar', solid), { position: 'absolute', left: 0, right: 0, bottom: 0, borderBottomWidth: 0, borderLeftWidth: 0, borderRightWidth: 0, overflow: 'hidden', paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: insets.bottom + space.lg, gap: space.sm }]}>
           {!solid && <Sheen />}
           <View style={[column, { gap: space.sm }]}>{footer}</View>
         </View>
@@ -66,7 +66,7 @@ export function Screen({ children, footer, scroll = true, padTop = true, tabBar 
         <View pointerEvents="box-none" onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', paddingHorizontal: space.xl, paddingBottom: space.lg }}>
           {/* A compact bar, not a full-width slab: centered under the column, or over the right rail on wide pages. */}
           <View pointerEvents="box-none" style={{ width: '100%', maxWidth: (wide ? WIDE_MAX : CONTENT_MAX) - space.xl * 2, alignItems: wide ? 'flex-end' : 'center' }}>
-            <View style={[glassStyle('bar', solid), { width: '100%', maxWidth: 420, borderRadius: 24, overflow: 'hidden', padding: space.sm, gap: space.sm }]}>
+            <View {...glassData('bar', solid)} style={[glassStyle('bar', solid), { width: '100%', maxWidth: 420, borderRadius: 24, overflow: 'hidden', padding: space.sm, gap: space.sm }]}>
               {!solid && <Sheen />}
               {footer}
             </View>

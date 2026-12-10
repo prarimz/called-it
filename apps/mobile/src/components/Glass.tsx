@@ -29,23 +29,35 @@ export function useReduceTransparency() {
 const WEB = Platform.OS === 'web';
 
 /**
- * Surface style for controls and bars. `bar`: frosted, for floating bars and
+ * Surface style for controls and bars. `bar`: liquid glass, for floating bars and
  * sheets. `thin`: a raised surface with a faint edge, for small controls.
+ * On web pair `bar` with {...glassData('bar')}: the rim light, sheen and lens
+ * live in CSS (lib/webStyles.web.ts) because they need pseudo-elements and masks.
  */
 export function glassStyle(kind: 'bar' | 'thin' = 'bar', solid = false): ViewStyle {
   if (kind === 'thin' || solid) return { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge };
+  if (!WEB) return { backgroundColor: 'rgba(20,30,26,0.94)', borderWidth: 1, borderColor: colors.edge, boxShadow: colors.shadowFloat } as ViewStyle;
   return {
     backgroundColor: colors.glass,
-    borderWidth: 1,
-    borderColor: colors.edge,
-    boxShadow: colors.shadowFloat,
-    ...(WEB ? ({ backdropFilter: 'blur(20px) saturate(140%)', WebkitBackdropFilter: 'blur(20px) saturate(140%)' } as ViewStyle) : null),
+    borderWidth: 0,
+    boxShadow: colors.glassShadow,
+    backdropFilter: 'blur(10px) saturate(180%)',
+    WebkitBackdropFilter: 'blur(10px) saturate(180%)',
   } as ViewStyle;
+}
+
+/**
+ * Web-only hooks for the CSS layer of the glass: `bar` (rim all round), `edge`
+ * (a bar docked to the bottom: top rim only), `lens` (the active tab), `button`
+ * (the tinted round button). Empty when Reduce Transparency is on.
+ */
+export function glassData(kind: 'bar' | 'edge' | 'lens' | 'button', solid = false): object {
+  return WEB && !solid ? { dataSet: { glass: kind } } : {};
 }
 
 /** A plain raised panel. */
 export function Glass({ children, style, kind = 'thin', radius = 18 }: { children?: ReactNode; style?: StyleProp<ViewStyle>; kind?: 'bar' | 'thin'; radius?: number }) {
-  return <View style={[glassStyle(kind), { borderRadius: radius, overflow: 'hidden' }, style]}>{children}</View>;
+  return <View {...(kind === 'bar' ? glassData('bar') : {})} style={[glassStyle(kind), { borderRadius: radius, overflow: 'hidden' }, style]}>{children}</View>;
 }
 
 /** Was the glass highlight; kept so callers compile. */
