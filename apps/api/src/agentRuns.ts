@@ -56,6 +56,9 @@ async function appendEvents(store: KV, takeId: string, events: TakeEvent[]) {
 export async function readState(store: KV, takeId: string): Promise<AgentState> {
   return readJson<AgentState>(store, `agent:${takeId}`, emptyAgentState());
 }
+export async function writeState(store: KV, takeId: string, state: AgentState): Promise<void> {
+  await store.put(`agent:${takeId}`, JSON.stringify(state));
+}
 
 /** Keep the run list in step with what the owner saved. Called on every save. */
 export async function syncAgentIndex(store: KV, t: SavedTake) {

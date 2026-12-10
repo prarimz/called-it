@@ -9,7 +9,9 @@
 //   cash:<userId>           balance (dollars)
 //   credit:<userId>         money from sales not yet reflected in the balance
 //   topup:<userId>:<date>   money added today
+//   op:<userId>:<opId>      the answer to a money action already done (see `once`)
 import type { KV } from './limits.js';
+import type { AgentState } from './shared.js';
 import type { SavedTake } from './store.js';
 
 /** Money anyone can add per day (top-ups and invite bonuses). */
@@ -29,6 +31,15 @@ export async function readCash(store: KV, userId: string): Promise<number | null
   return raw === null ? null : Number(raw);
 }
 
+/** Takes up to `want` from today's top-up allowance and returns what it got. */
+async function useAllowance(store: KV, userId: string, want: number): Promise<number> {
+  const topKey = `topup:${userId}:${today()}`;
+  const used = await num(store, topKey);
+  const got = cents(Math.min(Math.max(0, DAILY_TOPUP - used), Math.max(0, want)));
+  if (got > 0) await store.put(topKey, String(cents(used + got)), { expirationTtl: 2 * 86_400 });
+  return got;
+}
+
 /**
  * The app asks for a new balance. Decreases go through; increases are paid from sale
  * credits first, then today's top-up allowance, and anything beyond that is refused.
@@ -43,13 +54,9 @@ export async function requestCash(store: KV, userId: string, wanted: number): Pr
     const credit = await num(store, `credit:${userId}`);
     const fromCredit = Math.min(credit, need);
     need -= fromCredit;
-    const topKey = `topup:${userId}:${today()}`;
-    const used = await num(store, topKey);
-    const fromTopup = Math.min(Math.max(0, DAILY_TOPUP - used), need);
-    need -= fromTopup;
+    need -= await useAllowance(store, userId, need);
     next = cents(wanted - need);
     if (fromCredit > 0) await store.put(`credit:${userId}`, String(cents(credit - fromCredit)));
-    if (fromTopup > 0) await store.put(topKey, String(cents(used + fromTopup)), { expirationTtl: 2 * 86_400 });
   }
   if (wanted < current) {
     // The app spent money (usually on a call it's about to save): remember it, so saving
@@ -87,17 +94,24 @@ export async function creditSale(store: KV, userId: string, amount: number) {
   await store.put(`credit:${userId}`, String(cents(credit + Math.min(amount, MAX_CASH))));
 }
 
-/** Value of a call from its entry prices and today's prices. Holdings without both prices count as flat. */
-export function serverValue(investedUsd: number, holdings: { assetId: string; weight: number }[], entry: Record<string, number>, prices: Record<string, number>): number {
+type ServerHolding = { assetId: string; weight: number; basis?: number };
+
+/**
+ * Value of a call from its entry prices and today's prices. Holdings without both prices count
+ * as flat. Once money has moved between holdings (`basis` set, as the app does), each holding
+ * is valued from its own cost, the same way the app values it.
+ */
+export function serverValue(investedUsd: number, holdings: ServerHolding[], entry: Record<string, number>, prices: Record<string, number>): number {
   const total = holdings.reduce((a, h) => a + h.weight, 0) || 100;
+  const ratio = (id: string) => (entry[id] > 0 && prices[id] > 0 ? prices[id] / entry[id] : 1);
+  if (holdings.some((h) => h.basis !== undefined)) return cents(holdings.reduce((s, h) => s + (h.basis ?? (h.weight / total) * investedUsd) * ratio(h.assetId), 0));
   let growth = 0;
-  for (const h of holdings) {
-    const p0 = entry[h.assetId];
-    const p1 = prices[h.assetId];
-    growth += (h.weight / total) * (p0 > 0 && p1 > 0 ? p1 / p0 : 1);
-  }
+  for (const h of holdings) growth += (h.weight / total) * ratio(h.assetId);
   return cents(investedUsd * growth);
 }
+
+/** A doubt gains what the call loses, and can't go below zero (same as the app). */
+const sided = (side: string | undefined, investedUsd: number, longValue: number) => (side === 'short' ? cents(Math.max(0, 2 * investedUsd - longValue)) : longValue);
 
 const HOUR = 3_600_000;
 
@@ -126,7 +140,7 @@ export function trustedTake(
 
   // No live prices right now (feed down): keep the last value rather than resetting it.
   const priced = holdings.some((h) => entry.prices[h.assetId] > 0 && prices[h.assetId] > 0);
-  const computed = priced ? serverValue(investedUsd, holdings, entry.prices, prices) : (existing?.valueUsd ?? investedUsd);
+  const computed = priced ? sided(sent.side ?? existing?.side, investedUsd, serverValue(investedUsd, holdings, entry.prices, prices)) : (existing?.valueUsd ?? investedUsd);
   const valueUsd = agentValue && agentValue > 0 ? agentValue : first ? investedUsd : computed;
   // Only the server resolves a call.
   const status = existing?.status ?? 'live';
@@ -156,4 +170,159 @@ export function trustedTake(
     history: history.slice(-800),
     historyAt,
   };
+}
+
+// Money actions, one request each (apps/api/src/money.ts). The app names each action with an
+// id (its ledger entry), so a retried request never applies twice: the first answer is kept
+// and sent back again.
+
+/** Ids the app may name an action with. */
+export const OP_ID = /^[A-Za-z0-9:._-]{3,120}$/;
+
+/** Done, with the balance after; or refused, with the balance as it stands (when known). */
+export type MoneyAnswer<T = object> = ({ ok: true; cash: number } & T) | { ok: false; status: 402 | 404 | 409; error: string; cash: number | null };
+
+export const NOT_ENOUGH = 'Not enough cash for that.';
+
+/** Run a money action once per id. Only successful answers are kept, so a refused one can be tried again. */
+export async function once<T extends { ok: boolean }>(store: KV, key: string, run: () => Promise<T>, ttl: number | null = 30 * 86_400): Promise<T> {
+  const done = await store.get(key);
+  if (done) {
+    try {
+      return JSON.parse(done) as T;
+    } catch {
+      // Unreadable: run it again.
+    }
+  }
+  const r = await run();
+  if (r.ok) await store.put(key, JSON.stringify(r), ttl ? { expirationTtl: ttl } : undefined);
+  return r;
+}
+
+export const writeCash = (store: KV, userId: string, n: number) => store.put(`cash:${userId}`, String(cents(Math.min(MAX_CASH, Math.max(0, n)))));
+
+/** Money added from a funding source (or an invite bonus): paid from today's allowance. */
+export async function depositCash(store: KV, userId: string, opId: string, amount: number): Promise<MoneyAnswer<{ credited: number }>> {
+  return once(store, `op:${userId}:dep:${opId}`, async () => {
+    const cash = (await readCash(store, userId)) ?? 0;
+    const credited = await useAllowance(store, userId, Math.min(cents(amount), MAX_CASH - cash));
+    if (credited > 0) await writeCash(store, userId, cash + credited);
+    return { ok: true as const, cash: cents(cash + credited), credited };
+  });
+}
+
+/** Money out to a bank account: refused when the balance is short. */
+export async function withdrawCash(store: KV, userId: string, opId: string, amount: number): Promise<MoneyAnswer> {
+  return once(store, `op:${userId}:wd:${opId}`, async (): Promise<MoneyAnswer> => {
+    const cash = (await readCash(store, userId)) ?? 0;
+    amount = cents(amount);
+    if (amount > cash + 0.005) return { ok: false, status: 402, error: NOT_ENOUGH, cash };
+    await writeCash(store, userId, cash - amount);
+    return { ok: true, cash: cents(Math.max(0, cash - amount)) };
+  });
+}
+
+/**
+ * Backer earnings for one month (`month` is the app's entry id, "earn-2026-11"). Paid once per
+ * month, ever, and from the same daily allowance as top-ups: the server can't yet work out
+ * earnings itself, so it only caps them.
+ */
+export async function payEarnings(store: KV, userId: string, month: string, amount: number): Promise<MoneyAnswer<{ credited: number }>> {
+  return once(
+    store,
+    `op:${userId}:${month}`,
+    async () => {
+      const cash = (await readCash(store, userId)) ?? 0;
+      const credited = await useAllowance(store, userId, Math.min(cents(amount), MAX_CASH - cash));
+      if (credited > 0) await writeCash(store, userId, cash + credited);
+      return { ok: true as const, cash: cents(cash + credited), credited };
+    },
+    null,
+  );
+}
+
+/** Add money to a stored balance (sales and settled calls), capped like every balance. */
+export async function addCash(store: KV, userId: string, amount: number): Promise<number> {
+  const next = cents(Math.min(MAX_CASH, ((await readCash(store, userId)) ?? 0) + Math.max(0, amount)));
+  await writeCash(store, userId, next);
+  return next;
+}
+
+type StoredHolding = ServerHolding & Record<string, unknown>;
+const holdingsOfSaved = (t: SavedTake): StoredHolding[] => ((t.portfolio as { holdings?: StoredHolding[] } | null)?.holdings ?? []).filter((h) => h.weight > 0);
+const withHoldings = (t: SavedTake, holdings: StoredHolding[]) => ({ ...(t.portfolio as object), holdings });
+
+/**
+ * What a call is worth right now on the server's prices: from the agent's baseline after it
+ * rebalanced, else from the entry prices. Without prices it falls back to a fresh agent value,
+ * then the stored value.
+ */
+export function valueNow(t: SavedTake, agent: AgentState | null, prices: Record<string, number>, now: Date): number {
+  const holdings = holdingsOfSaved(t);
+  const priced = (entry: Record<string, number>) => holdings.some((h) => entry[h.assetId] > 0 && prices[h.assetId] > 0);
+  const b = agent?.baseline;
+  let long: number | null = null;
+  if (b && priced(b.prices)) long = serverValue(b.valueUsd, holdings.map(({ basis: _b, ...h }) => h), b.prices, prices);
+  else if (!b && t.entry && priced(t.entry.prices)) long = serverValue(t.investedUsd, holdings, t.entry.prices, prices);
+  if (long !== null) return sided(t.side, t.investedUsd, long);
+  const fresh = agent?.lastRunAt && now.getTime() - Date.parse(agent.lastRunAt) < 2 * HOUR && (agent.valueUsd ?? 0) > 0;
+  return fresh ? cents(agent!.valueUsd!) : t.valueUsd;
+}
+
+/**
+ * Double down: `amount` more into a call worth `value`, bought at today's prices. Each
+ * holding's entry price becomes the average paid (as the app does), so the call's value
+ * stays right from here on.
+ */
+export function addToCall(t: SavedTake, amount: number, value: number, prices: Record<string, number>): SavedTake {
+  const old = t.investedUsd;
+  const holdings = holdingsOfSaved(t);
+  const total = holdings.reduce((a, h) => a + h.weight, 0) || 100;
+  const entry = { ...(t.entry?.prices ?? {}) };
+  const next = holdings.map((h) => {
+    const cost = h.basis ?? (h.weight / total) * old;
+    const add = (h.weight / total) * amount;
+    const p0 = entry[h.assetId];
+    const p1 = prices[h.assetId];
+    if (p0 > 0 && p1 > 0) entry[h.assetId] = (cost + add) / (cost / p0 + add / p1);
+    return h.basis === undefined ? h : { ...h, basis: h.basis + add };
+  });
+  const valueUsd = cents(value + amount);
+  const scale = old > 0 ? (old + amount) / old : 1;
+  return {
+    ...t,
+    investedUsd: cents(old + amount),
+    valueUsd,
+    entry: t.entry ? { ...t.entry, prices: entry } : t.entry,
+    portfolio: withHoldings(t, next),
+    history: [...t.history.slice(0, -1).map((v) => cents(v * scale)), valueUsd],
+  };
+}
+
+/** What's left after selling part of a call: the same call, `keep` (0–1) of the size. */
+export function shrinkCall(t: SavedTake, keep: number, value: number): SavedTake {
+  return {
+    ...t,
+    investedUsd: cents(t.investedUsd * keep),
+    valueUsd: cents(value * keep),
+    history: t.history.map((v) => cents(v * keep)),
+    portfolio: withHoldings(t, holdingsOfSaved(t).map((h) => (h.basis === undefined ? h : { ...h, basis: h.basis * keep }))),
+  };
+}
+
+/** Called when it gained and beat the market over the same time (same rule as the app). */
+export function settledStatus(value: number, investedUsd: number, marketPct: number | undefined): 'called' | 'missed' {
+  const gain = investedUsd > 0 ? value / investedUsd - 1 : 0;
+  return gain > 0 && (marketPct === undefined || gain * 100 > marketPct) ? 'called' : 'missed';
+}
+
+/**
+ * The agent's numbers after the call changed size (`ratio` = new value / old value). After a
+ * double down with every holding priced, its baseline restarts now, since the new money was
+ * bought at today's prices.
+ */
+export function resizeAgent(s: AgentState, ratio: number, rebase?: { at: string; prices: Record<string, number>; valueUsd: number }): AgentState {
+  const scale = (v: number | undefined) => (v === undefined ? v : cents(v * ratio));
+  const baseline = s.baseline && (rebase ?? { ...s.baseline, valueUsd: cents(s.baseline.valueUsd * ratio) });
+  return { ...s, baseline, valueUsd: scale(s.valueUsd), peakValueUsd: scale(s.peakValueUsd), values: s.values.map((p) => ({ ...p, valueUsd: cents(p.valueUsd * ratio) })) };
 }
