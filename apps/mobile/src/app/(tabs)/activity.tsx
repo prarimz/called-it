@@ -8,7 +8,7 @@ import { Avatar, Button, EmptyState, SectionLabel, Screen, TabHeader, TextTabs, 
 import { socialEvents, type SocialEvent } from '@/lib/social';
 import { Icon } from '@/components/Icon';
 import { DayGroups } from '@/components/DayGroups';
-import { EventRow, EventSheet, hasDetail } from '@/components/EventRow';
+import { EventIcon, EventRow, EventSheet, hasDetail } from '@/components/EventRow';
 import { useCallEvents } from '@/lib/events';
 import { useStore } from '@/state/store';
 import { timeAgo } from '@/lib/mockActivity';
@@ -155,7 +155,7 @@ export function Activity({ history = false }: { history?: boolean }) {
                           : [e.method === 'bonus' ? 'Invite bonus' : 'Added money', `${amount} · ${e.from ? `from ${e.from}` : DEPOSIT_LABEL[e.method]}`];
                 return (
                   <Pressable key={e.id} onPress={() => router.push('/portfolio')} accessibilityRole="button" accessibilityLabel={`${line}, ${sub}, ${timeAgo(item.at)}`} style={({ pressed }) => [s.row, !first && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { backgroundColor: colors.fill }]}>
-                    <View style={s.settledDot}><Icon name={e.kind === 'withdrawal' ? 'bank' : e.kind === 'earnings' ? 'users' : e.kind === 'sale' ? 'dollar' : 'plus-circle'} size={18} color={e.kind === 'withdrawal' ? colors.muted : colors.gain} /></View>
+                    <EventIcon icon={e.kind === 'withdrawal' ? 'withdraw' : e.kind === 'earnings' ? 'users' : e.kind === 'sale' ? 'dollar' : 'deposit'} />
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                       <Text style={[type.body, oneLine, { fontSize: 14, lineHeight: 20 }]} numberOfLines={1}>{line}</Text>
                       <Text style={[type.small, oneLine, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{sub}</Text>
@@ -170,7 +170,7 @@ export function Activity({ history = false }: { history?: boolean }) {
                 const go = () => (take ? router.push(`/take/${take.id}`) : router.push(`/maker/${e.who}`));
                 return (
                   <Pressable key={e.id} onPress={go} accessibilityRole="button" accessibilityLabel={`@${e.who} ${e.text}${take ? `, ${takeTitle(take)}` : ''}, ${timeAgo(e.at)}`} style={({ pressed }) => [s.row, !first && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { opacity: 0.6 }]}>
-                    <Avatar name={e.who} size={24} />
+                    <Avatar name={e.who} size={30} />
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text style={[type.body, { fontSize: 14, lineHeight: 20 }]} numberOfLines={3}><Text style={{ fontFamily: fonts.bodySemi }}>@{e.who}</Text> {e.text}</Text>
                       {take && e.kind !== 'update' && <Text style={[type.small, oneLine]} numberOfLines={1}>{takeTitle(take)}</Text>}
@@ -187,7 +187,7 @@ export function Activity({ history = false }: { history?: boolean }) {
                 const v = t.sold ? `${usd(t.valueUsd, { cents: true })} back to cash · ${signedUsd(t.valueUsd - t.investedUsd)} (${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}%)` : vsShort(t);
                 return (
                   <Pressable key={`settled-${t.id}`} onPress={() => router.push(`/take/${t.id}`)} accessibilityRole="button" accessibilityLabel={`${t.sold ? 'Sold' : called ? 'You called it' : 'Missed'}: ${takeTitle(t)}. ${g >= 0 ? 'Up' : 'Down'} ${Math.abs(g).toFixed(1)}%${v ? `, ${v}` : ''}`} style={({ pressed }) => [s.row, !first && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { backgroundColor: colors.fill }]}>
-                    <View style={s.settledDot}>{t.sold ? <Icon name="dollar" size={18} color={colors.muted} /> : <Icon name={called ? 'check-circle' : 'x-circle'} size={19} weight="fill" color={called ? colors.gain : colors.loss} />}</View>
+                    {t.sold ? <EventIcon icon="dollar" /> : <EventIcon icon={called ? 'check-circle' : 'x-circle'} tone={called ? 'gain' : 'loss'} />}
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                       <Text style={[type.body, oneLine, { fontSize: 14, lineHeight: 20 }]} numberOfLines={1}><Verdict called={called} sold={t.sold} style={{ fontSize: 14, lineHeight: 20 }} />{!callTake ? <Text>: {takeTitle(t)}</Text> : null}</Text>
                       <Text style={[type.small, oneLine, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{t.sold ? v : `${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}%${v ? ` · ${v}` : ''}`}</Text>

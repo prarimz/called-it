@@ -12,9 +12,9 @@ import { colors, fonts, space } from '@/lib/theme';
 
 const ITEMS: { href: '/home' | '/discover' | '/activity' | '/profile'; label: string; icon: IconName }[] = [
   { href: '/home', label: 'Home', icon: 'home' },
-  { href: '/discover', label: 'Explore', icon: 'compass' },
-  { href: '/activity', label: 'Activity', icon: 'bell' },
-  { href: '/profile', label: 'Profile', icon: 'user' },
+  { href: '/discover', label: 'Explore', icon: 'explore' },
+  { href: '/activity', label: 'Activity', icon: 'activity' },
+  { href: '/profile', label: 'Profile', icon: 'profile' },
 ];
 
 const COLLAPSED_W = 76;

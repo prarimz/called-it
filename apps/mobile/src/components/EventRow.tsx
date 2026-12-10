@@ -13,20 +13,31 @@ import { colors, fonts, oneLine, space, type, row as rowH } from '@/lib/theme';
 
 const nameOf = holdingName;
 
-export const EVENT_LOOK: Record<string, { icon: IconName; fg: string }> = {
-  'take.created': { icon: 'flag', fg: colors.accent },
-  'take.invested': { icon: 'dollar', fg: colors.gain },
-  'rebalance.executed': { icon: 'bolt', fg: colors.accent },
-  'rebalance.approval_requested': { icon: 'clock', fg: colors.warn },
-  'take.challenged': { icon: 'flag', fg: colors.loss },
-  'rebalance.approved': { icon: 'check', fg: colors.accent },
-  'rebalance.declined': { icon: 'x', fg: colors.muted },
-  'guard.take_profit': { icon: 'flag', fg: colors.gain },
-  'guard.gain_lock': { icon: 'shield', fg: colors.gain },
-  'guard.stop_loss': { icon: 'trend-down', fg: colors.loss },
-  'guard.hard_stop': { icon: 'trend-down', fg: colors.loss },
-  default: { icon: 'bell', fg: colors.muted },
+export const EVENT_LOOK: Record<string, { icon: IconName; tone?: 'gain' | 'loss' }> = {
+  'take.created': { icon: 'flag' },
+  'take.invested': { icon: 'dollar' },
+  'rebalance.executed': { icon: 'move' },
+  'rebalance.approval_requested': { icon: 'clock' },
+  'take.challenged': { icon: 'flag', tone: 'loss' },
+  'rebalance.approved': { icon: 'check' },
+  'rebalance.declined': { icon: 'close' },
+  'guard.take_profit': { icon: 'flag', tone: 'gain' },
+  'guard.gain_lock': { icon: 'shield', tone: 'gain' },
+  'guard.stop_loss': { icon: 'trend-down', tone: 'loss' },
+  'guard.hard_stop': { icon: 'trend-down', tone: 'loss' },
+  default: { icon: 'activity' },
 };
+
+/**
+ * The one way a timeline row leads: a 30 px circle holding a 16 px outline icon, so every
+ * row's left edge lines up (people rows use a 30 px avatar). Quiet fill, or the gain / loss
+ * tint for a result.
+ */
+export function EventIcon({ icon, tone }: { icon: IconName; tone?: 'gain' | 'loss' }) {
+  const bg = tone === 'gain' ? colors.gainSoft : tone === 'loss' ? colors.lossSoft : colors.fill;
+  const fg = tone === 'gain' ? colors.gain : tone === 'loss' ? colors.loss : colors.ink;
+  return <View style={[s.dot, { backgroundColor: bg }]}><Icon name={icon} size={16} color={fg} /></View>;
+}
 
 /** Events worth opening a detail sheet for: the agent's own doings. */
 export const hasDetail = (e: TakeEvent) => e.type !== 'take.created' && e.type !== 'take.invested' && e.type !== 'take.copied';
@@ -46,7 +57,7 @@ export function EventRow({ e, take, first, text, showCall = true, onPress }: { e
       accessibilityLabel={`${line}${sub ? `, ${sub}` : ''}, ${timeAgo(e.at)}`}
       style={({ pressed }) => [s.row, !first && s.divider, pressed && { backgroundColor: colors.fill }]}
     >
-      <View style={s.dot}><Icon name={look.icon} size={17} color={look.fg} /></View>
+      <EventIcon icon={look.icon} tone={look.tone} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[type.body, { fontSize: 14, lineHeight: 20 }]} numberOfLines={2}>{line}</Text>
         {sub ? <Text style={[type.small, oneLine]} numberOfLines={1}>{sub}</Text> : null}
@@ -126,7 +137,7 @@ export function EventSheet({ e, take, onClose, onCall = true }: { e: TakeEvent |
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: space.lg, ...rowH.twoLine },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
-  dot: { width: 22, height: 20, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   meta: { fontSize: 12, lineHeight: 20, fontVariant: ['tabular-nums'] },
   change: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 40 },
   pct: { minWidth: 36, textAlign: 'right', fontVariant: ['tabular-nums'] },

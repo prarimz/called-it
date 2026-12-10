@@ -8,9 +8,9 @@ import { useUnread } from '@/components/Approval';
 
 const TABS: TabItem[] = [
   { name: 'home', label: 'Home', icon: 'home' },
-  { name: 'discover', label: 'Explore', icon: 'compass' },
-  { name: 'activity', label: 'Activity', icon: 'bell' },
-  { name: 'profile', label: 'Profile', icon: 'user' },
+  { name: 'discover', label: 'Explore', icon: 'explore' },
+  { name: 'activity', label: 'Activity', icon: 'activity' },
+  { name: 'profile', label: 'Profile', icon: 'profile' },
 ];
 
 export default function TabsLayout() {

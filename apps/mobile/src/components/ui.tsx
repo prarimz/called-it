@@ -10,6 +10,7 @@ import { onTabReselect } from '@/lib/tabReselect';
 import type { AssetClass } from '@called-it/shared';
 import { colors, fonts, radius, space, type, oneLine, gainTone } from '@/lib/theme';
 import { Icon, type IconName } from './Icon';
+import { BrandMark } from './Brand';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 /** Room to leave under scrolling content so the floating tab bar never hides it. */
@@ -170,7 +171,7 @@ export function OfflineBanner({ style }: { style?: StyleProp<ViewStyle> }) {
   const at = new Date(c.asOf).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   return (
     <View style={[s.offline, style]} accessibilityRole="alert" accessibilityLiveRegion="polite">
-      <Icon name="globe" size={14} color={colors.muted} />
+      <Icon name="offline" size={14} color={colors.muted} />
       <Text style={[type.meta, oneLine, { flex: 1 }]} numberOfLines={1}>{c.online ? 'Prices couldn’t update' : 'Offline'} · prices as of {at}</Text>
     </View>
   );
@@ -383,14 +384,18 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
   return <View style={[s.card, style]}>{children}</View>;
 }
 
-/** One empty section: what's missing, one sentence, and the next step. Used wherever a list can be empty. */
-export function EmptyState({ icon, title, body, action, style }: { icon?: IconName; title: string; body?: string; action?: { label: string; onPress: () => void }; style?: StyleProp<ViewStyle> }) {
+/**
+ * One empty section: the Foresia mark with one ray lit ("nothing here yet"), what's missing,
+ * one sentence, and the next step. Used wherever a list can be empty. `icon` is kept so call
+ * sites don't change; the mark stands in for it.
+ */
+export function EmptyState({ title, body, action, style }: { icon?: IconName; title: string; body?: string; action?: { label: string; onPress: () => void }; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[s.card, s.empty, style]}>
-      {icon && <View style={s.emptyIcon}><Icon name={icon} size={20} color={colors.accent} /></View>}
-      <Text style={[type.section, { textAlign: 'center' }]}>{title}</Text>
-      {body ? <Text style={[type.small, { textAlign: 'center' }]}>{body}</Text> : null}
-      {action && <Button label={action.label} variant="soft" onPress={action.onPress} style={{ alignSelf: 'center', marginTop: space.sm, height: 40, paddingHorizontal: space.lg }} />}
+      <View style={{ marginBottom: space.sm }}><BrandMark size={24} color={colors.accent} lit={1} /></View>
+      <Text style={s.emptyTitle}>{title}</Text>
+      {body ? <Text style={s.emptyBody}>{body}</Text> : null}
+      {action && <MiniButton tone="soft" label={action.label} onPress={action.onPress} style={{ alignSelf: 'center', marginTop: space.sm }} />}
     </View>
   );
 }
@@ -521,7 +526,8 @@ const s = StyleSheet.create({
   segmentItem: { flex: 1, minHeight: 48, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill, paddingVertical: 8 },
   segmentOn: { backgroundColor: colors.accentSoft },
   empty: { alignItems: 'center', gap: space.xs, padding: space.xxl - 4 },
-  emptyIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
+  emptyTitle: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21, color: colors.ink, textAlign: 'center' },
+  emptyBody: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: 'center', maxWidth: 260 },
   // Content is solid (only controls are glass): no see-through, no backdrop blur.
   card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: colors.edge, gap: space.md, boxShadow: colors.shadowCard },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 52 },
@@ -605,10 +611,10 @@ export function Ring({ p, color = colors.accent, size = 24 }: { p: number; color
 }
 
 /** Small button for actions inside a card: Review, Back, Doubt. */
-export function MiniButton({ label, onPress, tone = 'quiet', accessibilityLabel, selected, icon }: { label: string; onPress?: () => void; tone?: 'primary' | 'soft' | 'quiet'; accessibilityLabel?: string; selected?: boolean; icon?: IconName }) {
+export function MiniButton({ label, onPress, tone = 'quiet', accessibilityLabel, selected, icon, style }: { label: string; onPress?: () => void; tone?: 'primary' | 'soft' | 'quiet'; accessibilityLabel?: string; selected?: boolean; icon?: IconName; style?: StyleProp<ViewStyle> }) {
   const [bg, fg, down] = { primary: [colors.primary, colors.onPrimary, colors.primaryPressed], soft: [colors.accentSoft, colors.accent, colors.accentSoft], quiet: [colors.fill, colors.ink, colors.fillPressed] }[tone];
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={selected === undefined ? undefined : { selected }} hitSlop={4} style={({ pressed }) => [s.mini, { backgroundColor: pressed ? down : bg }, icon && { paddingLeft: 11 }, pressed && s.pressed]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={selected === undefined ? undefined : { selected }} hitSlop={4} style={({ pressed }) => [s.mini, { backgroundColor: pressed ? down : bg }, icon && { paddingLeft: 11 }, pressed && s.pressed, style]}>
       {icon && <Icon name={icon} size={14} color={fg} strokeWidth={2.2} />}
       <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: fg }}>{label}</Text>
     </Pressable>
