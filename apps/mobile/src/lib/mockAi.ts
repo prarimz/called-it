@@ -1,5 +1,8 @@
-import { ASSETS, RULES, assetById, searchAssets, toCappedWeights, validateBasket, type Asset, type Horizon, type Risk, type TakePortfolio } from '@called-it/shared';
-import { horizonLabel } from './format';
+import { aboutAsset } from './assetInfo';
+import { ASSETS, RISK_PROFILE, RULES, assetById, searchAssets, toCappedWeights, validateBasket, type Asset, type Horizon, type Risk, type TakePortfolio } from '@called-it/shared';
+import { periodWords } from './format';
+
+const HORIZON_MONTHS: Record<Horizon, number> = { '3mo': 3, '6mo': 6, '1yr': 12, '2yr': 24 };
 
 /**
  * Stand-in for POST /takes for offline demos (EXPO_PUBLIC_USE_MOCK_AI=1). Same output shape,
@@ -41,22 +44,17 @@ const GROUPS: Record<Asset['class'], string> = {
 };
 
 const REASONS: Record<Asset['class'], (a: Asset) => string> = {
-  Stock: (a) => `${a.name} is one of the most direct ways to own this idea.`,
-  Crypto: (a) => `${a.name} moves fastest when this idea gains believers.`,
+  Stock: (a) => `${a.name} is one of the most direct ways to own this call.`,
+  Crypto: (a) => `${a.name} moves fastest when this call gains backers.`,
   Commodity: (a) => `${a.name} tends to rise when this plays out, and steadies the mix.`,
-  Currency: (a) => `${a.name} adds stability and gives Autopilot room to buy dips.`,
+  Currency: (a) => `${a.name} adds stability and gives the agent room to buy dips.`,
   Prediction: (a) => `Pays out if "${a.name}" happens. A direct bet on the call.`,
 };
 
-export function mockGenerate(text: string, horizon: Horizon, risk: Risk): TakePortfolio {
-  // Hyphens become spaces on both sides, so "weight-loss" matches "weight".
-  const lower = ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
-  // Whole-word (or plural) hits per theme, so "ev" never matches "every".
-  const ranked = THEMES.map((t) => ({ t, hits: t.match.map((m) => m.replace(/-/g, ' ')).filter((m) => lower.includes(` ${m} `) || lower.includes(` ${m}s `)).length }))
-    .filter((x) => x.hits > 0)
-    .sort((a, b) => b.hits - a.hits);
+export function mockGenerate(text: string, horizon: Horizon, risk: Risk, /** The period the call names, when it names one (months). */ months?: number): TakePortfolio {
+  const ranked = rankThemes(text);
   const theme = ranked[0] ?? { t: THEMES[0], hits: 0 };
-  const h = horizonLabel(horizon);
+  const h = periodWords(months ?? HORIZON_MONTHS[horizon]);
   const shape = SHAPE[risk];
 
   // Blend picks from every matching theme, strongest first.
@@ -70,28 +68,55 @@ export function mockGenerate(text: string, horizon: Horizon, risk: Risk): TakePo
   // At most one prediction market, in the smallest slot; dropped if it would
   // still pass the prediction cap (small baskets give every slot a big weight).
   const isPrediction = (id: string) => assetById(id)?.class === 'Prediction';
+  // Cash is set by the risk level (the same reserve the New call screen promises), not ranked.
+  const cash = RISK_PROFILE[risk].cashPct[0];
+  ids = ids.filter((id) => id !== 'usd');
   ids = [...ids.filter((id) => !isPrediction(id)), ...ids.filter(isPrediction).slice(0, 1)];
   let weights = toCappedWeights(ids.map((_, i) => Math.pow(shape.decay, i)));
-  if (isPrediction(ids[ids.length - 1]) && weights[weights.length - 1] > RULES.maxPredictionWeight) {
+  if (isPrediction(ids[ids.length - 1]) && weights[weights.length - 1] * (100 - cash) / 100 > RULES.maxPredictionWeight) {
     ids = unique([...ids.filter((id) => !isPrediction(id)), 'spy', 'gold', 'btc']).slice(0, ids.length);
     weights = toCappedWeights(ids.map((_, i) => Math.pow(shape.decay, i)));
   }
+  if (cash > 0) {
+    // Scale the rest down to make room, keeping whole points that still add to 100.
+    weights = weights.map((w) => Math.floor((w * (100 - cash)) / 100));
+    weights[0] += 100 - cash - weights.reduce((a, b) => a + b, 0);
+    ids = [...ids, 'usd'];
+    weights = [...weights, cash];
+  }
   const holdings = ids.map((assetId, i) => {
     const a = assetById(assetId)!;
-    return { assetId, weight: weights[i], reason: REASONS[a.class](a), theme: assetId === 'usd' ? 'Cash' : GROUPS[a.class] };
+    return { assetId, weight: weights[i], reason: a.class === 'Prediction' ? REASONS.Prediction(a) : aboutAsset(a), theme: assetId === 'usd' ? 'Cash' : GROUPS[a.class] };
   }).sort((a, b) => b.weight - a.weight);
 
   const check = validateBasket(holdings, ASSETS);
   if (!check.ok) throw new Error(check.errors.join('; '));
 
   return {
-    title: theme.hits > 0 ? theme.t.title : headline(text),
-    thesis: theme.hits > 0 ? theme.t.thesis(h) : `You believe "${text.trim().replace(/\.$/, '')}". This mix owns the companies and markets that move most if you are right within ${h}.`,
+    // The title is always the call's own words; a theme only lends its thesis.
+    title: headline(text),
+    // "within year" reads "within a year"; "the next year" stays as it is.
+    thesis: (theme.hits > 0 ? theme.t.thesis(h) : `This mix owns the companies and markets that move most if “${text.trim().replace(/\.$/, '')}” comes true within ${h}.`).replace(/\b(within|Within) year\b/, '$1 a year'),
     horizon,
     risk,
-    falsifier: theme.hits > 0 ? theme.t.falsifier : 'The basket falls 20% while the market rises, a sign the idea is not playing out.',
+    falsifier: theme.hits > 0 ? theme.t.falsifier : 'The portfolio falls 20% while the market rises, a sign the call is not playing out.',
     holdings,
   };
+}
+
+/** Themes the words touch, strongest first. */
+function rankThemes(text: string) {
+  // Hyphens become spaces on both sides, so "weight-loss" matches "weight".
+  const lower = ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
+  // Whole-word (or plural) hits per theme, so "ev" never matches "every".
+  return THEMES.map((t) => ({ t, hits: t.match.map((m) => m.replace(/-/g, ' ')).filter((m) => lower.includes(` ${m} `) || lower.includes(` ${m}s `)).length }))
+    .filter((x) => x.hits > 0)
+    .sort((a, b) => b.hits - a.hits);
+}
+
+/** A sample call's name: its theme's ("The AI Build-Out"), else its own words. */
+export function themeTitle(text: string): string {
+  return rankThemes(text)[0]?.t.title ?? headline(text);
 }
 
 function boldness(id: string): number {
@@ -103,8 +128,38 @@ function unique<T>(xs: T[]): T[] {
   return [...new Set(xs)];
 }
 
-/** First few words of a take, in Title Case, as a fallback headline. */
+/** Words a title can do without when it's too long: articles, "will", intensifiers. */
+const FILLER = /^(the|a|an|will|would|major|big|biggest|many|most|some|all|very|really|finally|actually|long-term|short-term)$/i;
+/** Verbs a call's claim usually turns on: the title keeps the words from here on. */
+const VERB = /^(is|are|be|becomes?|beats?|breaks?|buys?|cross(es)?|crash(es)?|cuts?|doubles?|drops?|falls?|gets?|goes|go|grows?|hits?|keeps?|launch(es)?|lose|loses|makes?|needs?|outruns?|overtakes?|pass(es)?|reach(es)?|replaces?|returns?|rises?|sells?|signs?|spikes?|stays?|takes?|tops?|wins?)$/i;
+/** Never the last word of a title ("Oil Spikes Above $100 This"). */
+const TAIL = /^(this|that|the|a|an|of|to|in|on|by|for|and|or|with|next|than|as|at|is|are|will|get|gets|be|every|each|its|their|our|your|my)$/i;
+/** Joining words a title keeps lower case. */
+const MINOR = /^(a|an|the|and|or|but|of|in|on|at|to|for|by|with|as)$/i;
+const TITLE_MAX = 37;
+
+/**
+ * A title from the call's own words: subject, verb and object, in Title Case, at most about
+ * 37 characters. A leading period ("Within the next eighteen months") is the call's end, not
+ * its subject. When it's too long: drop filler, then the subject's leading words (never the
+ * verb), then cut at a word.
+ */
 export function headline(text: string): string {
-  const words = text.trim().replace(/[.?!]+$/, '').split(/\s+/).slice(0, 5);
-  return words.map((w) => (w.length > 3 || words.indexOf(w) === 0 ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
+  const body = text.trim()
+    .replace(/^(within|over|in|by|before|during)\s+(the\s+)?(next\s+)?[\w-]+(\s+[\w-]+)?\s+(days?|weeks?|months?|years?)\s*,?\s*/i, '')
+    .split(/[.;:!?…—]|,\s/)[0]
+    .trim();
+  let words = body.split(/\s+/).filter(Boolean);
+  const fits = () => words.join(' ').length <= TITLE_MAX;
+  if (!fits()) {
+    words = words.filter((w) => !FILLER.test(w));
+    // "power purchase agreements" are deals.
+    words = words.join(' ').replace(/\b(power\s+)?purchase\s+agreements?\b|\bagreements?\b|\bcontracts?\b/gi, 'deals').split(' ');
+  }
+  const verb = words.findIndex((w, i) => i > 0 && VERB.test(w));
+  while (!fits() && verb > 1 && words.findIndex((w, i) => i > 0 && VERB.test(w)) > 1) words.shift();
+  while (!fits() && words.length > 2) words.pop();
+  while (words.length > 2 && TAIL.test(words[words.length - 1])) words.pop();
+  // Title Case, with short joining words lower and words typed with capitals (iPhone, US) as typed.
+  return words.map((w, i) => (/[A-Z]/.test(w) || (i > 0 && MINOR.test(w)) ? w : w[0].toUpperCase() + w.slice(1))).join(' ');
 }

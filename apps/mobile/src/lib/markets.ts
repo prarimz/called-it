@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
-import { registerAssets, type Asset } from '@called-it/shared';
+import { useEffect, useMemo, useState } from 'react';
+import { assetById, registerAssets, type Asset } from '@called-it/shared';
 import { API_URL } from './api';
+import { reportPrices } from './connection';
 
 /**
  * Everything a call can hold, with live prices: the curated table plus every
@@ -15,13 +16,18 @@ export async function fetchMarkets(): Promise<Asset[] | null> {
   inflight ??= (async () => {
     try {
       const res = await fetch(`${API_URL}/markets`);
-      if (!res.ok) return cache?.list ?? null;
+      if (!res.ok) {
+        reportPrices(false);
+        return cache?.list ?? null;
+      }
       const data = (await res.json()) as { markets?: Asset[] };
       const list = data.markets ?? [];
       registerAssets(list);
       cache = { at: Date.now(), list };
+      reportPrices(true);
       return list;
     } catch {
+      reportPrices(false);
       return cache?.list ?? null;
     } finally {
       inflight = null;
@@ -41,6 +47,24 @@ export function useMarkets(): Asset[] | null {
     };
   }, []);
   return list;
+}
+
+/** Live prices by asset id (empty while loading or offline), for valuing calls. */
+export function useLivePrices(): Record<string, number> {
+  const list = useMarkets();
+  return useMemo(() => Object.fromEntries((list ?? []).filter((a) => a.price > 0).map((a) => [a.id, a.price])), [list]);
+}
+
+/** Live 24h change for an asset, falling back to the table. */
+export function useChange24h(): (id: string) => number | undefined {
+  const list = useMarkets();
+  return useMemo(() => {
+    const m = new Map((list ?? []).map((a) => [a.id, a.change24h]));
+    return (id: string) => {
+      const v = m.get(id) ?? assetById(id)?.change24h;
+      return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+    };
+  }, [list]);
 }
 
 let predCache: { at: number; list: Asset[] } | null = null;

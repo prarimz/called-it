@@ -6,9 +6,19 @@ import { Bank } from 'phosphor-react-native/src/icons/Bank';
 import { Bell } from 'phosphor-react-native/src/icons/Bell';
 import { Car } from 'phosphor-react-native/src/icons/Car';
 import { CaretRight } from 'phosphor-react-native/src/icons/CaretRight';
+import { CaretDoubleLeft } from 'phosphor-react-native/src/icons/CaretDoubleLeft';
+import { CaretDoubleRight } from 'phosphor-react-native/src/icons/CaretDoubleRight';
 import { ChartLineUp } from 'phosphor-react-native/src/icons/ChartLineUp';
 import { Check } from 'phosphor-react-native/src/icons/Check';
 import { Clock } from 'phosphor-react-native/src/icons/Clock';
+import { Scales } from 'phosphor-react-native/src/icons/Scales';
+import { Hand } from 'phosphor-react-native/src/icons/Hand';
+import { Pause } from 'phosphor-react-native/src/icons/Pause';
+import { CalendarBlank } from 'phosphor-react-native/src/icons/CalendarBlank';
+import { CheckCircle } from 'phosphor-react-native/src/icons/CheckCircle';
+import { XCircle } from 'phosphor-react-native/src/icons/XCircle';
+import { Info } from 'phosphor-react-native/src/icons/Info';
+import { LockSimple } from 'phosphor-react-native/src/icons/LockSimple';
 import { MagnifyingGlass } from 'phosphor-react-native/src/icons/MagnifyingGlass';
 import { Coins } from 'phosphor-react-native/src/icons/Coins';
 import { Compass } from 'phosphor-react-native/src/icons/Compass';
@@ -23,7 +33,7 @@ import { CurrencyEur } from 'phosphor-react-native/src/icons/CurrencyEur';
 import { CurrencyJpy } from 'phosphor-react-native/src/icons/CurrencyJpy';
 import { Drop } from 'phosphor-react-native/src/icons/Drop';
 import { Envelope } from 'phosphor-react-native/src/icons/Envelope';
-import { Export } from 'phosphor-react-native/src/icons/Export';
+import { PaperPlaneTilt } from 'phosphor-react-native/src/icons/PaperPlaneTilt';
 import { Flag } from 'phosphor-react-native/src/icons/Flag';
 import { Flame } from 'phosphor-react-native/src/icons/Flame';
 import { Globe } from 'phosphor-react-native/src/icons/Globe';
@@ -40,14 +50,18 @@ import { TrendDown } from 'phosphor-react-native/src/icons/TrendDown';
 import { User } from 'phosphor-react-native/src/icons/User';
 import { Users } from 'phosphor-react-native/src/icons/Users';
 import { X } from 'phosphor-react-native/src/icons/X';
+import { GearSix } from 'phosphor-react-native/src/icons/GearSix';
+import { Star } from 'phosphor-react-native/src/icons/Star';
+import { DotsThree } from 'phosphor-react-native/src/icons/DotsThree';
 import { colors } from '@/lib/theme';
+import { Glyph } from './icons';
 
-export type IconName = 'home' | 'compass' | 'plus' | 'user' | 'mail' | 'card' | 'bank' | 'dollar' | 'arrow-left' | 'arrow-right' | 'share' | 'copy' | 'bolt' | 'check' | 'x' | 'shield' | 'bell' | 'sparkle' | 'chevron-right' | 'flag' | 'plus-circle' | 'chip' | 'zap' | 'bar' | 'percent' | 'pill' | 'car' | 'coin' | 'globe' | 'clock' | 'users' | 'bank-columns' | 'trend-down' | 'robot' | 'eur' | 'jpy' | 'usd' | 'drop' | 'flame' | 'cube' | 'chart-up' | 'search' | 'apple' | 'google';
+export type IconName = 'explore' | 'activity' | 'profile' | 'offline' | 'back' | 'close' | 'settings' | 'watch' | 'deposit' | 'withdraw' | 'move' | 'trend-up' | 'home' | 'compass' | 'plus' | 'user' | 'mail' | 'card' | 'bank' | 'dollar' | 'arrow-left' | 'arrow-right' | 'share' | 'copy' | 'bolt' | 'check' | 'x' | 'shield' | 'bell' | 'sparkle' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'flag' | 'plus-circle' | 'chip' | 'zap' | 'bar' | 'percent' | 'pill' | 'car' | 'coin' | 'globe' | 'clock' | 'users' | 'bank-columns' | 'trend-down' | 'robot' | 'eur' | 'jpy' | 'usd' | 'drop' | 'flame' | 'cube' | 'chart-up' | 'search' | 'apple' | 'google' | 'more' | 'gear' | 'star' | 'info' | 'check-circle' | 'x-circle' | 'scale' | 'hand' | 'pause' | 'calendar' | 'lock';
 export type { IconWeight };
 
 // Phosphor icons (phosphor-react-native), imported one by one so the bundle
 // only carries what we use. Apple and Google keep their real brand marks.
-const MAP: Record<Exclude<IconName, 'apple' | 'google'>, React.FC<IconProps>> = {
+const MAP: Partial<Record<IconName, React.FC<IconProps>>> = {
   'home': House,
   'compass': Compass,
   'plus': Plus,
@@ -59,15 +73,28 @@ const MAP: Record<Exclude<IconName, 'apple' | 'google'>, React.FC<IconProps>> = 
   'dollar': CurrencyCircleDollar,
   'arrow-left': ArrowLeft,
   'arrow-right': ArrowRight,
-  'share': Export,
+  'share': PaperPlaneTilt,
   'copy': Copy,
   'bolt': Lightning,
   'check': Check,
   'x': X,
+  'more': DotsThree,
+  'gear': GearSix,
+  'star': Star,
+  'info': Info,
+  'check-circle': CheckCircle,
+  'x-circle': XCircle,
+  'scale': Scales,
+  'hand': Hand,
+  'pause': Pause,
+  'calendar': CalendarBlank,
+  'lock': LockSimple,
   'shield': ShieldCheck,
   'bell': Bell,
   'sparkle': Sparkle,
   'chevron-right': CaretRight,
+  'chevrons-left': CaretDoubleLeft,
+  'chevrons-right': CaretDoubleRight,
   'flag': Flag,
   'plus-circle': PlusCircle,
   'chip': Cpu,
@@ -92,12 +119,25 @@ const MAP: Record<Exclude<IconName, 'apple' | 'google'>, React.FC<IconProps>> = 
   'chart-up': ChartLineUp,
 };
 
-// These read as solid marks by default.
-const FILLED: Partial<Record<IconName, true>> = { bolt: true, sparkle: true };
+/**
+ * UI chrome uses Foresia's own glyphs (components/icons.tsx); old names point at the new
+ * drawings so call sites don't change. Asset and topic glyphs inside logos (car, pill,
+ * chip, coins, robot, currencies) stay Phosphor duotone: they're content, not chrome.
+ */
+const OWN: Partial<Record<IconName, string>> = {
+  home: 'home', compass: 'explore', explore: 'explore', bell: 'activity', activity: 'activity', offline: 'offline',
+  user: 'profile', profile: 'profile', plus: 'plus', 'arrow-left': 'back', back: 'back', 'arrow-right': 'forward',
+  'chevron-right': 'chevron-right', 'chevrons-left': 'chevrons-left', 'chevrons-right': 'chevrons-right', x: 'close', close: 'close',
+  share: 'share', deposit: 'deposit', withdraw: 'withdraw', more: 'more', search: 'search', gear: 'settings', settings: 'settings',
+  star: 'watch', watch: 'watch', check: 'check', 'check-circle': 'check-circle', 'x-circle': 'x-circle', 'plus-circle': 'plus-circle',
+  lock: 'lock', info: 'info', clock: 'clock', calendar: 'calendar', bank: 'bank', 'bank-columns': 'bank', dollar: 'coin',
+  bolt: 'move', move: 'move', pause: 'pause', hand: 'hand', scale: 'scale', users: 'users', 'trend-up': 'trend-up', 'trend-down': 'trend-down',
+  flag: 'flag', mail: 'mail', card: 'card', copy: 'copy', shield: 'shield', sparkle: 'sparkle',
+};
 
 /**
- * `weight`: regular for most UI, 'fill' for active states, 'duotone' for
- * topic tiles. `strokeWidth` is kept for older call sites: 2.2+ means bold.
+ * `weight`: regular for most UI, 'fill' for active states (own glyphs with a filled
+ * variant), 'duotone' for topic tiles. `strokeWidth` is kept for older call sites: 2.2+ means bold.
  */
 export function Icon({ name, size = 22, color = colors.ink, weight, strokeWidth }: { name: IconName; size?: number; color?: string; weight?: IconWeight; strokeWidth?: number }) {
   if (name === 'apple' || name === 'google') {
@@ -107,7 +147,9 @@ export function Icon({ name, size = 22, color = colors.ink, weight, strokeWidth 
       </Svg>
     );
   }
-  const C = MAP[name];
-  const w: IconWeight = weight ?? (FILLED[name] ? 'fill' : strokeWidth && strokeWidth >= 2.2 ? 'bold' : 'regular');
-  return <C size={size} color={color} weight={w} />;
+  const bold = weight === 'bold' || (!weight && !!strokeWidth && strokeWidth >= 2.2);
+  const own = OWN[name];
+  if (own) return <Glyph name={own} size={size} color={color} filled={weight === 'fill'} weight={bold ? 1.25 : 1} />;
+  const C = MAP[name] ?? Info;
+  return <C size={size} color={color} weight={weight ?? (bold ? 'bold' : 'regular')} />;
 }

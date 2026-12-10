@@ -1,13 +1,20 @@
 import { Anthropic } from '@anthropic-ai/sdk';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 import { generateTake, TakeError } from './ai/generateTake.js';
 import { authConfigured, getCaller } from './auth.js';
 import { registerTakeRoutes } from './takes.js';
 import { registerChainRoutes } from './chain.js';
+import { registerAgentRoutes } from './agentRuns.js';
+import { registerReferralRoutes } from './referrals.js';
+import { registerCommentRoutes } from './comments.js';
+import { registerProfileRoutes } from './profile.js';
+import { registerTelemetryRoutes } from './telemetry.js';
+import { registerMoneyRoutes } from './money.js';
 import { clarifyTake } from './ai/clarify.js';
-import { checkTake } from './ai/checkTake.js';
+import { draftFromLink, LinkError } from './ai/fromLink.js';
 import { allowedOrigin, checkTakeLimits, clientIp, type Env } from './limits.js';
 import { getAllLivePrices } from './market/prices.js';
 import { getXStocks } from './market/xstocks.js';
@@ -24,16 +31,32 @@ const TakeRequest = z.object({
 });
 
 let client: Anthropic | null = null;
-const anthropic = () => (client ??= new Anthropic());
+export const anthropic = () => (client ??= new Anthropic());
 
 export const app = new Hono<{ Bindings: Env }>().basePath('/api');
 
 // Browsers on other sites can't call the API. (Same-origin requests from the
 // deployed web app don't need CORS.)
-app.use('*', cors({ origin: (o, c) => allowedOrigin(o, c.env), allowMethods: ['GET', 'POST', 'DELETE'], allowHeaders: ['Content-Type', 'Authorization'] }));
+app.use('*', cors({ origin: (o, c) => allowedOrigin(o, c.env), allowMethods: ['GET', 'POST', 'PUT', 'DELETE'], allowHeaders: ['Content-Type', 'Authorization'] }));
+app.use(
+  '*',
+  secureHeaders({
+    xFrameOptions: 'DENY',
+    referrerPolicy: 'strict-origin-when-cross-origin',
+    // Share images are fetched by other sites for link previews.
+    crossOriginResourcePolicy: false,
+    crossOriginOpenerPolicy: false,
+  }),
+);
 
 registerTakeRoutes(app);
 registerChainRoutes(app);
+registerAgentRoutes(app);
+registerReferralRoutes(app);
+registerCommentRoutes(app);
+registerProfileRoutes(app);
+registerTelemetryRoutes(app);
+registerMoneyRoutes(app);
 
 app.get('/health', (c) => c.json({ ok: true, ai: Boolean(process.env.ANTHROPIC_API_KEY) }));
 
@@ -63,43 +86,21 @@ app.post('/takes/clarify', async (c) => {
   }
 });
 
-const CheckRequest = z.object({
-  title: z.string().max(80).optional(),
-  text: z.string().trim().min(TAKE_TEXT.minLength).max(TAKE_TEXT.maxLength),
-  falsifier: z.string().max(400).optional(),
-  holdings: z.array(z.object({ assetId: z.string().max(40), weight: z.number(), theme: z.string().max(40).optional() })).min(1).max(20),
-  entry: z.object({ prices: z.record(z.string().max(40), z.number()) }).optional(),
-});
-
-// "Check now": recent news + price moves since the take was made.
-app.post('/takes/check', async (c) => {
-  const body = CheckRequest.safeParse(await c.req.json().catch(() => null));
-  if (!body.success) return c.json({ error: 'That take looks malformed.' }, 400);
+// Call from a headline: read a link (news story or X post) and draft a call to edit.
+app.post('/takes/from-link', async (c) => {
+  const { url } = ((await c.req.json().catch(() => ({}))) ?? {}) as { url?: unknown };
+  if (typeof url !== 'string' || url.length > 2000) return c.json({ error: 'Paste a link.' }, 400);
   if (!process.env.ANTHROPIC_API_KEY) return c.json({ error: 'Our AI is offline right now.' }, 503);
-  const blocked = await checkTakeLimits(c);
-  if (blocked) return c.json({ error: blocked.error }, blocked.status);
-
-  const moves: Record<string, number> = {};
-  const entry = body.data.entry?.prices;
-  if (entry) {
-    try {
-      const live: Map<string, { price: number }> = await getAllLivePrices(await getXStocks(kv(c.env)));
-      for (const [id, p] of await predictionPrices(body.data.holdings.map((h) => h.assetId))) live.set(id, p);
-      for (const h of body.data.holdings) {
-        const p0 = entry[h.assetId];
-        const p1 = live.get(h.assetId)?.price;
-        if (p0 && p1) moves[h.assetId] = ((p1 - p0) / p0) * 100;
-      }
-    } catch {
-      // News-only check if prices are down.
-    }
+  const env = c.env ?? {};
+  if (env.TAKES_PER_IP && !(await env.TAKES_PER_IP.limit({ key: `link:${clientIp(c)}` })).success) {
+    return c.json({ error: 'Too many links at once. Try again in a minute.' }, 429);
   }
   try {
-    const check = await checkTake(anthropic(), { ...body.data, moves });
-    return c.json({ check });
+    return c.json({ draft: await draftFromLink(anthropic(), url) });
   } catch (e) {
-    console.warn('POST /takes/check failed', e);
-    return c.json({ error: 'Couldn’t check right now. Try again in a minute.' }, 502);
+    if (e instanceof LinkError) return c.json({ error: e.message }, 422);
+    console.warn('POST /takes/from-link failed', e);
+    return c.json({ error: 'Couldn’t read that link right now.' }, 502);
   }
 });
 
@@ -158,18 +159,23 @@ app.get('/prices', async (c) => {
   }
 });
 
+/** Everything a call can hold, with live prices. Shared by /markets and the MCP server. */
+export async function listMarkets(env: Env | undefined) {
+  const xs = await getXStocks(kv(env));
+  const all = [...TRADEABLE.filter((a) => a.id !== 'usd'), ...xs];
+  const live = await getAllLivePrices(xs);
+  return all
+    .map((a) => {
+      const p = live.get(a.id);
+      return { id: a.id, symbol: a.symbol, name: a.name, class: a.class, tags: a.tags, logo: a.logo, price: p?.price ?? a.price, change24h: p ? p.change24h : null, source: a.source?.mint ? { mint: a.source.mint, decimals: a.source.decimals } : undefined };
+    })
+    .filter((m) => m.price > 0);
+}
+
 // Everything a call can hold, with live prices: curated table plus liquid xStocks.
 app.get('/markets', async (c) => {
   try {
-    const xs = await getXStocks(kv(c.env));
-    const all = [...TRADEABLE.filter((a) => a.id !== 'usd'), ...xs];
-    const live = await getAllLivePrices(xs);
-    const markets = all
-      .map((a) => {
-        const p = live.get(a.id);
-        return { id: a.id, symbol: a.symbol, name: a.name, class: a.class, tags: a.tags, logo: a.logo, price: p?.price ?? a.price, change24h: p ? p.change24h : null, source: a.source?.mint ? { mint: a.source.mint, decimals: a.source.decimals } : undefined };
-      })
-      .filter((m) => m.price > 0);
+    const markets = await listMarkets(c.env);
     c.header('Cache-Control', 'public, max-age=60');
     return c.json({ markets });
   } catch (e) {

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foresia — soft mockups (light and dark)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #E9ECEA; color: #16201D; font: 15px/1.5 -apple-system, system-ui, sans-serif; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 28px 24px 60px; }
+  .page > h1 { font-size: 21px; letter-spacing: -0.3px; }
+  .page > p { color: #5b625e; max-width: 780px; margin-top: 4px; }
+  .switch { display: flex; gap: 8px; margin: 18px 0 18px; }
+  .switch button { font: 600 14px system-ui; padding: 8px 14px; border-radius: 10px; border: 1px solid #cfd6d2; background: #fff; cursor: pointer; }
+  .switch button.on { background: #16201D; color: #fff; border-color: #16201D; }
+  .grid { display: flex; flex-wrap: wrap; gap: 26px 22px; align-items: flex-start; }
+  .cap { font: 600 12px system-ui; color: #6a716d; margin: 0 0 8px 6px; }
+  .scale { margin: 6px 0 22px; display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; font-family: 'Plus Jakarta Sans'; color: #16201D; }
+  .scale span { white-space: nowrap; }
+  .scale small { font: 500 11px system-ui; color: #7a817d; margin-left: 4px; }
+
+  /* ---------- colour tokens ---------- */
+  .light { --bg: #F7F8F6; --surf: #FFFFFF; --surf2: #F1F3F0; --ink: #16201D; --sub: #687470; --faint: #A2ABA7; --line: rgba(22,32,29,.07); --edge: transparent;
+           --accent: #13806F; --accentSoft: #E2F2ED; --gain: #1E8A5F; --loss: #C2483A;
+           --wash: radial-gradient(120% 70% at 0% 0%, #D9F1E8 0%, rgba(217,241,232,0) 60%), radial-gradient(90% 60% at 100% 0%, #EEF5E3 0%, rgba(238,245,227,0) 55%);
+           --shadow: 0 1px 2px rgba(16,40,34,.04), 0 10px 30px -12px rgba(16,40,34,.12); --btn: #16201D; --btnInk: #fff; --bar: rgba(255,255,255,.8);
+           --art1: #0F5E52; --art2: #2E9C84; --art3: #8FD9C1; --art4: #D5F0E5; --artBg: linear-gradient(160deg, #E3F3EC 0%, #F3F7EE 55%, #EAF3F0 100%); --artInk: #0E2B25; }
+  .dark  { --bg: #0A100E; --surf: #111916; --surf2: #18221E; --ink: #E6EEEA; --sub: #8D9B96; --faint: #59665F; --line: rgba(255,255,255,.055); --edge: rgba(255,255,255,.06);
+           --accent: #6AD4B6; --accentSoft: rgba(106,212,182,.11); --gain: #6AD4B6; --loss: #F2907F;
+           --wash: radial-gradient(110% 60% at 10% -10%, rgba(32,110,92,.55) 0%, rgba(32,110,92,0) 60%), radial-gradient(80% 50% at 100% 0%, rgba(70,110,60,.28) 0%, rgba(70,110,60,0) 60%);
+           --shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 14px 30px -18px rgba(0,0,0,.7); --btn: #D3EEE4; --btnInk: #08130F; --bar: rgba(24,34,30,.78);
+           --art1: #6AD4B6; --art2: #2F9A80; --art3: #1C5E50; --art4: #133A32; --artBg: radial-gradient(120% 90% at 0% 100%, #123A31 0%, #0D1B17 55%, #0A110F 100%); --artInk: #E6EEEA; }
+
+  /* ---------- type scale: 12 · 13 · 15 · 17 · 19 · 22 · 26 · 32 (about ×1.15 a step) ---------- */
+  .phone { width: 360px; height: 760px; border-radius: 44px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; line-height: 21px; box-shadow: 0 24px 50px -28px rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.08); }
+  .phone.tall { height: 2030px; }
+  .f12 { font-size: 12px; line-height: 16px; }
+  .f13 { font-size: 13px; line-height: 18px; }
+  .f15 { font-size: 15px; line-height: 21px; }
+  .f17 { font-size: 17px; line-height: 23px; letter-spacing: -0.15px; }
+  .f19 { font-size: 19px; line-height: 25px; letter-spacing: -0.25px; }
+  .f22 { font-size: 22px; line-height: 28px; letter-spacing: -0.4px; }
+  .f26 { font-size: 26px; line-height: 32px; letter-spacing: -0.6px; }
+  .f32 { font-size: 32px; line-height: 38px; letter-spacing: -0.9px; }
+  .w5 { font-weight: 500; } .w6 { font-weight: 600; }
+  .sub { color: var(--sub); } .faint { color: var(--faint); } .acc { color: var(--accent); }
+  .gain { color: var(--gain); } .loss { color: var(--loss); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .wash { position: absolute; inset: 0 0 auto 0; height: 380px; background: var(--wash); pointer-events: none; }
+  .status { position: relative; height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; font: 600 14px system-ui; color: var(--ink); z-index: 2; }
+  .pad { position: relative; padding: 0 20px; }
+  .money .c { font-size: 22px; color: var(--faint); letter-spacing: -0.3px; }
+  .btn { height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px; }
+  .btn.primary { background: var(--btn); color: var(--btnInk); }
+  .btn.quiet { background: var(--surf2); color: var(--ink); }
+  .mini { height: 32px; padding: 0 12px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+  .mini.primary { background: var(--btn); color: var(--btnInk); }
+  .mini.soft { background: var(--accentSoft); color: var(--accent); }
+  .mini.quiet { background: var(--surf2); color: var(--ink); }
+  .group { background: var(--surf); border-radius: 18px; box-shadow: var(--shadow); border: 1px solid var(--edge); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 60px; }
+  .row + .row, .sep { border-top: 1px solid var(--line); }
+  .grow { flex: 1; min-width: 0; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accentSoft); color: var(--accent); display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+  .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; flex-shrink: 0; }
+  .chip { height: 32px; padding: 0 12px; border-radius: 10px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; background: var(--surf2); color: var(--ink); }
+  .chip.on { background: var(--accentSoft); color: var(--accent); }
+  .logo { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font: 700 9px system-ui; border: 2px solid var(--surf); margin-left: -7px; flex-shrink: 0; }
+  .logo:first-child { margin-left: 0; }
+  .stack { display: flex; }
+  .ranges { display: flex; gap: 18px; margin-top: 10px; }
+  .ranges span { font-size: 13px; font-weight: 600; color: var(--faint); }
+  .ranges span.on { color: var(--ink); }
+
+  .bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 24px; display: flex; gap: 10px; align-items: center; z-index: 3; }
+  .bar .pill { height: 54px; padding: 0 6px; border-radius: 27px; background: var(--bar); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: var(--shadow); border: 1px solid var(--edge); display: flex; align-items: center; gap: 2px; }
+  .bar .pill span { width: 58px; height: 42px; border-radius: 21px; display: grid; place-items: center; color: var(--faint); }
+  .bar .pill span.on { background: var(--accentSoft); color: var(--accent); }
+  .bar .new { width: 54px; height: 54px; border-radius: 50%; background: var(--btn); color: var(--btnInk); display: grid; place-items: center; box-shadow: var(--shadow); }
+
+  /* ---------- onboarding art ---------- */
+  .art { position: absolute; left: 10px; right: 10px; top: 10px; height: 486px; border-radius: 36px; overflow: hidden; background: var(--artBg); }
+  .art svg.full { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .grain { position: absolute; inset: 0; opacity: .35; mix-blend-mode: soft-light; pointer-events: none; }
+  .obText { position: absolute; left: 28px; right: 28px; top: 520px; }
+  .obDots { position: absolute; left: 28px; top: 612px; display: flex; gap: 6px; }
+  .obDots i { width: 6px; height: 6px; border-radius: 3px; background: var(--faint); opacity: .5; }
+  .obDots i.on { width: 20px; background: var(--ink); opacity: 1; }
+  .obBtns { position: absolute; left: 20px; right: 20px; bottom: 28px; display: flex; gap: 10px; }
+  .obBtns .btn { flex: 1; }
+  .obBtns .btn.quiet { flex: 0 0 auto; padding: 0 18px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Foresia — soft and crafted (Arc / Things)</h1>
+  <p>One design in light and dark. Onboarding is artwork made from the logo's rays: each slide's picture means something (your call, your portfolio as ray lengths, the agent watching, backers at the ray tips). Every text size comes from one scale, so headings, numbers and labels keep the same ratios on every screen.</p>
+  <div class="scale"><span class="f12">Aa<small>12 meta</small></span><span class="f13">Aa<small>13 labels</small></span><span class="f15">Aa<small>15 body, rows</small></span><span class="f17 w6">Aa<small>17 sections</small></span><span class="f19 w6">Aa<small>19 card titles</small></span><span class="f22 w6">Aa<small>22 screen titles</small></span><span class="f26 w6">Aa<small>26 onboarding</small></span><span class="f32 w6">Aa<small>32 balance</small></span></div>
+  <div class="switch" id="sw"><button class="on" data-t="light">Light</button><button data-t="dark">Dark</button></div>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+const MARK_POLYS = [[[7.7,-18.5],[23.7,-57.3],[37.7,-49.2],[12.2,-15.9]],[[15.9,-12.2],[63.5,-48.7],[73.9,-30.6],[18.5,-7.7]],[[19.8,-2.6],[89.2,-11.7],[89.2,11.7],[19.8,2.6]],[[18.5,7.7],[73.9,30.6],[63.5,48.7],[15.9,12.2]],[[12.2,15.9],[37.7,49.2],[23.7,57.3],[7.7,18.5]]];
+const RAYS = (op = [1,1,1,1,1]) => `<svg viewBox="-10 -60 100 120" fill="currentColor">${MARK_POLYS.map((p, i) => `<polygon opacity="${op[i]}" points="${p.map((q) => q.join(',')).join(' ')}"/>`).join('')}<circle r="9.5"/></svg>`;
+const ICON = {
+  home: '<path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/>',
+  explore: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+};
+const ic = (k, size = 18, sw = 1.8) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+const ring = (p, color = 'var(--accent)', s = 24) => {
+  const r = s / 2 - 2, ri = r - 2.6, a = p * 2 * Math.PI, x = s / 2 + ri * Math.sin(a), y = s / 2 - ri * Math.cos(a);
+  const pie = p >= 1 ? `<circle cx="${s/2}" cy="${s/2}" r="${ri}" fill="${color}"/>` : p <= 0 ? '' : `<path d="M${s/2},${s/2} L${s/2},${s/2-ri} A${ri},${ri} 0 ${p > .5 ? 1 : 0} 1 ${x.toFixed(2)},${y.toFixed(2)} Z" fill="${color}"/>`;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" style="flex-shrink:0"><circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="${color}" stroke-width="1.6"/>${pie}</svg>`;
+};
+let gid = 0;
+const spark = (pts, color, w, h, fill) => {
+  const max = Math.max(...pts), min = Math.min(...pts), id = 'g' + (gid++);
+  const xy = pts.map((p, i) => [i * (w / (pts.length - 1)), h - 4 - ((p - min) / (max - min || 1)) * (h - 10)]);
+  const d = xy.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const last = xy[xy.length - 1];
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">${fill ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${fill}" stop-opacity=".22"/><stop offset="1" stop-color="${fill}" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w},${h} L0,${h} Z" fill="url(#${id})"/>` : ''}<path d="${d}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="3.2" fill="${color}"/></svg>`;
+};
+const L = { ccj: ['#1C5FD6', 'C'], vst: ['#3A3A3A', 'V'], gold: ['#C9A227', 'Au'], nvda: ['#76B900', 'N'], tsm: ['#C4161C', 'T'], btc: ['#F7931A', '₿'], spy: ['#24408F', 'S'], lly: ['#D52B1E', 'L'] };
+const logos = (ids) => `<div class="stack">${ids.map((i) => `<span class="logo" style="background:${L[i][0]}">${L[i][1]}</span>`).join('')}</div>`;
+const status = '<div class="status"><span>9:41</span><span style="letter-spacing:1px">●●● ▮</span></div>';
+const tabbar = `<div class="bar"><div class="pill"><span class="on">${ic('home', 21, 1.7)}</span><span>${ic('explore', 21, 1.7)}</span><span>${ic('bell', 21, 1.7)}</span></div><div class="new">${ic('plus', 21, 2.2)}</div></div>`;
+
+// ---------- ray art ----------
+// A fan of tapered rays from (ox, oy). Each ray: angle (deg), length, half-width (deg), colour, opacity.
+const fan = (ox, oy, rays, r0 = 0) => rays.map(({ a, len, w = 6, c, o = 1 }) => {
+  const rad = (d) => (d * Math.PI) / 180, a1 = rad(a - w), a2 = rad(a + w);
+  const p = [[ox + r0 * Math.cos(a1), oy + r0 * Math.sin(a1)], [ox + len * Math.cos(a1), oy + len * Math.sin(a1)], [ox + len * Math.cos(a2), oy + len * Math.sin(a2)], [ox + r0 * Math.cos(a2), oy + r0 * Math.sin(a2)]];
+  return `<polygon points="${p.map((q) => q.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="${c}" opacity="${o}"/>`;
+}).join('');
+const grain = `<svg class="grain" width="100%" height="100%"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`;
+const C = ['var(--art1)', 'var(--art2)', 'var(--art3)', 'var(--art4)'];
+const W = 340, H = 486;
+
+const ART = {
+  // 1 · sunrise: rays rise from the bottom-left corner across the whole panel.
+  sunrise: () => `<svg class="full" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
+      ${fan(-10, H + 10, Array.from({ length: 7 }, (_, i) => ({ a: -72 + i * 10, len: 300 + [40, 120, 60, 160, 20, 100, 0][i], w: 2.2, c: C[i % 3], o: .95 })), 64)}
+      <circle cx="-10" cy="${H + 10}" r="44" fill="var(--art1)"/>
+    </svg>${grain}
+    <div style="position:absolute;left:26px;top:26px;display:flex;align-items:center;gap:8px;color:var(--artInk)"><div style="width:18px;color:var(--art1)">${RAYS()}</div><span class="w6 f15">Foresia</span></div>`,
+  // 2 · a call: the sentence sits in the light, rays point at it.
+  call: () => `<svg class="full" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
+      ${fan(W + 20, H + 20, Array.from({ length: 5 }, (_, i) => ({ a: -160 + i * 13, len: 300, w: 2.2, c: C[(i + 1) % 3], o: .35 })), 40)}
+    </svg>${grain}
+    <div style="position:absolute;left:26px;right:26px;top:150px;color:var(--artInk)">
+      <div class="f13 w6" style="opacity:.65">You call it</div>
+      <div class="f26 w5" style="margin-top:10px;line-height:33px">“AI needs so much power that nuclear makes a comeback.”</div>
+      <div style="display:flex;gap:8px;margin-top:18px"><span class="chip" style="background:var(--surf);color:var(--artInk)">1 year</span><span class="chip" style="background:var(--surf);color:var(--artInk)">Balanced</span></div>
+    </div>`,
+  // 3 · portfolio: the logo, where each ray's length is a holding's weight.
+  portfolio: () => {
+    const h = [['ccj', 'Cameco', 35], ['vst', 'Vistra', 25], ['gold', 'Gold', 20], ['spy', 'S&P 500', 12], ['btc', 'Bitcoin', 8]];
+    const ox = 70, oy = 250, angles = [-52, -26, 0, 26, 52];
+    const rays = h.map(([, , w], i) => ({ a: angles[i], len: 70 + w * 5.2, w: 6.5, c: C[i % 3], o: 1 }));
+    const tips = h.map(([id, n, w], i) => { const r = (angles[i] * Math.PI) / 180, len = 70 + w * 5.2 + 18; return `<div style="position:absolute;left:${ox + len * Math.cos(r) - 12}px;top:${oy + len * Math.sin(r) - 12}px;display:flex;align-items:center;gap:6px">${logos([id])}<span class="f12 w6" style="color:var(--artInk)">${w}%</span></div>`; }).join('');
+    return `<svg class="full" viewBox="0 0 ${W} ${H}">${fan(ox, oy, rays, 26)}<circle cx="${ox}" cy="${oy}" r="13" fill="var(--art1)"/></svg>${grain}${tips}`;
+  },
+  // 4 · agent: rings of attention around the mark; news lands on them.
+  agent: () => `<svg class="full" viewBox="0 0 ${W} ${H}">
+      ${[60, 110, 160, 210].map((r, i) => `<circle cx="170" cy="230" r="${r}" fill="none" stroke="var(--art2)" stroke-opacity="${.5 - i * .1}" stroke-width="1"/>`).join('')}
+      <g transform="translate(150 210) scale(.42)" fill="var(--art1)">${MARK_POLYS.map((p) => `<polygon points="${p.map((q) => q.join(',')).join(' ')}"/>`).join('')}<circle r="9.5"/></g>
+      ${[[170 + 110 * Math.cos(-.9), 230 + 110 * Math.sin(-.9)], [170 + 160 * Math.cos(2.5), 230 + 160 * Math.sin(2.5)], [170 + 210 * Math.cos(.5), 230 + 210 * Math.sin(.5)]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === 0 ? 6 : 4}" fill="var(--art${i === 0 ? 1 : 2})"/>`).join('')}
+    </svg>${grain}
+    <div class="group" style="position:absolute;left:150px;top:96px;padding:10px 12px;border-radius:14px;width:170px"><div class="f12 w6">Uranium +9% this month</div><div class="f12 sub">Move 6% to Cameco?</div></div>
+    <div class="group" style="position:absolute;left:22px;top:360px;padding:10px 12px;border-radius:14px;width:180px"><div class="f12 w6">New reactor in Texas</div><div class="f12 sub">Good for your call</div></div>`,
+  // 5 · backed: people at the tips of your rays.
+  backed: () => {
+    const ppl = [['M', '#E7E1F7', '#5B3FA8'], ['D', '#FDE8D7', '#B05A1C'], ['S', '#DCEBFB', '#2A5E9E'], ['R', '#F9E1E6', '#A33A55'], ['K', '#E3F3D9', '#3F7A22'], ['J', '#FFF0C9', '#8A6A00'], ['T', '#E0F0F5', '#24707F']];
+    const ox = 40, oy = 420, ang = ppl.map((_, i) => -84 + i * 10.5);
+    const rays = ang.map((a, i) => ({ a, len: 250 + (i % 2) * 50, w: 1.6, c: C[i % 3], o: .9 }));
+    const tips = ppl.map(([l, bg, fg], i) => { const r = (ang[i] * Math.PI) / 180, len = 250 + (i % 2) * 50 + 20; return `<span class="av" style="position:absolute;left:${ox + len * Math.cos(r) - 17}px;top:${oy + len * Math.sin(r) - 17}px;background:${bg};color:${fg};box-shadow:0 0 0 3px var(--surf)">${l}</span>`; }).join('');
+    return `<svg class="full" viewBox="0 0 ${W} ${H}">${fan(ox, oy, rays, 30)}<circle cx="${ox}" cy="${oy}" r="22" fill="var(--art1)"/></svg>${grain}${tips}
+      <div style="position:absolute;right:24px;bottom:26px;text-align:right;color:var(--artInk)"><div class="f26 w6 num">1,284</div><div class="f13" style="opacity:.7">people back @maya’s call</div></div>`;
+  },
+};
+
+const SLIDES = [
+  ['sunrise', 'The world is your market', 'Turn what you think will happen into a real portfolio.'],
+  ['call', 'Call what comes next', 'Say it in a sentence, the way you’d tell a friend.'],
+  ['portfolio', 'Your view, made real', 'Foresia picks real stocks, crypto and gold that do well if you’re right.'],
+  ['agent', 'Never miss a move', 'An agent reads the news and suggests changes. You approve them.'],
+  ['backed', 'Be right. Get backed.', 'When others back your call, you earn a share.'],
+];
+const onboarding = SLIDES.map(([k, t, p], n) => [`Welcome ${n + 1}`, () => `
+  <div class="art">${ART[k]()}</div>
+  <div class="obText"><div class="f26 w6">${t}</div><div class="f15 sub" style="margin-top:8px">${p}</div></div>
+  <div class="obDots">${SLIDES.map((_, i) => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>
+  <div class="obBtns"><div class="btn quiet">Log in</div><div class="btn primary">Get started</div></div>`]);
+
+const CALLS = [
+  { t: 'Nuclear is back', p: 64 / 365, d: 'Day 64 of 365', v: '$1,124.00', g: '+12.4%', up: true },
+  { t: 'Weight-loss drugs go mainstream', p: 98 / 365, d: 'Day 98 of 365', v: '$546.50', g: '+9.3%', up: true },
+  { t: 'Gold hits a record', p: 150 / 180, d: '30 days left', v: '$801.20', g: '+6.8%', up: true },
+  { t: 'AI chips keep winning', p: 20 / 180, d: 'Day 20 of 180', v: '$520.50', g: '+4.1%', up: true },
+  { t: 'Rate cuts by June', p: 141 / 180, d: 'Day 141 of 180', v: '$580.46', g: '−2.0%', up: false },
+];
+const OTHERS = [
+  { h: 'maya', a: '#E7E1F7', ac: '#5B3FA8', rec: 'Called it 7 of 9 times', t: 'Gold hits a record this year', th: 'Central banks keep buying and real rates fall. Gold is the cleanest way to own both.', g: '+18.2%', b: '1,284' },
+  { h: 'devraj', a: '#FDE8D7', ac: '#B05A1C', rec: 'Called it 5 of 6 times', t: 'India outgrows China in 2027', th: 'Manufacturing is moving and the consumer is young. Indian banks and Reliance lead it.', g: '+7.5%', b: '612' },
+  { h: 'sam', a: '#DCEBFB', ac: '#2A5E9E', rec: 'First call', t: 'Robotaxis go mainstream', th: 'Waymo scales to ten cities and Tesla follows. Chips and lidar win first.', g: '−3.1%', b: '208' },
+];
+const other = (c) => `<div style="padding:16px">
+  <div style="display:flex;align-items:center;gap:10px"><span class="av" style="background:${c.a};color:${c.ac}">${c.h[0].toUpperCase()}</span><div class="grow"><div class="f13 w6">@${c.h}</div><div class="f12 sub">${c.rec}</div></div><span class="${c.g.startsWith('+') ? 'gain' : 'loss'} num f15 w6">${c.g}</span></div>
+  <div class="f17 w6" style="margin-top:12px">${c.t}</div>
+  <div class="f13 sub" style="margin-top:4px">${c.th}</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span class="f12 sub">${c.b} backing</span><span style="display:flex;gap:8px"><span class="mini soft">Back</span><span class="mini quiet">Doubt</span></span></div>
+</div>`;
+const header = (hi) => `<div class="pad" style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><div><div class="f13 sub">Tuesday, December 8</div><div class="f22 w6">${hi}</div></div><div class="avatar">A</div></div>`;
+
+const SCREENS = [
+  ...onboarding,
+  ['Sign in', () => `<div class="art" style="height:330px">${ART.sunrise()}</div>
+    <div style="position:absolute;left:8px;right:8px;bottom:8px;background:var(--surf);border:1px solid var(--edge);border-radius:36px;padding:12px 22px 26px;box-shadow:var(--shadow)">
+      <div style="width:36px;height:5px;border-radius:3px;background:var(--surf2);margin:0 auto 22px"></div>
+      <div class="f22 w6">Welcome to Foresia</div>
+      <div class="f15 sub" style="margin:6px 0 22px">Sign in to make your first call. It takes a few seconds.</div>
+      <div style="display:grid;gap:10px">
+        <div class="btn primary"> Continue with Apple</div>
+        <div class="btn quiet"><b style="color:#4285F4">G</b> Continue with Google</div>
+        <div class="btn quiet">Continue with email</div>
+      </div>
+      <div class="f12 faint" style="text-align:center;margin-top:16px">By continuing you agree to the Terms and Privacy Policy.</div>
+    </div>`],
+  ['First call', () => `${status}
+    <div class="pad" style="display:flex;align-items:center;justify-content:space-between;height:44px"><span class="sub">${ic('x', 22)}</span><span class="f15 w6">New call</span><span style="width:22px"></span></div>
+    <div class="pad" style="margin-top:22px">
+      <div class="f13 w6 sub">What do you think will happen?</div>
+      <div class="f22 w5" style="margin-top:8px;min-height:90px">Nuclear makes a comeback as AI needs more power<span class="acc">|</span></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><span class="chip">3 mo</span><span class="chip">6 mo</span><span class="chip on">1 year</span><span class="chip">2 years</span></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><span class="chip">Steady</span><span class="chip on">Balanced</span><span class="chip">Bold</span></div>
+      <div class="f13 w6 sub" style="margin:30px 0 10px">Or start from one of these</div>
+      <div class="group">
+        ${[['Gold hits a record', ['gold']], ['Bitcoin goes higher', ['btc']], ['Weight-loss drugs go mainstream', ['lly']]].map(([t, ids]) => `<div class="row">${logos(ids)}<span class="grow f15 w5">${t}</span><span class="faint">${ic('chev', 16)}</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="pad" style="position:absolute;left:0;right:0;bottom:28px"><div class="btn primary">Build portfolio</div></div>`],
+  ['Building', () => `<div class="art" style="height:500px">
+      <svg class="full" viewBox="0 0 ${W} 500">${fan(170, 250, [-90, -45, 0, 45, 90, 135, 180, 225].map((a, i) => ({ a, len: i < 5 ? 150 : 90, w: 5, c: C[i % 3], o: i < 5 ? 1 : .25 })), 30)}<circle cx="170" cy="250" r="16" fill="var(--art1)"/></svg>${grain}
+    </div>
+    <div class="pad" style="position:absolute;left:0;right:0;top:540px;text-align:center"><div class="f19 w6">Building your portfolio</div><div class="f13 sub" style="margin-top:4px">“Nuclear makes a comeback as AI needs more power”</div></div>
+    <div style="position:absolute;left:28px;right:28px;bottom:36px;display:flex;justify-content:space-between" class="f13">
+      <span style="display:flex;gap:6px;align-items:center" class="w6">${ring(1)}Read</span><span style="display:flex;gap:6px;align-items:center" class="w6">${ring(.6)}Picking</span><span style="display:flex;gap:6px;align-items:center" class="faint w6">${ring(0, 'var(--faint)')}Rules</span>
+    </div>`],
+  ['Home · new', () => `<div class="wash"></div>${status}${header('Hi Alex')}
+    <div class="pad" style="margin-top:24px">
+      <div class="f13 sub">Ready to invest</div>
+      <div class="f32 w6 num money">$1,000<span class="c">.00</span></div>
+      <div style="margin-top:12px"><span class="mini quiet">Add money</span></div>
+    </div>
+    <div class="pad" style="margin-top:24px">
+      <div class="group" style="padding:18px">
+        <div style="display:flex;gap:8px;align-items:center"><div style="width:15px;color:var(--accent)">${RAYS()}</div><span class="f13 w6 acc">Your first call</span></div>
+        <div class="f19 w6" style="margin-top:10px">What do you think will happen this year?</div>
+        <div style="margin-top:14px;height:48px;border-radius:12px;background:var(--surf2);display:flex;align-items:center;justify-content:space-between;padding:0 7px 0 14px" class="f15 faint">Gold beats the S&amp;P…<span style="width:34px;height:34px;border-radius:10px;background:var(--btn);color:var(--btnInk);display:grid;place-items:center">${ic('arrow', 16, 2.2)}</span></div>
+      </div>
+    </div>
+    <div class="pad" style="margin-top:28px">
+      <div class="head"><span class="f17 w6">Calls worth a look</span><span class="f13 w6 acc">Explore</span></div>
+      <div class="group">${other(OTHERS[0])}</div>
+    </div>
+    ${tabbar}`],
+  ['Home · full page, with data', () => `<div class="wash"></div>${status}${header('Good morning, Alex')}
+    <div class="pad" style="margin-top:22px">
+      <div class="f13 sub">Balance</div>
+      <div class="f32 w6 num money">$4,812<span class="c">.66</span></div>
+      <div class="f13 w6 num" style="margin-top:2px"><span class="gain">+$312.40 (6.9%)</span> <span class="sub w5">this month</span></div>
+      <div style="margin:16px -20px 0">${spark([40, 40.6, 40.2, 41.5, 41.1, 42.6, 43.4, 43.0, 44.9, 45.8, 45.3, 46.6, 47.2, 46.9, 48.1], 'var(--accent)', 360, 72, 'var(--accent)')}</div>
+      <div class="ranges"><span>1W</span><span class="on">1M</span><span>3M</span><span>1Y</span><span>All</span></div>
+      <div class="group" style="display:flex;margin-top:16px">
+        <div style="flex:1;padding:12px 16px"><div class="f12 sub">Cash</div><div class="f15 w6 num">$1,240.00</div></div>
+        <div style="flex:1;padding:12px 16px;border-left:1px solid var(--line)"><div class="f12 sub">In 5 calls</div><div class="f15 w6 num">$3,572.66</div></div>
+      </div>
+    </div>
+    <div class="pad" style="margin-top:20px">
+      <div class="group" style="padding:16px;display:flex;gap:12px;align-items:flex-start">
+        <span class="av" style="background:var(--accentSoft)"><span style="width:16px;color:var(--accent)">${RAYS()}</span></span>
+        <div class="grow"><div class="f15 w6">The agent wants to move 6%</div><div class="f13 sub" style="margin-top:2px">In Nuclear is back: Vistra to Cameco. Uranium is up 9% this month.</div>
+          <div style="display:flex;gap:8px;margin-top:12px"><span class="mini primary">Review</span><span class="mini quiet">Later</span></div></div>
+      </div>
+    </div>
+    <div class="pad" style="margin-top:28px">
+      <div class="head"><span class="f17 w6">Your calls</span><span class="f13 w6 acc">See all</span></div>
+      <div class="group">
+        ${CALLS.map((c) => `<div class="row">${ring(c.p, c.up ? 'var(--accent)' : 'var(--loss)')}<div class="grow"><div class="f15 w5">${c.t}</div><div class="f12 sub num">${c.d} · ${c.v}</div></div><span class="${c.up ? 'gain' : 'loss'} num f15 w6">${c.g}</span></div>`).join('')}
+        <div class="row">${ring(1, 'var(--gain)')}<div class="grow"><div class="f15 w5">Bitcoin above $100k</div><div class="f12 sub">Settled Nov 30 · $1,220.00</div></div><span style="text-align:right"><span class="gain f15 w6" style="display:block">Called it</span><span class="f12 sub num">+22.0%</span></span></div>
+      </div>
+    </div>
+    <div class="pad" style="margin-top:28px">
+      <div class="head"><span class="f17 w6">Calls worth a look</span><span class="f13 w6 acc">Explore</span></div>
+      <div class="group">${OTHERS.map(other).join('<div class="sep"></div>')}</div>
+    </div>
+    <div class="pad" style="margin-top:28px">
+      <div class="head"><span class="f17 w6">Moving today</span><span class="f13 w6 acc">All markets</span></div>
+      <div class="group">${[['ccj', 'Cameco', 'CCJ', '+2.9%'], ['btc', 'Bitcoin', 'BTC', '+1.8%'], ['nvda', 'Nvidia', 'NVDA', '−1.2%']].map(([i, n, sym, g]) => `<div class="row">${logos([i])}<div class="grow"><div class="f15 w5">${n}</div><div class="f12 sub">${sym}</div></div><span class="${g.startsWith('+') ? 'gain' : 'loss'} num f15 w6">${g}</span></div>`).join('')}</div>
+    </div>
+    ${tabbar}`, 'tall'],
+];
+
+const render = (theme) => {
+  document.getElementById('grid').innerHTML = SCREENS.map(([cap, f, cls]) => `<div><div class="cap">${cap}</div><div class="phone ${theme} ${cls || ''}">${f()}</div></div>`).join('');
+};
+render('light');
+document.getElementById('sw').addEventListener('click', (e) => {
+  const t = e.target.dataset?.t; if (!t) return;
+  document.querySelectorAll('#sw button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  render(t);
+});
+</script>
+</body>
+</html>

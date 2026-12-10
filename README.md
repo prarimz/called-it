@@ -10,7 +10,6 @@ Write what you think happens next. Called It turns that belief into a basket of 
 - **Get a basket:** an AI model picks holdings from a fixed allowlist. A rules engine written as plain code checks every basket: no holding over 35%, and a cash reserve set by your risk level.
 - **Track it:** values update on live prices (Pyth, falling back to Jupiter), compared with the S&P 500 since the day you called it.
 - **What if:** back-test any basket on real daily prices over 1M to 1Y.
-- **Check in:** "Check now" reads recent news and says whether the call is on track, worth watching or at risk.
 - **Share:** each call gets a link with a preview card for X and messaging apps.
 - **Back other people's calls:** follow makers, copy a call with one tap, and makers earn a share of what backers put in.
 - **Accounts:** sign in with Google or email. Each user gets a Solana account. Deposits of USDC show up live. Calls run on practice money for now.
@@ -49,6 +48,8 @@ pnpm web                                  # app on http://localhost:8081
 
 No AI key? Start the app with `EXPO_PUBLIC_USE_MOCK_AI=1 pnpm web` to use a local mock and still click through every screen.
 
+Sample content (trending calls, top callers, believe %, backers, agent events) shows only when `EXPO_PUBLIC_DEMO_CONTENT=1`. Unset, it follows `EXPO_PUBLIC_DEMO_AUTH` on web and is on for native.
+
 ## Deploy
 
 ```bash
@@ -59,6 +60,17 @@ pnpm run deploy                             # builds the web app and deploys the
 ```
 
 Set your own KV namespace ids, `PRIVY_APP_ID` and `ALLOWED_ORIGINS` in `apps/api/wrangler.jsonc` first.
+
+## Design preview
+
+A static build for the team, phone layout on every screen size, sample data and mock sign-in (no API):
+
+```bash
+cd apps/mobile
+EXPO_PUBLIC_DEMO_AUTH=1 EXPO_PUBLIC_DEMO_CONTENT=1 EXPO_PUBLIC_USE_MOCK_AI=1 EXPO_PUBLIC_PHONE_ONLY=1 npx expo export --platform web
+```
+
+Then deploy `apps/mobile/dist` as Workers static assets (SPA fallback), separate from the `called-it` Worker.
 
 ## Safety rails
 

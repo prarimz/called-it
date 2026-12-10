@@ -1,27 +1,34 @@
 import { useEffect, useState } from 'react';
+import { NeedsAccount } from '@/components/NeedsAccount';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button, Chip, Screen, TopBar } from '@/components/ui';
-import { Icon, type IconName } from '@/components/Icon';
+import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { AmountPicker, Button, Group, Screen, TopBar, MoneyButton } from '@/components/ui';
+import { Icon } from '@/components/Icon';
+import { Sheet } from '@/components/Sheet';
 import { Toast } from '@/components/Toast';
 import { useUsdcBalance } from '@/lib/useUsdcBalance';
-import { useStore, type PayMethod } from '@/state/store';
+import { useStore } from '@/state/store';
+import { KIND_LABEL, rails, SOURCE_ICON, sourceLabel, type FundingSource, type SourceKind } from '@/lib/funding';
 import { usd } from '@/lib/format';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 
 const AMOUNTS = [50, 100, 250, 500];
-const METHODS: { id: PayMethod; label: string; hint: string; icon: IconName }[] = [
-  { id: 'applepay', label: 'Apple Pay', hint: 'Instant', icon: 'apple' },
-  { id: 'card', label: 'Debit or credit card', hint: 'Instant', icon: 'card' },
-  { id: 'bank', label: 'Bank transfer', hint: '1–2 days', icon: 'bank' },
-  { id: 'usdc', label: 'USDC', hint: 'Real money · send from any Solana app', icon: 'dollar' },
-];
+// A wallet address is one long token; let it break anywhere on web instead of overflowing.
+const breakAll: TextStyle = Platform.OS === 'web' ? ({ wordBreak: 'break-all' } as TextStyle) : {};
+// Money comes from a bank account, a debit card, Apple Pay or a USDC wallet. The sources and
+// their fees come from lib/funding, so the real rails plug in there when trading ships.
 
-export default function AddMoney() {
-  const { next, method: wanted } = useLocalSearchParams<{ next?: 'take' | 'portfolio'; method?: PayMethod }>();
+function AddMoney() {
+  const { method: wanted, amount: asked } = useLocalSearchParams<{ method?: SourceKind; amount?: string }>();
   const { cash, addMoney, user } = useStore();
-  const [amount, setAmount] = useState(100);
-  const [method, setMethod] = useState<PayMethod>(wanted === 'usdc' ? 'usdc' : 'applepay');
+  const sources = rails.sources();
+  // Opened to cover a shortfall: that amount, picked.
+  const [amount, setAmount] = useState(() => Math.max(1, Math.round(Number(asked)) || 100));
+  const [source, setSource] = useState<FundingSource>(sources.find((x) => x.kind === wanted) ?? sources[0]);
+  const [picking, setPicking] = useState(false);
+  const [added, setAdded] = useState<string | null>(null);
+  const method = source.kind;
+  const fee = rails.fee(source, amount);
   const [copied, setCopied] = useState(false);
   // Only watch the chain while the USDC option is open.
   const { usdc, arrived, clearArrived } = useUsdcBalance(method === 'usdc' ? user?.wallet : undefined);
@@ -40,99 +47,137 @@ export default function AddMoney() {
     }
   };
 
+  // Confirm it landed, then go back to wherever you came from (Home, Portfolio, or the call you were putting money into).
   const done = () => {
-    addMoney(amount, method);
-    if (next === 'take') router.replace('/take/new');
-    else router.back();
+    addMoney(amount, source);
+    setAdded(`${usd(amount, { cents: false })} added to your cash`);
+    setTimeout(() => router.back(), 900);
   };
 
-  // Only USDC is real money today. Everything else tops up practice money,
-  // and the button says so rather than looking like a charge.
   const footer =
     method === 'usdc' ? (
-      <Button variant="ink" label={usdc ? 'Done' : 'I’ll send it later'} onPress={() => router.back()} />
+      <Button variant="ink" label={!user?.wallet ? 'Back' : usdc ? 'Done' : 'I’ll send it later'} onPress={() => router.back()} />
     ) : (
-      <Button variant="primary" label={`Add ${usd(amount, { cents: false })} practice money`} onPress={done} />
+      <MoneyButton variant="primary" label={amount > 0 ? `Add ${usd(amount, { cents: false })}` : 'Enter an amount'} disabled={amount <= 0 || added !== null} onPress={done} />
     );
 
   return (
     <Screen footer={footer}>
       <TopBar title="Add money" />
 
-      {method !== 'usdc' && (<>
-      <View style={{ alignItems: 'center', gap: space.xs, paddingVertical: space.lg }}>
-        <Text style={[type.money, { fontFamily: fonts.bodyBold, fontSize: 52, lineHeight: 58, letterSpacing: -1.6 }]}>{usd(amount, { cents: false })}</Text>
-        <Text style={type.small}>{cash > 0 ? `You have ${usd(cash)} ready to invest` : 'Start small. You can add more anytime.'}</Text>
-      </View>
+      {method !== 'usdc' && (
+        <View style={s.cash}>
+          <View style={s.hero}>
+            <Text style={s.amount} accessibilityLiveRegion="polite">{usd(amount, { cents: false })}</Text>
+          </View>
+          <AmountPicker options={AMOUNTS} value={amount} onChange={setAmount} center />
+        </View>
+      )}
 
-      <View style={[s.chips, { marginTop: -space.md }]}>
-        {AMOUNTS.map((a) => (
-          <Chip key={a} label={`$${a}`} selected={a === amount} onPress={() => setAmount(a)} />
-        ))}
-      </View>
-
-      <View style={s.practice}>
-        <Text style={s.practiceTitle}>Practice money</Text>
-        <Text style={type.small}>Calls run on practice money for now, valued on real prices. Real trading is coming next.</Text>
-      </View>
-      </>)}
-
-      <View accessibilityRole="radiogroup" accessibilityLabel="Pay with">
-        <Text style={[type.section, { marginBottom: space.sm }]}>Pay with</Text>
-        {METHODS.map((m) => {
-          const on = m.id === method;
-          return (
-            <Pressable key={m.id} onPress={() => setMethod(m.id)} accessibilityRole="radio" aria-checked={on} style={[s.method, m.id !== METHODS[0].id && s.divider]}>
-              <View style={s.methodIcon}><Icon name={m.icon} size={22} /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={type.h3}>{m.label}</Text>
-                <Text style={type.small}>{m.hint}</Text>
-              </View>
-              <View style={[s.radio, on && s.radioOn]}>{on && <View style={s.radioDot} />}</View>
-            </Pressable>
-          );
-        })}
-      </View>
+      {/* Where it comes from, and what happens. */}
+      <Group style={{ paddingHorizontal: space.lg }}>
+        <Pressable onPress={() => setPicking(true)} accessibilityRole="button" accessibilityLabel={`From ${sourceLabel(source)}. Change`} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
+          <Text style={type.body}>From</Text>
+          <View style={s.from}>
+            <Icon name={SOURCE_ICON[source.kind]} size={18} color={colors.muted} />
+            <Text style={[type.body, { fontFamily: fonts.bodySemi }]} numberOfLines={1}>{sourceLabel(source)}</Text>
+            <Icon name="chevron-right" size={16} color={colors.faint} />
+          </View>
+        </Pressable>
+        {method !== 'usdc' && (
+          <>
+            <View style={[s.line, s.divider]}>
+              <Text style={type.body}>Arrives</Text>
+              <Text style={type.body}>{source.arrives}</Text>
+            </View>
+            <View style={[s.line, s.divider]}>
+              <Text style={type.body}>Fee</Text>
+              <Text style={[type.body, s.num]}>{usd(fee, { cents: true })}</Text>
+            </View>
+            <View style={[s.line, s.divider]}>
+              <Text style={[type.body, { fontFamily: fonts.bodySemi }]}>Cash after</Text>
+              <Text style={[type.body, s.num, { fontFamily: fonts.bodySemi }]}>{usd(cash + amount - fee, { cents: true })}</Text>
+            </View>
+          </>
+        )}
+      </Group>
 
       {method === 'usdc' ? (
         user?.wallet ? (
           <View style={s.deposit}>
-            <Text style={type.h3}>Your account address</Text>
-            <Text style={s.address} selectable>{user.wallet}</Text>
-            <Text style={type.small}>Send USDC on Solana to this address. It’s yours; only you can move it.</Text>
+            <Text style={type.label}>Your USDC address</Text>
+            <Text style={[s.address, breakAll]} selectable>{user.wallet}</Text>
+            <Text style={type.small}>Send USDC on Solana only. Only you can move it.</Text>
             <View style={s.watch}>
               <View style={[s.dot, usdc === null && { backgroundColor: colors.faint }]} />
-              <Text style={[type.small, { flex: 1 }]}>{usdc === null ? 'Checking your account…' : 'Watching for deposits'}</Text>
+              <Text style={[type.small, { flex: 1 }]} accessibilityLiveRegion="polite">{usdc === null ? 'Checking…' : 'Watching for deposits'}</Text>
               <Text style={s.held}>{usdc === null ? '—' : `${usd(usdc, { cents: true })} USDC`}</Text>
             </View>
-            <Pressable onPress={copyAddress} accessibilityRole="button" hitSlop={5} style={({ pressed }) => [s.copy, pressed && { opacity: 0.8 }]}>
+            <Pressable
+              onPress={copyAddress}
+              accessibilityRole="button"
+              accessibilityLabel={copied ? 'Address copied' : 'Copy address'}
+              hitSlop={4}
+              style={({ pressed }) => [s.copy, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+            >
               <Text style={s.copyText}>{copied ? 'Copied' : 'Copy address'}</Text>
             </Pressable>
           </View>
         ) : (
-          <Text style={type.small}>Sign in with Google or email to get your own account address for USDC.</Text>
+          <Text style={[type.small, { paddingTop: space.lg }]}>Sign in to get your USDC address.</Text>
         )
       ) : null}
-      <Toast message={arrived !== null ? `${usd(arrived, { cents: true })} USDC arrived` : null} />
+      <Sheet visible={picking} onClose={() => setPicking(false)} title="Add money from">
+        <Group>
+          {sources.map((x, i) => (
+            <Pressable
+              key={x.id}
+              onPress={() => {
+                setSource(x);
+                setPicking(false);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: x.id === source.id }}
+              style={({ pressed }) => [s.option, i > 0 && s.divider, pressed && { backgroundColor: colors.fill }]}
+            >
+              <View style={s.optionIcon}><Icon name={SOURCE_ICON[x.kind]} size={18} color={colors.ink} /></View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[type.body, { fontFamily: fonts.bodyMedium }]}>{KIND_LABEL[x.kind]}</Text>
+                <Text style={type.meta}>{x.kind === 'usdc' ? 'Send USDC on Solana' : x.last4 ? `${sourceLabel(x)} · ${x.arrives.toLowerCase()}` : x.arrives}</Text>
+              </View>
+              {x.id === source.id && <Icon name="check" size={18} color={colors.accent} />}
+            </Pressable>
+          ))}
+        </Group>
+      </Sheet>
+      <Toast message={added ?? (arrived !== null ? `${usd(arrived, { cents: true })} USDC arrived` : null)} />
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  chips: { flexDirection: 'row', justifyContent: 'center', gap: space.sm },
-  method: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14 },
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
-  practice: { gap: 2, borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: space.md },
-  practiceTitle: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-  deposit: { gap: space.sm, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 14 },
+  num: { fontVariant: ['tabular-nums'] },
+  cash: { gap: space.lg, paddingTop: space.lg },
+  from: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 60 },
+  optionIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
+  hero: { alignItems: 'center', gap: space.xs },
+  amount: type.money,
+  deposit: { gap: space.sm, marginTop: space.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg + space.xs, padding: space.lg },
   address: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] },
-  copy: { alignSelf: 'flex-start', minWidth: 124, height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  copyText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.white },
+  copy: { alignSelf: 'flex-start', marginTop: space.xs, minWidth: 124, height: 36, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  copyText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.onPrimary },
   watch: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.sm },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gain },
   held: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] },
-  methodIcon: { width: 26, alignItems: 'center' },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: colors.accent },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
 });
+
+export default function AddMoneyScreen() {
+  return (
+    <NeedsAccount>
+      <AddMoney />
+    </NeedsAccount>
+  );
+}

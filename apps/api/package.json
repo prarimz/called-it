@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "build": "node scripts/build-web.mjs",
     "dev:worker": "wrangler dev",
-    "deploy": "node scripts/build-web.mjs && wrangler deploy"
+    "deploy": "npm test && node scripts/build-web.mjs && wrangler deploy",
+    "test": "tsx --test ../../packages/shared/test/*.test.ts test/*.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

@@ -1,129 +1,125 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { PrivyProvider, useLoginWithEmail, useLoginWithOAuth, usePrivy } from '@privy-io/react-auth';
-import { useCreateWallet } from '@privy-io/react-auth/solana';
-import { useStore, type SignInMethod } from '@/state/store';
-import { PRIVY_APP_ID, type Auth } from './authTypes';
-import { loadMyTakes, setTokenGetter } from './sync';
+import { useEffect, useState, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
+import type { Auth } from './authTypes';
 import * as Mock from './authMock';
 
 const DEMO = process.env.EXPO_PUBLIC_DEMO_AUTH === '1';
 
 /**
- * Web sign-in through Privy: email codes, Google and Apple, plus a Solana
- * account created for every user. (Native uses lib/auth.tsx until the Privy
- * Expo SDK is set up in a development build.)
+ * Web sign-in. Privy (lib/authPrivy.tsx) and its wallet libraries are about
+ * 2 MB, so they stay out of the first load and are fetched only when needed:
+ * as soon as the app paints for someone with a Privy session or coming back
+ * from Google, and otherwise when a sign-in sheet or screen opens
+ * (`preloadAuth`) or a sign-in method is called. Demo builds never load it.
  */
-function PrivyAuthProvider({ children }: { children: ReactNode }) {
+type Bridge = ComponentType<{ publish: (auth: Auth) => void }>;
+let wanted = false;
+let live: Auth | null = null;
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+/** Starts fetching Privy, if it isn't already. Call when sign-in is about to be needed. */
+export function preloadAuth() {
+  if (DEMO || wanted) return;
+  wanted = true;
+  if (pending.error) pending = { ...pending, error: null };
+  notify();
+}
+
+const publish = (auth: Auth) => {
+  live = auth;
+  notify();
+};
+
+/** Resolves once Privy has loaded and is ready; rejects after `ms` (offline, blocked script). */
+function whenReady(ms = 20000): Promise<Auth> {
+  preloadAuth();
+  if (live?.ready) return Promise.resolve(live);
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      stop();
+      pending = { ...pending, error: 'Sign-in couldn’t load. Check your connection and try again.' };
+      notify();
+      reject(new Error('sign-in unavailable'));
+    }, ms);
+    const stop = subscribe(() => {
+      if (!live?.ready) return;
+      clearTimeout(timer);
+      stop();
+      resolve(live);
+    });
+  });
+}
+
+/** A Privy session on this device, or a Google redirect landing back here. */
+function hasSession() {
+  try {
+    if (/[?&]privy_oauth_/.test(window.location.search)) return true;
+    if (/(^|;\s*)privy-(session|token)=/.test(document.cookie)) return true;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) ?? '';
+      if (k.startsWith('privy:') && /token/.test(k)) return true;
+    }
+  } catch {
+    // Storage blocked: no session to restore.
+  }
+  return false;
+}
+
+// Before Privy loads: not ready (Send code stays disabled), and each method loads it first.
+let pending: Auth = {
+  real: true,
+  ready: false,
+  authenticated: false,
+  error: null,
+  sendEmailCode: async (address) => (await whenReady()).sendEmailCode(address),
+  verifyEmailCode: async (code) => (await whenReady()).verifyEmailCode(code),
+  oauth: async (provider) => (await whenReady()).oauth(provider),
+  // Not loading means no Privy session in this tab; the caller still signs out of the app.
+  logout: async () => {
+    if (!wanted) return;
+    try {
+      await (await whenReady(8000)).logout();
+    } catch {
+      // Couldn't reach Privy; the app signs out anyway.
+    }
+  },
+  getToken: async () => (live ? live.getToken() : null),
+};
+
+function LazyPrivyProvider({ children }: { children: ReactNode }) {
+  const want = useSyncExternalStore(subscribe, () => wanted, () => false);
+  const [Bridge, setBridge] = useState<Bridge | null>(null);
+  // Returning session: load right after the first paint so it never delays Welcome or Home.
+  useEffect(() => {
+    if (hasSession()) preloadAuth();
+  }, []);
+  useEffect(() => {
+    if (!want || Bridge) return;
+    import('./authPrivy').then(
+      (m) => setBridge(() => m.default),
+      // Offline or blocked: let the next sign-in attempt try again.
+      () => {
+        wanted = false;
+        notify();
+      },
+    );
+  }, [want, Bridge]);
   return (
-    <PrivyProvider
-      appId={PRIVY_APP_ID}
-      config={{
-        loginMethods: ['email', 'google'],
-        appearance: { theme: 'light', accentColor: '#2D4BE0', walletChainType: 'solana-only' },
-        embeddedWallets: { solana: { createOnLogin: 'users-without-wallets' }, ethereum: { createOnLogin: 'off' } },
-      }}
-    >
-      <AuthSync />
+    <>
       {children}
-    </PrivyProvider>
+      {/* Beside the app, not around it, so loading it never remounts a screen. */}
+      {Bridge && <Bridge publish={publish} />}
+    </>
   );
 }
 
-/** Keeps the app's signed-in user in step with Privy, and makes sure they have a Solana account. */
-function AuthSync() {
-  const { ready, authenticated, user, getAccessToken } = usePrivy();
-  const { createWallet } = useCreateWallet();
-  const { user: me, signIn, loadTakes } = useStore();
-  const creating = useRef(false);
-  const loadedFor = useRef<string | null>(null);
-
-  // Signed in: API calls carry the Privy token, and your saved takes come back.
-  useEffect(() => {
-    if (!ready) return;
-    if (!authenticated || !user) {
-      setTokenGetter(null);
-      loadedFor.current = null;
-      return;
-    }
-    setTokenGetter(() => getAccessToken());
-    if (loadedFor.current === user.id) return;
-    loadedFor.current = user.id;
-    loadMyTakes().then((ts) => ts && loadTakes(ts));
-  }, [ready, authenticated, user, getAccessToken, loadTakes]);
-
-  useEffect(() => {
-    if (!ready || !authenticated || !user) return;
-    const sol = user.linkedAccounts.find(
-      (a): a is Extract<typeof a, { type: 'wallet' }> => a.type === 'wallet' && a.chainType === 'solana' && a.walletClientType === 'privy',
-    );
-    // Privy only auto-creates for its own modal; our screens are custom, so create here.
-    if (!sol && !creating.current) {
-      creating.current = true;
-      createWallet()
-        .catch(() => {})
-        .finally(() => {
-          creating.current = false;
-        });
-    }
-    const email = user.email?.address ?? user.google?.email ?? user.apple?.email ?? undefined;
-    const local = email?.split('@')[0] ?? 'you';
-    const name = user.google?.name ?? local.replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-    const handle = local.toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 15) || 'you';
-    const method: SignInMethod = user.google ? 'google' : user.apple ? 'apple' : 'email';
-    if (!me || me.privyId !== user.id || me.wallet !== sol?.address) {
-      signIn(method, { name, handle, email, wallet: sol?.address, privyId: user.id });
-    }
-  }, [ready, authenticated, user, me, signIn, createWallet]);
-
-  return null;
+function useLazyAuth(): Auth {
+  return useSyncExternalStore(subscribe, () => live ?? pending, () => pending);
 }
 
-function usePrivyAuth(): Auth {
-  const { ready, authenticated, logout, getAccessToken } = usePrivy();
-  const { signOut } = useStore();
-  const [error, setError] = useState<string | null>(null);
-  const email = useLoginWithEmail({ onError: () => setError('That didn’t work. Check the code and try again.') });
-  const oauth = useLoginWithOAuth({ onError: () => setError('Sign-in was cancelled or failed. Try again.') });
-
-  return {
-    real: true,
-    ready,
-    authenticated,
-    error,
-    async sendEmailCode(address) {
-      setError(null);
-      try {
-        await email.sendCode({ email: address });
-      } catch {
-        setError('Couldn’t send a code to that email.');
-        throw new Error('send failed');
-      }
-    },
-    async verifyEmailCode(code) {
-      setError(null);
-      try {
-        await email.loginWithCode({ code });
-      } catch {
-        setError('That code didn’t work. Check it and try again.');
-        throw new Error('verify failed');
-      }
-    },
-    async oauth(provider) {
-      setError(null);
-      // Redirects to the provider and back; AuthSync picks the user up on return.
-      try {
-        await oauth.initOAuth({ provider });
-      } catch {
-        setError(`${provider === 'google' ? 'Google' : 'Apple'} sign-in isn’t available yet. Use email instead.`);
-      }
-    },
-    async logout() {
-      await logout();
-      signOut();
-    },
-    getToken: () => getAccessToken(),
-  };
-}
-
-export const AuthProvider = DEMO ? Mock.AuthProvider : PrivyAuthProvider;
-export const useAuth: () => Auth = DEMO ? Mock.useAuth : usePrivyAuth;
+export const AuthProvider = DEMO ? Mock.AuthProvider : LazyPrivyProvider;
+export const useAuth: () => Auth = DEMO ? Mock.useAuth : useLazyAuth;

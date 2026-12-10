@@ -2,34 +2,33 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { getCaller } from './auth.js';
-import type { Env } from './limits.js';
+import { SLOW_DOWN, userMayWrite, type Env } from './limits.js';
 import { addId, getTake, kv, listIds, publicTake, putTake, removeId, type SavedTake } from './store.js';
+import { dropFromAgent, livePrices, readState, syncAgentIndex } from './agentRuns.js';
+import { creditSale, spendOnCall, trustedTake } from './integrity.js';
+import { dropFromFeed, syncFeed } from './profile.js';
 
 const TakeBody = z.object({
   id: z.string().min(3).max(80).regex(/^[A-Za-z0-9_-]+$/),
   authorHandle: z.string().min(1).max(40),
   authorName: z.string().min(1).max(80),
   text: z.string().min(1).max(2000),
-  portfolio: z.object({ holdings: z.array(z.object({ assetId: z.string(), weight: z.number() })).min(1).max(20) }).passthrough(),
+  portfolio: z.object({ holdings: z.array(z.object({ assetId: z.string(), weight: z.number(), basis: z.number().optional() })).min(1).max(20) }).passthrough(),
   investedUsd: z.number().min(0).max(10_000_000),
   valueUsd: z.number().min(0).max(100_000_000),
   history: z.array(z.number()).max(800),
   createdAt: z.string().max(40),
   resolvesAt: z.string().max(40),
   status: z.enum(['live', 'called', 'missed']),
+  sold: z.boolean().optional(),
   copies: z.number().int().min(0).optional(),
   copiedFromId: z.string().max(80).optional(),
+  side: z.enum(['long', 'short']).optional(),
   practice: z.boolean().optional(),
   entry: z.object({ at: z.string().max(40), prices: z.record(z.string().max(40), z.number()) }).optional(),
   marketPct: z.number().min(-1000).max(100000).optional(),
-  check: z
-    .object({
-      at: z.string().max(40),
-      status: z.enum(['on_track', 'watching', 'at_risk']),
-      summary: z.string().max(600),
-      signals: z.array(z.object({ good: z.boolean(), text: z.string().max(300) })).max(6),
-    })
-    .optional(),
+  autopilot: z.object({ enabled: z.boolean() }).passthrough().optional(),
+  updates: z.array(z.object({ at: z.string().max(40), text: z.string().min(1).max(280) })).max(50).optional(),
 });
 
 const MAX_IMAGE_B64 = 900_000; // ~650 KB PNG
@@ -56,23 +55,47 @@ export function registerTakeRoutes(app: Hono<{ Bindings: Env }>) {
     const store = kv(c.env);
     const existing = await getTake(store, body.data.id);
     if (existing && existing.ownerId !== me.userId) return c.json({ error: 'Not your take.' }, 403);
+    if (existing && (existing as SavedTake & { soldAt?: string }).soldAt) return c.json({ error: 'That call was sold.' }, 409);
+    // The server sets value, entry prices, status and backers; the app's numbers are only a request.
+    const now = new Date();
+    const ids = body.data.portfolio.holdings.map((h) => h.assetId);
+    const prices = await livePrices(c.env, [...ids, 'spy']);
+    const agent = existing ? await readState(store, existing.id) : null;
+    const fresh = agent?.lastRunAt && now.getTime() - Date.parse(agent.lastRunAt) < 2 * 3_600_000 ? agent.valueUsd : undefined;
     const saved: SavedTake = {
-      ...body.data,
+      ...trustedTake({ ...body.data, copies: 0 }, existing, prices, now, fresh),
       ownerId: me.userId,
-      copies: existing?.copies ?? body.data.copies ?? 0,
       hasImage: existing?.hasImage,
-      updatedAt: new Date().toISOString(),
+      updatedAt: now.toISOString(),
     };
+    // A new call: its money comes out of your balance here, and only if you have it.
+    let cash: number | undefined;
+    if (!existing) {
+      const left = await spendOnCall(store, me.userId, saved.investedUsd);
+      if (left === null) return c.json({ error: 'Not enough cash for that.' }, 402);
+      cash = left;
+    }
     await putTake(store, saved);
     await addId(store, me.userId, saved.id);
-    return c.json({ take: publicTake(saved) });
+    await syncAgentIndex(store, saved);
+    await syncFeed(store, saved);
+    return c.json({ take: publicTake(saved), cash });
   });
 
-  // Sold or removed: drop it from your list (the public link keeps working).
+  // Sold: drop it from your list (the public link keeps working) and credit its value
+  // (the server's, once) so the app can add it back to your balance.
   app.delete('/my/takes/:id', async (c) => {
     const me = await getCaller(c.req.header('Authorization'));
     if (!me) return c.json({ error: 'Not signed in.' }, 401);
-    await removeId(kv(c.env), me.userId, c.req.param('id'));
+    const store = kv(c.env);
+    const t = await getTake(store, c.req.param('id'));
+    if (t && t.ownerId === me.userId && !(t as SavedTake & { soldAt?: string }).soldAt) {
+      await creditSale(store, me.userId, t.valueUsd);
+      await putTake(store, { ...t, soldAt: new Date().toISOString() } as SavedTake);
+    }
+    await removeId(store, me.userId, c.req.param('id'));
+    await dropFromAgent(kv(c.env), c.req.param('id'));
+    await dropFromFeed(kv(c.env), c.req.param('id'));
     return c.json({ ok: true });
   });
 
@@ -84,10 +107,17 @@ export function registerTakeRoutes(app: Hono<{ Bindings: Env }>) {
   });
 
   // Someone backed it: count the copy.
+  // Signed in only, and each person counts once per call.
   app.post('/takes/:id/copy', async (c) => {
+    const me = await getCaller(c.req.header('Authorization'));
+    if (!me) return c.json({ error: 'Not signed in.' }, 401);
+    if (!(await userMayWrite(c.env, me.userId))) return c.json(SLOW_DOWN, 429);
     const store = kv(c.env);
     const t = await getTake(store, c.req.param('id'));
     if (!t) return c.json({ error: 'Not found.' }, 404);
+    const key = `backed:${t.id}:${me.userId}`;
+    if (t.ownerId === me.userId || (await store.get(key))) return c.json({ copies: t.copies });
+    await store.put(key, '1');
     t.copies += 1;
     await putTake(store, t);
     return c.json({ copies: t.copies });

@@ -31,14 +31,18 @@ export interface SavedTake {
   createdAt: string;
   resolvesAt: string;
   status: 'live' | 'called' | 'missed';
+  /** Sold before it ended (resolvesAt is then the sale time). */
+  sold?: boolean;
   copies: number;
   copiedFromId?: string;
+  side?: 'long' | 'short';
   practice?: boolean;
   entry?: { at: string; prices: Record<string, number> };
   marketPct?: number;
-  check?: { at: string; status: 'on_track' | 'watching' | 'at_risk'; summary: string; signals: { good: boolean; text: string }[] };
   updatedAt: string;
   hasImage?: boolean;
+  /** The owner's agent settings (AutopilotSettings). */
+  autopilot?: unknown;
 }
 
 export async function getTake(store: KV, id: string): Promise<SavedTake | null> {

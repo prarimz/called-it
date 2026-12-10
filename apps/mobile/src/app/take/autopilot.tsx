@@ -1,50 +1,38 @@
-import { router } from 'expo-router';
-import { Text, View } from 'react-native';
-import { RULES } from '@called-it/shared';
-import { Button, Card, Screen, TopBar, Toggle } from '@/components/ui';
-import { Icon } from '@/components/Icon';
+import { router, useLocalSearchParams } from 'expo-router';
+import { NeedsAccount } from '@/components/NeedsAccount';
+import { Text } from 'react-native';
+import { Button, Screen, TopBar } from '@/components/ui';
+import { GuardrailSettings } from '@/components/Guardrails';
 import { useStore } from '@/state/store';
-import { usd } from '@/lib/format';
-import { colors, space, type } from '@/lib/theme';
+import { takeTitle } from '@/lib/themes';
+import { type } from '@/lib/theme';
 
-export default function Autopilot() {
-  const { draft, updateDraft, invest } = useStore();
-  const a = draft.autopilot;
-  const set = (patch: Partial<typeof a>) => updateDraft({ autopilot: { ...a, ...patch } });
-
-  const start = () => {
-    const t = invest();
-    router.dismissAll();
-    router.replace('/home');
-    // Straight to the share card, like a receipt you want to show off.
-    router.push(`/take/share?id=${t.id}&fresh=1`);
-  };
+/**
+ * The agent's guardrails. With `?id=` it edits that live call; otherwise the call
+ * being made (from the review screen), then goes back.
+ */
+function Autopilot() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { draft, updateDraft, takes, setTakeAutopilot } = useStore();
+  const take = id ? takes.find((t) => t.id === id) : undefined;
+  const a = take ? take.autopilot : draft.autopilot;
 
   return (
-    <Screen footer={<Button label={`Invest ${usd(draft.amount, { cents: false })} practice money`} onPress={start} />}>
-      <TopBar title="Autopilot" />
+    <Screen footer={<Button label="Done" onPress={() => router.back()} />}>
+      <TopBar />
 
-      <View style={{ gap: space.sm }}>
-        <Text style={type.h1}>Let it run itself</Text>
-        <Text style={[type.body, { color: colors.muted }]}>
-          Autopilot checks your call every day and rebalances when the facts change. Every move passes our safety rules first.
-        </Text>
-      </View>
+      <Text style={type.h1} accessibilityRole="header">{take ? 'Guardrails' : 'Autopilot'}</Text>
+      {take ? <Text style={type.small}>For {takeTitle(take)}. Changes apply from the agent’s next check.</Text> : null}
 
-      <Card style={{ paddingVertical: space.sm }}>
-        <Toggle icon="bolt" label="Autopilot" hint="Rebalance as news and prices change" value={a.enabled} onChange={(enabled) => set({ enabled })} />
-        <View style={{ height: 1, backgroundColor: colors.line }} />
-        <Toggle icon="shield" label={`Ask me before moves over ${RULES.askAboveMovePct}%`} hint="Small tweaks happen on their own" value={a.askBeforeBigMoves} onChange={(askBeforeBigMoves) => set({ askBeforeBigMoves })} disabled={!a.enabled} />
-        <View style={{ height: 1, backgroundColor: colors.line }} />
-        <Toggle icon="check" label={`Cap any one holding at ${RULES.maxHoldingWeight}%`} hint="Keeps one bad pick from sinking the call" value={a.capHoldings} onChange={(capHoldings) => set({ capHoldings })} />
-        <View style={{ height: 1, backgroundColor: colors.line }} />
-        <Toggle icon="bell" label="Alert me when my call is challenged" hint="News or prices that point the other way" value={a.alertOnChallenge} onChange={(alertOnChallenge) => set({ alertOnChallenge })} />
-      </Card>
-
-      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
-        <Icon name="shield" size={16} color={colors.muted} />
-        <Text style={[type.small, { flex: 1 }]}>You can change these or sell anytime.</Text>
-      </View>
+      <GuardrailSettings value={a} onChange={(patch) => (take ? setTakeAutopilot(take.id, { ...a, ...patch }) : updateDraft({ autopilot: { ...a, ...patch } }))} />
     </Screen>
+  );
+}
+
+export default function AutopilotScreen() {
+  return (
+    <NeedsAccount>
+      <Autopilot />
+    </NeedsAccount>
   );
 }

@@ -1,151 +1,186 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Avatar, Screen, TextTabs, Toggle } from '@/components/ui';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { NeedsAccount } from '@/components/NeedsAccount';
+import { Avatar, Button, EmptyState, Group, Row, Screen, TabHeader, TextTabs, TopicTags, StatCell } from '@/components/ui';
+import { RecordMarks } from '@/components/RecordMarks';
+import { MyCalls } from '@/components/CallList';
 import { Icon } from '@/components/Icon';
+import { Toast } from '@/components/Toast';
+import { gainPct, recordPct, recordPts, usd } from '@/lib/format';
+import { backerEarnings, openedAt } from '@/lib/ledger';
+import { myRecord } from '@/lib/perf';
+import { profileLink } from '@/lib/referrals';
+import { followersOf } from '@/lib/social';
+import { myTopics } from '@/lib/topics';
+import { usePortfolio } from '@/lib/usePortfolio';
 import { useStore } from '@/state/store';
-import { useAuth } from '@/lib/auth';
-import { gainPct, usd } from '@/lib/format';
-import { MAKER_SHARE_PCT, takeEarnings } from '@/lib/rewards';
-import { colors, fonts, space, type } from '@/lib/theme';
-import { useUsdcBalance } from '@/lib/useUsdcBalance';
-import { useCountUp } from '@/lib/useCountUp';
+import { colors, fonts, radius, gainTone, oneLine, space, type } from '@/lib/theme';
 
-export default function Profile() {
-  const { user, cash, takes, totalValue, signOut, setTakeAutopilot, quickCopyUsd, setQuickCopyUsd } = useStore();
-  const auth = useAuth();
-  const [copied, setCopied] = useState(false);
-  const { usdc } = useUsdcBalance(user?.wallet, { every: 30000 });
-  const counted = useCountUp(totalValue);
+type Tab = 'live' | 'settled' | 'backed' | 'doubted';
+
+
+/**
+ * Your public page, as others see it: who you are, your record and your calls (returns in %,
+ * never dollars). Your money is one private row away (Portfolio), and Settings sits behind the gear.
+ */
+function Profile() {
+  const { user, takes, ledger, following, resetDraft } = useStore();
+  const money = usePortfolio();
+  const [tab, setTab] = useState<Tab>('live');
+  const [toast, setToast] = useState<string | null>(null);
   if (!user) return null;
 
-  const called = takes.filter((t) => t.status === 'called').length;
-  const missed = takes.filter((t) => t.status === 'missed').length;
-  const live = takes.filter((t) => t.status === 'live').length;
-  const invested = takes.reduce((s, t) => s + t.investedUsd, 0);
-  const worth = takes.reduce((s, t) => s + t.valueUsd, 0);
-  const change = worth - invested;
-  const g = gainPct(invested, worth);
-  const copyAccount = async () => {
-    const nav = (globalThis as { navigator?: Navigator }).navigator;
+  const own = takes.filter((t) => !t.copiedFromId);
+  const lists: Record<Tab, typeof takes> = {
+    live: own.filter((t) => t.status === 'live'),
+    settled: own.filter((t) => t.status !== 'live').sort((a, b) => b.resolvesAt.localeCompare(a.resolvesAt)),
+    backed: takes.filter((t) => t.copiedFromId && t.side !== 'short'),
+    doubted: takes.filter((t) => t.side === 'short'),
+  };
+  const record = myRecord(takes);
+  const total = record.called + record.missed;
+  const ran = lists.settled.filter((t) => !t.sold);
+  const avgReturn = ran.length ? ran.reduce((s, t) => s + gainPct(t.investedUsd, t.valueUsd), 0) / ran.length : null;
+  const topics = myTopics(user, takes).map((t) => t.label);
+  const followers = followersOf(user.handle, takes).length;
+  const follows = Object.keys(following).length;
+  // Paid into cash on the 1st of each month: the same entries as Activity → Money.
+  const earned = backerEarnings(ledger);
+  const joined = new Date(openedAt(ledger, takes)).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const list = lists[tab];
+
+  const share = async () => {
+    const line = total ? `Called it ${record.called} of ${total}${record.avgVs !== null ? ` · ${recordPts(record.avgVs)} vs the S&P` : ''}` : 'Making calls on Foresia';
+    const url = profileLink(user.handle);
     try {
-      await nav?.clipboard?.writeText(user.wallet ?? '');
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
+      await Share.share({ message: `${user.name} (@${user.handle}) on Foresia. ${line}. ${url}`, url });
     } catch {
-      // Clipboard blocked; the address is still visible.
+      // No share sheet (desktop browsers): copy the link instead.
+      try {
+        await (globalThis as { navigator?: Navigator }).navigator?.clipboard?.writeText(url);
+        setToast('Profile link copied');
+      } catch {
+        setToast('Couldn’t share. Try again from your phone.');
+      }
     }
   };
-  const earned = takes.filter((t) => !t.copiedFromId).reduce((s, t) => s + takeEarnings(t), 0);
 
   return (
-    <Screen tabBar>
-      <View style={s.who}>
-        <Avatar name={user.name} size={32} />
-        <View style={{ flex: 1 }}>
-          <Text style={s.name}>{user.name}</Text>
-          <Text style={type.small}>@{user.handle}{user.email ? ` · ${user.email}` : ''}</Text>
-        </View>
-      </View>
+    <View style={{ flex: 1 }}>
+      <Screen tabBar>
+        <TabHeader
+          title="Profile"
+          right={
+            <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel="Settings" hitSlop={10} style={({ pressed }) => [s.gear, pressed && { opacity: 0.6 }]}>
+              <Icon name="gear" size={22} color={colors.ink} />
+            </Pressable>
+          }
+        />
 
-      {user.wallet ? (
-        <Pressable onPress={copyAccount} accessibilityRole="button" accessibilityLabel="Copy your account address" style={({ pressed }) => [s.account, pressed && { opacity: 0.7 }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.rowLabel}>Your account{usdc !== null ? ` · ${usd(usdc, { cents: true })} real USDC` : ''}</Text>
-            <Text style={s.address}>{user.wallet.slice(0, 6)}…{user.wallet.slice(-6)}</Text>
+        {/* Who you are. */}
+        <View style={{ gap: space.md }}>
+          <View style={s.who}>
+            <Avatar name={user.handle} size={64} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[type.h2, oneLine]} numberOfLines={1}>{user.name}</Text>
+              <Text style={[type.small, oneLine]} numberOfLines={1}>@{user.handle}</Text>
+            </View>
           </View>
-          <Text style={[s.rowLabel, { color: colors.accent, fontFamily: fonts.bodySemi }]}>{copied ? 'Copied' : 'Copy'}</Text>
-        </Pressable>
-      ) : null}
-      {user.wallet ? (
-        <Pressable onPress={() => router.push('/add-money?method=usdc')} accessibilityRole="button" hitSlop={6} style={{ alignSelf: 'flex-start', marginTop: -space.sm }}>
-          <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: colors.accent }}>Add USDC to your account</Text>
-        </Pressable>
-      ) : user.privyId ? (
-        <Text style={type.small}>Setting up your account…</Text>
-      ) : null}
-
-      <View style={{ gap: 2 }}>
-        <Text style={s.rowLabel}>Practice balance</Text>
-        <Text style={s.balance}>{usd(counted, { cents: true })}</Text>
-        <Text style={[s.today, { color: invested > 0 ? (change >= 0 ? colors.gain : colors.loss) : colors.muted }]}>
-          {invested > 0 ? `${change >= 0 ? '+' : '−'}${usd(Math.abs(change), { cents: true })} (${Math.abs(g).toFixed(1)}%) all time` : 'Nothing invested yet'}
-        </Text>
-      </View>
-
-      <View style={s.flat}>
-        <Row label="Cash to invest" value={usd(cash, { cents: true })} />
-        <Row label="In calls" value={usd(worth, { cents: true })} divider />
-        <Row label="Earned from backers" value={usd(earned, { cents: true })} divider />
-        <Pressable onPress={() => router.push('/add-money')} accessibilityRole="button" style={({ pressed }) => [s.row, s.divider, pressed && { opacity: 0.6 }]}>
-          <Text style={[s.rowLabel, { color: colors.accent, fontFamily: fonts.bodySemi }]}>Add money</Text>
-          <Icon name="chevron-right" size={16} color={colors.accent} />
-        </Pressable>
-      </View>
-
-      <View style={{ gap: space.sm }}>
-        <Text style={type.section}>Quick copy</Text>
-        <Text style={type.small}>{quickCopyUsd ? `Believe backs a call instantly with $${quickCopyUsd}.` : 'Off. Believe opens the call so you can review it first.'}</Text>
-        <TextTabs size={15} options={[0, 25, 50, 100].map((a) => ({ key: a, label: a ? `$${a}` : 'Off' }))} value={quickCopyUsd} onChange={setQuickCopyUsd} />
-      </View>
-
-      <View style={s.record}>
-        <Stat value={live} label="live" />
-        <Stat value={called} label="called" color={colors.gain} />
-        <Stat value={missed} label="missed" color={colors.loss} />
-      </View>
-      <Text style={[type.small, { marginTop: -space.md }]}>When people back a call you made, you earn {MAKER_SHARE_PCT}% a year of what they put in.</Text>
-
-      {takes.length > 0 && (
-        <View>
-          <Text style={[type.section, { marginBottom: space.xs }]}>Autopilot</Text>
-          <View style={s.flat}>
-            {takes.map((t, i) => (
-              <View key={t.id} style={i > 0 ? s.divider : undefined}>
-                <Toggle label={t.text} hint={t.autopilot.enabled ? 'Rebalancing on its own' : 'Paused'} value={t.autopilot.enabled} onChange={(enabled) => setTakeAutopilot(t.id, { ...t.autopilot, enabled })} />
-              </View>
-            ))}
+          {user.bio ? <Text style={type.body}>{user.bio}</Text> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.lg, rowGap: 4 }}>
+            <Pressable onPress={() => router.push('/people?tab=followers')} accessibilityRole="link" hitSlop={8}>
+              <Text style={s.count}>{followers.toLocaleString()} <Text style={s.countLabel}>{followers === 1 ? 'follower' : 'followers'}</Text></Text>
+            </Pressable>
+            <Pressable onPress={() => router.push('/people?tab=following')} accessibilityRole="link" hitSlop={8}>
+              <Text style={s.count}>{follows.toLocaleString()} <Text style={s.countLabel}>following</Text></Text>
+            </Pressable>
+            {earned > 0 ? (
+              <Pressable onPress={() => router.push('/activity?filter=money')} accessibilityRole="link" hitSlop={8}>
+                <Text style={s.count}>{usd(earned, { cents: true })} <Text style={s.countLabel}>from backers</Text></Text>
+              </Pressable>
+            ) : null}
+            <Text style={s.countLabel}>Joined {joined}</Text>
+          </View>
+          <TopicTags topics={topics} />
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Button label="Edit profile" variant="secondary" onPress={() => router.push('/edit-profile')} style={s.action} />
+            <Button label="Share profile" variant="secondary" icon="share" onPress={share} style={s.action} />
           </View>
         </View>
-      )}
 
-      <Pressable onPress={async () => { await auth.logout(); signOut(); router.replace('/'); }} accessibilityRole="button" hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} style={({ pressed }) => [{ alignSelf: 'flex-start' }, pressed && { opacity: 0.6 }]}>
-        <Text style={[type.body, { color: colors.loss, fontFamily: fonts.bodySemi }]}>Sign out</Text>
-      </Pressable>
-    </Screen>
-  );
-}
+        {/* The record: own settled calls, by the Called it rule. */}
+        <View style={{ gap: space.sm }}>
+          <Group style={{ flexDirection: 'row' }}>
+            <StatCell label="Called it" value={total ? `${record.called} of ${total}` : '—'}>
+              {total > 0 && <RecordMarks called={record.called} missed={record.missed} results={record.results} />}
+            </StatCell>
+            <StatCell label="Avg return" value={recordPct(avgReturn)} tone={avgReturn === null ? undefined : gainTone(avgReturn)} line />
+            <StatCell label="Avg vs S&P" value={recordPts(record.avgVs)} tone={record.avgVs === null ? undefined : gainTone(record.avgVs)} line />
+          </Group>
+          {total === 0 && <Text style={type.meta}>Your record starts when your first call settles.</Text>}
+        </View>
 
-function Row({ label, value, divider }: { label: string; value: string; divider?: boolean }) {
-  return (
-    <View style={[s.row, divider && s.divider]}>
-      <Text style={s.rowLabel}>{label}</Text>
-      <Text style={s.rowValue}>{value}</Text>
+        {/* Only you see this: your money. */}
+        <Group>
+          <Row first onPress={() => router.push('/portfolio')} accessibilityLabel={`Portfolio, ${usd(money.balance, { cents: true })}. Only you see this`}>
+            <View style={s.lock}><Icon name="lock" size={16} color={colors.muted} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={s.rowText}>Portfolio</Text>
+              <Text style={[type.meta, oneLine]} numberOfLines={1}>Only you see this</Text>
+            </View>
+            <Text style={s.rowValue}>{usd(money.balance, { cents: true })}</Text>
+            <Icon name="chevron-right" size={16} color={colors.faint} />
+          </Row>
+        </Group>
+
+        {/* Your calls, as others see them. */}
+        <View style={{ gap: space.md }}>
+          <TextTabs
+            size={15}
+            options={[
+              { key: 'live' as Tab, label: 'Live' },
+              { key: 'settled' as Tab, label: 'Settled' },
+              { key: 'backed' as Tab, label: 'Backed' },
+              { key: 'doubted' as Tab, label: 'Doubted' },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+          {list.length > 0 ? (
+            <MyCalls takes={list} publicView />
+          ) : tab === 'live' ? (
+            <EmptyState icon="flag" title="No live calls" body="Your calls show here, with how they’re doing." action={{ label: 'Make a call', onPress: () => { resetDraft(); router.push('/take/new'); } }} />
+          ) : tab === 'settled' ? (
+            <EmptyState title="Nothing settled yet" body="When a call ends, it shows here with its result." />
+          ) : tab === 'doubted' ? (
+            <EmptyState title="You haven’t doubted anything" body="Think a call is wrong? Doubt it, and you gain if it falls." action={{ label: 'Explore calls', onPress: () => router.push('/discover') }} />
+          ) : (
+            <EmptyState title="You haven’t backed anyone yet" body="Back a call you believe in and it shows here." action={{ label: 'Explore calls', onPress: () => router.push('/discover') }} />
+          )}
+        </View>
+      </Screen>
+      <Toast message={toast} />
     </View>
   );
 }
 
-function Stat({ value, label, color = colors.ink }: { value: number; label: string; color?: string }) {
-  return (
-    <Text style={s.statText}>
-      <Text style={[s.statNum, { color }]}>{value}</Text> {label}
-    </Text>
-  );
-}
 
 const s = StyleSheet.create({
-  account: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 12 },
-  address: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 2 },
-  who: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },
-  name: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
-  balance: { fontFamily: fonts.bodyBold, fontSize: 36, lineHeight: 42, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] },
-  today: { fontFamily: fonts.bodyMedium, fontSize: 14, fontVariant: ['tabular-nums'] },
-  flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
-  divider: { borderTopWidth: 1, borderTopColor: colors.line },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13 },
-  rowLabel: { fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  count: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
+  countLabel: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
+  action: { flex: 1, height: 44, borderRadius: radius.md },
+  lock: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
+  rowText: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
   rowValue: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
-  record: { flexDirection: 'row', gap: space.lg },
-  statText: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
-  statNum: { fontFamily: fonts.bodyBold, fontSize: 14, fontVariant: ['tabular-nums'] },
 });
+
+export default function ProfileScreen() {
+  return (
+    <NeedsAccount>
+      <Profile />
+    </NeedsAccount>
+  );
+}

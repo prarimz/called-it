@@ -1,25 +1,46 @@
 import { useEffect, useMemo, useState } from 'react';
-import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import type { Asset, Take } from '@called-it/shared';
-import { Screen } from '@/components/ui';
+import { useDesktop } from '@/lib/layout';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Text, View } from 'react-native';
+import { ASSETS, type Take } from '@called-it/shared';
+import { EmptyState, Group, Row, Screen, SearchField, TabHeader, TextTabs } from '@/components/ui';
+import { CallPosts, OtherCalls, SectionHead, WatchedMarkets } from '@/components/CallList';
+import { PeopleList } from '@/components/People';
+import { Leaderboard, MyRow } from '@/components/Leaderboard';
+import { MarketsBrowser } from '@/components/MarketsBrowser';
+import { followingFeed, suggestedPeople } from '@/lib/social';
+import { makerRecord, SAMPLE_PEOPLE } from '@/lib/rewards';
+import { myStanding, season, seasonBoard } from '@/lib/seasons';
 import { Toast } from '@/components/Toast';
+import { StoryRows } from '@/components/NewsList';
+import { featuredNews, useAllReads } from '@/lib/newsReads';
 import { Icon } from '@/components/Icon';
-import { HeroMarket, MarketCard, MarketTabs, MoversList, PositionsList, ResolvedList, SectionHead, marketColors as mk } from '@/components/Markets';
+import { CallRows, HotNow, SettledList, TopicChips, hotCalls } from '@/components/ExploreFeed';
 import { useStore } from '@/state/store';
-import { useBelieve } from '@/lib/useBelieve';
-import { seedText, useMarkets } from '@/lib/markets';
+import { useMarkets } from '@/lib/markets';
 import { FOR_YOU, TOPICS, takeMatches } from '@/lib/topics';
-import { gainPct, usd } from '@/lib/format';
-import { colors, fonts, space } from '@/lib/theme';
+import { colors, fonts, space, type } from '@/lib/theme';
 
-/** Explore: the full feed of calls to browse, search and back. */
+type Tab = 'foryou' | 'following' | 'callers' | 'markets';
+const TABS: { key: Tab; label: string }[] = [
+  { key: 'foryou', label: 'For you' },
+  { key: 'following', label: 'Following' },
+  { key: 'callers', label: 'Top callers' },
+  { key: 'markets', label: 'Markets' },
+];
+
+/** Explore: calls for you, people you follow, top callers and every market. Search covers all of it. */
 export default function Explore() {
-  const { takes, trending, resolved, totalValue, copyTake, resetDraft, updateDraft, notice, clearNotice } = useStore();
+  const desktop = useDesktop();
+  const { takes, trending, resolved, resetDraft, updateDraft, notice, clearNotice, following, toggleFollow, user } = useStore();
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(TABS.some((t) => t.key === params.tab) ? (params.tab as Tab) : 'foryou');
+  useEffect(() => {
+    if (TABS.some((t) => t.key === params.tab)) setTab(params.tab as Tab);
+  }, [params.tab]);
   const [toast, setToast] = useState<string | null>(null);
   const [topic, setTopic] = useState(FOR_YOU);
   const [query, setQuery] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
 
   useEffect(() => {
     if (!notice) return;
@@ -33,99 +54,126 @@ export default function Explore() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const invested = takes.reduce((s, t) => s + t.investedUsd, 0);
-  const takesValue = takes.reduce((s, t) => s + t.valueUsd, 0);
-  const g = gainPct(invested, takesValue);
-
+  const q = query.trim().toLowerCase();
+  const followed = useMemo(() => followingFeed(trending, following), [trending, following]);
+  const board = useMemo(() => seasonBoard('this', trending), [trending]);
+  const people = useMemo(() => (q ? SAMPLE_PEOPLE.filter((h) => h.includes(q) || makerRecord(h).name.toLowerCase().includes(q)).slice(0, 4) : []), [q]);
   const feed = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return trending
-      .filter((t) => takeMatches(t, topic))
+      .filter((t) => q || takeMatches(t, topic))
       .filter((t) => !q || t.text.toLowerCase().includes(q) || t.authorHandle.toLowerCase().includes(q))
       .sort((a, b) => b.copies - a.copies);
-  }, [trending, topic, query]);
-  const [hero, ...rest] = feed;
+  }, [trending, topic, q]);
+  // Hot now across sample and your own calls; the header only shows when something's hot.
+  const hotTakes = useMemo(() => {
+    const all = [...trending, ...takes.filter((t) => !trending.some((x) => x.id === t.id))];
+    return hotCalls(all).length > 0 ? all : [];
+  }, [trending, takes]);
   const topicInfo = TOPICS.find((t) => t.key === topic);
+  const qTopic = q.length >= 2 ? TOPICS.find((t) => t.label.toLowerCase().startsWith(q) || t.key.toLowerCase() === q) : undefined;
+  const reads = useAllReads();
+  const stories = useMemo(() => featuredNews(reads.filter((r) => !r.take.copiedFromId)), [reads]);
+  const mine = useMemo(() => new Set(takes.flatMap((t) => [t.id, ...(t.copiedFromId ? [t.copiedFromId] : [])])), [takes]);
+  const standing = useMemo(() => (user ? myStanding('this', takes, board) : null), [user, takes, board]);
+  const sz = season('this');
 
   const startTake = (text?: string) => {
     resetDraft();
     if (text) updateDraft({ text });
     router.push('/take/new');
   };
-  const copy = useBelieve();
   const markets = useMarkets();
-  const doubt = (t: Take) => startTake(`I doubt it: ${t.text}`);
+  const assets = useMemo(() => (q ? (markets?.length ? markets : ASSETS).filter((a) => a.class !== 'Prediction' && (a.name.toLowerCase().includes(q) || a.symbol.toLowerCase().includes(q))).slice(0, 4).map((a) => a.id) : []), [markets, q]);
   const open = (t: Take) => router.push(`/take/${t.id}`);
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen tabBar>
-        <View style={{ gap: space.lg }}>
-          <View style={s.header}>
-            <View style={[s.search, searchFocused && { boxShadow: `0 0 0 2px ${colors.ink}` }]}>
-              <Icon name="search" size={17} color={colors.muted} />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Search calls"
-                placeholderTextColor={colors.muted}
-                style={s.searchInput}
-                returnKeyType="search"
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setSearchFocused(false)}
-                accessibilityLabel="Search calls"
-              />
-              {query ? (
-                <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search">
-                  <Icon name="x" size={15} color={colors.muted} />
-                </Pressable>
-              ) : null}
+      <Screen tabBar wide>
+        <TabHeader title="Explore" />
+
+        {/* One search above the tabs on every tab, so the tabs never move. On Markets it filters the list. */}
+        <SearchField value={query} onChangeText={setQuery} placeholder={tab === 'markets' ? 'Search by name or ticker' : 'Search calls, people and markets'} />
+        {(!q || tab === 'markets') && <TextTabs size={15} options={TABS} value={tab} onChange={setTab} />}
+
+        {q && tab !== 'markets' ? (
+          <>
+            {qTopic && (
+              <Group>
+                <Row first onPress={() => { setQuery(''); setTab('foryou'); setTopic(qTopic.key); }} accessibilityLabel={`See all ${qTopic.label} calls`}>
+                  <Text style={[type.body, { flex: 1, fontFamily: fonts.bodyMedium }]}>All {qTopic.label} calls</Text>
+                  <Text style={type.meta}>{trending.filter((t) => takeMatches(t, qTopic.key)).length}</Text>
+                  <Icon name="chevron-right" size={16} color={colors.faint} />
+                </Row>
+              </Group>
+            )}
+            {people.length > 0 && <View><SectionHead title="People" /><PeopleList handles={people} /></View>}
+            {feed.length > 0 && <View><SectionHead title="Calls" /><OtherCalls takes={feed} /></View>}
+            {assets.length > 0 && <View><SectionHead title="Markets" /><WatchedMarkets ids={assets} live={markets} /></View>}
+            {!people.length && !feed.length && !assets.length && (
+              <EmptyState title={`Nothing matches “${query.trim()}”`} body="Try a ticker like NVDA, a topic like gold, or a name." action={{ label: 'Make a call about it', onPress: () => startTake(query.trim()) }} />
+            )}
+          </>
+        ) : tab === 'following' ? (
+          followed.length > 0 ? (
+            <CallPosts takes={followed} />
+          ) : (
+            <View style={{ gap: space.xxl }}>
+              <EmptyState icon="users" title="Follow people to fill this feed" body="Their new calls and updates show up here and on Home." />
+              <View><SectionHead title="People to follow" /><PeopleList handles={suggestedPeople(following, user?.handle, 5)} /></View>
             </View>
+          )
+        ) : tab === 'callers' ? (
+          <View style={{ gap: space.md }}>
+            <Text style={[type.small, { fontVariant: ['tabular-nums'] }]}>{sz.month} season · {sz.daysLeft} {sz.daysLeft === 1 ? 'day' : 'days'} left · ranked by return</Text>
+            <Leaderboard rows={board} desktop={desktop} following={following} onFollow={toggleFollow} onOpen={(h) => router.push(h === user?.handle ? '/profile' : `/maker/${h}`)} me={user && standing ? { handle: user.handle, standing, onOpen: () => router.push('/profile') } : undefined} />
+            {user && !desktop && !standing && (
+              <Group>
+                <MyRow me={null} handle={user.handle} onOpen={() => startTake()} />
+              </Group>
+            )}
           </View>
-
-          <MarketTabs value={topic} onChange={setTopic} />
-        </View>
-
-        {hero ? (
-          <HeroMarket take={hero} onOpen={() => open(hero)} onBelieve={() => copy(hero)} onDoubt={() => doubt(hero)} />
+        ) : tab === 'markets' ? (
+          <MarketsBrowser query={query} />
         ) : (
-          <View style={s.empty}>
-            <Text style={s.emptyTitle}>{query ? `No calls match “${query}”` : `No live calls on ${topicInfo?.label} yet`}</Text>
-            <Text style={s.emptySub}>Be the first. If you’re right, everyone sees you called it.</Text>
-            <Pressable onPress={() => startTake(topicInfo?.starter)} accessibilityRole="button" style={({ pressed }) => [s.deposit, { alignSelf: 'center', marginTop: space.sm }, pressed && { opacity: 0.85 }]}>
-              <Text style={s.depositText}>Make a {topicInfo?.label} call</Text>
-            </Pressable>
-          </View>
-        )}
+          <>
+            {/* Hot now: what's moving or just got an update, across every call. */}
+            {topic === FOR_YOU && hotTakes.length > 0 && (
+              <View>
+                <SectionHead title="Hot now" />
+                <HotNow takes={hotTakes} onOpen={open} />
+              </View>
+            )}
 
-        {takes.length > 0 && (
-          <View style={{ gap: space.md }}>
-            <SectionHead title="Your calls" />
-            <PositionsList takes={takes} onOpen={open} />
-          </View>
-        )}
+            {/* News: the biggest stories across live calls. */}
+            {topic === FOR_YOU && stories.length > 0 && (
+              <View>
+                <SectionHead title="In the news" link="All news" onLink={() => router.push('/news')} />
+                <StoryRows stories={stories.slice(0, 2)} mine={mine} />
+                {stories.some((x) => x.sample) && <Text style={[type.meta, { marginTop: space.sm }]}>Sample news in this preview.</Text>}
+              </View>
+            )}
 
-        {rest.length > 0 && (
-          <View style={{ gap: space.md }}>
-            <SectionHead title={topic === FOR_YOU ? 'Trending calls' : `${topicInfo?.label} calls`} />
-            <View style={s.flat}>
-              {rest.map((t, i) => (
-                <MarketCard key={t.id} first={i === 0} take={t} onOpen={() => open(t)} onBelieve={() => copy(t)} onDoubt={() => doubt(t)} />
-              ))}
+            <View style={{ gap: space.md }}>
+              <SectionHead title="All calls" />
+              <View style={{ marginTop: -space.md }}><TopicChips value={topic} onChange={setTopic} /></View>
+              {feed.length > 0 ? (
+                <CallRows key={topic} takes={feed} onOpen={open} />
+              ) : (
+                <EmptyState
+                  title={topicInfo ? `No ${topicInfo.label} calls yet` : 'No calls yet'}
+                  body={!topicInfo ? 'Be the first.' : undefined}
+                  action={{ label: topicInfo ? `Make a ${topicInfo.label} call` : 'New call', onPress: () => startTake(topicInfo?.starter) }}
+                />
+              )}
             </View>
-          </View>
-        )}
 
-        <View style={{ gap: space.md }}>
-          <SectionHead title="Biggest movers today" action="All markets" onAction={() => router.push('/markets')} />
-          <MoversList assets={markets} onPick={(a) => startTake(seedText(a))} />
-        </View>
-
-        {resolved.length > 0 && (
-          <View style={{ gap: space.md }}>
-            <SectionHead title="Just settled" />
-            <ResolvedList takes={resolved} onOpen={open} />
-          </View>
+            {topic === FOR_YOU && resolved.length > 0 && (
+              <View>
+                <SectionHead title="Just settled" />
+                <SettledList takes={resolved.slice(0, 3)} onOpen={open} />
+              </View>
+            )}
+          </>
         )}
       </Screen>
 
@@ -133,21 +181,3 @@ export default function Explore() {
     </View>
   );
 }
-
-/** A starter sentence for a take, from tapping a mover. The user edits it. */
-
-const s = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.sm },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 42, paddingHorizontal: 14, borderRadius: 21, backgroundColor: colors.fill },
-  searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,
-  me: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
-  deposit: { height: 36, paddingHorizontal: 14, borderRadius: 8, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  depositText: { color: colors.white, fontFamily: fonts.bodySemi, fontSize: 14 },
-  flat: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
-  callBar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 42, paddingHorizontal: space.md, borderRadius: 10, backgroundColor: mk.card, borderWidth: 1, borderColor: mk.line },
-  callBarText: { fontSize: 15, color: mk.sub, fontWeight: '500' },
-  empty: { backgroundColor: mk.card, borderRadius: 12, borderWidth: 1, borderColor: mk.line, padding: space.xl, gap: space.xs },
-  emptyTitle: { fontSize: 17, fontWeight: '700', color: mk.text, textAlign: 'center' },
-  emptySub: { fontSize: 13, color: mk.sub, textAlign: 'center' },
-  toast: { position: 'absolute', left: space.lg, right: space.lg, top: space.xl + 20, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: mk.text, borderRadius: 10, padding: space.md + 2 },
-});

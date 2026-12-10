@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>%WEB_TITLE%</title>
+    <!-- Paint the right theme before the app loads, so a cold load never flashes white (or black). -->
+    <style id="foresia-boot">
+      html { background: #0A100E; color-scheme: dark; }
+      html[data-theme="light"] { background: #F6F7F5; color-scheme: light; }
+      html, body { margin: 0; }
+      body { background: inherit; }
+      /* While the app loads: the mark, its rays lighting 1 → 5 (90 ms each), on the page colour.
+         It only appears after 600 ms, so a fast load never shows it; The app removes it once its first frame has painted. */
+      #boot { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: flex; align-items: center; justify-content: center; opacity: 0; animation: boot-in 200ms ease-out 600ms forwards; fill: #6AD4B6; }
+      html[data-theme="light"] #boot { fill: #0F7564; }
+      #boot polygon { opacity: 0.18; animation: boot-ray 540ms step-end infinite; }
+      #boot polygon:nth-child(1) { opacity: 1; animation: none; }
+      #boot polygon:nth-child(2) { animation-name: boot-r2; }
+      #boot polygon:nth-child(3) { animation-name: boot-r3; }
+      #boot polygon:nth-child(4) { animation-name: boot-r4; }
+      #boot polygon:nth-child(5) { animation-name: boot-r5; }
+      @keyframes boot-in { to { opacity: 1; } }
+      @keyframes boot-r2 { 0% { opacity: 0.18; } 16.67% { opacity: 1; } }
+      @keyframes boot-r3 { 0% { opacity: 0.18; } 33.33% { opacity: 1; } }
+      @keyframes boot-r4 { 0% { opacity: 0.18; } 50% { opacity: 1; } }
+      @keyframes boot-r5 { 0% { opacity: 0.18; } 66.67% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { #boot polygon { opacity: 1 !important; animation: none !important; } }
+    </style>
+    <script>
+      (function () {
+        var t = 'dark';
+        try {
+          var v = localStorage.getItem('foresia.theme');
+          if (v === 'light') t = 'light';
+          else if (v === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
+        } catch (e) {}
+        document.documentElement.dataset.theme = t;
+        document.documentElement.style.colorScheme = t;
+        var m = document.createElement('meta');
+        m.name = 'theme-color';
+        m.content = t === 'light' ? '#F6F7F5' : '#0A100E';
+        document.head.appendChild(m);
+      })();
+    </script>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <div id="root"></div>
+    <div id="boot" role="progressbar" aria-label="Loading Foresia"><svg width="21" height="24" viewBox="-9.5 -57.28 98.73 114.56" aria-hidden="true"><polygon points="7.65,-18.48 23.73,-57.28 37.74,-49.19 12.18,-15.87"/><polygon points="15.87,-12.18 63.47,-48.7 73.91,-30.61 18.48,-7.65"/><polygon points="19.83,-2.61 89.23,-11.75 89.23,11.75 19.83,2.61"/><polygon points="18.48,7.65 73.91,30.61 63.47,48.7 15.87,12.18"/><polygon points="12.18,15.87 37.74,49.19 23.73,57.28 7.65,18.48"/><circle cx="0" cy="0" r="9.5"/></svg></div>
+  </body>
+</html>

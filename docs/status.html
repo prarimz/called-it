@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foresia — build status</title>
+<style>
+  :root { --bg: #F5F5F0; --ink: #141414; --muted: #6b6b66; --line: #e2e2da; --card: #fff; --teal: #0B7366; --amber: #9a6400; --red: #b3261e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+  tr:last-child td { border-bottom: 0; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: #eeeee7; padding: 1px 5px; border-radius: 5px; }
+  a { color: var(--teal); }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+  .done { background: #dcefe9; color: var(--teal); }
+  .wait { background: #f6ead3; color: var(--amber); }
+  .ask { background: #f8dedb; color: var(--red); }
+  .todo { background: #ececE5; color: var(--muted); }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  .log td:first-child { white-space: nowrap; color: var(--muted); width: 130px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Foresia — build status</h1>
+  <p class="sub">Updated 2026-12-09 · branch <code>phase-3-depth</code> (on top of <code>phase-3-design</code>) · phone only for now (390 px)</p>
+
+  <h2>Check it now</h2>
+  <div class="card">
+    <table>
+      <tr><th>Where</th><th>Link</th></tr>
+      <tr><td>This Mac</td><td><a href="http://localhost:8081">http://localhost:8081</a></td></tr>
+      <tr><td>Share with the team</td><td><a href="https://foresia-preview.ayush-23a.workers.dev">https://foresia-preview.ayush-23a.workers.dev</a> (phone layout everywhere; sample data, mock sign-in)</td></tr>
+      <tr><td>Your phone (same Wi-Fi)</td><td><a href="http://192.168.18.140:8081">http://192.168.18.140:8081</a></td></tr>
+    </table>
+    <p style="margin:12px 0 0;color:var(--muted);font-size:14px">Real-app content (no sample data), mock sign-in and mock AI, so it works without API keys. It picks up my changes as I make them; reload the page to see them. A reload signs you out. On a laptop, use a phone-sized window or the browser's device mode to see the phone layout.</p>
+  </div>
+
+  <h2>Roadmap</h2>
+  <div class="card">
+    <table>
+      <tr><th>Phase</th><th>What</th><th>State</th></tr>
+      <tr><td>1</td><td>Trust and first run: no invented content, new accounts start at $0 with Add money first (owner decision 2026-12-09), flat new charts, sign-in returns you to where you were</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
+      <tr><td>2</td><td>Core flow: write → review → invest → share in one decision screen and one success screen</td><td><span class="pill wait">Built, awaiting your review</span></td></tr>
+      <tr><td>3</td><td>New look: "Paper &amp; ink" (serif + Instrument Sans, logo green), Home as one story, word tab bar, no "practice" wording</td><td><span class="pill wait">First pass built, awaiting your review</span></td></tr>
+      <tr><td>3b</td><td>Depth pass: every page and state gets the content it's missing (agent's daily news read, what's driving each call, settled recaps, history, How Foresia works). Builder prompt: <a href="plans/phase-3-depth/prompt.md">prompt.md</a> · plan: <a href="plans/phase-3-depth/plan.md">plan.md</a> · mockups: <a href="mockups-depth.html">mockups-depth.html</a></td><td><span class="pill done">Built · on phase-3-depth, not merged</span></td></tr>
+      <tr><td>4</td><td>Desktop web</td><td><span class="pill todo">Parked</span></td></tr>
+      <tr><td>5</td><td>Accessibility and finish</td><td><span class="pill todo">Later</span></td></tr>
+    </table>
+  </div>
+
+  <h2>Phase 3b — depth</h2>
+  <div class="card">
+    <p style="margin:0 0 10px;font-size:14px">Every page and state gets the content it's missing. Plan: <a href="plans/phase-3-depth/plan.md">plan.md</a>. Mockups of the six biggest pieces (light and dark): <a href="mockups-depth.html">mockups-depth.html</a>. Screenshots before: <code>docs/plans/phase-3-depth/baseline/</code>, after: <code>after/</code>.</p>
+    <table id="depth-slices">
+      <tr><th>#</th><th>Slice</th><th>State</th></tr>
+      <tr><td>0</td><td>Plan, baseline screenshots (70, light and dark), mockups</td><td><span class="pill done">Done</span></td></tr>
+      <tr><td>1</td><td>Shared pieces: performance maths (drivers, vs S&amp;P, Called it rule, recap, today's change), news reads, Sheet, NewsRead, RecordMarks, DayGroups</td><td><span class="pill done">Done · 7c0e456</span></td></tr>
+      <tr><td>2–3</td><td>Call page: vs S&amp;P, How it's playing out, What's driving it, reasons, History, editable guardrails, ⋯ sheet, Double down, settled recap, backed / doubted / someone else's views</td><td><span class="pill done">Done · dafbb5e</span></td></tr>
+      <tr><td>4</td><td>Home: today's change, chart scrub, agent line, Settles soon, payoff card, featured-story row, read dots, new-user backing</td><td><span class="pill done">Done · 29e225d</span></td></tr>
+      <tr><td>5</td><td>New call (similar call, risk line, topic ideas), Review (shape, adjust, past year, backing, missing cash), Share (result and doubt modes), Doubt (record, split, wrong if, read, confirmation)</td><td><span class="pill done">Done · 29ab533</span></td></tr>
+      <tr><td>6</td><td>Activity (day groups, event sheet, per-call filter, recap on All) and Watchlist (since added, time left, sort, starred markets' change)</td><td><span class="pill done">Done · 840d83d</span></td></tr>
+      <tr><td>7</td><td>News page (biggest stories, every call's read, Your calls / Watching), Explore news and Ending soon, topic search row, Profile record / vs S&amp;P / season / topics / split, Maker best call / topics / you and them / auto-back cost</td><td><span class="pill done">Done · 91dc4b2</span></td></tr>
+      <tr><td>8</td><td>Asset page: real price history (sample only in the preview), chart scrub, your calls, what callers think, related prediction markets; no invented news or chart in the real app</td><td><span class="pill done">Done · 26b4fd8</span></td></tr>
+      <tr><td>9</td><td>Settings (new-call defaults, alert groups, Learn, version), How Foresia works page, agent's How it decides; all numbers from the shared rules</td><td><span class="pill done">Done · 97e7508</span></td></tr>
+      <tr><td>10</td><td>Honesty pass with sample content off (Home, call page, Explore, asset, News, Activity, Profile: shots in <code>docs/plans/phase-3-depth/real/</code>) and its fixes; Reduce Motion check; all after shots refreshed (94, light and dark)</td><td><span class="pill done">Done · 1aa5a60</span></td></tr>
+      <tr><td>11</td><td>Portfolio view: Review regrouped (what it is, the thinking, what you'd own, your money) and one shared Allocation list on Review and the call page (themes as labels, holdings by weight with reasons, cash explained, dark-mode shades); polish on the agent page, Top callers, sample titles and Add money</td><td><span class="pill done">Done · bd5c2e6</span></td></tr>
+    </table>
+
+    <h3 style="font-size:15px;margin:18px 0 6px">Decisions (2026-12-09)</h3>
+    <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
+      <li>"Called it" = the call ended above what went in <b>and</b> beat the S&amp;P 500 over the same time. Up but behind the S&amp;P is a miss. Used everywhere a verdict shows.</li>
+      <li>News reads are public on every live call; the News page has All / Your calls / Watching and the biggest stories (news touching 2+ calls, ranked by calls × money in).</li>
+      <li>"Double down" puts more into a live call at today's prices (average entry, chart mark, timeline event). Not offered on doubts.</li>
+      <li>The asset chart uses real daily prices from the back-test endpoint; with none, the preview draws a labelled sample and the real app draws nothing.</li>
+      <li>Alert choices and new-call defaults are saved on the device until the API stores them.</li>
+    </ul>
+
+    <h3 style="font-size:15px;margin:18px 0 6px">Waiting on you (API changes, not made: the API is shared)</h3>
+    <table>
+      <tr><th>Change</th><th>Why</th></tr>
+      <tr><td><code>GET /my/agent</code> returns each call's <code>news</code> (status, summary, signals with asset, source, time)</td><td>The agent already writes the daily read; the app shows it but can't fetch it yet (typed as <code>AgentStatus.news</code>).</td></tr>
+      <tr><td>Public read on <code>GET /takes/:id</code></td><td>Reads are public: others' calls, backed and doubted calls use the source call's read.</td></tr>
+      <tr><td><code>GET /news/featured</code> and <code>GET /news?mine=1</code></td><td>The News page and Explore's "In the news" group stories across calls on the client today; that only sees calls the app has loaded.</td></tr>
+      <tr><td><code>POST /my/takes/:id/invest</code> (amount)</td><td>Double down is local until the API can add money to a live call and log the event.</td></tr>
+      <tr><td>Notification preferences on the account</td><td>Six alert groups mapped onto <code>NOTIFY_EVENTS</code>; the push sender should respect them.</td></tr>
+      <tr><td>Settlement job: set <code>status</code> and <code>marketPct</code> when a call ends, using the Called it rule</td><td>Recaps, payoff card, records and the vs S&amp;P stat read these.</td></tr>
+      <tr><td>New-call defaults on the account</td><td>So defaults follow you across devices.</td></tr>
+    </table>
+
+    <h3 style="font-size:15px;margin:18px 0 6px">Skipped, and why</h3>
+    <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
+      <li>Following feed mixed with social events, and a season line on Top callers: both need real social data to mean anything; left as they were.</li>
+      <li>Desktop layouts, onboarding, comments: out of scope.</li>
+    </ul>
+  </div>
+
+  <h2>Phase 1 — what changed</h2>
+  <div class="card">
+    <table>
+      <tr><th>Ticket</th><th>Change</th><th>Commit</th></tr>
+      <tr><td>01</td><td>Sample content only in demo builds; starters read "Try one" with no counts</td><td><code>d5237f1</code></td></tr>
+      <tr><td>02</td><td>One decision screen: amount and "You're wrong if" up top, Autopilot as one row, Invest straight to success</td><td><span class="pill done">Done · a56c567</span></td></tr>
+      <tr><td>03</td><td>Success screen: "Share your call" primary, Done secondary</td><td><span class="pill done">Done · 64ef6a3</span></td></tr>
+      <tr><td>04</td><td>Call detail: Share primary, Sell in a ⋯ menu with a confirm sheet</td><td><span class="pill done">Done · 7292ada</span></td></tr>
+      <tr><td>05</td><td>One job per tab: no second balance on Profile, no "Your calls" on Explore, New only in the tab bar</td><td><span class="pill done">Done · cfa9dd5</span></td></tr>
+    </table>
+    <p style="margin:12px 0 0;font-size:14px">Checks 1–4 pass locally. Check 5 (real Google and email sign-in on the dev deploy) runs after you've reviewed. Details: <code>docs/plans/phase-1-trust/plan.notes.md</code>.</p>
+  </div>
+
+  <h2>Waiting on you</h2>
+  <div class="card">
+    <ul>
+      <li><span class="pill wait">Review</span> Phase 2 on the dev server: New call → Build portfolio → Invest → Share → Done. Then open your call (Share at the bottom, Sell under ⋯).</li>
+      <li><span class="pill wait">Review</span> Phase 1 on the dev server, then merge. <code>polish-real-money</code> and <code>main</code> share no history, so merging needs the other dev.</li>
+    </ul>
+  </div>
+
+  <h2>Phase 2 — core flow</h2>
+  <div class="card">
+    <p style="margin:0 0 10px;font-size:14px">Done when write → review → invest → share works in one decision screen and one success screen. Plan: <code>docs/plans/phase-2-core-flow/plan.md</code>.</p>
+    <table>
+      <tr><th>#</th><th>Ticket</th><th>State</th></tr>
+      <tr><td>01</td><td>Building steps: Reading your call → Picking holdings → Checking rules</td><td><span class="pill done">Done · c8aa52f</span></td></tr>
+      <tr><td>02</td><td>One decision screen: amount and "You're wrong if" up top, Autopilot as one row, Invest straight to success</td><td><span class="pill todo">Next</span></td></tr>
+      <tr><td>03</td><td>Success screen: "Share your call" primary, Done secondary</td><td><span class="pill todo">To do</span></td></tr>
+      <tr><td>04</td><td>Call detail: Share primary, Sell in a menu with a confirm sheet</td><td><span class="pill todo">To do</span></td></tr>
+      <tr><td>05</td><td>One job per tab, one New button</td><td><span class="pill todo">To do</span></td></tr>
+      <tr><td>06</td><td>Copy pass: call, portfolio, back; "Called it" only when a call settles right</td><td><span class="pill done">Done · 3b5d0cd</span></td></tr>
+    </table>
+  </div>
+
+  <h2>Decisions</h2>
+  <div class="card">
+    <table>
+      <tr><th>Topic</th><th>Decided 2026-12-08</th></tr>
+      <tr><td>Doubt</td><td>Stays a counter-call ("I doubt it: …")</td></tr>
+      <tr><td>Autopilot default</td><td>On; asks before moves over 10%</td></tr>
+      <tr><td>Name</td><td>Foresia; "Called it" only when a call settles right</td></tr>
+      <tr><td>Market data</td><td>"Moving today", per-holding % and the welcome slides stay as they are</td></tr>
+      <tr><td>Called it</td><td>Ended above what was put in and beat the S&amp;P 500 over the same time (2026-12-09)</td></tr>
+      <tr><td>News reads</td><td>Shown on everyone's calls; filter to your calls; featured news for major stories (2026-12-09)</td></tr>
+      <tr><td>Double down</td><td>You can put more into a live call (2026-12-09)</td></tr>
+      <tr><td>Desktop</td><td>Parked; all focus on the phone view</td></tr>
+      <tr><td>Look</td><td>"Paper &amp; ink", made cleaner and more professional; no social-app tab bar; no "practice" wording (<code>docs/directions.html</code>)</td></tr>
+    </table>
+  </div>
+
+  <h2>Waiting on the backend</h2>
+  <div class="card">
+    <ul>
+      <li>Practice balance ledger (top-ups, invite bonuses and sell gains are lost on reload)</li>
+      <li>Real believe/doubt votes, maker track records, settled calls, backer identities</li>
+    </ul>
+  </div>
+
+  <h2>Change log</h2>
+  <div class="card">
+    <table class="log">
+      <tr><td>2026-12-10</td><td>Round 4 detail pass on <code>phase-3-depth</code> with the critic (<a href="plans/final-polish/critique.md">critique.md</a>, G1–G47). No more flicker: the theme paints before the app, a slow cold load shows the Foresia mark lighting up until the app's first frame, routes ship in one bundle, Home keeps its scroll (tap Home again to go to the top), and pushes and sheets slide in. Real glass: a blurred, rimmed tab bar with a lens that glides to the current tab, the same material on bottom action bars with a fade above them. A custom icon set drawn from the mark (Explore is the fan, Activity the mark sending a signal), soft aura orbs instead of placeholder photos (you can still pick yours), and empty states and loaders use the mark. Welcome: slide 1 is the bare mark lighting up on deep green, with no tilted cards or white app-icon tiles. Detailing: buttons press with a deeper fill, three button heights (52 / 44 / 36) and radii that follow height, one inline picker for settings, plain topic lines, quiet filter words, a capsule search, amounts on one row, record squares inside their stat, toasts above the tab bar. G46 (load the sign-in SDK later) is left for a later round, as the critic asked.</td></tr>
+      <tr><td>2026-12-10</td><td>Open items after Round 4, closed. A lighter first load: the sign-in SDK (Privy) now loads only when sign-in opens or a returning session is found, so Welcome fetches 0.6 MB instead of 2.6 MB and shows in about 1.0 s on fast 4G instead of about 2.9 s (G46). Money on real signed-in accounts: every action (add money, withdraw, new call or back, double down, sell, settle, backer earnings) goes through its own server endpoint, and the app takes the server's answer; refusals and offline requests are undone cleanly; any leftover gap is recorded as a balance correction that never counts as a deposit or changes your return. 27 new tests (68 in all). The demo is unchanged and still reads $2,809.13. Not yet checked with a real account: a real sign-in against the deployed API.</td></tr>
+      <tr><td>2026-12-10</td><td>Dev preview with its backend: foresia-dev.ayush-23a.workers.dev serves the app and its API on one Worker, with its own storage (never production data). No keys yet: AI drafting runs on the mock, sign-in is the demo button, and the agent's cron is off. Config and deploy steps in apps/api/wrangler.dev.jsonc.</td></tr>
+      <tr><td>2026-12-10</td><td>Navigation bar is now words, not icons: Home · Explore · Activity · You in the glass pill, with a lens that glides to the current word and takes its width. All of the app's own icons redrawn as clean, minimal outlines (42, stroke 1.5, round ends, filled twins for current and starred), generated from tools/icons/draw.mjs with the rules in ICONS.md. "Your calls" rows lead with the call's logos and show time passed as a hairline under the line, which now says "66 days left" instead of "Day 118 of 184".</td></tr>
+      <tr><td>2026-12-10</td><td>Welcome back to the version finalized in Round 3, at the owner's request: the stream of calls with the mark on its tile, the agent slide's tile, and the original "Called it" card. It still paints in one step with the buttons and can't be text-selected.</td></tr>
+      <tr><td>2026-12-10</td><td>Round 3 polish, second half, on <code>phase-3-depth</code> with the critic (<a href="plans/final-polish/critique.md">critique.md</a>). Backer earnings are paid into cash on the 1st of each month ("Backer earnings" in Activity → Money, counted in realised gains, matching Profile's "From backers"). Share and profile links come from one constant and show shortened. Selling: 25%, 50% or all, at exact cents; sold calls stay in your record as Sold. Portfolio charts your % against a dashed S&amp;P line, and Full history opens its own History screen (All · Money in/out · Trades, by month). Asset pages: key stats, your position, and one price history per asset that every call's holding returns agree with. Ask the agent does what you asked ("Sell Cameco (26%) and buy Gold with it?") or says why first; Apply is a real trade and lands in History. A backed call holds the same weights as the call it follows. Offline: a line with the time prices are from, and money buttons off. Short on cash: "Add $4,031 to continue" opens Add money with that amount. New calls take their title from their own words and their end from the period they name ("Jun 2028, as you said"). Edit profile: Change photo (8 soft colour avatars) and Topics. A new call always starts from your Settings defaults; doubling down or selling part of a call never changes Today. Critic signed off Round 3 (all of F140–F215). Screens in <a href="plans/final-polish/after-r3/">after-r3/</a>. Not pushed or deployed.</td></tr>
+      <tr><td>2026-12-09</td><td>Round 3 polish on <code>phase-3-depth</code> with the critic (<a href="plans/final-polish/critique.md">critique.md</a>). A lived-in demo account built from one ledger (deposits from Chase checking, a withdrawal, live, settled, backed and doubted calls) that adds up everywhere. New Portfolio screen (balance, return vs the S&amp;P by range, summary, allocation by call, asset and class, best and worst, record). Real money flows behind one small interface: Add money from a bank account, debit card, Apple Pay or USDC; a new Withdraw screen; new accounts start at $0 and land on Home. One amount picker for Back, Doubt and Double down, with Add money whenever cash runs short and a return to where you were. A confirmation after investing ("You're invested", "You're backing @samo"). Profile is your public page with bio, record, calls in %, Edit profile and Share profile. Standard wording throughout ("All time", "Total return", "Today"; On track / Behind / Off track). Screens in <a href="plans/final-polish/after-r3/">after-r3/</a>. Not pushed or deployed.</td></tr>
+      <tr><td>2026-12-09</td><td>Final polish pass on <code>phase-3-depth</code> with the critic (<a href="plans/final-polish/critique.md">critique.md</a>), 134 findings fixed across every screen: Home down to one calm page and one card that needs you; Explore and Activity as grouped lists; call page with one holdings list, the agent and its request in one card, calmer header and money; Profile, Settings and Top callers agree on rank and money; Review keeps its cash reserve; quieter share slips (doubts say who doubts whom); modest type everywhere (titles 22, balance 34, sentence-case welcome). Screens in <a href="plans/final-polish/after/">after/</a>. Not pushed or deployed.</td></tr>
+      <tr><td>2026-12-09</td><td>Phase 3b built on <code>phase-3-depth</code> (10 slices): the agent's daily news read on every call, What's driving it, vs S&amp;P, settled recaps, History with event detail, Double down, a News page, How Foresia works, and depth on Home, Activity, Watchlist, Explore, Profile, Maker, the asset page and Settings. Real-app check with sample content off; fixed three spots that showed made-up numbers. API changes listed under Phase 3b → Waiting on you.</td></tr>
+      <tr><td>2026-12-09</td><td>Phase 3b started on <code>phase-3-depth</code>: plan, 70 baseline screenshots, and mockups of the six biggest new pieces (<a href="mockups-depth.html">mockups-depth.html</a>). Found two bugs on the way: a call you back says "backed @you", and a doubt shows as "You backed this call" in Activity.</td></tr>
+      <tr><td>2026-12-09</td><td>Decisions for Phase 3b written into the builder prompt: "Called it" = up and beat the S&amp;P; news reads public with a Your calls filter and featured major stories; Double down on live calls.</td></tr>
+      <tr><td>2026-12-09</td><td>Went through every page and state for missing depth and wrote the builder prompt for Phase 3b (<a href="plans/phase-3-depth/prompt.md">prompt.md</a>). Biggest find: the API already runs a daily AI news check on every call (on track / watching / at risk), but the app never shows it.</td></tr>
+      <tr><td>2026-12-09</td><td>Doubt is now a short position against a call (gains when it falls, floor at zero); Doubted tab on Profile. New asset pages: price, chart, ranges, about, news (sample), your exposure, calls that hold it. Preview redeployed.</td></tr>
+      <tr><td>2026-12-08</td><td>Maker page rebuilt like Profile (stats, record, auto-back, updates, Live/Settled). Call page and New call use frosted panels. Preview redeployed.</td></tr>
+      <tr><td>2026-12-08</td><td>App structure: Home (money, needs you, your calls, watchlist, people you follow), Explore (For you / Following / Top callers / Markets, search across calls, people, markets), Activity (All / Agent / People), Profile (public page, followers, Calls / Backed / Watching) with Settings behind a gear. New pages: Watchlist, People, Settings. Preview redeployed.</td></tr>
+      <tr><td>2026-12-08</td><td>Font switched to Figtree (picked from docs/fonts.html), sizes retuned: titles 27, balance 48, sections 16. Share image now uses Figtree too. Preview redeployed.</td></tr>
+      <tr><td>2026-12-08</td><td>Team feedback round: onboarding opens with "The World is Your Market", shorter plainer lines, slide 3 is now a portfolio card that builds in, photo placeholders instead of letters. Preview redeployed.</td></tr>
+      <tr><td>2026-12-08</td><td>Team preview live at foresia-preview.ayush-23a.workers.dev: a separate static Worker, so the existing called-it Worker is untouched. Light/dark switch in Profile. Calmer onboarding motion, frosted panels, roomier Home.</td></tr>
+      <tr><td>2026-12-08</td><td>New look in the app (from <code>docs/mockups-soft.html</code>): soft dark theme, Plus Jakarta Sans, floating tab bar, art onboarding around the intact logo, Home rebuilt with grouped lists and progress rings. Dev server now shows sample calls (<code>EXPO_PUBLIC_DEMO_CONTENT=1</code>) so Home has data to review.</td></tr>
+      <tr><td>2026-12-08</td><td>Phase 3 first pass on <code>phase-3-design</code> (383649a): new fonts and palette, flat paper surfaces, word tab bar with one New call button, Home rebuilt as money → your calls → next call → moving today, Welcome on paper, "practice" removed from all copy.</td></tr>
+      <tr><td>2026-12-08</td><td>Phase 2 built: P2-02 to P2-06 done. Checked end to end at 390 px: Portfolio → Invest → success → Done → Home, with nothing in between. The AI's per-holding reasons still need an API change.</td></tr>
+      <tr><td>2026-12-08</td><td>Fixed the red "Do not call Hooks…" toast in dev mode. It came from Privy's styled-components and covered the bottom buttons; it's now a console warning. Dev server restarted with live updates on.</td></tr>
+      <tr><td>2026-12-08</td><td>Phase 2 started on <code>phase-2-core-flow</code>. P2-01 building steps done. Decisions recorded.</td></tr>
+      <tr><td>2026-12-08</td><td>Status page started. Dev server running on :8081. Deleted the exported PDF and scratch files.</td></tr>
+      <tr><td>2026-12-08</td><td>Phase 1 built on <code>phase-1-trust</code>, branched from the other dev's <code>polish-real-money</code> (73a1baf).</td></tr>
+    </table>
+  </div>
+</main>
+</body>
+</html>

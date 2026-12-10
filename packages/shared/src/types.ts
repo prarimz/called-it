@@ -44,7 +44,15 @@ export interface Holding {
   reason: string;
   /** Short group name this holding belongs to, e.g. "Console makers". Cash ('usd') is its own group. */
   theme?: string;
+  /**
+   * What this holding cost, in dollars at its entry price, once money has moved between
+   * holdings (a change you asked for). Until then it's its weight of what was put in.
+   */
+  basis?: number;
 }
+
+/** A holding's cost at its entry price: its basis, or its weight of what was put in. */
+export const holdingCost = (h: Holding, investedUsd: number) => h.basis ?? (h.weight / 100) * investedUsd;
 
 /** What the model returns for a take (POST /takes). */
 export interface TakePortfolio {
@@ -76,9 +84,33 @@ export interface AutopilotSettings {
   alertOnChallenge: boolean;
   /** Alert if the take gives back gains past a locked-in floor (RULES.gainLockTiers). */
   protectGains?: boolean;
+
+  // Guardrails the user sets. The rules engine enforces them; the AI can't override them.
+  /** "Ask me first": every change waits for your OK, not just big ones. */
+  askEveryChange?: boolean;
+  /** Changes moving more than this share of the basket need your OK. Default RULES.askAboveMovePct. */
+  maxMovePct?: number;
+  /** Kinds of asset Autopilot may never add (deny list). */
+  neverBuy?: AssetClass[];
+  /** Pause and ask if the call falls this much within a day. Default RULES.dailyDrawdownPausePct. */
+  pauseOnDropPct?: number;
+
+  // Exit rules: when to get out. 0 or missing = off. Never sells on its own; it asks.
+  /** Offer to sell once the call is up this much from what was put in. */
+  takeProfitPct?: number;
+  /** Offer to sell once the call is down this much from what was put in. */
+  stopLossPct?: number;
 }
 
 export type TakeStatus = 'live' | 'called' | 'missed';
+
+/** A short note the maker posts on their own call as it plays out. */
+export interface TakeUpdate {
+  at: string;
+  text: string;
+}
+
+export const TAKE_UPDATE_MAX = 280;
 
 export interface Take {
   id: string;
@@ -93,15 +125,24 @@ export interface Take {
   status: TakeStatus;
   autopilot: AutopilotSettings;
   copiedFromId?: string;
+  /**
+   * 'short' means you doubt the call: the position gains when the call's portfolio falls
+   * and loses when it rises, never below zero. Missing means 'long' (you believe it).
+   */
+  side?: 'long' | 'short';
   /** Practice (paper) money rather than real money. */
   practice?: boolean;
   /** Real prices when the take was made, so it can be valued on live prices. */
   entry?: { at: string; prices: Record<string, number> };
   /** How the S&P 500 (SPY) has moved since the take was made, in percent. */
   marketPct?: number;
-  /** Latest "Check now": news + price moves, judged by the AI. */
-  check?: { at: string; status: 'on_track' | 'watching' | 'at_risk'; summary: string; signals: { good: boolean; text: string }[] };
   copies: number;
+  /** Sold before it ended: `resolvesAt` is then when it was sold and `valueUsd` what it paid. */
+  sold?: boolean;
   /** Daily value points for the chart, oldest first. */
   history: number[];
+  /** The maker's own updates, oldest first. */
+  updates?: TakeUpdate[];
+  /** Where the agent measures value from after its last change (from the API). Client-only. */
+  baseline?: { at: string; prices: Record<string, number>; valueUsd: number };
 }
