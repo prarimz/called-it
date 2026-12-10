@@ -1,0 +1,30 @@
+// Dev preview: the app and its API on one Worker (foresia-dev), with its own storage, so it
+// never touches production data. No secrets: AI drafting runs on the mock and sign-in is the
+// demo button. No cron (the agent needs ANTHROPIC_API_KEY). Deploy:
+//   EXPO_PUBLIC_DEMO_AUTH=1 EXPO_PUBLIC_DEMO_CONTENT=1 EXPO_PUBLIC_USE_MOCK_AI=1 EXPO_PUBLIC_PHONE_ONLY=1 node scripts/build-web.mjs
+//   npx wrangler deploy --config wrangler.dev.jsonc
+{
+  "name": "foresia-dev",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/t/*", "/mcp"] },
+  "observability": { "enabled": true },
+  "ratelimits": [
+    { "name": "TAKES_PER_IP", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
+    { "name": "TAKES_GLOBAL", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
+    { "name": "TELEMETRY_PER_IP", "namespace_id": "1003", "simple": { "limit": 6, "period": 60 } },
+    { "name": "TELEMETRY_GLOBAL", "namespace_id": "1004", "simple": { "limit": 60, "period": 60 } },
+    { "name": "WRITES_PER_USER", "namespace_id": "1005", "simple": { "limit": 10, "period": 60 } }
+  ],
+  "kv_namespaces": [
+    { "binding": "TAKE_BUDGET", "id": "4040787360e249669f614e8be85f4bec" },
+    { "binding": "TAKES", "id": "6e32cb3dec27446dacc8479c98b3b430" }
+  ],
+  "vars": {
+    "TAKES_PER_IP_PER_DAY": "15",
+    "TAKES_PER_DAY": "300",
+    "ALLOWED_ORIGINS": "https://foresia-dev.ayush-23a.workers.dev,http://localhost:8081",
+    "PRIVY_APP_ID": "cmxcy7zkt02m90glbkg781ka0"
+  }
+}
