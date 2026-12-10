@@ -39,7 +39,9 @@ export function pickPrices(all: Record<string, number>, t: Take): Record<string,
 
 /** Re-value a take on live prices. Null when it has no entry prices to compare against. */
 export function valueOnPrices(t: Take, now: Record<string, number>): Take | null {
-  const entry = t.entry?.prices;
+  // After the agent rebalances, value is measured from its baseline (same as the server).
+  const entry = t.baseline?.prices ?? t.entry?.prices;
+  const startUsd = t.baseline?.valueUsd ?? t.investedUsd;
   if (!entry || t.status !== 'live') return null;
   let factor = 0;
   let weights = 0;
@@ -52,13 +54,14 @@ export function valueOnPrices(t: Take, now: Record<string, number>): Take | null
   }
   if (weights <= 0) return null;
   // After money has moved between holdings, the call is worth what its holdings are worth.
-  const based = t.side !== 'short' && t.portfolio.holdings.some((h) => h.basis !== undefined);
+  // After the agent rebalances, value is measured from its baseline (same as the server).
+  const based = !t.baseline && t.side !== 'short' && t.portfolio.holdings.some((h) => h.basis !== undefined);
   const move = based
     ? t.portfolio.holdings.reduce((s, h) => s + holdingCost(h, t.investedUsd) * (h.assetId !== 'usd' && entry[h.assetId] && now[h.assetId] ? now[h.assetId] / entry[h.assetId] : 1), 0) / t.investedUsd
-    : factor / weights;
+    : (startUsd / t.investedUsd) * (factor / weights);
   // A doubt gains what the call loses, and can't go below zero.
   const valueUsd = t.side === 'short' ? Math.max(0, t.investedUsd * (2 - move)) : t.investedUsd * move;
-  const spy0 = entry[BENCHMARK];
+  const spy0 = t.entry?.prices[BENCHMARK] ?? entry[BENCHMARK];
   const spy1 = now[BENCHMARK];
   const marketPct = spy0 && spy1 ? ((spy1 - spy0) / spy0) * 100 : t.marketPct;
   const last = t.history[t.history.length - 1];

@@ -6,13 +6,15 @@ import { DEFAULT_AUTOPILOT, PAST, TRENDING, RESOLVED } from '@/lib/mockData';
 import { DEMO_CONTENT } from '@/lib/demo';
 import { headline, mockGenerate } from '@/lib/mockAi';
 import { createTake } from '@/lib/api';
-import { countCopy, saveTake } from '@/lib/sync';
+import { claimHandle, countCopy, isSignedInSync, loadCash, loadFeed, saveCash, saveTake } from '@/lib/sync';
+import { useAlerts } from '@/lib/alerts';
+import { track } from '@/lib/telemetry';
 import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib/prices';
 import { resolveDate, usd } from '@/lib/format';
 import { SAMPLE_ENTRIES } from '@/lib/perf';
 import { currentWeight } from '@/lib/allocation';
 import { setAvatarTone } from '@/components/ui';
-import { cashNow, DOUBLE_DOWN_TAG, keepShare, payoutsDue, soldSlice, topUps, type CashEntry } from '@/lib/ledger';
+import { cashNow, DOUBLE_DOWN_TAG, openedAt, keepShare, payoutsDue, soldSlice, topUps, type CashEntry } from '@/lib/ledger';
 import { payoutAccount, sourceLabel, type FundingSource } from '@/lib/funding';
 import { demoAccount } from '@/lib/demoAccount';
 import { markAlertsSeen } from '@/lib/alerts';
@@ -113,7 +115,8 @@ interface Store {
   addTakeUpdate: (id: string, text: string) => void;
   /** Apply a basket change you approved (from Ask the agent). */
   /** A change you asked the agent for; `said` is its History line. */
-  setTakeHoldings: (id: string, holdings: Holding[], prices: Record<string, number>, said?: string) => void;
+  /** `why` labels the move in the timeline: you asked the agent (default), or you approved its idea. */
+  setTakeHoldings: (id: string, holdings: Holding[], prices: Record<string, number>, said?: string, why?: string) => void;
   toggleFollow: (handle: string) => void;
   /** Calls you follow without backing, by id. Kept on this device. */
   watching: Record<string, Watched>;
@@ -267,6 +270,86 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const clearNotice = useCallback(() => setNotice(null), []);
 
+  // Real calls from other people show in Explore and Home. Demo builds keep to their sample calls.
+  useEffect(() => {
+    if (DEMO_CONTENT) return;
+    let live = true;
+    loadFeed().then((feed) => {
+      if (!live || !feed.length) return;
+      for (const t of feed) registerAssets(t.portfolio.assets);
+      setTrending((cur) => [...feed.filter((f) => !cur.some((c) => c.id === f.id)), ...cur]);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  // Signed in for real: claim a unique handle on the server (used for comments and invites)
+  // and keep it, even if sign-in later refreshes the profile.
+  const claimed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user?.privyId) {
+      claimed.current = null;
+      return;
+    }
+    if (claimed.current) {
+      if (user.handle !== claimed.current) setUser((u) => (u ? { ...u, handle: claimed.current! } : u));
+      return;
+    }
+    if (!isSignedInSync()) return;
+    claimHandle(user.handle).then((h) => {
+      if (!h) return;
+      claimed.current = h;
+      setUser((u) => (u && u.handle !== h ? { ...u, handle: h } : u));
+    });
+  }, [user?.privyId, user?.handle]);
+
+  // The agent's baselines (after it rebalances), so values here match the server's.
+  const alerts = useAlerts();
+  useEffect(() => {
+    if (!alerts.real) return;
+    setTakes((ts) => {
+      let changed = false;
+      const next = ts.map((t) => {
+        const b = alerts.status[t.id]?.baseline;
+        if (!b || (t.baseline && t.baseline.at === b.at)) return t;
+        changed = true;
+        return { ...t, baseline: b };
+      });
+      return changed ? next : ts;
+    });
+  }, [alerts.real, alerts.status]);
+
+  // Real accounts: the server keeps the spendable balance and checks it when a new call is saved
+  // (apps/api/src/integrity.ts). The ledger here lives on this device, so on sign-in it opens with
+  // whatever the server holds beyond it; after that each change is sent as a request, and if the
+  // server's answer differs (it caps top-ups), the ledger takes its number.
+  const ledgerRef = useRef(ledger);
+  ledgerRef.current = ledger;
+  const serverCashLoaded = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user?.privyId || !takesLoaded || !isSignedInSync() || serverCashLoaded.current === user.privyId) return;
+    const id = user.privyId;
+    loadCash().then((c) => {
+      serverCashLoaded.current = id;
+      const gap = c === null ? 0 : c - cashNow(takesRef.current, ledgerRef.current);
+      if (Math.abs(gap) >= 0.01) setLedger((l) => [{ id: `account-${id}`, at: new Date(openedAt(ledgerRef.current, takesRef.current)).toISOString(), kind: 'deposit', amount: gap, method: 'account' }, ...l]);
+    });
+  }, [user?.privyId, takesLoaded]);
+  useEffect(() => {
+    if (!user?.privyId || serverCashLoaded.current !== user.privyId) return;
+    const t = setTimeout(() => {
+      void saveCash(cash).then((real) => {
+        const gap = real === null ? 0 : real - cashNow(takesRef.current, ledgerRef.current);
+        if (Math.abs(gap) >= 0.01) {
+          const at = new Date().toISOString();
+          setLedger((l) => [...l, { id: `account-${at}`, at, kind: 'deposit', amount: gap, method: 'account' }]);
+        }
+      });
+    }, 800);
+    return () => clearTimeout(t);
+  }, [cash, user?.privyId]);
+
   /** A brand-new account: $0 and nothing else. */
   const fresh = useCallback(() => {
     setTakes([]);
@@ -280,6 +363,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback((method: SignInMethod, profile?: Profile, opts?: { fresh?: boolean }) => {
+    track('sign_in');
     const me = { name: profile?.name ?? 'Alex', handle: profile?.handle ?? 'alex' };
     setUser((u) => ({ ...me, ...u, method, ...profile }));
     // Real accounts load their calls from the server; everything else is ready now.
@@ -366,6 +450,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [draft.text, draft.horizon, draft.risk, draft.chat, trending]);
 
   const copyTake = useCallback((t: Take) => {
+    track('back_started');
     // A back buys what the call holds today (its current weights, not its starting ones), so the two stay in step.
     const now = t.portfolio.holdings.map((h) => Math.round(currentWeight(t, h.assetId, null)));
     const big = now.indexOf(Math.max(...now));
@@ -399,6 +484,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const invest = useCallback(() => {
+    track('call_invested');
     if (!draft.portfolio) throw new Error('No portfolio to invest in');
     const now = new Date();
     const id = `me-${now.getTime()}`;
@@ -438,6 +524,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [draft, user, stampEntry]);
 
   const quickCopy = useCallback((src: Take): Take | null => {
+    track('back_quick');
     const amount = quickCopyUsd;
     if (amount <= 0 || cash < amount) return null;
     const now = new Date();
@@ -500,6 +587,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [cash, stampEntry]);
 
   const addTakeUpdate = useCallback((id: string, text: string) => {
+    track('update_posted');
     const clean = text.trim().slice(0, TAKE_UPDATE_MAX);
     if (!clean) return;
     setTakes((ts) => ts.map((t) => {
@@ -510,10 +598,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const setTakeHoldings = useCallback((id: string, holdings: Holding[], prices: Record<string, number>, said?: string) => {
+  const setTakeHoldings = useCallback((id: string, holdings: Holding[], prices: Record<string, number>, said?: string, why = 'You asked the agent') => {
     const before = takesRef.current.find((t) => t.id === id)?.portfolio.holdings;
     const at = new Date().toISOString();
-    if (before) setLocalEvents((es) => [{ id: `${id}-ask-${at}`, takeId: id, at, type: 'rebalance.executed', proposalId: `ask-${at}`, from: before, to: holdings, slippageBps: 0, why: 'You asked the agent', ...(said && { said }) }, ...es]);
+    if (before) setLocalEvents((es) => [{ id: `${id}-ask-${at}`, takeId: id, at, type: 'rebalance.executed', proposalId: `ask-${at}`, from: before, to: holdings, slippageBps: 0, why, ...(said && { said }) }, ...es]);
     setTakes((ts) => ts.map((t) => {
       if (t.id !== id) return t;
       // Anything new is bought at today's price: that's its entry.
@@ -588,12 +676,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const setTakeAutopilot = useCallback((id: string, a: AutopilotSettings) => {
-    setTakes((ts) => ts.map((t) => (t.id === id ? { ...t, autopilot: a } : t)));
+    setTakes((ts) => ts.map((t) => {
+      if (t.id !== id) return t;
+      const next = { ...t, autopilot: a };
+      // The server runs the agent, so the change has to reach it (Pause, limits).
+      void saveTake(next);
+      return next;
+    }));
   }, []);
 
   const sellTake = useCallback((id: string, amount: number) => {
     const t = takesRef.current.find((x) => x.id === id);
     if (!t || t.status !== 'live' || !(amount > 0)) return;
+    track('call_sold');
     const at = new Date().toISOString();
     // Within a cent of the whole value is all of it.
     if (amount >= t.valueUsd - 0.005) {

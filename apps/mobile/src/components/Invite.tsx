@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Group } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { INVITE_BONUS, useReferrals } from '@/lib/referrals';
+import { track } from '@/lib/telemetry';
 import { usd } from '@/lib/format';
 import { colors, fonts, oneLine, space, type } from '@/lib/theme';
 import { shortLink } from '@/lib/site';
 
-/** Settings: your invite link, copy and share, and what it's earned. */
+/** Settings: your invite link to copy, a way into the Invite friends screen, and what it's earned. */
 export function Invite() {
   const { link, joined, earned } = useReferrals();
   const [copied, setCopied] = useState(false);
@@ -18,14 +20,11 @@ export function Invite() {
     try {
       await nav?.clipboard?.writeText(link);
       setCopied(true);
+      track('invite_copy');
       setTimeout(() => setCopied(false), 1600);
     } catch {
       // Clipboard blocked; the link is still visible.
     }
-  };
-  const shareX = () => {
-    const text = 'I make calls on the world on Foresia. Join me';
-    Linking.openURL(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`).catch(() => {});
   };
 
   return (
@@ -39,8 +38,8 @@ export function Invite() {
           </View>
           <Text style={[s.link, copied && { color: colors.gain }]} accessibilityLiveRegion="polite">{copied ? 'Copied' : 'Copy'}</Text>
         </Pressable>
-        <Pressable onPress={shareX} accessibilityRole="link" accessibilityLabel="Share your invite link on X" style={({ pressed }) => [s.row, s.divider, pressed && s.pressed]}>
-          <Text style={[s.label, { flex: 1 }]}>Share on X</Text>
+        <Pressable onPress={() => router.push('/invite')} accessibilityRole="link" style={({ pressed }) => [s.row, s.divider, pressed && s.pressed]}>
+          <Text style={[s.label, { flex: 1 }]}>Share your invite</Text>
           <Icon name="chevron-right" size={16} color={colors.faint} />
         </Pressable>
       </Group>

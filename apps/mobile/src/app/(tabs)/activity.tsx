@@ -150,7 +150,9 @@ export function Activity({ history = false }: { history?: boolean }) {
                       ? ['Withdrew', `${amount} to ${e.to}`]
                       : e.kind === 'earnings'
                         ? ['Backer earnings', `${amount} for ${earningsMonth(e.at)} · to cash`]
-                        : [e.method === 'bonus' ? 'Invite bonus' : 'Added money', `${amount} · ${e.from ? `from ${e.from}` : DEPOSIT_LABEL[e.method]}`];
+                        : e.method === 'account'
+                          ? ['Account balance', `${amount} · as saved on your account`]
+                          : [e.method === 'bonus' ? 'Invite bonus' : 'Added money', `${amount} · ${e.from ? `from ${e.from}` : DEPOSIT_LABEL[e.method]}`];
                 return (
                   <Pressable key={e.id} onPress={() => router.push('/portfolio')} accessibilityRole="button" accessibilityLabel={`${line}, ${sub}, ${timeAgo(item.at)}`} style={({ pressed }) => [s.row, !first && { borderTopWidth: 1, borderTopColor: colors.line }, pressed && { backgroundColor: colors.fill }]}>
                     <View style={s.settledDot}><Icon name={e.kind === 'withdrawal' ? 'bank' : e.kind === 'earnings' ? 'users' : e.kind === 'sale' ? 'dollar' : 'plus-circle'} size={18} color={e.kind === 'withdrawal' ? colors.muted : colors.gain} /></View>

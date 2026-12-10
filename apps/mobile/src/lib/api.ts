@@ -40,3 +40,23 @@ export async function clarifyTake(text: string, horizon: Horizon, risk: Risk): P
     return { question: '', options: [] };
   }
 }
+
+export interface LinkDraft {
+  call: string;
+  horizon: Horizon;
+  risk: Risk;
+  source: { title: string; site: string };
+}
+
+/** Call from a headline: the API reads the link and drafts a call. Throws ApiError with a message to show. */
+export async function draftFromLink(url: string): Promise<LinkDraft> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/takes/from-link`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+  } catch {
+    throw new ApiError('Can’t reach Foresia right now.');
+  }
+  const data = (await res.json().catch(() => null)) as { draft?: LinkDraft; error?: string } | null;
+  if (!res.ok || !data?.draft) throw new ApiError(data?.error ?? 'Couldn’t read that link.');
+  return data.draft;
+}

@@ -10,13 +10,14 @@
 import type { Hono } from 'hono';
 import Anthropic from '@anthropic-ai/sdk';
 import { checkTake } from './ai/newsCheck.js';
+import { addAiUsage } from './telemetry.js';
 import { getCaller } from './auth.js';
 import type { Env, KV } from './limits.js';
 import { getAllLivePrices } from './market/prices.js';
 import { predictionPrices } from './market/jupPredict.js';
 import { getXStocks } from './market/xstocks.js';
-import { getTake, kv, listIds, type SavedTake } from './store.js';
-import { TRADEABLE, answerProposal, emptyAgentState, runAgent, type AgentState, type Asset, type AutopilotSettings, type Holding, type TakeEvent } from './shared.js';
+import { getTake, kv, listIds, putTake, type SavedTake } from './store.js';
+import { TRADEABLE, answerProposal, assetById, emptyAgentState, ideaAssetIds, newsTrigger, proposeFromNews, rememberRead, runAgent, scoreIdeas, type AgentState, type Asset, type AutopilotSettings, type Holding, type TakeEvent } from './shared.js';
 
 // Calls saved before the app sent its agent settings: leave them alone (off) until the owner saves again.
 const SERVER_DEFAULT: AutopilotSettings = { enabled: false, askBeforeBigMoves: true, capHoldings: true, alertOnChallenge: true };
@@ -24,9 +25,9 @@ const SERVER_DEFAULT: AutopilotSettings = { enabled: false, askBeforeBigMoves: t
 const INDEX = 'agent:index';
 const MAX_EVENTS = 100;
 const MAX_PER_RUN = 300;
-// Daily news check: each call at most once a day, a few per run, and a hard cap per day
-// across everyone, because each one is an AI call with web search (see newsCheck.ts).
-const NEWS_EVERY_MS = 24 * 3_600_000;
+// News check: once a day per call, sooner when prices jump or a warning level is crossed
+// (newsTrigger in packages/shared/src/agent.ts). A few per run and a hard cap per day across
+// everyone, because each one is an AI call with web search (see newsCheck.ts).
 const NEWS_PER_RUN = 8;
 const NEWS_PER_DAY_DEFAULT = 150;
 let ai: Anthropic | null = null;
@@ -73,11 +74,27 @@ const autopilotOf = (t: SavedTake): AutopilotSettings => ({ ...SERVER_DEFAULT, .
 const holdingsOf = (t: SavedTake): Holding[] => ((t.portfolio as { holdings?: Holding[] })?.holdings ?? []).map((h) => ({ ...h, reason: h.reason ?? '' }));
 
 /** Held assets missing from the market list (live prediction markets) still count as allowed. */
-function allowlistFor(pool: Asset[], holdings: Holding[]): Asset[] {
+function allowlistFor(pool: Asset[], holdings: Holding[], saved: Asset[] = []): Asset[] {
+  // Use the names the call saved when it was made (live prediction markets aren't in the pool).
   const extra = holdings
     .filter((h) => !pool.some((a) => a.id === h.assetId))
-    .map((h): Asset => ({ id: h.assetId, symbol: h.assetId.toUpperCase(), name: h.assetId, class: /^(jp|pm)-/.test(h.assetId) ? 'Prediction' : 'Stock', price: 0, change24h: 0, tags: [] }));
+    .map((h): Asset => saved.find((a) => a.id === h.assetId) ?? assetById(h.assetId) ?? { id: h.assetId, symbol: h.assetId.toUpperCase(), name: h.assetId, class: /^(jp|pm)-/.test(h.assetId) ? 'Prediction' : 'Stock', price: 0, change24h: 0, tags: [] });
   return [...pool, ...extra];
+}
+
+const savedAssets = (t: SavedTake): Asset[] => ((t.portfolio as { assets?: Asset[] } | null)?.assets ?? []).filter((a) => a && typeof a.id === 'string');
+
+/**
+ * Built-in sample assets with no live feed (e.g. the sample prediction markets) keep their
+ * fixed table price, so a call holding one still gets checked. Real assets with a feed are
+ * never filled in: if their price is missing, the check waits for a real one.
+ */
+function fillFixedPrices(prices: Record<string, number>, ids: string[]) {
+  for (const id of ids) {
+    if (prices[id] > 0 || id.startsWith('jp-')) continue;
+    const a = assetById(id);
+    if (a && !a.source?.pythId && !a.source?.mint && a.price > 0) prices[id] = a.price;
+  }
 }
 
 async function pricesFor(env: Env | undefined, ids: string[]) {
@@ -90,14 +107,28 @@ async function pricesFor(env: Env | undefined, ids: string[]) {
   return { prices, pool: [...TRADEABLE, ...xs] as Asset[] };
 }
 
+/** The server's live prices for these assets (plus everything in the main price list). Never throws. */
+export async function livePrices(env: Env | undefined, ids: string[]): Promise<Record<string, number>> {
+  try {
+    const { prices } = await pricesFor(env, ids);
+    await fillPredictionPrices(prices, ids);
+    fillFixedPrices(prices, ids);
+    return prices;
+  } catch (e) {
+    console.warn('live prices', e);
+    return {};
+  }
+}
+
 /** Run the agent once for one call. Returns what happened, for logs and the Run now button. */
-export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(), cached?: { prices: Record<string, number>; pool: Asset[] }, news?: { allow(): boolean; spend(): Promise<void> }) {
+export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(), cached?: { prices: Record<string, number>; pool: Asset[] }, news?: { allow(scheduled?: boolean): boolean; spend(): Promise<void> }) {
   const store = kv(env);
   const holdings = holdingsOf(t);
   const { prices, pool } = cached ?? (await pricesFor(env, holdings.map((h) => h.assetId)));
   const missing = holdings.filter((h) => h.assetId.startsWith('jp-') && !(prices[h.assetId] > 0)).map((h) => h.assetId);
   if (missing.length) Object.assign(prices, Object.fromEntries([...(await predictionPrices(missing))].map(([id, p]) => [id, p.price])));
-  const allowlist = allowlistFor(pool, holdings);
+  fillFixedPrices(prices, holdings.map((h) => h.assetId));
+  const allowlist = allowlistFor(pool, holdings, savedAssets(t));
   const r = runAgent({
     takeId: t.id,
     status: t.status,
@@ -114,13 +145,36 @@ export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(
   let state = r.state;
   const events = [...r.events];
   let read = false;
-  if (news?.allow() && dueForNews(t, state, now)) {
-    const n = await readNews(t, holdings, prices, allowlist, now);
+  const name = (id: string) => allowlist.find((a) => a.id === id)?.name ?? id;
+  const trigger = newsOn(t) ? newsTrigger(state, holdings, prices, now, name) : null;
+  if (trigger && news?.allow(trigger.scheduled)) {
+    // Judge its past ideas first, so this read knows how they did.
+    await fillPredictionPrices(prices, ideaAssetIds(state));
+    fillFixedPrices(prices, ideaAssetIds(state));
+    state = scoreIdeas(state, prices, now);
+    const n = await readNews(t, holdings, prices, allowlist, now, store, state.memory, trigger.scheduled ? 'low' : 'medium');
     await news.spend();
     if (n) {
       read = true;
-      state = { ...state, news: n.news, log: [...(state.log ?? []), { at: n.news.at, text: n.line }].slice(-12) };
+      const line = trigger.scheduled ? n.line : `${trigger.reason}, so it read the news: ${n.line.replace(/^Read the news: /, '')}`;
+      state = {
+        ...rememberRead(state, { at: n.news.at, status: n.news.status, summary: n.news.summary }),
+        news: { ...n.news, prices: { ...prices }, valueUsd: state.valueUsd },
+        watch: n.watch ?? undefined,
+        log: [...(state.log ?? []), { at: n.news.at, text: line }].slice(-12),
+      };
       if (n.event) events.push({ ...n.event, id: `${t.id}-a${++state.seq}` });
+      if (n.suggest) {
+        // New holdings it found: allow and price them for this proposal.
+        const wider = [...allowlist, ...n.added.filter((a) => !allowlist.some((x) => x.id === a.id))];
+        await fillPredictionPrices(prices, n.added.map((a) => a.id));
+        const named = (id: string) => wider.find((a) => a.id === id)?.name ?? id;
+        const asked = proposeFromNews({ takeId: t.id, status: t.status, holdings, autopilot: autopilotOf(t), allowlist: wider, prices, now, state, suggest: n.suggest, name: named });
+        if (asked) {
+          state = { ...asked.result.state, log: [...(asked.result.state.log ?? []), { at: n.news.at, text: asked.line }].slice(-12) };
+          events.push(...asked.result.events);
+        }
+      }
     }
   }
   await store.put(`agent:${t.id}`, JSON.stringify(state));
@@ -128,14 +182,25 @@ export async function runOne(env: Env | undefined, t: SavedTake, now = new Date(
   return { note: r.note, events: events.length, read };
 }
 
-function dueForNews(t: SavedTake, s: AgentState, now: Date) {
+/** Add live prices for prediction markets that aren't priced yet (others come with the run's price list). */
+async function fillPredictionPrices(prices: Record<string, number>, ids: string[]) {
+  const missing = ids.filter((id) => id.startsWith('jp-') && !(prices[id] > 0));
+  if (!missing.length) return;
+  try {
+    for (const [id, p] of await predictionPrices(missing)) if (p.price > 0) prices[id] = p.price;
+  } catch {
+    // Unpriced ideas just aren't scored (or proposed) this time.
+  }
+}
+
+function newsOn(t: SavedTake) {
   const a = autopilotOf(t);
-  if (t.status !== 'live' || !a.enabled || a.alertOnChallenge === false || !process.env.ANTHROPIC_API_KEY) return false;
-  return !s.news || now.getTime() - new Date(s.news.at).getTime() >= NEWS_EVERY_MS;
+  return t.status === 'live' && a.enabled && a.alertOnChallenge !== false && Boolean(process.env.ANTHROPIC_API_KEY);
 }
 
 /** One AI news read for a call. Never throws: a failed read just tries again next run. */
-async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string, number>, allowlist: Asset[], now: Date) {
+async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string, number>, allowlist: Asset[], now: Date, store: KV, memory?: AgentState['memory'], effort: 'low' | 'medium' = 'medium') {
+  // allowlist: also what search_assets can find.
   try {
     const p = t.portfolio as { title?: string; falsifier?: string };
     const moves: Record<string, number> = {};
@@ -144,11 +209,13 @@ async function readNews(t: SavedTake, holdings: Holding[], prices: Record<string
       const p1 = prices[h.assetId];
       if (p0 && p1) moves[h.assetId] = ((p1 - p0) / p0) * 100;
     }
-    const check = await checkTake((ai ??= new Anthropic()), { title: p.title, text: t.text, falsifier: p.falsifier, holdings, moves });
+    const check = await checkTake((ai ??= new Anthropic()), { title: p.title, text: t.text, falsifier: p.falsifier, holdings, moves, prices, memory, allowlist, effort }, store);
+    await addAiUsage(store, check.usage).catch(() => {});
+    console.log(`news read ${t.id} (${effort}): $${check.usage.usd.toFixed(3)}, ${check.usage.input}+${check.usage.cacheRead} cached in, ${check.usage.output} out, ${check.usage.searches} searches`);
     const word = check.status === 'on_track' ? 'on track' : check.status === 'at_risk' ? 'at risk' : 'mixed';
-    const news = { at: now.toISOString(), status: check.status, summary: check.summary, signals: check.signals };
+    const news = { at: now.toISOString(), status: check.status, summary: check.summary, signals: check.signals, changed: check.changed };
     const event = check.status === 'at_risk' ? ({ takeId: t.id, at: news.at, type: 'take.challenged' as const, headline: check.summary }) : undefined;
-    return { news, line: `Read the news: ${word}. ${check.summary}`, event };
+    return { news, watch: check.watch, suggest: check.suggest, added: check.added, line: `Read the news: ${word}. ${check.changed ?? check.summary}`, event };
   } catch (e) {
     console.warn(`news check ${t.id} failed`, e);
     return null;
@@ -163,7 +230,8 @@ async function newsBudget(env: Env | undefined) {
   let used = Number((await store.get(day)) ?? '0');
   let thisRun = 0;
   return {
-    allow: () => thisRun < NEWS_PER_RUN && used < max,
+    // Routine daily reads stop at 80% of the cap, leaving room for reads that prices triggered.
+    allow: (scheduled = true) => thisRun < NEWS_PER_RUN && used < (scheduled ? max * 0.8 : max),
     async spend() {
       thisRun += 1;
       used += 1;
@@ -227,6 +295,12 @@ export function registerAgentRoutes(app: Hono<{ Bindings: Env }>) {
       nextRunAt: next,
       log: (states[i].log ?? []).slice(-6).reverse(),
       waiting: Boolean(states[i].pending),
+      // What the agent measures the call's value from (after its last change), so the app shows the same number.
+      baseline: states[i].baseline ?? null,
+      // The last news read, with where each finding came from.
+      news: states[i].news ? { at: states[i].news!.at, status: states[i].news!.status, summary: states[i].news!.summary, signals: states[i].news!.signals, changed: states[i].news!.changed ?? null } : null,
+      // How its own ideas have done so far.
+      record: states[i].memory?.record ?? null,
     }));
     return c.json({ calls, everyMinutes: RUN_EVERY_MS / 60_000 });
   });
@@ -240,12 +314,25 @@ export function registerAgentRoutes(app: Hono<{ Bindings: Env }>) {
     if (!t || t.ownerId !== me.userId) return c.json({ error: 'Not your call.' }, 403);
     const { approve } = (await c.req.json().catch(() => ({}))) as { approve?: boolean };
     const holdings = holdingsOf(t);
-    const { prices } = approve ? await pricesFor(c.env, holdings.map((h) => h.assetId)) : { prices: {} };
-    const r = answerProposal({ takeId: t.id, holdings, prices, now: new Date(), state: await readState(store, t.id) }, c.req.param('pid'), Boolean(approve));
+    const before = await readState(store, t.id);
+    const ids = [...holdings, ...(before.pending?.to ?? [])].map((h) => h.assetId);
+    const { prices } = approve ? await pricesFor(c.env, ids) : { prices: {} as Record<string, number> };
+    if (approve) {
+      await fillPredictionPrices(prices, ids);
+      fillFixedPrices(prices, ids);
+    }
+    const suggestion = before.pending?.id === c.req.param('pid') && before.pending.source === 'news' ? before.pending : undefined;
+    // An approved suggestion becomes the call's new weights, so price the holdings it ends with.
+    const target = approve && suggestion ? suggestion.to : holdings;
+    const r = answerProposal({ takeId: t.id, holdings: target, prices, now: new Date(), state: before }, c.req.param('pid'), Boolean(approve));
     if ('error' in r) return c.json({ error: r.error }, 409);
+    if (approve && suggestion) {
+      const portfolio = { ...((t.portfolio as object | null) ?? {}), holdings: suggestion.to };
+      await putTake(store, { ...t, portfolio, updatedAt: new Date().toISOString() });
+    }
     await store.put(`agent:${t.id}`, JSON.stringify(r.state));
     await appendEvents(store, t.id, r.events);
-    return c.json({ ok: true, events: r.events });
+    return c.json({ ok: true, events: r.events, holdings: approve && suggestion ? suggestion.to : undefined });
   });
 
   // Run the agent on one of your calls now instead of waiting for the schedule.

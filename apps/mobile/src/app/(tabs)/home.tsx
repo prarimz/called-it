@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { FirstRunTour } from '@/components/FirstRunTour';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, Group, MiniButton, Row, Screen, TextTabs, OfflineBanner } from '@/components/ui';
@@ -46,7 +47,7 @@ function Money({ value }: { value: number }) {
 }
 
 export default function Home() {
-  const { user, takes, trending, notice, clearNotice, refreshValues, resetDraft, updateDraft } = useStore();
+  const { user, takes, takesLoaded, trending, notice, clearNotice, refreshValues, resetDraft, updateDraft } = useStore();
   const money = usePortfolio();
   const markets = useMarkets();
   const alerts = useAlerts();
@@ -340,6 +341,8 @@ export default function Home() {
         )}
       </Screen>
       <Toast message={toast} />
+      {/* A light tour for a brand-new, empty account only; never over calls you already have. */}
+      {takesLoaded && takes.length === 0 && <FirstRunTour />}
     </View>
   );
 }

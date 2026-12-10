@@ -14,6 +14,8 @@ import { socialEvents, type SocialKind } from '@/lib/social';
 import { useStore } from '@/state/store';
 import { takeTitle } from '@/lib/themes';
 import { usd } from '@/lib/format';
+import { pricesFor } from '@/lib/perf';
+import { track } from '@/lib/telemetry';
 import { colors, fonts, oneLine, radius, space, type } from '@/lib/theme';
 
 export type Ask = Extract<TakeEvent, { type: 'rebalance.approval_requested' }>;
@@ -39,14 +41,19 @@ export function useApprovals() {
   const alerts = useAlerts();
   const state = useSyncExternalStore(subscribe, read, read);
   const waiting = (pid: string) => (alerts.real ? alerts.pending.has(pid) : true) && !state.answers[pid];
+  const { takes, setTakeHoldings } = useStore();
   const answer = async (takeId: string, pid: string, approve: boolean) => {
+    track(approve ? 'agent_approve' : 'agent_decline');
     if (alerts.real) {
       busy = pid;
       emit();
-      const ok = await answerAgent(takeId, pid, approve);
+      const r = await answerAgent(takeId, pid, approve);
       busy = null;
       emit();
-      if (!ok) return;
+      if (!r) return;
+      // Approving one of the agent's own ideas: the server sends back the call's new mix.
+      const take = takes.find((t) => t.id === takeId);
+      if (r.holdings && take) setTakeHoldings(takeId, r.holdings, pricesFor({ ...take, portfolio: { ...take.portfolio, holdings: r.holdings } }, null), undefined, 'You approved the agent’s idea');
       void refreshAlerts();
     }
     answers = { ...answers, [pid]: approve ? 'approved' : 'declined' };
@@ -106,9 +113,12 @@ export function ApprovalCard({ e, take, showCall = true, inline }: { e: Ask; tak
   const { busy: working, answer } = useApprovals();
   const before = e.from ?? take.portfolio.holdings;
   const after = e.to ?? proposalFor(take);
-  const changes = after
-    .map((h) => ({ id: h.assetId, from: before.find((b) => b.assetId === h.assetId)?.weight ?? 0, to: h.weight }))
+  // Everything in either mix, so added and dropped holdings both show.
+  const changes = [...after, ...before.filter((b) => !after.some((h) => h.assetId === b.assetId))]
+    .map((h) => ({ id: h.assetId, from: before.find((b) => b.assetId === h.assetId)?.weight ?? 0, to: after.find((a) => a.assetId === h.assetId)?.weight ?? 0 }))
     .filter((c) => c.from !== c.to);
+  // New holdings the agent found carry their names on the request.
+  const label = (id: string) => e.names?.[id] || nameOf(id);
   const firstSentence = (e.why ?? '').match(/^.*?[.!?](?=\s|$)/)?.[0] ?? e.why;
   const pending = working === e.proposalId;
   const body = (
@@ -123,9 +133,9 @@ export function ApprovalCard({ e, take, showCall = true, inline }: { e: Ask; tak
       {firstSentence ? <Text style={[type.small, { color: colors.ink }]}>{firstSentence}</Text> : null}
       <View style={s.changes}>
         {changes.map((c, i) => (
-          <View key={c.id} style={[s.change, i > 0 && s.line]} accessible accessibilityLabel={`${nameOf(c.id)}, ${c.from}% to ${c.to}%`}>
-            <Text style={[s.name, oneLine]} numberOfLines={1}>{nameOf(c.id)}</Text>
-            <Text style={[type.small, s.pct]}>{c.from}%</Text>
+          <View key={c.id} style={[s.change, i > 0 && s.line]} accessible accessibilityLabel={`${label(c.id)}, ${c.from === 0 ? 'new' : `${c.from}%`} to ${c.to}%`}>
+            <Text style={[s.name, oneLine]} numberOfLines={1}>{label(c.id)}</Text>
+            <Text style={[type.small, s.pct]}>{c.from === 0 ? 'New' : `${c.from}%`}</Text>
             <Icon name="arrow-right" size={12} color={colors.faint} />
             <Text style={[s.to, s.pct, { color: c.to > c.from ? colors.gain : colors.loss }]}>{c.to}%</Text>
           </View>

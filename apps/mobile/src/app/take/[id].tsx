@@ -11,6 +11,7 @@ import { WhatIf } from '@/components/WhatIf';
 import { CallChart } from '@/components/CallChart';
 import { guardrailSummary } from '@/components/Guardrails';
 import { TakeUpdates } from '@/components/TakeUpdates';
+import { Comments } from '@/components/Comments';
 import { AskAgent } from '@/components/AskAgent';
 import { Stake } from '@/components/Markets';
 import { Sheet, SheetItem } from '@/components/Sheet';
@@ -325,6 +326,9 @@ export default function TakeDetail() {
           ) : (
             <TakeUpdates take={take} canPost={own} onPost={(text) => addTakeUpdate(take.id, text)} />
           )}
+
+          {/* Comments sit on the maker's call, so backers and doubters share one thread. On your own call you post Updates instead; others' comments still show. */}
+          {(backed || doubt) && !source ? null : <Comments take={(backed || doubt) && source ? source : take} compose={!own} />}
 
           {mine && <History take={take} events={myEvents} />}
           {mine && <WhatIf holdings={take.portfolio.holdings} />}

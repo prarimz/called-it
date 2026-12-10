@@ -29,10 +29,10 @@ const ago = (h: number) => (h < 24 ? `${h}h ago` : `${Math.round(h / 24)}d ago`)
 
 /** One stock, coin, metal or market: price, chart, news, and the calls that hold it. */
 function AssetScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, call } = useLocalSearchParams<{ id: string; call?: string }>();
   const live = useMarkets();
   const liveMap = useLivePrices();
-  const { trending, takes, watchingAssets, toggleWatchAsset, resetDraft, updateDraft, totalValue } = useStore();
+  const { trending, takes, resolved, remote, watchingAssets, toggleWatchAsset, resetDraft, updateDraft, totalValue } = useStore();
   // Today first, as every broker opens. The real app has no intraday history yet, so it opens on the month.
   const [range, setRange] = useState<RangeKey>(DEMO_CONTENT ? '1D' : '1M');
   const rangeInfo = RANGES.find((x) => x.key === range)!;
@@ -147,6 +147,19 @@ function AssetScreen() {
           )}
         </View>
       </View>
+
+      {/* "Why this?": opened from a call's holdings, the reason it's in that call (written when it was built). */}
+      {(() => {
+        const from = call ? [...takes, ...trending, ...resolved].find((t) => t.id === call) ?? remote[call] : undefined;
+        const why = from?.portfolio.holdings.find((h) => h.assetId === a.id)?.reason;
+        if (!from || !why) return null;
+        return (
+          <Group style={{ padding: space.lg, gap: 4 }}>
+            <Text style={[type.label, oneLine]} numberOfLines={1}>Why it’s in {takeTitle(from)}</Text>
+            <Text style={type.body}>{why}</Text>
+          </Group>
+        );
+      })()}
 
       {!prediction && (series.length > 1 || got === undefined) && (
         <View style={{ gap: space.sm }}>

@@ -42,13 +42,15 @@ function MakerScreen() {
   const live = trending.filter((t) => t.authorHandle === handle).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const settled = resolved.filter((t) => t.authorHandle === handle).sort((a, b) => b.resolvesAt.localeCompare(a.resolvesAt));
   const r = makerRecord(handle);
+  // Real callers aren't in the sample records; use the name on their calls.
+  const name = r.name === handle ? live[0]?.authorName ?? handle : r.name;
   const total = r.called + r.missed;
   const backers = live.reduce((s, t) => s + t.copies, 0);
   // How their calls actually did, from the settled list.
   const avgReturn = settled.length ? settled.reduce((s, t) => s + gainPct(t.investedUsd, t.valueUsd), 0) / settled.length : null;
   const leads = settled.map((t) => vsMarket(t)?.pts).filter((x): x is number => typeof x === 'number');
   const avgVs = leads.length ? leads.reduce((a, b) => a + b, 0) / leads.length : null;
-  const first = r.name.split(' ')[0];
+  const first = name.split(' ')[0];
   const all = allTakes(store);
   const theirs = [...live, ...settled];
   const topics = [...new Set(theirs.map((t) => topicOf(t)?.label).filter((x): x is string => Boolean(x)))].slice(0, 3);
@@ -72,7 +74,7 @@ function MakerScreen() {
         <View style={s.who}>
           <Avatar name={handle} size={64} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[type.h2, oneLine]} numberOfLines={1} accessibilityRole="header">{r.name}</Text>
+            <Text style={[type.h2, oneLine]} numberOfLines={1} accessibilityRole="header">{name}</Text>
             <Text style={[type.small, oneLine]} numberOfLines={1}>@{handle}</Text>
             <TopicTags topics={topics} />
           </View>

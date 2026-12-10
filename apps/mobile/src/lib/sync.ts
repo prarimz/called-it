@@ -1,4 +1,4 @@
-import type { AgentState, Take, TakeEvent } from '@called-it/shared';
+import type { AgentState, Holding, Take, TakeEvent } from '@called-it/shared';
 import { API_URL } from './api';
 import { DEFAULT_AUTOPILOT } from './mockData';
 
@@ -72,7 +72,8 @@ export async function fetchTake(id: string): Promise<Take | null> {
 }
 
 export async function countCopy(id: string): Promise<number | null> {
-  const r = await call<{ copies: number }>(`/takes/${encodeURIComponent(id)}/copy`, { method: 'POST' });
+  // Signed in only: each person counts once per call.
+  const r = await call<{ copies: number }>(`/takes/${encodeURIComponent(id)}/copy`, { method: 'POST' }, true);
   return r?.copies ?? null;
 }
 
@@ -106,8 +107,9 @@ export async function loadAgentEvents(): Promise<{ events: TakeEvent[]; pending:
 }
 
 /** Approve or turn down a change the agent asked about. */
-export async function answerAgent(takeId: string, proposalId: string, approve: boolean): Promise<boolean> {
-  return Boolean(await call(`/my/takes/${encodeURIComponent(takeId)}/proposals/${encodeURIComponent(proposalId)}`, { method: 'POST', body: JSON.stringify({ approve }) }, true));
+export async function answerAgent(takeId: string, proposalId: string, approve: boolean): Promise<{ holdings?: Holding[] } | null> {
+  // holdings: set when you approved one of the agent's own suggestions, which becomes the call's new mix.
+  return call<{ holdings?: Holding[] }>(`/my/takes/${encodeURIComponent(takeId)}/proposals/${encodeURIComponent(proposalId)}`, { method: 'POST', body: JSON.stringify({ approve }) }, true);
 }
 
 export interface AgentStatus {
@@ -116,15 +118,42 @@ export interface AgentStatus {
   nextRunAt: string;
   log: { at: string; text: string }[];
   waiting: boolean;
-  /**
-   * The agent's last daily news read. The API stores it (AgentState.news) but /my/agent
-   * doesn't return it yet: see "Waiting on you" on the status page.
-   */
-  news?: AgentState['news'] | null;
+  /** Where the agent measures drift from after it rebalances. */
+  baseline?: { at: string; prices: Record<string, number>; valueUsd: number } | null;
+  /** The agent's last news read: how the call is doing and what it found, with sources. */
+  news?: AgentNews | null;
+  /** How the agent's own ideas have done: scored = judged so far, helped = beat keeping the old mix. */
+  record?: { at: string; scored: number; helped: number } | null;
 }
+
+/** The agent's last news read (AgentState.news), as /my/agent returns it. */
+export type AgentNews = NonNullable<AgentState['news']>;
 
 /** What the agent is doing on each of your calls (last and next check, recent log). */
 export async function loadAgentStatus(): Promise<AgentStatus[] | null> {
   const r = await call<{ calls: AgentStatus[] }>('/my/agent', {}, true);
   return r?.calls ?? null;
+}
+
+/** Claim (or read back) this account's unique handle. */
+export async function claimHandle(handle: string): Promise<string | null> {
+  const r = await call<{ handle: string }>('/my/profile', { method: 'POST', body: JSON.stringify({ handle }) }, true);
+  return r?.handle ?? null;
+}
+
+/** Cash saved on the server; null when there's none yet (or offline). */
+export async function loadCash(): Promise<number | null> {
+  const r = await call<{ cash: number | null }>('/my/cash', {}, true);
+  return r && typeof r.cash === 'number' ? r.cash : null;
+}
+/** Ask the server for this balance. It checks increases and replies with the real balance (null if it couldn't be reached). */
+export async function saveCash(cash: number): Promise<number | null> {
+  const r = await call<{ cash?: number }>('/my/cash', { method: 'PUT', body: JSON.stringify({ cash }) }, true);
+  return r && typeof r.cash === 'number' ? r.cash : null;
+}
+
+/** Real calls from everyone (live, not copies), newest first. */
+export async function loadFeed(): Promise<Take[]> {
+  const r = await call<{ takes: Take[] }>('/feed');
+  return r ? r.takes.map(fromWire) : [];
 }

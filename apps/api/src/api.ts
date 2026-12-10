@@ -1,6 +1,7 @@
 import { Anthropic } from '@anthropic-ai/sdk';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 import { generateTake, TakeError } from './ai/generateTake.js';
 import { authConfigured, getCaller } from './auth.js';
@@ -8,7 +9,11 @@ import { registerTakeRoutes } from './takes.js';
 import { registerChainRoutes } from './chain.js';
 import { registerAgentRoutes } from './agentRuns.js';
 import { registerReferralRoutes } from './referrals.js';
+import { registerCommentRoutes } from './comments.js';
+import { registerProfileRoutes } from './profile.js';
+import { registerTelemetryRoutes } from './telemetry.js';
 import { clarifyTake } from './ai/clarify.js';
+import { draftFromLink, LinkError } from './ai/fromLink.js';
 import { allowedOrigin, checkTakeLimits, clientIp, type Env } from './limits.js';
 import { getAllLivePrices } from './market/prices.js';
 import { getXStocks } from './market/xstocks.js';
@@ -31,12 +36,25 @@ export const app = new Hono<{ Bindings: Env }>().basePath('/api');
 
 // Browsers on other sites can't call the API. (Same-origin requests from the
 // deployed web app don't need CORS.)
-app.use('*', cors({ origin: (o, c) => allowedOrigin(o, c.env), allowMethods: ['GET', 'POST', 'DELETE'], allowHeaders: ['Content-Type', 'Authorization'] }));
+app.use('*', cors({ origin: (o, c) => allowedOrigin(o, c.env), allowMethods: ['GET', 'POST', 'PUT', 'DELETE'], allowHeaders: ['Content-Type', 'Authorization'] }));
+app.use(
+  '*',
+  secureHeaders({
+    xFrameOptions: 'DENY',
+    referrerPolicy: 'strict-origin-when-cross-origin',
+    // Share images are fetched by other sites for link previews.
+    crossOriginResourcePolicy: false,
+    crossOriginOpenerPolicy: false,
+  }),
+);
 
 registerTakeRoutes(app);
 registerChainRoutes(app);
 registerAgentRoutes(app);
 registerReferralRoutes(app);
+registerCommentRoutes(app);
+registerProfileRoutes(app);
+registerTelemetryRoutes(app);
 
 app.get('/health', (c) => c.json({ ok: true, ai: Boolean(process.env.ANTHROPIC_API_KEY) }));
 
@@ -63,6 +81,24 @@ app.post('/takes/clarify', async (c) => {
   } catch (e) {
     console.warn('POST /takes/clarify failed', e);
     return c.json({ question: '', options: [] });
+  }
+});
+
+// Call from a headline: read a link (news story or X post) and draft a call to edit.
+app.post('/takes/from-link', async (c) => {
+  const { url } = ((await c.req.json().catch(() => ({}))) ?? {}) as { url?: unknown };
+  if (typeof url !== 'string' || url.length > 2000) return c.json({ error: 'Paste a link.' }, 400);
+  if (!process.env.ANTHROPIC_API_KEY) return c.json({ error: 'Our AI is offline right now.' }, 503);
+  const env = c.env ?? {};
+  if (env.TAKES_PER_IP && !(await env.TAKES_PER_IP.limit({ key: `link:${clientIp(c)}` })).success) {
+    return c.json({ error: 'Too many links at once. Try again in a minute.' }, 429);
+  }
+  try {
+    return c.json({ draft: await draftFromLink(anthropic(), url) });
+  } catch (e) {
+    if (e instanceof LinkError) return c.json({ error: e.message }, 422);
+    console.warn('POST /takes/from-link failed', e);
+    return c.json({ error: 'Couldn’t read that link right now.' }, 502);
   }
 });
 

@@ -16,7 +16,8 @@ const DAY = 86_400_000;
 import type { SourceKind } from './funding';
 import { earningsBetween } from './rewards';
 
-export type DepositMethod = SourceKind | 'bonus';
+/** `account`: the balance your account already held on the server when this device first saw it. */
+export type DepositMethod = SourceKind | 'bonus' | 'account';
 
 export type CashEntry =
   /** Money in; `from` names the account it came from ("Chase checking ••4821"). */
@@ -38,6 +39,7 @@ export const DEPOSIT_LABEL: Record<DepositMethod, string> = {
   apple_pay: 'Apple Pay',
   usdc: 'USDC deposit',
   bonus: 'Invite bonus',
+  account: 'Account balance',
 };
 
 /** Double-down events carry this in their id, so the timeline can word them. */

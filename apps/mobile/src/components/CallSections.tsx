@@ -9,6 +9,7 @@ import { AssetLogo } from './AssetLogo';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import { NewsReadCard, NoReadYet, ReadDot } from './NewsRead';
+import { useAlerts } from '@/lib/alerts';
 import { EventRow, EventSheet, hasDetail } from './EventRow';
 import { OtherCalls, SectionHead } from './CallList';
 import { byContribution, drivers, hasPerf, settledRecap, vsMarket, type HoldingPerf } from '@/lib/perf';
@@ -56,10 +57,12 @@ export function VsMarketLine({ take }: { take: Take }) {
 
 /** The agent's daily read, with "wrong if" folded in when it's at risk. */
 export function PlayingOut({ take, read, falsifierLabel, theirs, fresh }: { take: Take; read: ReadResult | null; falsifierLabel: string; theirs?: boolean; fresh?: boolean }) {
+  const alerts = useAlerts();
+  const record = !read?.sample && alerts.real ? alerts.status[take.id]?.record : null;
   if (!read) return fresh !== undefined ? <Section title="How it’s playing out"><NoReadYet fresh={fresh} /></Section> : null;
   return (
     <Section title="How it’s playing out">
-      <NewsReadCard read={read.read} sample={read.sample} against={theirs}>
+      <NewsReadCard read={read.read} sample={read.sample} against={theirs} record={record}>
         {read.read.status === 'at_risk' ? (
           <View style={callStyles.falsifier}>
             <Text style={[type.label, { color: colors.loss, fontFamily: fonts.bodySemi }]}>{falsifierLabel}</Text>
@@ -74,7 +77,8 @@ export function PlayingOut({ take, read, falsifierLabel, theirs, fresh }: { take
 /**
  * What it holds: each holding's weight, its move since called and what it added, biggest
  * first, under a one-line lead ("Nvidia did most of the work"). Doubts read it the other
- * way. Tap a holding for its page. Before there are prices, the plain allocation.
+ * way. Tap a holding for its page, which says why it's in this call ("Why this?"). Before
+ * there are prices, the plain allocation.
  */
 export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[]; doubt?: boolean }) {
   if (!hasPerf(rows)) {
@@ -86,7 +90,7 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
           {[...take.portfolio.holdings].sort((a, b) => b.weight - a.weight).map((h, i) => {
             const name = holdingName(h.assetId);
             return (
-              <Row key={h.assetId} first={i === 0} onPress={go(`/asset/${encodeURIComponent(h.assetId)}`)} accessibilityLabel={`${name}, ${h.weight}%`} style={{ minHeight: 56 }}>
+              <Row key={h.assetId} first={i === 0} onPress={go(`/asset/${encodeURIComponent(h.assetId)}?call=${encodeURIComponent(take.id)}`)} accessibilityLabel={`${name}, ${h.weight}%`} style={{ minHeight: 56 }}>
                 <AssetLogo id={h.assetId} size={32} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>{name}</Text>
@@ -121,7 +125,7 @@ export function Holdings({ take, rows, doubt }: { take: Take; rows: HoldingPerf[
           // A move that rounds to 0.0% adds nothing, so its dollars read $0.00 too.
           const usdNow = r.usd === null ? null : Math.abs(r.movePct!) < 0.05 ? 0 : doubt ? -r.usd : r.usd;
           return (
-            <Row key={r.holding.assetId} first={i === 0} onPress={go(`/asset/${encodeURIComponent(r.holding.assetId)}`)} accessibilityLabel={`${name}, ${r.holding.weight}%, ${r.movePct === null ? 'no price yet' : `${signed(r.movePct)} return, ${money(usdNow!)}${doubt ? ' for your doubt' : ''}`}`} style={{ minHeight: 56 }}>
+            <Row key={r.holding.assetId} first={i === 0} onPress={go(`/asset/${encodeURIComponent(r.holding.assetId)}?call=${encodeURIComponent(take.id)}`)} accessibilityLabel={`${name}, ${r.holding.weight}%, ${r.movePct === null ? 'no price yet' : `${signed(r.movePct)} return, ${money(usdNow!)}${doubt ? ' for your doubt' : ''}`}`} style={{ minHeight: 56 }}>
               <AssetLogo id={r.holding.assetId} size={32} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[s.rowTitle, oneLine]} numberOfLines={1}>{name}</Text>

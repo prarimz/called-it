@@ -19,6 +19,8 @@ export type NewsStatus = 'on_track' | 'watching' | 'at_risk';
 export interface NewsSignal {
   good: boolean;
   text: string;
+  /** Real reads: the page the finding came from (http(s) only; checked before it's opened). */
+  url?: string | null;
   /** Sample reads only: what the headline is about, where it's from, and when. */
   assetId?: string;
   source?: string;

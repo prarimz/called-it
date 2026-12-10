@@ -9,7 +9,8 @@ import { LogoStack } from '@/components/AssetLogo';
 import { useStore } from '@/state/store';
 import { gainPct, nearestHorizon, resolveDate, statedEnd } from '@/lib/format';
 import { getPrefs } from '@/lib/prefs';
-import { clarifyTake } from '@/lib/api';
+import { clarifyTake, draftFromLink } from '@/lib/api';
+import { track } from '@/lib/telemetry';
 import { colors, fonts, radius, space, type as t, oneLine, row } from '@/lib/theme';
 import { IDEAS, IDEA_TOPICS } from '@/lib/ideas';
 import { Avatar } from '@/components/ui';
@@ -43,7 +44,26 @@ function NewTake() {
     return () => clearTimeout(t);
   }, [draft.text, trending]);
   const canGoBack = useCanGoBack();
-  const ready = draft.text.trim().length >= TAKE_TEXT.minLength;
+  // A pasted link (news story or X post) is turned into a call first, not built as-is.
+  const isLink = /^https?:\/\/\S+$/i.test(draft.text.trim());
+  const ready = draft.text.trim().length >= TAKE_TEXT.minLength && !isLink;
+  const [reading, setReading] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [source, setSource] = useState<{ title: string; site: string } | null>(null);
+  const fromLink = async () => {
+    track('link_draft');
+    setReading(true);
+    setLinkError(null);
+    try {
+      const d = await draftFromLink(draft.text.trim());
+      updateDraft({ text: d.call, horizon: d.horizon, risk: d.risk });
+      setSource(d.source);
+    } catch (e) {
+      setLinkError((e as Error).message);
+    } finally {
+      setReading(false);
+    }
+  };
   // A period in the words ("within eighteen months") sets the end: the nearest option, and its date.
   useEffect(() => {
     if (draft.endsAt === null) return;
@@ -68,6 +88,7 @@ function NewTake() {
   };
   // Ask first: one quick question when the take could go several ways.
   const build = async () => {
+    track('call_build');
     setAsking(true);
     const r = await clarifyTake(draft.text, draft.horizon, draft.risk);
     setAsking(false);
@@ -90,8 +111,11 @@ function NewTake() {
       <View>
         <TextInput
           value={draft.text}
-          onChangeText={(text) => updateDraft({ text })}
-          placeholder="What do you think will happen?"
+          onChangeText={(text) => {
+            updateDraft({ text });
+            setLinkError(null);
+          }}
+          placeholder="What do you think will happen? Or paste a news link"
           placeholderTextColor={colors.faint}
           multiline
           autoFocus
@@ -99,6 +123,19 @@ function NewTake() {
           style={s.input}
           accessibilityLabel="Your call"
         />
+        {isLink && (
+          <Pressable onPress={fromLink} disabled={reading} accessibilityRole="button" style={({ pressed }) => [s.linkBtn, pressed && { opacity: 0.8 }]}>
+            <Icon name="globe" size={15} color={colors.onPrimary} />
+            <Text style={s.linkBtnText}>{reading ? 'Reading the story…' : 'Turn this link into a call'}</Text>
+          </Pressable>
+        )}
+        {linkError ? <Text style={s.linkError} accessibilityLiveRegion="polite">{linkError}</Text> : null}
+        {source && !isLink ? (
+          <View style={s.source}>
+            <Icon name="globe" size={13} color={colors.muted} />
+            <Text style={[s.sourceText, oneLine]} numberOfLines={1}>From {source.site} · {source.title}</Text>
+          </View>
+        ) : null}
         {/* The limit only matters near it. */}
         {draft.text.length > TAKE_TEXT.maxLength - 200 && <Text style={s.count} accessibilityLabel={`${draft.text.length} of ${TAKE_TEXT.maxLength} characters`}>{draft.text.length.toLocaleString()}/{TAKE_TEXT.maxLength.toLocaleString()}</Text>}
       </View>
@@ -150,7 +187,7 @@ function NewTake() {
         </View>
       )}
 
-      {!ready && (
+      {!ready && !isLink && (
         <View>
           <Text style={s.listHead} accessibilityRole="header">Try one</Text>
           <Group style={{ paddingHorizontal: space.lg }}>
@@ -191,6 +228,11 @@ function Seg<T extends string>({ label, options, value, onChange }: { label: str
 }
 
 const s = StyleSheet.create({
+  linkBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.sm, height: 36, paddingHorizontal: 14, borderRadius: 10, backgroundColor: colors.primary, marginTop: space.sm },
+  linkBtnText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.onPrimary },
+  linkError: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.loss, marginTop: space.sm },
+  source: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.sm },
+  sourceText: { flexShrink: 1, fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   ask: { gap: 8 },
   askQ: { ...t.h2, marginBottom: space.xs },
   askOpt: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },

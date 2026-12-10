@@ -100,6 +100,7 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
   const [text, setText] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [typing, setTyping] = useState(false);
+  const [focused, setFocused] = useState(false);
   const seq = useRef(0);
 
   const ask = (q = text) => {
@@ -121,13 +122,15 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
 
   return (
     <View style={{ gap: space.sm }}>
+      {/* One region that's always there, so screen readers announce each new reply. */}
+      <View style={{ gap: space.sm }} accessibilityLiveRegion="polite">
       {msgs.slice(-4).map((m) =>
         m.from === 'you' ? (
           <View key={m.id} style={s.you}>
             <Text style={s.youText}>{m.text}</Text>
           </View>
         ) : (
-          <View key={m.id} style={s.agent} accessibilityLiveRegion="polite">
+          <View key={m.id} style={s.agent}>
             <Text style={type.body}>{m.text}</Text>
             {m.result?.changed && !m.done && <Changes before={holds} after={m.result.holdings} name={name} />}
             {/* When it couldn't do exactly what was asked, the other way to get there, one tap away. */}
@@ -158,11 +161,14 @@ function Chat({ take, onApply }: { take: Take; onApply: (holdings: Holding[], no
           <Text style={[type.small, { letterSpacing: 2 }]}>• • •</Text>
         </View>
       )}
+      </View>
 
-      <View style={s.box}>
+      <View style={[s.box, focused && s.boxFocused]}>
         <TextInput
           value={text}
           onChangeText={setText}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onSubmitEditing={() => ask()}
           placeholder="Ask the agent to change the mix"
           placeholderTextColor={colors.muted}
@@ -275,6 +281,8 @@ const s = StyleSheet.create({
   youText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.onPrimary },
   agent: { alignSelf: 'stretch', gap: space.sm, backgroundColor: colors.fill, borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 10 },
   box: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 48, paddingLeft: space.lg, paddingRight: 6, borderRadius: 24, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.line },
+  // Focused: the edge takes the accent, so you can see where you're typing.
+  boxFocused: { borderColor: colors.accent },
   input: { flex: 1, alignSelf: 'stretch', fontFamily: fonts.body, fontSize: 15, color: colors.ink, padding: 0, outlineStyle: 'none' } as object,
   send: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   sendOff: { backgroundColor: colors.faint },

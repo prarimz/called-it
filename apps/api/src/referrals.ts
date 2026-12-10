@@ -5,7 +5,7 @@
 //   refs:<code>      JSON string[] of user ids who joined with that code
 import type { Hono } from 'hono';
 import { getCaller } from './auth.js';
-import type { Env } from './limits.js';
+import { SLOW_DOWN, userMayWrite, type Env } from './limits.js';
 import { kv } from './store.js';
 
 const MAX_REFS = 1000;
@@ -26,6 +26,7 @@ export function registerReferralRoutes(app: Hono<{ Bindings: Env }>) {
   app.post('/my/referral', async (c) => {
     const me = await getCaller(c.req.header('Authorization'));
     if (!me) return c.json({ error: 'Not signed in.' }, 401);
+    if (!(await userMayWrite(c.env, me.userId))) return c.json(SLOW_DOWN, 429);
     let body: { code?: unknown; handle?: unknown } = {};
     try {
       body = await c.req.json();
@@ -34,8 +35,10 @@ export function registerReferralRoutes(app: Hono<{ Bindings: Env }>) {
     }
     const code = normalize(body.code);
     if (!code) return c.json({ error: 'No code.' }, 400);
-    if (code === normalize(body.handle)) return c.json({ ok: true, recorded: false });
     const store = kv(c.env);
+    // Codes are claimed handles (unique per account); ignore unknown codes and your own.
+    const owner = await store.get(`handle:${code}`);
+    if (!owner || owner === me.userId) return c.json({ ok: true, recorded: false });
     if (await store.get(`refby:${me.userId}`)) return c.json({ ok: true, recorded: false });
     await store.put(`refby:${me.userId}`, code);
     const ids = await readRefs(store, code);
