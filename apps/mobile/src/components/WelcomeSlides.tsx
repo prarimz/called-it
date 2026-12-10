@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { AssetLogo } from './AssetLogo';
-import { Icon } from './Icon';
+import { AssetLogo, LogoStack } from './AssetLogo';
 import { BrandMark } from './Brand';
 import { Avatar } from './ui';
 import { colors, fonts, PALETTES, space, type } from '@/lib/theme';
@@ -67,50 +66,96 @@ function Glow({ w, h, at = 'bottom' }: { w: number; h: number; at?: 'bottom' | '
   );
 }
 
-// ---------- 1 · The brand ----------
-/** The panel's own light, the same in both themes: deep brand green, lit from the top left. */
-const BRAND_PANEL = 'radial-gradient(90% 60% at 28% 18%, rgba(106,212,182,0.38) 0%, rgba(106,212,182,0) 70%), linear-gradient(165deg, #12806F 0%, #0B5E52 52%, #06413A 100%)';
-const ON_BRAND = '#F3FBF8';
-
-/** The rays light one by one (80 ms apart, from 200 ms), once, then hold still. */
-function useLitOnce(run: boolean, still: boolean) {
-  const [lit, setLit] = useState(still ? 5 : 0);
-  useEffect(() => {
-    if (still) return setLit(5);
-    if (!run) return;
-    const ts = [1, 2, 3, 4, 5].map((n) => setTimeout(() => setLit((l) => Math.max(l, n)), 200 + (n - 1) * 80));
-    return () => ts.forEach(clearTimeout);
-  }, [run, still]);
-  return lit;
+/** The mark on a soft tile, like an app icon. */
+function MarkTile({ size, style }: { size: number; style?: object }) {
+  const tile = size * 1.9;
+  return (
+    <View style={[s.tile, { width: tile, height: tile, borderRadius: tile * 0.3 }, style]}>
+      <BrandMark size={size} color={colors.brandBright} />
+    </View>
+  );
 }
 
-function BrandArt({ w, h, active, still }: { w: number; h: number; active: boolean; still: boolean }) {
-  const lit = useLitOnce(active, still);
+// ---------- 1 · A stream of calls ----------
+const STREAM: { h: string; text: string; g: string; ids: string[] }[] = [
+  { h: 'maya', text: 'Gold hits a record this year', g: '+18.2%', ids: ['gold'] },
+  { h: 'devraj', text: 'AI chips keep winning through 2027', g: '+24.6%', ids: ['nvda', 'tsm'] },
+  { h: 'sam', text: 'Nuclear makes a comeback', g: '+12.4%', ids: ['ccj', 'vst'] },
+  { h: 'rina', text: 'Weight-loss drugs go mainstream', g: '+9.3%', ids: ['lly', 'nvo'] },
+  { h: 'kofi', text: 'Bitcoin is a normal part of portfolios', g: '+31.0%', ids: ['btc', 'coin'] },
+  { h: 'leah', text: 'Rate cuts lift everything', g: '+6.8%', ids: ['spy', 'gold'] },
+  { h: 'noor', text: 'Copper runs short', g: '+14.1%', ids: ['copper', 'vst'] },
+  { h: 'jess', text: 'Stablecoins replace cards', g: '+7.5%', ids: ['eth', 'coin'] },
+];
+
+function StreamCard({ c, w }: { c: (typeof STREAM)[number]; w: number }) {
+  return (
+    <View style={[s.card, { width: w }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Avatar name={c.h} size={20} />
+        <Text style={s.handle}>@{c.h}</Text>
+      </View>
+      <Text style={s.cardText} numberOfLines={2}>{c.text}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <LogoStack ids={c.ids} size={18} max={2} ring={colors.card} />
+        <View style={s.gainPill}><Text style={s.gainText}>{c.g}</Text></View>
+      </View>
+    </View>
+  );
+}
+
+function StreamArt({ w, h, active, still }: { w: number; h: number; active: boolean; still: boolean }) {
+  const [, theme] = useThemeMode();
+  const art = PALETTES[theme].art;
+  const colW = (w - 36) / 2 - 4;
+  const cardH = 134; // card + gap, close enough for a seamless loop
+  // Two columns, four different calls each: nothing on screen twice.
+  const half = STREAM.length / 2;
+  const loopH = half * cardH;
+  const t = useLoop(!still, 40000);
+  const up = t.interpolate({ inputRange: [0, 1], outputRange: [0, -loopH] });
+  const down = t.interpolate({ inputRange: [0, 1], outputRange: [-loopH, 0] });
+  const col = (list: typeof STREAM, y: Animated.AnimatedInterpolation<number>, offset: number) => (
+    <Animated.View style={{ gap: 12, transform: [{ translateY: still ? -offset : y }] }}>
+      {[...list, ...list].map((c, i) => <StreamCard key={i} c={c} w={colW} />)}
+    </Animated.View>
+  );
   return (
     <>
-      {Platform.OS === 'web' ? (
-        <View style={[StyleSheet.absoluteFill, { backgroundImage: BRAND_PANEL, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14)' } as object]} />
-      ) : (
-        <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
-          <Defs>
-            <LinearGradient id="bp" x1="0.3" y1="0" x2="0.7" y2="1">
-              <Stop offset="0" stopColor="#12806F" />
-              <Stop offset="0.52" stopColor="#0B5E52" />
-              <Stop offset="1" stopColor="#06413A" />
-            </LinearGradient>
-            <RadialGradient id="bl" cx="28%" cy="18%" rx="90%" ry="60%" fx="28%" fy="18%">
-              <Stop offset="0" stopColor="#6AD4B6" stopOpacity="0.38" />
-              <Stop offset="0.7" stopColor="#6AD4B6" stopOpacity="0" />
-            </RadialGradient>
-          </Defs>
-          <Rect x="0" y="0" width={w} height={h} fill="url(#bp)" />
-          <Rect x="0" y="0" width={w} height={h} fill="url(#bl)" />
-        </Svg>
-      )}
-      {/* The mark, bare, centred at 46 % of the panel, with the name under it. */}
-      <View style={[s.center, { top: h * 0.46 - 38 - 18 }]} accessible accessibilityRole="image" accessibilityLabel="Foresia">
-        <BrandMark size={76} color={ON_BRAND} lit={lit} />
-        <Text style={s.brandName}>Foresia</Text>
+      <Glow w={w} h={h} at="center" />
+      <View style={[StyleSheet.absoluteFill, { transform: [{ rotate: '-6deg' }, { scale: 1.08 }] }]}>
+        <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 12, marginTop: -40, opacity: 0.72 }}>
+          {col(STREAM.slice(0, half), up, 0)}
+          {col(STREAM.slice(half), down, 60)}
+        </View>
+      </View>
+      {/* Fade the stream into the panel at the top and bottom. */}
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Defs>
+          <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={art} stopOpacity="1" />
+            <Stop offset="0.3" stopColor={art} stopOpacity="0" />
+            <Stop offset="0.62" stopColor={art} stopOpacity="0" />
+            <Stop offset="1" stopColor={art} stopOpacity="1" />
+          </LinearGradient>
+          {/* And at the sides, so cards cut by the panel edge fade out instead of stopping mid-word. */}
+          <LinearGradient id="sides" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={art} stopOpacity="0.9" />
+            <Stop offset="0.12" stopColor={art} stopOpacity="0" />
+            <Stop offset="0.88" stopColor={art} stopOpacity="0" />
+            <Stop offset="1" stopColor={art} stopOpacity="0.9" />
+          </LinearGradient>
+          <RadialGradient id="spot" cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="0" stopColor={art} stopOpacity="0.95" />
+            <Stop offset="1" stopColor={art} stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Rect x="0" y="0" width={w} height={h} fill="url(#fade)" />
+        <Rect x="0" y="0" width={w} height={h} fill="url(#sides)" />
+        <Rect x={w / 2 - 150} y={h * 0.5 - 150} width={300} height={300} fill="url(#spot)" />
+      </Svg>
+      <View style={[s.center, { top: h * 0.5 - 61 }]}>
+        <MarkTile size={58} />
       </View>
     </>
   );
@@ -224,7 +269,7 @@ function AgentArt({ w, h, active, still }: { w: number; h: number; active: boole
       {!still && (
         <Animated.View pointerEvents="none" style={[s.pulse, { left: cx - 60, top: cy - 60, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 3.4] }) }] }]} />
       )}
-      <View style={[s.center, { top: cy - 22 }]}><BrandMark size={44} color={colors.brandBright} /></View>
+      <View style={[s.center, { top: cy - 46 }]}><MarkTile size={48} /></View>
       {note(n1, { right: 16, top: h * 0.1, width: 214 }, 'Uranium up 9% this month', 'Move 6% to Cameco?', colors.accent)}
       {note(n2, { left: 16, top: h * 0.72, width: 214 }, 'New reactor in Texas', 'Good for your call', colors.warn)}
     </>
@@ -244,7 +289,7 @@ function CalledArt({ w, h, active, still }: { w: number; h: number; active: bool
       <Glow w={w} h={h} at="center" />
       <Animated.View style={[s.called, { width: cw, left: (w - cw) / 2, top, opacity: card, transform: [{ translateY: card.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View style={s.stamp}><Icon name="check" size={12} color={colors.accent} weight="bold" /><Text style={s.stampText}>Called it</Text></View>
+          <View style={s.stamp}><Text style={s.stampText}>✓ Called it</Text></View>
           <Text style={type.meta}>Settled Dec 2026</Text>
         </View>
         <Text style={[type.h2, { marginTop: space.md }]}>Gold hits a record this year</Text>
@@ -269,7 +314,7 @@ function CalledArt({ w, h, active, still }: { w: number; h: number; active: bool
 
 type Art = (p: { w: number; h: number; active: boolean; still: boolean }) => ReactNode;
 const SLIDES: { key: string; title: string; sub: string; Art: Art }[] = [
-  { key: 'brand', title: 'The world is your market', sub: 'Invest in what you think happens next.', Art: BrandArt },
+  { key: 'stream', title: 'The world is your market', sub: 'Invest in what you think happens next.', Art: StreamArt },
   { key: 'call', title: 'Call what comes next', sub: 'Type it the way you’d text a friend.', Art: CallArt },
   { key: 'portfolio', title: 'Your view, made real', sub: 'We turn it into stocks, crypto and gold you own.', Art: PortfolioArt },
   { key: 'agent', title: 'Never miss a move', sub: 'Your agent reads the news so you don’t have to.', Art: AgentArt },
@@ -278,7 +323,7 @@ const SLIDES: { key: string; title: string; sub: string; Art: Art }[] = [
 
 export function WelcomeSlides() {
   const [size, setSize] = useState({ w: 0, h: 0 });
-  // Web: measure before the first paint, so the slides arrive with the buttons, not after.
+  // Web: measure before first paint, so slides arrive with buttons, not after.
   const box = useRef<ComponentRef<typeof View>>(null);
   useLayoutEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -328,10 +373,15 @@ export function WelcomeSlides() {
 const s = StyleSheet.create({
   art: { marginLeft: 10, marginTop: 10, borderRadius: 36, overflow: 'hidden', borderWidth: 1, borderColor: colors.edge, backgroundColor: colors.art },
   text: { paddingHorizontal: space.xl + 8, paddingTop: space.xl },
+  tile: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge, alignItems: 'center', justifyContent: 'center', boxShadow: colors.shadowFloat },
   center: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  brandName: { fontFamily: fonts.brand, fontSize: 22, lineHeight: 28, letterSpacing: -0.6, color: 'rgba(243,251,248,0.92)', marginTop: 14 },
   wordTop: { position: 'absolute', left: 22, top: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },
   wordText: { fontFamily: fonts.brand, fontSize: 17, letterSpacing: -0.4, color: colors.ink },
+  card: { backgroundColor: colors.card, borderRadius: 18, borderWidth: 1, borderColor: colors.edge, padding: 12, gap: 6, height: 122, justifyContent: 'space-between', boxShadow: colors.shadowCard },
+  handle: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.muted },
+  cardText: { fontFamily: fonts.bodySemi, fontSize: 13, lineHeight: 18, color: colors.ink },
+  gainPill: { paddingHorizontal: 8, height: 22, borderRadius: 7, backgroundColor: colors.accentSoft, justifyContent: 'center' },
+  gainText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.gain, fontVariant: ['tabular-nums'] },
   quote: { fontFamily: fonts.bodyMedium, fontSize: 26, lineHeight: 33, letterSpacing: -0.6, color: colors.ink, marginTop: space.sm, minHeight: 132 },
   pick: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingLeft: 7, paddingRight: 12, borderRadius: 17, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge },
   pickText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
@@ -348,12 +398,12 @@ const s = StyleSheet.create({
   noteTitle: { fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 16, color: colors.ink },
   noteBody: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted },
   called: { position: 'absolute', backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.edge, padding: space.lg + 2, boxShadow: colors.shadowFloat },
-  stamp: { height: 26, paddingHorizontal: 10, borderRadius: 8, backgroundColor: colors.accentSoft, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  stamp: { height: 26, paddingHorizontal: 10, borderRadius: 8, backgroundColor: colors.accentSoft, justifyContent: 'center' },
   stampText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.accent },
-  final: { fontFamily: fonts.headingSemi, fontSize: 30, lineHeight: 36, letterSpacing: -0.6, color: colors.gain, marginTop: 4, fontVariant: ['tabular-nums'] },
+  final: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, letterSpacing: -1.2, color: colors.gain, marginTop: 4, fontVariant: ['tabular-nums'] },
   sep: { height: 1, backgroundColor: colors.line, marginVertical: space.md },
   av: { borderRadius: 14, borderWidth: 2, borderColor: colors.card, backgroundColor: colors.card },
-  earned: { fontFamily: fonts.headingSemi, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: colors.ink, fontVariant: ['tabular-nums'] },
+  earned: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] },
   dots: { flexDirection: 'row', paddingHorizontal: space.xl + 4 },
   dotHit: { height: 36, paddingHorizontal: 3, justifyContent: 'center' },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.faint },
