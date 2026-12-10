@@ -6,7 +6,8 @@ import { DEFAULT_AUTOPILOT, PAST, TRENDING, RESOLVED } from '@/lib/mockData';
 import { DEMO_CONTENT } from '@/lib/demo';
 import { headline, mockGenerate } from '@/lib/mockAi';
 import { createTake } from '@/lib/api';
-import { claimHandle, countCopy, isSignedInSync, loadCash, loadFeed, saveCash, saveTake } from '@/lib/sync';
+import { claimHandle, countCopy, isSignedInSync, loadFeed, moneyApi, saveTake } from '@/lib/sync';
+import { MoneySync, planSale, type Patch } from '@/lib/moneySync';
 import { useAlerts } from '@/lib/alerts';
 import { track } from '@/lib/telemetry';
 import { fetchPrices, heldPredictionIds, pickPrices, valueOnPrices } from '@/lib/prices';
@@ -15,7 +16,7 @@ import { SAMPLE_ENTRIES } from '@/lib/perf';
 import { currentWeight } from '@/lib/allocation';
 import { setAvatarAura } from '@/components/ui';
 import { seen as tourSeen } from '@/components/FirstRunTour';
-import { cashNow, DOUBLE_DOWN_TAG, openedAt, keepShare, payoutsDue, soldSlice, topUps, type CashEntry } from '@/lib/ledger';
+import { cashNow, DOUBLE_DOWN_TAG, payoutsDue, type CashEntry } from '@/lib/ledger';
 import { payoutAccount, sourceLabel, type FundingSource } from '@/lib/funding';
 import { demoAccount } from '@/lib/demoAccount';
 import { markAlertsSeen } from '@/lib/alerts';
@@ -193,10 +194,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   takesRef.current = takes;
   const cash = cashNow(takes, ledger);
   // Backer earnings land in cash on the 1st of each month.
+  // (Signed-in accounts: the server pays them, see the money sync below.)
   useEffect(() => {
+    if (user?.privyId) return;
     const due = payoutsDue(takes, ledger);
     if (due.length) setLedger((l) => [...l, ...payoutsDue(takes, l)]);
-  }, [takes, ledger]);
+  }, [takes, ledger, user?.privyId]);
   // Sample calls only in demo builds; the real app shows only calls that exist.
   const [trending, setTrending] = useState<Take[]>(DEMO_CONTENT ? TRENDING : []);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
@@ -321,35 +324,54 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, [alerts.real, alerts.status]);
 
-  // Real accounts: the server keeps the spendable balance and checks it when a new call is saved
-  // (apps/api/src/integrity.ts). The ledger here lives on this device, so on sign-in it opens with
-  // whatever the server holds beyond it; after that each change is sent as a request, and if the
-  // server's answer differs (it caps top-ups), the ledger takes its number.
-  const ledgerRef = useRef(ledger);
-  ledgerRef.current = ledger;
-  const serverCashLoaded = useRef<string | null>(null);
+  // Signed-in accounts: the server holds the real balance and calls. Each money action below
+  // sends one request and takes the server's answer, undoing itself if refused or unanswered
+  // (lib/moneySync). Demo and signed-out accounts keep to the ledger on this device.
+  const [syncTick, setSyncTick] = useState(0);
+  const syncRef = useRef<MoneySync | null>(null);
+  const sync = useMemo(() => {
+    if (!user?.privyId) return null;
+    const s: MoneySync = new MoneySync(
+      moneyApi,
+      (p: Patch) => {
+        // Answers for an account you've since left are dropped.
+        if (syncRef.current !== s) return;
+        if (p.takes) setTakes(p.takes);
+        if (p.ledger) setLedger(p.ledger);
+        if (p.events) setLocalEvents(p.events);
+        if (p.notice) setNotice(p.notice);
+      },
+      () => setSyncTick((n) => n + 1),
+    );
+    return s;
+  }, [user?.privyId]);
+  syncRef.current = sync;
+  // Start from the server's balance once the account's calls have loaded.
+  const syncOpened = useRef<MoneySync | null>(null);
   useEffect(() => {
-    if (!user?.privyId || !takesLoaded || !isSignedInSync() || serverCashLoaded.current === user.privyId) return;
-    const id = user.privyId;
-    loadCash().then((c) => {
-      serverCashLoaded.current = id;
-      const gap = c === null ? 0 : c - cashNow(takesRef.current, ledgerRef.current);
-      if (Math.abs(gap) >= 0.01) setLedger((l) => [{ id: `account-${id}`, at: new Date(openedAt(ledgerRef.current, takesRef.current)).toISOString(), kind: 'deposit', amount: gap, method: 'account' }, ...l]);
+    if (!sync || !takesLoaded || syncOpened.current === sync) return;
+    syncOpened.current = sync;
+    void sync.open();
+  }, [sync, takesLoaded]);
+  // Once no request is waiting, write down any gap to the server's balance: a correction,
+  // never a deposit, so net deposits and the return stay true.
+  useEffect(() => {
+    const e = sync?.reconcile(takes, ledger);
+    if (!e) return;
+    // Only onto the ledger it was worked out from; if that moved on, this runs again for the new one.
+    setLedger((l) => {
+      if (l !== ledger) return l;
+      const i = l.findIndex((x) => x.at > e.at);
+      return i < 0 ? [...l, e] : [...l.slice(0, i), e, ...l.slice(i)];
     });
-  }, [user?.privyId, takesLoaded]);
+  }, [sync, syncTick, takes, ledger]);
+  // Backer earnings are paid by the server; calls that reached their end are settled there.
   useEffect(() => {
-    if (!user?.privyId || serverCashLoaded.current !== user.privyId) return;
-    const t = setTimeout(() => {
-      void saveCash(cash).then((real) => {
-        const gap = real === null ? 0 : real - cashNow(takesRef.current, ledgerRef.current);
-        if (Math.abs(gap) >= 0.01) {
-          const at = new Date().toISOString();
-          setLedger((l) => [...l, { id: `account-${at}`, at, kind: 'deposit', amount: gap, method: 'account' }]);
-        }
-      });
-    }, 800);
-    return () => clearTimeout(t);
-  }, [cash, user?.privyId]);
+    if (!sync) return;
+    for (const e of payoutsDue(takes, ledger)) if (e.kind === 'earnings') void sync.earnings(e);
+    const now = Date.now();
+    for (const t of takes) if (t.status === 'live' && Date.parse(t.resolvesAt) <= now) void sync.settle(t);
+  }, [sync, takes, ledger]);
 
   /** A brand-new account: $0 and nothing else. */
   const fresh = useCallback(() => {
@@ -414,22 +436,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // The preview's rails land a deposit at once (lib/funding).
     if (!(amount > 0)) return;
     const at = new Date().toISOString();
-    setLedger((l) => [...l, { id: `dep-${at}`, at, kind: 'deposit', amount, method: source.kind, from: sourceLabel(source) }]);
-  }, []);
+    const e: Extract<CashEntry, { kind: 'deposit' }> = { id: `dep-${at}`, at, kind: 'deposit', amount, method: source.kind, from: sourceLabel(source) };
+    if (sync) void sync.deposit(e);
+    else setLedger((l) => [...l, e]);
+  }, [sync]);
 
   const withdraw = useCallback((amount: number) => {
     const to = payoutAccount();
     if (!(amount > 0) || !to) return;
     const at = new Date().toISOString();
-    setLedger((l) => [...l, { id: `wd-${at}`, at, kind: 'withdrawal', amount, to: sourceLabel(to) }]);
-  }, []);
+    const e: Extract<CashEntry, { kind: 'withdrawal' }> = { id: `wd-${at}`, at, kind: 'withdrawal', amount, to: sourceLabel(to) };
+    if (sync) void sync.withdraw(e);
+    else setLedger((l) => [...l, e]);
+  }, [sync]);
 
   const creditBonus = useCallback((amount: number, note: string) => {
     if (!(amount > 0)) return;
     const at = new Date().toISOString();
-    setLedger((l) => [...l, { id: `bonus-${at}`, at, kind: 'deposit', amount, method: 'bonus' }]);
+    const e: Extract<CashEntry, { kind: 'deposit' }> = { id: `bonus-${at}`, at, kind: 'deposit', amount, method: 'bonus' };
     setNotice(note);
-  }, []);
+    if (sync) void sync.deposit(e);
+    else setLedger((l) => [...l, e]);
+  }, [sync]);
 
   const updateDraft = useCallback((patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch })), []);
   // New calls start from your saved defaults (Settings → New calls).
@@ -511,9 +539,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       history,
     };
     setTakes((ts) => [take, ...ts]);
-    void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId));
-    // Signed in: save it to your account so it survives reloads and share links work.
-    void saveTake(take);
+    // Signed in: save it to your account (the server takes its money, or refuses and it's undone).
+    if (sync) void sync.newCall(take, () => void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId)));
+    else {
+      void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId));
+      void saveTake(take);
+    }
     if (draft.copiedFrom) {
       const src = draft.copiedFrom.id;
       setTrending((ts) => ts.map((t) => (t.id === src ? { ...t, copies: t.copies + 1 } : t)));
@@ -523,7 +554,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const lead = draft.copiedFrom ? `You’re backing @${draft.copiedFrom.authorHandle}.` : 'You’re in.';
     setNotice(`${lead} ${draft.autopilot.enabled ? 'Autopilot is watching your call.' : 'Your call is live.'}`);
     return take;
-  }, [draft, user, stampEntry]);
+  }, [draft, user, stampEntry, sync]);
 
   const quickCopy = useCallback((src: Take): Take | null => {
     track('back_quick');
@@ -550,13 +581,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       history,
     };
     setTakes((ts) => [take, ...ts]);
-    void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId));
     setTrending((ts) => ts.map((t) => (t.id === src.id ? { ...t, copies: t.copies + 1 } : t)));
-    void saveTake(take);
+    if (sync) void sync.newCall(take, () => void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId)));
+    else {
+      void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId));
+      void saveTake(take);
+    }
     void countCopy(src.id);
     setNotice(`Backed @${src.authorHandle} with ${usd(amount, { cents: false })}`);
     return take;
-  }, [quickCopyUsd, cash, user, stampEntry]);
+  }, [quickCopyUsd, cash, user, stampEntry, sync]);
 
   /** Doubt a call: put money against it. It gains when the call's portfolio falls. */
   const doubtTake = useCallback((src: Take, amount: number): Take | null => {
@@ -582,11 +616,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       history: [amount, amount],
     };
     setTakes((ts) => [take, ...ts]);
-    void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId));
-    void saveTake(take);
+    if (sync) void sync.newCall(take, () => void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId)));
+    else {
+      void stampEntry(take.id, take.portfolio.holdings.map((h) => h.assetId));
+      void saveTake(take);
+    }
     setNotice(`You’re doubting @${src.authorHandle} with ${usd(amount, { cents: false })}`);
     return take;
-  }, [cash, stampEntry]);
+  }, [cash, stampEntry, sync]);
 
   const addTakeUpdate = useCallback((id: string, text: string) => {
     track('update_posted');
@@ -648,12 +685,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const holdings = t.portfolio.holdings.map((h) => (h.basis === undefined ? h : { ...h, basis: h.basis + (h.weight / 100) * amount }));
     const next: Take = { ...t, investedUsd: old + amount, valueUsd, history, entry, portfolio: { ...t.portfolio, holdings } };
     setTakes((ts) => ts.map((x) => (x.id === id ? next : x)));
-    void saveTake(next);
     const at = new Date().toISOString();
-    setLocalEvents((es) => [{ id: `${id}${DOUBLE_DOWN_TAG}${at}`, takeId: id, at, type: 'take.invested', amountUsd: amount, holdings: t.portfolio.holdings }, ...es]);
+    const eventId = `${id}${DOUBLE_DOWN_TAG}${at}`;
+    // Signed in: the server takes the money (or refuses, and this is undone).
+    if (sync) void sync.doubleDown(t, eventId, amount);
+    else void saveTake(next);
+    setLocalEvents((es) => [{ id: eventId, takeId: id, at, type: 'take.invested', amountUsd: amount, holdings: t.portfolio.holdings }, ...es]);
     setNotice(`Doubled down: ${usd(amount, { cents: false })} more in ${t.portfolio.title ?? 'your call'}.`);
     return true;
-  }, [cash]);
+  }, [cash, sync]);
 
   // Dev only, demo builds: window.__foresiaSeed() adds one settled call and one that ends in
   // five days, so the payoff card, Settles soon and the recap can be checked without waiting.
@@ -692,25 +732,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!t || t.status !== 'live' || !(amount > 0)) return;
     track('call_sold');
     const at = new Date().toISOString();
-    // Within a cent of the whole value is all of it.
-    if (amount >= t.valueUsd - 0.005) {
-      // The call stays in your record, ended at the sale for what it paid.
-      const sold = soldSlice(t, 1, at);
-      setTakes((ts) => ts.map((x) => (x.id === id ? sold : x)));
-      void saveTake(sold);
-      setNotice(`Sold for ${usd(t.valueUsd, { cents: true })}. It’s in your cash.`);
-      return;
+    // Within a cent of the whole value is all of it: the call stays in your record, ended at the
+    // sale for what it paid. Part of it: the sold slice is its own position that ended now; the
+    // rest stays live, smaller (lib/moneySync planSale).
+    const plan = planSale(t, amount, localEvents, at);
+    setTakes((ts) => ts.map((x) => (x.id === id ? plan.take : x)));
+    if (plan.sale) {
+      setLocalEvents(plan.events);
+      setLedger((l) => [...l, plan.sale!]);
     }
-    // Part of it: the sold slice is its own position that ended now; the rest stays live, smaller.
-    const share = amount / t.valueUsd;
-    const kept = keepShare(t, share);
-    const adds = topUps(localEvents, id).map((e) => ({ at: e.at, amount: e.amountUsd * share }));
-    setTakes((ts) => ts.map((x) => (x.id === id ? kept : x)));
-    setLocalEvents((es) => es.map((e) => (e.type === 'take.invested' && e.takeId === id && e.id.includes(DOUBLE_DOWN_TAG) ? { ...e, amountUsd: e.amountUsd * (1 - share) } : e)));
-    setLedger((l) => [...l, { id: `sale-${id}-${at}`, at, kind: 'sale', amount, take: soldSlice(t, share, at, `${id}:sold:${at}`), adds }]);
-    void saveTake(kept);
-    setNotice(`Sold ${usd(amount, { cents: true })}. It’s in your cash; the rest stays invested.`);
-  }, [localEvents]);
+    // Signed in: the server sells at its own price, and the sale records what it paid.
+    if (sync) void sync.sell(t, plan, localEvents, at);
+    else void saveTake(plan.take);
+    setNotice(plan.all ? `Sold for ${usd(t.valueUsd, { cents: true })}. It’s in your cash.` : `Sold ${usd(amount, { cents: true })}. It’s in your cash; the rest stays invested.`);
+  }, [localEvents, sync]);
 
   const totalValue = cash + takes.reduce((s, t) => s + (t.status === 'live' ? t.valueUsd : 0), 0);
 
