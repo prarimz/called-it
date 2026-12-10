@@ -7,11 +7,13 @@ import { INVITE_BONUS, useReferrals } from '@/lib/referrals';
 import { track } from '@/lib/telemetry';
 import { usd } from '@/lib/format';
 import { colors, fonts, oneLine, space, type } from '@/lib/theme';
-import { shortLink } from '@/lib/site';
+import { inviteLabel } from '@/lib/site';
+import { useStore } from '@/state/store';
 
 /** Settings: your invite link to copy, a way into the Invite friends screen, and what it's earned. */
 export function Invite() {
   const { link, joined, earned } = useReferrals();
+  const { user } = useStore();
   const [copied, setCopied] = useState(false);
   if (!link) return null;
 
@@ -34,7 +36,7 @@ export function Invite() {
         <Pressable onPress={copy} accessibilityRole="button" accessibilityLabel={copied ? 'Invite link copied' : 'Copy invite link'} style={({ pressed }) => [s.row, pressed && s.pressed]}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={s.label}>Your invite link</Text>
-            <Text style={[type.meta, oneLine]} numberOfLines={1}>{shortLink(link)}</Text>
+            <Text style={[type.meta, oneLine]} numberOfLines={1}>{user ? inviteLabel(user.handle) : 'Copy it to share'}</Text>
           </View>
           <Text style={[s.link, copied && { color: colors.gain }]} accessibilityLiveRegion="polite">{copied ? 'Copied' : 'Copy'}</Text>
         </Pressable>

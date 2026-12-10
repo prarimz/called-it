@@ -22,3 +22,9 @@ export function shortLink(url: string): string {
   const [first, ...rest] = m[1].split('.');
   return `${first}${rest.length > 1 ? '…' : rest.length ? `.${rest[0]}` : ''}${m[2]}`;
 }
+
+/**
+ * How an invite link reads on screen. The real URL (lib/referrals.ts) still points at the
+ * preview host, which is no name to show people; Copy and Share use the real one.
+ */
+export const inviteLabel = (handle: string) => `Invite link for @${handle.replace(/^@/, '')}`;

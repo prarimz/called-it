@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Polygon } from 'react-native-svg';
 import { colors, fonts } from '@/lib/theme';
 
@@ -72,6 +73,28 @@ export function BrandMark({ size = 24, color = colors.brand, small, lit }: { siz
         ))}
         <Circle cx={0} cy={0} r={spec.dot * k} fill={color} />
       </Svg>
+    </View>
+  );
+}
+
+/**
+ * The loading indicator: the mark's rays light up one by one (90 ms each), looping, in
+ * place of a spinner. Reduce Motion: all lit, still.
+ */
+export function MarkLoader({ size = 24, color = colors.accent, label = 'Loading' }: { size?: number; color?: string; label?: string }) {
+  const [lit, setLit] = useState(1);
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled?.().then(setStill).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (still) return;
+    const t = setInterval(() => setLit((n) => (n % 6) + 1), 90);
+    return () => clearInterval(t);
+  }, [still]);
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label}>
+      <BrandMark size={size} color={color} lit={still ? 5 : Math.min(lit, 5)} />
     </View>
   );
 }

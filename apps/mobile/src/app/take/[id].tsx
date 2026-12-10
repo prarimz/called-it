@@ -1,3 +1,4 @@
+import { MarkLoader } from '@/components/Brand';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { capsuleStyle } from '@/components/Glass';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -104,7 +105,10 @@ export default function TakeDetail() {
     return (
       <Screen>
         <TopBar />
-        <Text style={type.small}>Loading this call…</Text>
+        <View style={{ alignItems: 'center', gap: space.md, paddingTop: space.xxl }}>
+          <MarkLoader label="Loading this call" />
+          <Text style={type.small}>Loading this call…</Text>
+        </View>
       </Screen>
     );
   }

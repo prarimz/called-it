@@ -57,7 +57,7 @@ function Portfolio() {
         <TopBar />
         {/* The mark's rays light up as the build moves through its steps. */}
         <View style={s.buildArt} accessible accessibilityRole="progressbar" accessibilityLabel={`Building your portfolio. ${STEPS[line]}, step ${line + 1} of ${STEPS.length}`}>
-          <View style={s.buildTile}><BrandMark size={64} color={colors.brandBright} lit={[2, 4, 5][line]} /></View>
+          <BrandMark size={64} color={colors.brandBright} lit={[2, 4, 5][line]} />
         </View>
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Text style={type.h2}>Building your portfolio</Text>
@@ -277,7 +277,6 @@ const s = StyleSheet.create({
   rowLabel: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.ink },
   edit: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.accent },
   buildArt: { height: 300, borderRadius: 32, backgroundColor: colors.art, borderWidth: 1, borderColor: colors.edge, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  buildTile: { width: 128, height: 128, borderRadius: 38, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.edge, alignItems: 'center', justifyContent: 'center', boxShadow: colors.shadowFloat },
   take: { fontFamily: fonts.headingSemi, fontSize: 22, lineHeight: 28, letterSpacing: -0.3, color: colors.ink },
   num: { fontVariant: ['tabular-nums'] },
   amountHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
