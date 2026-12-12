@@ -4,6 +4,7 @@ import { AssetLogo, CallLogo } from './AssetLogo';
 import { LineChart } from './LineChart';
 import { glassStyle } from './Glass';
 import { Verdict } from './ui';
+import { ListCard } from './ExploreLists';
 import { takeTitle } from '@/lib/themes';
 import { compact, gainPct } from '@/lib/format';
 import { colors, fonts, space, oneLine, row } from '@/lib/theme';
@@ -129,21 +130,12 @@ type Hot = { take: Take; why: string; move: number; score: number };
  * What's happening right now across calls: the fastest movers today and calls whose
  * maker just posted an update. One reason per row, so it reads like a feed, not a table.
  */
-export function HotNow({ takes, onOpen, now = Date.now() }: { takes: Take[]; onOpen: (t: Take) => void; now?: number }) {
-  const hot: Hot[] = takes
-    .map((t) => {
-      const move = todayMove(t);
-      const last = t.updates?.[t.updates.length - 1];
-      const fresh = last && now - new Date(last.at).getTime() < DAY;
-      const why = fresh ? `Update: ${last.text}` : `@${t.authorHandle}`;
-      return { take: t, why, move, score: Math.abs(move) + (fresh ? 3 : 0) };
-    })
-    .filter((h) => h.score >= 0.5)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 4);
+export function HotNow({ takes, onOpen, now = Date.now(), boxed = false }: { takes: Take[]; onOpen: (t: Take) => void; now?: number; boxed?: boolean }) {
+  const hot = hotItems(takes, now);
   if (!hot.length) return null;
+  const Wrap = boxed ? ListCard : View;
   return (
-    <View>
+    <Wrap>
       {hot.map(({ take: t, why, move }, i) => (
         <Pressable
           key={t.id}
@@ -163,7 +155,22 @@ export function HotNow({ takes, onOpen, now = Date.now() }: { takes: Take[]; onO
           </View>
         </Pressable>
       ))}
-    </View>
+    </Wrap>
   );
+}
+
+/** The rows Hot now would show (empty on a quiet day). */
+export function hotItems(takes: Take[], now = Date.now()): Hot[] {
+  return takes
+    .map((t): Hot => {
+      const move = todayMove(t);
+      const last = t.updates?.[t.updates.length - 1];
+      const fresh = last && now - new Date(last.at).getTime() < DAY;
+      const why = fresh ? `Update: ${last.text}` : `@${t.authorHandle}`;
+      return { take: t, why, move, score: Math.abs(move) + (fresh ? 3 : 0) };
+    })
+    .filter((h) => h.score >= 0.5)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4);
 }
 
